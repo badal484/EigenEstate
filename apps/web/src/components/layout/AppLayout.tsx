@@ -64,7 +64,7 @@ export function AppLayout() {
             to="/"
             className="flex items-baseline gap-2 rounded focus-visible:outline-2 focus-visible:outline-brand-600"
           >
-            <span className="text-lg font-semibold text-brand-700 dark:text-brand-500">
+            <span className="text-lg font-semibold whitespace-nowrap text-brand-700 dark:text-brand-500">
               {t("app.name")}
             </span>
           </Link>
