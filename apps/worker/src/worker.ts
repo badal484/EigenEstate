@@ -51,7 +51,8 @@ export async function startWorker(deps: {
 
   await boss.work<DispatchJobData>(
     OUTBOX_QUEUE,
-    { batchSize: 10, pollingIntervalSeconds: 1 },
+    // Up to 50 events per fetch keeps bursts (imports, bulk edits) moving quickly.
+    { batchSize: 50, pollingIntervalSeconds: 0.5 },
     async (jobs) => {
       for (const job of jobs) {
         const log = logger.child({ jobId: job.id, queue: OUTBOX_QUEUE });

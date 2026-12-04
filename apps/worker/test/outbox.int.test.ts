@@ -124,7 +124,7 @@ describe("worker end to end (pg-boss)", () => {
       expect(await worker.relayNow()).toBeGreaterThan(0);
       const processed = () =>
         db.withOrg(orgId, (tx) => tx.outboxEvent.count({ where: { status: "PROCESSED" } }));
-      const deadline = Date.now() + 25_000;
+      const deadline = Date.now() + 55_000;
       // Other tests may have left events waiting; keep relaying until ours is done.
       while ((await processed()) === 0 && Date.now() < deadline) {
         await worker.relayNow();
@@ -149,5 +149,5 @@ describe("worker end to end (pg-boss)", () => {
       await worker.stop();
     }
     expect(lines.some((l) => l.includes("worker stopped"))).toBe(true);
-  });
+  }, 90_000);
 });

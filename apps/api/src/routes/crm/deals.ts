@@ -413,8 +413,10 @@ export const dealRoutes =
           if (b.expectedCloseDate !== undefined)
             data.expectedCloseDate = dateIn(b.expectedCloseDate);
           if (b.tags !== undefined) data.tags = b.tags;
-          const r = await tx.deal.updateMany({ where: { id: d.id }, data });
-          if (r.count !== 1) throw new CrmError("NOT_FOUND");
+          if (Object.keys(data).length) {
+            const r = await tx.deal.updateMany({ where: { id: d.id }, data });
+            if (r.count !== 1) throw new CrmError("NOT_FOUND");
+          }
           if (b.contactIds) await setDealContacts(tx, m.orgId, d.id, b.contactIds);
           if (b.stageId) {
             await moveDealStage(tx, m.orgId, d, b.stageId, actorOf(m.auth), b.lostReason);

@@ -300,8 +300,10 @@ export const contactRoutes =
               JSON.stringify((fields as Record<string, unknown>)[k]) !==
               JSON.stringify((before as Record<string, unknown>)[k]),
           );
-          const updated = await tx.contact.updateMany({ where: { id: before.id }, data: fields });
-          if (updated.count !== 1) throw new AppError(ErrorCode.NOT_FOUND);
+          if (Object.keys(fields).length) {
+            const updated = await tx.contact.updateMany({ where: { id: before.id }, data: fields });
+            if (updated.count !== 1) throw new AppError(ErrorCode.NOT_FOUND);
+          }
           if (phones) {
             const wanted = [...new Set(phones.map((p) => p.phone))];
             for (const e164 of wanted) {

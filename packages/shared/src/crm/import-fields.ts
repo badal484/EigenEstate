@@ -45,7 +45,19 @@ export const IMPORT_FIELDS: Record<
 
 const SYNONYMS: Record<string, string[]> = {
   name: ["name", "fullname", "customername", "contactname", "naam"],
-  phone: ["phone", "mobile", "mobilenumber", "phonenumber", "contactnumber", "whatsapp", "cell"],
+  phone: [
+    "phone",
+    "mobile",
+    "mobileno",
+    "mobilenumber",
+    "phoneno",
+    "phonenumber",
+    "contactno",
+    "contactnumber",
+    "whatsapp",
+    "whatsappno",
+    "cell",
+  ],
   email: ["email", "emailid", "emailaddress", "mail"],
   city: ["city", "town"],
   preferredLocale: ["language", "preferredlanguage", "locale", "lang"],

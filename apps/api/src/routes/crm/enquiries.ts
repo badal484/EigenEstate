@@ -262,8 +262,10 @@ export const enquiryRoutes =
         assertNoAadhaar({ lostReason: req.body.lostReason });
         return db.withMember(m, async (tx) => {
           const before = await load(tx, req.params.id);
-          const r = await tx.enquiry.updateMany({ where: { id: before.id }, data: req.body });
-          if (r.count !== 1) throw new CrmError("NOT_FOUND");
+          if (Object.keys(req.body).length) {
+            const r = await tx.enquiry.updateMany({ where: { id: before.id }, data: req.body });
+            if (r.count !== 1) throw new CrmError("NOT_FOUND");
+          }
           await emitEvent(tx, {
             type: "enquiry.updated",
             organizationId: m.orgId,

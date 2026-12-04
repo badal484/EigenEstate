@@ -32,12 +32,17 @@ export interface IntApp {
   app: FastifyInstance;
   db: Db;
   storage: ReturnType<typeof fakeStorage>;
-  limiters: { ip: MemoryRateLimiter; email: MemoryRateLimiter };
+  limiters: { ip: MemoryRateLimiter; email: MemoryRateLimiter; lead: MemoryRateLimiter };
   close(): Promise<void>;
 }
 
 export async function intApp(
-  options: { limit?: number; storageOk?: boolean; env?: Record<string, string> } = {},
+  options: {
+    limit?: number;
+    leadLimit?: number;
+    storageOk?: boolean;
+    env?: Record<string, string>;
+  } = {},
 ): Promise<IntApp> {
   const db = createTestDb();
   const storage = fakeStorage(options.storageOk ?? true);
@@ -45,6 +50,7 @@ export async function intApp(
   const limiters = {
     ip: new MemoryRateLimiter(limit, 60_000),
     email: new MemoryRateLimiter(limit, 60_000),
+    lead: new MemoryRateLimiter(options.leadLimit ?? limit, 60_000),
   };
   const { app } = await testApp({ db, storage, env: options.env, limiters });
   return {
