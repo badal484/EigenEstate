@@ -1,0 +1,93 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import type { z } from "zod";
+import {
+  apiEnvSchema,
+  dbScriptsEnvSchema,
+  OTHER_DOCUMENTED_ENV_KEYS,
+  workerEnvSchema,
+} from "../src/config.ts";
+import { parseEnv } from "../src/env.ts";
+
+const examplePath = fileURLToPath(new URL("../../../.env.example", import.meta.url));
+const exampleKeys = readFileSync(examplePath, "utf8")
+  .split("\n")
+  .map((line) => /^([A-Z0-9_]+)=/.exec(line)?.[1])
+  .filter((k): k is string => !!k);
+
+const keysOf = (schema: z.ZodType): string[] => {
+  // Walk through transform/pipe wrappers to the object shape.
+  let s: unknown = schema;
+  for (let i = 0; i < 5; i++) {
+    const def = (s as { def?: { shape?: object; in?: unknown; schema?: unknown } }).def;
+    if (def?.shape) return Object.keys(def.shape);
+    s = def?.in ?? def?.schema;
+  }
+  throw new Error("could not find schema shape");
+};
+
+const base = {
+  DATABASE_URL: "postgresql://a:b@localhost:5432/x",
+  S3_BUCKET: "bucket",
+  S3_ACCESS_KEY_ID: "id",
+  S3_SECRET_ACCESS_KEY: "secret",
+};
+
+describe(".env.example", () => {
+  it("documents every variable the apps read, and nothing unknown", () => {
+    const schemaKeys = new Set([
+      ...keysOf(apiEnvSchema),
+      ...keysOf(workerEnvSchema),
+      ...keysOf(dbScriptsEnvSchema),
+      ...OTHER_DOCUMENTED_ENV_KEYS,
+    ]);
+    expect([...schemaKeys].filter((k) => !exampleKeys.includes(k))).toEqual([]);
+    expect(exampleKeys.filter((k) => !schemaKeys.has(k))).toEqual([]);
+  });
+
+  it("has demo login off", () => {
+    expect(readFileSync(examplePath, "utf8")).toMatch(/^ENABLE_DEMO_LOGIN=false$/m);
+  });
+});
+
+describe("api config per environment", () => {
+  it("development: debug logs, docs on", () => {
+    const env = parseEnv(apiEnvSchema, { ...base });
+    expect(env.LOG_LEVEL).toBe("debug");
+    expect(env.ENABLE_API_DOCS).toBe(true);
+    expect(env.ENABLE_DEMO_LOGIN).toBe(false);
+  });
+
+  it("test: silent logs", () => {
+    expect(parseEnv(apiEnvSchema, { ...base, NODE_ENV: "test" }).LOG_LEVEL).toBe("silent");
+  });
+
+  it("production: docs forced off, CORS required, demo login refused", () => {
+    const prod = { ...base, NODE_ENV: "production", CORS_ORIGINS: "https://app.example.com" };
+    const env = parseEnv(apiEnvSchema, { ...prod, ENABLE_API_DOCS: "true" });
+    expect(env.ENABLE_API_DOCS).toBe(false);
+    expect(env.LOG_LEVEL).toBe("info");
+    expect(() => parseEnv(apiEnvSchema, { ...prod, CORS_ORIGINS: "" })).toThrow(/CORS_ORIGINS/);
+    expect(() => parseEnv(apiEnvSchema, { ...prod, CORS_ORIGINS: "*" })).toThrow(/CORS_ORIGINS/);
+    expect(() => parseEnv(apiEnvSchema, { ...prod, ENABLE_DEMO_LOGIN: "true" })).toThrow(
+      /ENABLE_DEMO_LOGIN/,
+    );
+  });
+
+  it("stops with a clear message when required values are missing", () => {
+    expect(() => parseEnv(apiEnvSchema, {})).toThrow(/DATABASE_URL[\s\S]*S3_BUCKET/);
+    expect(() => parseEnv(apiEnvSchema, { ...base, DATABASE_URL: "mysql://x" })).toThrow(
+      /postgres:\/\//,
+    );
+  });
+});
+
+describe("worker config", () => {
+  it("refuses demo login in production too", () => {
+    expect(() =>
+      parseEnv(workerEnvSchema, { ...base, NODE_ENV: "production", ENABLE_DEMO_LOGIN: "1" }),
+    ).toThrow(/ENABLE_DEMO_LOGIN/);
+    expect(parseEnv(workerEnvSchema, base).RECONCILE_TZ).toBe("Asia/Kolkata");
+  });
+});

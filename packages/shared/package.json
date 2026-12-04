@@ -6,7 +6,7 @@
   "description": "Shared schemas, types, error codes and money/date/phone/i18n helpers",
   "exports": {
     ".": "./src/index.ts",
-    "./logger": "./src/logger.ts"
+    "./node": "./src/node.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

@@ -1,4 +1,5 @@
 export * from "./api.ts";
+export * from "./config.ts";
 export * from "./env.ts";
 export * from "./errors.ts";
 export * from "./events.ts";
