@@ -1,0 +1,7 @@
+{
+  "extends": "@eigen/config/tsconfig.react.json",
+  "compilerOptions": {
+    "types": ["vite/client", "node", "@testing-library/jest-dom/vitest"]
+  },
+  "include": ["src", "scripts", "vite.config.ts", "vitest.config.ts"]
+}

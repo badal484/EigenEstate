@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "description": "Shared schemas, types, error codes and money/date/phone/i18n helpers",
   "exports": {
     ".": "./src/index.ts",

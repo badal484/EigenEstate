@@ -1,0 +1,64 @@
+{
+  "app": {
+    "name": "Eigen Estate",
+    "tagline": "AI property advisor and CRM"
+  },
+  "a11y": {
+    "skipToContent": "Skip to main content"
+  },
+  "nav": {
+    "label": "Main navigation",
+    "home": "Home",
+    "leads": "Leads",
+    "properties": "Properties",
+    "documents": "Documents",
+    "comingSoon": "Coming soon",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
+  },
+  "header": {
+    "language": "Language",
+    "theme": {
+      "toLight": "Switch to light mode",
+      "toDark": "Switch to dark mode"
+    }
+  },
+  "home": {
+    "title": "Welcome to Eigen Estate",
+    "intro": "This is the foundation of the platform. Modules for leads, properties, conversations and documents will appear here as they are built.",
+    "status": {
+      "heading": "System status",
+      "checking": "Checking the API…",
+      "ok": "API is running",
+      "error": "Cannot reach the API",
+      "errorHint": "Start it with pnpm dev, then check again.",
+      "version": "Version {{version}}",
+      "checkedAt": "Checked at {{time}}",
+      "retry": "Check again",
+      "refreshed": "Status refreshed"
+    },
+    "formats": {
+      "heading": "Indian formats",
+      "caption": "How numbers, money and dates look in the selected language",
+      "item": "Item",
+      "value": "Value",
+      "price": "Sample price",
+      "priceWords": "In lakh / crore",
+      "number": "Large number",
+      "dateTime": "Now (India time)",
+      "dueDate": "Sample due date"
+    }
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "The page you are looking for does not exist.",
+    "back": "Go to home"
+  },
+  "toast": {
+    "dismiss": "Dismiss notification",
+    "region": "Notifications"
+  },
+  "table": {
+    "empty": "Nothing to show yet"
+  }
+}
