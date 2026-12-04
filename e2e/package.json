@@ -1,0 +1,19 @@
+{
+  "name": "@eigen/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "End-to-end tests in a real browser (Playwright) against the test database",
+  "scripts": {
+    "test": "echo 'end-to-end tests run with pnpm test:e2e'",
+    "test:integration": "echo 'no integration tests in @eigen/e2e'",
+    "test:e2e": "playwright test",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@eigen/config": "workspace:*",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^22.20.7",
+    "typescript": "~5.9.3"
+  }
+}

@@ -77,6 +77,78 @@ jobs:
       - name: Build
         run: pnpm build
 
+  e2e:
+    name: End-to-end tests (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: postgres_ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      mailpit:
+        # Catches the emails; the tests read the links from its API.
+        image: axllent/mailpit:latest
+        ports:
+          - 1025:1025
+          - 8025:8025
+    env:
+      # CI-only throwaway values (the database exists only for this run).
+      NODE_ENV: test
+      ADMIN_DATABASE_URL: postgresql://postgres:postgres_ci_only@localhost:5432/postgres
+      DATABASE_URL: postgresql://eigen_app:app_ci_only@localhost:5432/eigen_dev
+      MIGRATION_DATABASE_URL: postgresql://eigen_owner:owner_ci_only@localhost:5432/eigen_dev
+      TEST_DATABASE_URL: postgresql://eigen_app:app_ci_only@localhost:5432/eigen_test
+      TEST_MIGRATION_DATABASE_URL: postgresql://eigen_owner:owner_ci_only@localhost:5432/eigen_test
+      SESSION_SECRET: local-dev-only-ci-session-secret-placeholder
+      MFA_ENCRYPTION_KEY: local-dev-only-ci-two-step-key-placeholder
+      S3_ENDPOINT: http://localhost:9000
+      S3_BUCKET: eigen-ci
+      S3_ACCESS_KEY_ID: ci_placeholder
+      S3_SECRET_ACCESS_KEY: ci_placeholder
+      S3_FORCE_PATH_STYLE: "true"
+      SMTP_HOST: localhost
+      SMTP_PORT: "1025"
+      E2E_MAILPIT_URL: http://localhost:8025
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Browser for the tests
+        run: pnpm --filter @eigen/e2e exec playwright install --with-deps chromium
+
+      - name: Database setup (roles, databases, pgvector)
+        run: pnpm db:setup
+
+      - name: End-to-end tests
+        run: pnpm test:e2e
+
+      - name: Keep the report when something fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7
+
   secret-scan:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-latest

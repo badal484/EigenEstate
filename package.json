@@ -16,6 +16,7 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "test:integration": "pnpm db:test:prepare && pnpm -r --workspace-concurrency=1 test:integration",
+    "test:e2e": "pnpm db:test:prepare && pnpm --filter @eigen/e2e test:e2e",
     "infra:up": "docker compose up -d --wait postgres minio mailpit && docker compose --profile init run --rm minio-init",
     "infra:down": "docker compose --profile init down",
     "db:setup": "pnpm --filter @eigen/db setup-roles",
