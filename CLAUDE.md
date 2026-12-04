@@ -1,0 +1,128 @@
+# Eigen Estate: rules for working in this repository
+
+B2B SaaS for Indian real estate: AI property advisor (voice, WhatsApp, web chat), CRM and
+Document Intelligence. Sold to brokerages/channel partners first, then developers.
+The owner is non-technical: work independently, make sensible decisions, record them in
+`docs/adr/`, and only ask when truly blocked.
+
+## Project rules
+
+- **Check first.** Run `git remote -v` and `git status`. Read existing files before changing them.
+- **Git.** Work on a phase branch (e.g. `phase-1-foundation`), never directly on `main`. Commit
+  after each finished step (one commit per step, clear message, not one per tiny change). Push
+  the branch so CI runs. **Do not open pull requests. Do not merge into `main`**; the owner
+  says when.
+- **No AI attribution** in commits or code: no "Co-Authored-By", no "Generated with", no tool
+  names. (`.claude/settings.local.json` sets `{"attribution":{"commit":"","pr":""}}`.)
+- **Public repository.** Never commit secrets, real phone numbers, real keys or customer data.
+  Only `.env.example` with placeholder values. CI runs a gitleaks secret scan. Test data uses
+  `example.com` emails and clearly fictional phone numbers.
+- **Private notes** go in `CLAUDE.local.md` and `.plan/` (both listed in `.git/info/exclude`,
+  never committed).
+- **Local only.** No deployment yet. Local services use test keys only; never real
+  Telegram/WhatsApp/Plivo keys.
+- **Demo login is off by default.** `ENABLE_DEMO_LOGIN` defaults to `false`; the apps refuse to
+  start if it is `true` while `NODE_ENV=production`.
+- **Boring tools.** Prefer simple, well-known tools. Every module has tests. A step is done only
+  when `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:integration` pass.
+
+## Folder map
+
+```
+apps/
+  api/           Fastify REST API under /api/v1 (Zod validation, OpenAPI at /api/docs in dev)
+  worker/        Background jobs with pg-boss: outbox dispatcher, nightly reconciliation
+  web/           React + Vite + Tailwind + TanStack Query + React Router + i18next
+  voice-agent/   Placeholder; Python LiveKit voice agent arrives in Prompt 6
+packages/
+  db/            Prisma schema, SQL migrations (incl. Row-Level Security), withOrg(), outbox helpers, db scripts
+  shared/        Zod schemas, types, error codes, env config, money/time/phone/locale helpers,
+                 log redaction; Node-only helpers under "@eigen/shared/node"
+  config/        Shared tsconfig, ESLint (incl. the no-hard-coded-UI-text rule), Prettier
+infra/postgres/  Docker init script (roles, databases, pgvector)
+docs/            architecture.md and adr/ (decision records)
+```
+
+## Company isolation (most important)
+
+- Every customer company is an **Organization**. One company must never see another's data,
+  even if our code has a bug.
+- Every company-owned table has `organization_id` (NOT NULL, indexed) and **Row-Level Security
+  enabled and forced**; policies compare it with `current_setting('app.org_id', true)` through
+  `app_current_org_id()`.
+- The apps connect as **`eigen_app`** (no BYPASSRLS, owns no tables). Migrations run as
+  **`eigen_owner`**. Never give the app role more rights.
+- All company data access goes through `db.withOrg(orgId, async (tx) => ...)` (or
+  `db.withContext({ orgId, userId }, ...)`). Outside it, company tables return nothing.
+- Cross-company reads are only allowed through narrow `SECURITY DEFINER` functions (today: the
+  outbox relay and the reconciliation report), never by loosening policies.
+
+## The five sync rules (details in docs/architecture.md)
+
+1. **One home per fact.** Every fact lives in exactly one table; other modules read it, never copy it.
+2. **Every change is announced.** Write an `OutboxEvent` with `emitEvent(tx, ...)` in the SAME
+   transaction as the change. The worker relays it to pg-boss and runs the registered handlers.
+   Handlers must be idempotent (running twice does no harm). Failures retry with backoff and are
+   marked FAILED after the limit.
+3. **One notification hub.** All outgoing messages (WhatsApp, SMS, email, calls) go through the
+   notification hub (Prompt 4). No module sends messages directly.
+4. **People decide conflicts.** When sources disagree, create a review item for a person; never
+   silently overwrite.
+5. **Nightly reconciliation.** A job at 02:30 Asia/Kolkata reports stuck or failed events; new
+   modules add their own checks to it.
+
+## Multi-language rule
+
+- Supported languages live in ONE list: `SUPPORTED_LOCALES` in `packages/shared/src/locales.ts`
+  (en, hi, mr, gu, ta, te, kn, bn, ml, pa, or).
+- **No hard-coded user-facing text** in components: use `t("key")`. The ESLint rule
+  `eigen/no-hardcoded-ui-text` enforces it.
+- Every language has a file in `apps/web/src/locales/` with exactly the English keys;
+  `pnpm i18n:check` fails on missing or extra keys and lists untranslated ones.
+- API errors return a stable `code` plus a `message` in the user's language (user.locale, then
+  Accept-Language, then organization default, then English). Add messages in
+  `packages/shared/src/errors.ts`.
+- Users have `locale`; organizations have `defaultLocale`. Format numbers and dates with the
+  shared helpers (Intl with `<lang>-IN`).
+
+## Money and time rules
+
+- **Money**: integer minor units (paise) as `BigInt` plus a currency code. Never floats. DB
+  columns: `amount_minor BIGINT` + `currency CHAR(3)`. Use `money()`, `addMoney()`,
+  `formatMoney()` (₹12,50,000), `formatIndianWords()` (₹12.5 lakh) from `@eigen/shared`. In JSON,
+  amounts travel as strings (`moneyJsonSchema`).
+- **Timestamps**: `timestamptz`, stored in UTC; show with `formatDateTime()` (Asia/Kolkata by default).
+- **Due dates**: calendar `DATE` with no time (`CalendarDate`, "YYYY-MM-DD"), so they never shift
+  by a day. Use `calendarDateToDb()` / `calendarDateFromDb()` and `todayIn()`.
+- **Phone numbers**: E.164 (`+91...`), checked with libphonenumber-js (`normalizePhone`,
+  `phoneSchema`).
+- **Logs**: never log personal data. The shared logger hides phones, emails, tokens, passwords
+  and Aadhaar-like numbers, but do not rely on it: log ids, not people.
+
+## How to add a new module
+
+1. **Table(s)** in `packages/db/prisma/schema.prisma` with `id` (UUID), `organizationId`
+   (NOT NULL, `@@index([organizationId])`), `createdAt`, `updatedAt` (`@db.Timestamptz(3)`).
+   Map names to snake_case (`@map`, `@@map`).
+2. **Migration**: create a new folder in `packages/db/prisma/migrations/` (generate the table SQL
+   with `prisma migrate diff`), then in the same migration add by hand:
+   - `ALTER TABLE x ENABLE ROW LEVEL SECURITY; ALTER TABLE x FORCE ROW LEVEL SECURITY;`
+   - `CREATE POLICY tenant_isolation ON x USING (organization_id = app_current_org_id()) WITH CHECK (organization_id = app_current_org_id());`
+   - `GRANT SELECT, INSERT, UPDATE[, DELETE] ON x TO eigen_app;` (least privilege)
+   - an `updated_at` trigger (`EXECUTE FUNCTION set_updated_at()`)
+3. **Isolation test**: add an integration test proving company A cannot read, update or delete
+   company B's rows in the new table. The RLS guard test fails if you forget RLS.
+4. **Outbox events**: add each event type and its payload schema to
+   `packages/shared/src/events.ts`; call `emitEvent(tx, ...)` in the same transaction as the
+   change; register idempotent handlers in `apps/worker/src/handlers/index.ts`, with a "runs twice"
+   test.
+5. **Translations**: add UI text keys to `apps/web/src/locales/en.json` and the same keys to every
+   other language file; add new API error codes with English (and Hindi) messages.
+6. **API routes** under `/api/v1/<module>` with Zod schemas (they appear in `/api/docs`).
+7. **Docs**: update `docs/architecture.md`, add an ADR for any significant choice, tick
+   `PROGRESS.md`.
+
+## Local commands
+
+`pnpm infra:up`, `pnpm db:migrate`, `pnpm db:seed`, `pnpm dev`, `pnpm lint`, `pnpm typecheck`,
+`pnpm test`, `pnpm test:integration`, `pnpm build`. See README.md.
