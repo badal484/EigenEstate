@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  DEFAULT_PIPELINE,
   DEFAULT_TIMEZONE,
   type Locale,
   type OrganizationType,
@@ -67,6 +68,17 @@ export async function createOrganizationForUser(
     });
     const membership = await tx.membership.create({
       data: { organizationId: orgId, userId: input.ownerUserId, role: "OWNER" },
+    });
+    // CRM defaults: contact rules and the default sales pipeline.
+    await tx.crmSettings.create({ data: { organizationId: orgId } });
+    await tx.pipelineStage.createMany({
+      data: DEFAULT_PIPELINE.map((s, i) => ({
+        organizationId: orgId,
+        key: s.key,
+        type: s.type,
+        position: i + 1,
+        probability: s.probability,
+      })),
     });
     await emitEvent(tx, {
       organizationId: orgId,

@@ -55,3 +55,263 @@ export async function addTestMember(
     tx.membership.create({ data: { organizationId: orgId, userId, role } }),
   );
 }
+
+/** A fictional phone number (Indian mobile format, 90000 series) that is unique enough for tests. */
+export function fakePhone(): string {
+  return `+9190000${String(Math.floor(Math.random() * 100_000)).padStart(5, "0")}`;
+}
+
+/**
+ * Creates one row in EVERY CRM table for a company (fake data), as a system step.
+ * The isolation test uses it to prove another company can reach none of them; it fails
+ * when a new CRM table is added without a row here.
+ */
+export async function seedCrmFixture(db: Db, orgId: string, userId: string) {
+  return db.withOrg(orgId, async (tx) => {
+    const team = await tx.team.create({
+      data: { organizationId: orgId, name: `Team ${randomUUID().slice(0, 6)}` },
+    });
+    await tx.teamMember.create({ data: { organizationId: orgId, teamId: team.id, userId } });
+    const firm = await tx.channelPartnerFirm.create({
+      data: { organizationId: orgId, name: "Fixture Partners (fictional)", status: "EMPANELLED" },
+    });
+    const project = await tx.project.create({
+      data: { organizationId: orgId, name: "Fixture Heights", city: "Pune" },
+    });
+    const tower = await tx.tower.create({
+      data: { organizationId: orgId, projectId: project.id, name: "A" },
+    });
+    const unit = await tx.unit.create({
+      data: {
+        organizationId: orgId,
+        projectId: project.id,
+        towerId: tower.id,
+        unitNumber: `A-${randomUUID().slice(0, 4)}`,
+        floor: 3,
+        unitType: "BHK2",
+        carpetAreaHundredths: 65_000,
+      },
+    });
+    await tx.priceList.create({
+      data: {
+        organizationId: orgId,
+        projectId: project.id,
+        version: 1,
+        effectiveFrom: new Date("2026-01-01"),
+        baseRateMinorPerSqft: 800_000n,
+      },
+    });
+    const plan = await tx.paymentPlan.create({
+      data: {
+        organizationId: orgId,
+        projectId: project.id,
+        name: "CLP",
+        kind: "CONSTRUCTION_LINKED",
+      },
+    });
+    await tx.paymentPlanMilestone.create({
+      data: {
+        organizationId: orgId,
+        paymentPlanId: plan.id,
+        position: 1,
+        name: { en: "On booking" },
+        percentBps: 10_000,
+        dueRule: "ON_BOOKING",
+      },
+    });
+    await tx.crmFile.create({
+      data: {
+        organizationId: orgId,
+        entityType: "PROJECT",
+        entityId: project.id,
+        kind: "BROCHURE",
+        fileName: "brochure.pdf",
+        contentType: "application/pdf",
+        sizeBytes: 10,
+        storageKey: `organizations/${orgId}/fixture.pdf`,
+      },
+    });
+    const contact = await tx.contact.create({
+      data: { organizationId: orgId, name: "Fixture Buyer", ownerUserId: userId },
+    });
+    const phone = fakePhone();
+    await tx.contactPhone.create({
+      data: { organizationId: orgId, contactId: contact.id, e164: phone, isPrimary: true },
+    });
+    await tx.contactEmail.create({
+      data: {
+        organizationId: orgId,
+        contactId: contact.id,
+        email: `buyer-${randomUUID().slice(0, 6)}@example.com`,
+      },
+    });
+    await tx.consentRecord.create({
+      data: {
+        organizationId: orgId,
+        contactId: contact.id,
+        channel: "WHATSAPP",
+        purpose: "SERVICE",
+        status: "GRANTED",
+        source: "fixture",
+        evidence: "test data",
+      },
+    });
+    await tx.suppression.create({
+      data: {
+        organizationId: orgId,
+        kind: "EMAIL",
+        value: `stop-${randomUUID().slice(0, 6)}@example.com`,
+        reason: "fixture",
+      },
+    });
+    await tx.dndCheck.create({
+      data: {
+        organizationId: orgId,
+        e164: phone,
+        status: "NOT_REGISTERED",
+        provider: "fixture",
+        checkedAt: new Date(),
+      },
+    });
+    await tx.recordShare.create({
+      data: { organizationId: orgId, entityType: "CONTACT", entityId: contact.id, userId },
+    });
+    const enquiry = await tx.enquiry.create({
+      data: {
+        organizationId: orgId,
+        contactId: contact.id,
+        purpose: "BUY_SELF_USE",
+        ownerUserId: userId,
+      },
+    });
+    await tx.enquiryRequirementVersion.create({
+      data: {
+        organizationId: orgId,
+        enquiryId: enquiry.id,
+        version: 1,
+        requirement: {},
+        changedFields: [],
+        source: "USER",
+      },
+    });
+    await tx.enquirySuggestion.create({
+      data: {
+        organizationId: orgId,
+        enquiryId: enquiry.id,
+        field: "financing",
+        suggestedValue: "LOAN",
+        source: "AI_ADVISOR",
+      },
+    });
+    await tx.enquiryInterest.create({
+      data: { organizationId: orgId, enquiryId: enquiry.id, projectId: project.id },
+    });
+    await tx.listing.create({
+      data: {
+        organizationId: orgId,
+        kind: "RENT",
+        title: "Fixture flat",
+        city: "Pune",
+        unitType: "BHK1",
+      },
+    });
+    const stage = await tx.pipelineStage.findFirstOrThrow({ orderBy: { position: "asc" } });
+    const deal = await tx.deal.create({
+      data: {
+        organizationId: orgId,
+        title: "Fixture deal",
+        stageId: stage.id,
+        ownerUserId: userId,
+        unitId: unit.id,
+      },
+    });
+    await tx.dealContact.create({
+      data: { organizationId: orgId, dealId: deal.id, contactId: contact.id, isMain: true },
+    });
+    await tx.siteVisit.create({
+      data: {
+        organizationId: orgId,
+        contactId: contact.id,
+        dealId: deal.id,
+        scheduledAt: new Date(Date.now() + 86_400_000),
+      },
+    });
+    await tx.activity.create({
+      data: { organizationId: orgId, type: "NOTE", contactId: contact.id, body: "fixture" },
+    });
+    await tx.crmTask.create({
+      data: {
+        organizationId: orgId,
+        title: "Call back",
+        ownerUserId: userId,
+        dueDate: new Date("2026-12-31"),
+      },
+    });
+    await tx.savedView.create({
+      data: { organizationId: orgId, userId, entity: "DEALS", name: "Mine", filters: {} },
+    });
+    await tx.assignmentRule.create({
+      data: { organizationId: orgId, name: "Everyone", userIds: [userId] },
+    });
+    await tx.hold.create({
+      data: {
+        organizationId: orgId,
+        unitId: unit.id,
+        dealId: deal.id,
+        status: "RELEASED",
+        expiresAt: new Date(),
+      },
+    });
+    await tx.booking.create({
+      data: {
+        organizationId: orgId,
+        reference: `BK-${randomUUID().slice(0, 6)}`,
+        unitId: unit.id,
+        dealId: deal.id,
+        status: "CANCELLED",
+        bookingDate: new Date("2026-12-01"),
+        bookingAmountMinor: 0n,
+        costSheet: {},
+        paymentSchedule: [],
+      },
+    });
+    await tx.leadRegistration.create({
+      data: {
+        organizationId: orgId,
+        firmId: firm.id,
+        contactId: contact.id,
+        e164: phone,
+        protectionEndsAt: new Date(Date.now() - 1000),
+      },
+    });
+    await tx.attributionEvidence.create({
+      data: {
+        organizationId: orgId,
+        dealId: deal.id,
+        firmId: firm.id,
+        kind: "NOTE",
+        details: { note: "fixture" },
+      },
+    });
+    await tx.leadCaptureKey.create({
+      data: {
+        organizationId: orgId,
+        siteKey: `sk_${randomUUID().replace(/-/g, "")}`,
+        name: "Fixture site",
+        allowedDomains: ["example.com"],
+        consentText: { en: "I agree to be contacted." },
+        consentVersion: "v1",
+      },
+    });
+    await tx.importJob.create({
+      data: {
+        organizationId: orgId,
+        userId,
+        kind: "CONTACTS",
+        fileName: "contacts.csv",
+        storageKey: "x",
+      },
+    });
+    return { team, firm, project, tower, unit, plan, contact, phone, enquiry, deal, stage };
+  });
+}

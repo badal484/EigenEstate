@@ -81,6 +81,12 @@ export function createDb(options: CreateDbOptions): Db {
         await tx.$queryRaw`SELECT set_config('app.org_id', ${orgId}, true),
                                   set_config('app.user_id', ${userId}, true),
                                   set_config('app.actor', ${context.actor}, true)`;
+        if (orgId) {
+          // The person's CRM visibility (ALL, TEAM, OWN, PARTNER), computed by the database
+          // from their membership. Kept as a setting for logs and for crmScope(); the RLS
+          // policies always recompute it, so this value can never widen what is visible.
+          await tx.$queryRaw`SELECT set_config('app.crm_scope', app_crm_scope(), true)`;
+        }
         return fn(tx as TenantTx);
       },
       { timeout, maxWait: 5_000 },
@@ -97,4 +103,11 @@ export function createDb(options: CreateDbOptions): Db {
     withUser: (userId, fn) => withContext({ actor: "user", userId }, fn),
     disconnect: () => prisma.$disconnect(),
   };
+}
+
+/** The current person's CRM visibility in this transaction: ALL, TEAM, OWN, PARTNER or NONE. */
+export async function crmScope(tx: TenantTx): Promise<"ALL" | "TEAM" | "OWN" | "PARTNER" | "NONE"> {
+  const rows = await tx.$queryRaw<Array<{ scope: string }>>`
+    SELECT coalesce(nullif(current_setting('app.crm_scope', true), ''), 'NONE') AS scope`;
+  return (rows[0]?.scope ?? "NONE") as "ALL" | "TEAM" | "OWN" | "PARTNER" | "NONE";
 }

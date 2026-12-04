@@ -7,6 +7,12 @@
 // - The apps connect as eigen_app (no BYPASSRLS, owns nothing).
 //   Migrations run as eigen_owner.
 // - Ids are UUIDs; every table has created_at / updated_at (timestamptz, UTC).
+// - CRM tables (Prompt 3) reference organizations and users with foreign keys written in
+//   the SQL migration, not Prisma relations (keeps Organization/User small). When you
+//   generate SQL with `prisma migrate diff`, delete any DROP CONSTRAINT lines for those
+//   hand-written *_organization_id_fkey / *_user_id_fkey constraints.
+// - Money: *_minor BIGINT (paise) + currency. Areas: *_hundredths INTEGER (1/100 sq ft).
+//   Due dates: DATE.
 
 generator client {
   provider = "prisma-client-js"
@@ -179,14 +185,18 @@ model User {
 
 /// A person's role inside one company.
 model Membership {
-  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId  String           @map("organization_id") @db.Uuid
-  userId          String           @map("user_id") @db.Uuid
-  role            MembershipRole
-  status          MembershipStatus @default(ACTIVE)
-  invitedByUserId String?          @map("invited_by_user_id") @db.Uuid
-  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                   String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId       String           @map("organization_id") @db.Uuid
+  userId               String           @map("user_id") @db.Uuid
+  role                 MembershipRole
+  status               MembershipStatus @default(ACTIVE)
+  invitedByUserId      String?          @map("invited_by_user_id") @db.Uuid
+  /// MANAGER only: see the whole company, or only the records of their teams.
+  managerScope         ManagerScope     @default(COMPANY) @map("manager_scope")
+  /// CHANNEL_PARTNER only: the partner firm whose records they see.
+  channelPartnerFirmId String?          @map("channel_partner_firm_id") @db.Uuid
+  createdAt            DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -433,4 +443,1088 @@ model RateLimitCounter {
 
   @@index([windowStartedAt])
   @@map("rate_limit_counters")
+}
+
+// =============================================================================
+// CRM (Prompt 3). Record visibility per person is enforced by RLS (see migration
+// 20261206000100_crm and docs/permissions.md).
+// =============================================================================
+
+enum ManagerScope {
+  COMPANY
+  TEAMS
+}
+
+enum ProjectStatus {
+  PRE_LAUNCH
+  UNDER_CONSTRUCTION
+  READY_TO_MOVE
+  COMPLETED
+}
+
+enum ProjectRelationship {
+  OWN
+  REPRESENTED
+}
+
+enum UnitType {
+  STUDIO
+  BHK1
+  BHK1_5
+  BHK2
+  BHK2_5
+  BHK3
+  BHK3_5
+  BHK4
+  BHK5_PLUS
+  VILLA
+  PLOT
+  SHOP
+  OFFICE
+  OTHER
+}
+
+enum UnitStatus {
+  AVAILABLE
+  ON_HOLD
+  BOOKED
+  SOLD
+  NOT_FOR_SALE
+}
+
+enum Facing {
+  NORTH
+  SOUTH
+  EAST
+  WEST
+  NORTH_EAST
+  NORTH_WEST
+  SOUTH_EAST
+  SOUTH_WEST
+}
+
+enum MediaKind {
+  BROCHURE
+  FLOOR_PLAN
+  PHOTO
+  DOCUMENT
+  OTHER
+}
+
+enum PaymentPlanKind {
+  CONSTRUCTION_LINKED
+  TIME_LINKED
+}
+
+enum MilestoneDueRule {
+  ON_BOOKING
+  DAYS_AFTER_BOOKING
+  ON_CONSTRUCTION_STAGE
+  FIXED_DATE
+}
+
+enum ListingKind {
+  RESALE
+  RENT
+}
+
+enum ListingStatus {
+  ACTIVE
+  UNDER_OFFER
+  CLOSED
+  WITHDRAWN
+}
+
+enum Furnishing {
+  UNFURNISHED
+  SEMI_FURNISHED
+  FURNISHED
+}
+
+enum MandateType {
+  NONE
+  OPEN
+  EXCLUSIVE
+}
+
+enum LeadSource {
+  WEBSITE_FORM
+  WHATSAPP
+  CALL
+  WALK_IN
+  PORTAL
+  REFERRAL
+  CHANNEL_PARTNER
+  IMPORT
+  OTHER
+}
+
+enum ContactChannel {
+  CALL
+  WHATSAPP
+  SMS
+  EMAIL
+}
+
+enum ContactPurpose {
+  MARKETING
+  SERVICE
+}
+
+enum ConsentStatus {
+  GRANTED
+  WITHDRAWN
+}
+
+enum SuppressionKind {
+  PHONE
+  EMAIL
+}
+
+enum DndStatus {
+  REGISTERED
+  NOT_REGISTERED
+}
+
+enum EnquiryPurpose {
+  BUY_SELF_USE
+  BUY_INVESTMENT
+  RENT
+  SELL
+  LET_OUT
+}
+
+enum EnquiryStatus {
+  NEW
+  ACTIVE
+  ON_HOLD
+  CLOSED_WON
+  CLOSED_LOST
+}
+
+enum RequirementSource {
+  USER
+  AI_ADVISOR
+  IMPORT
+}
+
+enum SuggestionStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+enum StageType {
+  OPEN
+  WON
+  LOST
+}
+
+enum SiteVisitStatus {
+  SCHEDULED
+  DONE
+  NO_SHOW
+  CANCELLED
+}
+
+enum ActivityType {
+  NOTE
+  CALL_LOG
+  TASK
+  SITE_VISIT
+  STAGE_CHANGE
+  ASSIGNMENT
+  CONSENT
+  MESSAGE_SENT
+  AUTOMATED_CALL
+  SYSTEM
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum TaskStatus {
+  OPEN
+  DONE
+}
+
+enum HoldStatus {
+  ACTIVE
+  RELEASED
+  EXPIRED
+  CONVERTED
+}
+
+enum BookingStatus {
+  ACTIVE
+  CANCELLED
+}
+
+enum FirmStatus {
+  APPLIED
+  EMPANELLED
+  SUSPENDED
+  ENDED
+}
+
+enum AttributionKind {
+  REGISTRATION
+  SITE_VISIT_CONFIRMED
+  BOOKING
+  NOTE
+}
+
+enum CrmEntityType {
+  CONTACT
+  ENQUIRY
+  DEAL
+}
+
+enum ImportKind {
+  CONTACTS
+  ENQUIRIES
+  UNITS
+}
+
+enum ImportStatus {
+  PREVIEW
+  QUEUED
+  RUNNING
+  DONE
+  FAILED
+}
+
+enum DuplicateMode {
+  SKIP
+  FILL_EMPTY
+  CREATE_NEW
+}
+
+/// Company CRM settings (one row per company).
+model CrmSettings {
+  id                       String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId           String   @unique @map("organization_id") @db.Uuid
+  /// Calls and marketing allowed from / until (minutes after midnight, India time).
+  /// The stricter of this and the legal 09:00-21:00 window always applies.
+  quietEndsMinute          Int      @default(540) @map("quiet_ends_minute")
+  quietStartsMinute        Int      @default(1260) @map("quiet_starts_minute")
+  /// 0 = Sunday ... 6 = Saturday.
+  avoidDays                Int[]    @default([]) @map("avoid_days")
+  maxMarketingPerWeek      Int      @default(3) @map("max_marketing_per_week")
+  holdHours                Int      @default(48) @map("hold_hours")
+  protectionDays           Int      @default(60) @map("protection_days")
+  siteVisitReminderMinutes Int      @default(120) @map("site_visit_reminder_minutes")
+  /// Last booking number used (BK-0001, BK-0002 ...).
+  bookingCounter           Int      @default(0) @map("booking_counter")
+  createdAt                DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@map("crm_settings")
+}
+
+model Team {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  name           String
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  members TeamMember[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+  @@map("teams")
+}
+
+model TeamMember {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  teamId         String   @map("team_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, userId])
+  @@index([organizationId])
+  @@index([userId])
+  @@map("team_members")
+}
+
+model PipelineStage {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  /// Built-in stage key (translated by the apps), or null for a company's own stage.
+  key            String?
+  /// Company's own names per language code, e.g. {"en": "Token paid"}. Overrides the key.
+  name           Json      @default("{}")
+  type           StageType
+  position       Int
+  probability    Int       @default(0)
+  isActive       Boolean   @default(true) @map("is_active")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  deals Deal[]
+
+  @@index([organizationId])
+  @@map("pipeline_stages")
+}
+
+model ChannelPartnerFirm {
+  id              String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String     @map("organization_id") @db.Uuid
+  name            String
+  contactPerson   String?    @map("contact_person")
+  phone           String?
+  email           String?
+  reraAgentNumber String?    @map("rera_agent_number")
+  reraState       String?    @map("rera_state")
+  gstin           String?
+  pan             String?
+  status          FirmStatus @default(APPLIED)
+  commissionTerms String?    @map("commission_terms")
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@map("channel_partner_firms")
+}
+
+model Project {
+  id              String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String              @map("organization_id") @db.Uuid
+  name            String
+  developerName   String?             @map("developer_name")
+  reraNumber      String?             @map("rera_number")
+  state           String?
+  city            String
+  locality        String?
+  address         String?
+  latitude        Decimal?            @db.Decimal(9, 6)
+  longitude       Decimal?            @db.Decimal(9, 6)
+  status          ProjectStatus       @default(UNDER_CONSTRUCTION)
+  possessionDate  DateTime?           @map("possession_date") @db.Date
+  amenities       String[]            @default([])
+  /// Description per language code, e.g. {"en": "...", "hi": "..."}.
+  description     Json                @default("{}")
+  relationship    ProjectRelationship @default(OWN)
+  mandateStart    DateTime?           @map("mandate_start") @db.Date
+  mandateEnd      DateTime?           @map("mandate_end") @db.Date
+  commissionTerms String?             @map("commission_terms")
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  towers       Tower[]
+  units        Unit[]
+  priceLists   PriceList[]
+  paymentPlans PaymentPlan[]
+
+  @@index([organizationId])
+  @@map("projects")
+}
+
+model Tower {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  projectId      String   @map("project_id") @db.Uuid
+  name           String
+  floors         Int?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  units   Unit[]
+
+  @@unique([projectId, name])
+  @@index([organizationId])
+  @@map("towers")
+}
+
+model Unit {
+  id                   String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId       String     @map("organization_id") @db.Uuid
+  projectId            String     @map("project_id") @db.Uuid
+  towerId              String?    @map("tower_id") @db.Uuid
+  unitNumber           String     @map("unit_number")
+  floor                Int        @default(0)
+  unitType             UnitType   @map("unit_type")
+  carpetAreaHundredths Int        @map("carpet_area_hundredths")
+  facing               Facing?
+  parkingSlots         Int        @default(0) @map("parking_slots")
+  status               UnitStatus @default(AVAILABLE)
+  /// Price typed by a person instead of the price list (before GST), with a reason.
+  priceOverrideMinor   BigInt?    @map("price_override_minor")
+  priceOverrideReason  String?    @map("price_override_reason")
+  currency             String     @default("INR") @db.Char(3)
+  /// Optimistic lock: bumped on every status change.
+  version              Int        @default(0)
+  createdAt            DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  project  Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tower    Tower?    @relation(fields: [towerId], references: [id], onDelete: SetNull)
+  holds    Hold[]
+  bookings Booking[]
+  deals    Deal[]
+
+  @@index([organizationId])
+  @@index([projectId, status])
+  @@map("units")
+}
+
+model PriceList {
+  id                            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId                String   @map("organization_id") @db.Uuid
+  projectId                     String   @map("project_id") @db.Uuid
+  version                       Int
+  name                          String?
+  effectiveFrom                 DateTime @map("effective_from") @db.Date
+  baseRateMinorPerSqft          BigInt   @map("base_rate_minor_per_sqft")
+  floorRiseMinorPerSqftPerFloor BigInt   @default(0) @map("floor_rise_minor_per_sqft_per_floor")
+  floorRiseFromFloor            Int      @default(0) @map("floor_rise_from_floor")
+  /// {"EAST": "20000"}: paise per sq ft by facing.
+  plcMinorPerSqft               Json     @default("{}") @map("plc_minor_per_sqft")
+  parkingMinorEach              BigInt   @default(0) @map("parking_minor_each")
+  /// [{"label": "Club house", "amountMinor": "20000000"}]
+  otherCharges                  Json     @default("[]") @map("other_charges")
+  gstRateBps                    Int      @default(500) @map("gst_rate_bps")
+  currency                      String   @default("INR") @db.Char(3)
+  createdAt                     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, version])
+  @@index([organizationId])
+  @@map("price_lists")
+}
+
+model PaymentPlan {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String          @map("organization_id") @db.Uuid
+  projectId      String          @map("project_id") @db.Uuid
+  name           String
+  kind           PaymentPlanKind
+  isActive       Boolean         @default(true) @map("is_active")
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  project    Project                @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  milestones PaymentPlanMilestone[]
+
+  @@index([organizationId])
+  @@map("payment_plans")
+}
+
+model PaymentPlanMilestone {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  paymentPlanId  String           @map("payment_plan_id") @db.Uuid
+  position       Int
+  /// Name per language code.
+  name           Json
+  /// Basis points: 10000 = 100%. A plan's milestones add up to exactly 10000.
+  percentBps     Int              @map("percent_bps")
+  dueRule        MilestoneDueRule @map("due_rule")
+  dueDays        Int?             @map("due_days")
+  dueDate        DateTime?        @map("due_date") @db.Date
+  stageName      String?          @map("stage_name")
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  paymentPlan PaymentPlan @relation(fields: [paymentPlanId], references: [id], onDelete: Cascade)
+
+  @@unique([paymentPlanId, position])
+  @@index([organizationId])
+  @@map("payment_plan_milestones")
+}
+
+/// Files in storage attached to a project, listing or partner firm.
+model CrmFile {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String    @map("organization_id") @db.Uuid
+  /// PROJECT, LISTING or PARTNER_FIRM.
+  entityType       String    @map("entity_type")
+  entityId         String    @map("entity_id") @db.Uuid
+  kind             MediaKind
+  locale           String?
+  fileName         String    @map("file_name")
+  contentType      String    @map("content_type")
+  sizeBytes        Int       @map("size_bytes")
+  storageKey       String    @map("storage_key")
+  uploadedByUserId String?   @map("uploaded_by_user_id") @db.Uuid
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([entityType, entityId])
+  @@map("crm_files")
+}
+
+model Contact {
+  id                   String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId       String     @map("organization_id") @db.Uuid
+  /// Exactly as typed, in any script.
+  name                 String
+  types                String[]   @default([])
+  tags                 String[]   @default([])
+  /// The ONE place a customer's language lives.
+  preferredLocale      String     @default("en") @map("preferred_locale")
+  city                 String?
+  source               LeadSource @default(OTHER)
+  sourceDetail         String?    @map("source_detail")
+  ownerUserId          String?    @map("owner_user_id") @db.Uuid
+  /// Partner firm that sourced this contact (they may see it).
+  channelPartnerFirmId String?    @map("channel_partner_firm_id") @db.Uuid
+  notes                String?
+  isNri                Boolean    @default(false) @map("is_nri")
+  country              String?    @db.Char(2)
+  optedOutAll          Boolean    @default(false) @map("opted_out_all")
+  optedOutAt           DateTime?  @map("opted_out_at") @db.Timestamptz(3)
+  /// Set when this contact was merged into another; the record is kept for tracing.
+  mergedIntoId         String?    @map("merged_into_id") @db.Uuid
+  mergedAt             DateTime?  @map("merged_at") @db.Timestamptz(3)
+  createdByUserId      String?    @map("created_by_user_id") @db.Uuid
+  createdAt            DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  phones    ContactPhone[]
+  emails    ContactEmail[]
+  consents  ConsentRecord[]
+  enquiries Enquiry[]
+  deals     DealContact[]
+
+  @@index([organizationId])
+  @@index([organizationId, ownerUserId])
+  @@index([organizationId, channelPartnerFirmId])
+  @@map("contacts")
+}
+
+model ContactPhone {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  contactId      String   @map("contact_id") @db.Uuid
+  /// E.164, unique per company.
+  e164           String
+  label          String?
+  isPrimary      Boolean  @default(false) @map("is_primary")
+  isVerified     Boolean  @default(false) @map("is_verified")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  contact Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, e164])
+  @@index([contactId])
+  @@map("contact_phones")
+}
+
+model ContactEmail {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  contactId      String   @map("contact_id") @db.Uuid
+  email          String
+  label          String?
+  isPrimary      Boolean  @default(false) @map("is_primary")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  contact Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, email])
+  @@index([contactId])
+  @@map("contact_emails")
+}
+
+/// Append-only consent history. Never edited: a change is a new record.
+model ConsentRecord {
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String         @map("organization_id") @db.Uuid
+  contactId        String         @map("contact_id") @db.Uuid
+  channel          ContactChannel
+  purpose          ContactPurpose
+  status           ConsentStatus
+  recordedAt       DateTime       @default(now()) @map("recorded_at") @db.Timestamptz(3)
+  /// How it was given, e.g. "website form v3".
+  source           String
+  /// Evidence, e.g. "checkbox ticked: <text shown>" or "said yes on call, recording ref".
+  evidence         String
+  recordedByUserId String?        @map("recorded_by_user_id") @db.Uuid
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  contact Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([contactId, channel, purpose, recordedAt])
+  @@map("consent_records")
+}
+
+model Suppression {
+  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String          @map("organization_id") @db.Uuid
+  kind            SuppressionKind
+  /// E.164 phone or lower-case email.
+  value           String
+  reason          String
+  createdByUserId String?         @map("created_by_user_id") @db.Uuid
+  liftedAt        DateTime?       @map("lifted_at") @db.Timestamptz(3)
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId, kind, value])
+  @@map("suppressions")
+}
+
+/// Results of national do-not-disturb registry checks (from a provider, later).
+model DndCheck {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  e164           String
+  status         DndStatus
+  provider       String
+  checkedAt      DateTime  @map("checked_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId, e164, checkedAt])
+  @@map("dnd_checks")
+}
+
+/// A contact, enquiry or deal shared with a person outside the normal visibility.
+model RecordShare {
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String        @map("organization_id") @db.Uuid
+  entityType     CrmEntityType @map("entity_type")
+  entityId       String        @map("entity_id") @db.Uuid
+  userId         String        @map("user_id") @db.Uuid
+  sharedByUserId String?       @map("shared_by_user_id") @db.Uuid
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([entityType, entityId, userId])
+  @@index([organizationId])
+  @@index([userId, entityType])
+  @@map("record_shares")
+}
+
+model Enquiry {
+  id                   String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId       String         @map("organization_id") @db.Uuid
+  contactId            String         @map("contact_id") @db.Uuid
+  purpose              EnquiryPurpose
+  status               EnquiryStatus  @default(NEW)
+  lostReason           String?        @map("lost_reason")
+  source               LeadSource     @default(OTHER)
+  sourceDetail         String?        @map("source_detail")
+  ownerUserId          String?        @map("owner_user_id") @db.Uuid
+  channelPartnerFirmId String?        @map("channel_partner_firm_id") @db.Uuid
+  /// Current requirement (see requirement versions for the full history).
+  requirement          Json           @default("{}")
+  requirementVersion   Int            @default(0) @map("requirement_version")
+  createdAt            DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  contact     Contact                     @relation(fields: [contactId], references: [id])
+  versions    EnquiryRequirementVersion[]
+  suggestions EnquirySuggestion[]
+  interests   EnquiryInterest[]
+
+  @@index([organizationId])
+  @@index([organizationId, ownerUserId])
+  @@index([contactId])
+  @@map("enquiries")
+}
+
+/// Every version of an enquiry's requirement, with who or what changed it. Append-only.
+model EnquiryRequirementVersion {
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String            @map("organization_id") @db.Uuid
+  enquiryId       String            @map("enquiry_id") @db.Uuid
+  version         Int
+  requirement     Json
+  changedFields   String[]          @map("changed_fields")
+  source          RequirementSource
+  changedByUserId String?           @map("changed_by_user_id") @db.Uuid
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  enquiry Enquiry @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+
+  @@unique([enquiryId, version])
+  @@index([organizationId])
+  @@map("enquiry_requirement_versions")
+}
+
+/// A value the AI advisor suggested that disagrees with the current one: a person decides.
+model EnquirySuggestion {
+  id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String            @map("organization_id") @db.Uuid
+  enquiryId        String            @map("enquiry_id") @db.Uuid
+  field            String
+  currentValue     Json?             @map("current_value")
+  suggestedValue   Json              @map("suggested_value")
+  source           RequirementSource
+  status           SuggestionStatus  @default(PENDING)
+  resolvedByUserId String?           @map("resolved_by_user_id") @db.Uuid
+  resolvedAt       DateTime?         @map("resolved_at") @db.Timestamptz(3)
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  enquiry Enquiry @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([enquiryId, status])
+  @@map("enquiry_suggestions")
+}
+
+model EnquiryInterest {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  enquiryId      String   @map("enquiry_id") @db.Uuid
+  projectId      String?  @map("project_id") @db.Uuid
+  unitId         String?  @map("unit_id") @db.Uuid
+  listingId      String?  @map("listing_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  enquiry Enquiry @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([enquiryId])
+  @@map("enquiry_interests")
+}
+
+model Listing {
+  id                   String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId       String        @map("organization_id") @db.Uuid
+  kind                 ListingKind
+  title                String
+  ownerContactId       String?       @map("owner_contact_id") @db.Uuid
+  agentUserId          String?       @map("agent_user_id") @db.Uuid
+  address              String?
+  locality             String?
+  city                 String
+  unitType             UnitType      @map("unit_type")
+  carpetAreaHundredths Int?          @map("carpet_area_hundredths")
+  askingPriceMinor     BigInt?       @map("asking_price_minor")
+  monthlyRentMinor     BigInt?       @map("monthly_rent_minor")
+  depositMinor         BigInt?       @map("deposit_minor")
+  currency             String        @default("INR") @db.Char(3)
+  availableFrom        DateTime?     @map("available_from") @db.Date
+  furnishing           Furnishing?
+  status               ListingStatus @default(ACTIVE)
+  mandateType          MandateType   @default(NONE) @map("mandate_type")
+  mandateStart         DateTime?     @map("mandate_start") @db.Date
+  mandateEnd           DateTime?     @map("mandate_end") @db.Date
+  createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  deals Deal[]
+
+  @@index([organizationId])
+  @@map("listings")
+}
+
+model Deal {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId       String    @map("organization_id") @db.Uuid
+  title                String
+  enquiryId            String?   @map("enquiry_id") @db.Uuid
+  unitId               String?   @map("unit_id") @db.Uuid
+  listingId            String?   @map("listing_id") @db.Uuid
+  ownerUserId          String?   @map("owner_user_id") @db.Uuid
+  channelPartnerFirmId String?   @map("channel_partner_firm_id") @db.Uuid
+  stageId              String    @map("stage_id") @db.Uuid
+  valueMinor           BigInt?   @map("value_minor")
+  currency             String    @default("INR") @db.Char(3)
+  expectedCloseDate    DateTime? @map("expected_close_date") @db.Date
+  probability          Int       @default(0)
+  lostReason           String?   @map("lost_reason")
+  tags                 String[]  @default([])
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  stage    PipelineStage @relation(fields: [stageId], references: [id])
+  unit     Unit?         @relation(fields: [unitId], references: [id])
+  listing  Listing?      @relation(fields: [listingId], references: [id])
+  contacts DealContact[]
+
+  @@index([organizationId])
+  @@index([organizationId, ownerUserId])
+  @@index([organizationId, stageId])
+  @@map("deals")
+}
+
+/// Main buyer and co-applicants of a deal.
+model DealContact {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  dealId         String   @map("deal_id") @db.Uuid
+  contactId      String   @map("contact_id") @db.Uuid
+  isMain         Boolean  @default(false) @map("is_main")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  deal    Deal    @relation(fields: [dealId], references: [id], onDelete: Cascade, map: "deal_contacts_deal_fk")
+  contact Contact @relation(fields: [contactId], references: [id])
+
+  @@unique([dealId, contactId])
+  @@index([organizationId])
+  @@index([contactId])
+  @@map("deal_contacts")
+}
+
+model SiteVisit {
+  id                   String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId       String          @map("organization_id") @db.Uuid
+  contactId            String          @map("contact_id") @db.Uuid
+  dealId               String?         @map("deal_id") @db.Uuid
+  enquiryId            String?         @map("enquiry_id") @db.Uuid
+  projectId            String?         @map("project_id") @db.Uuid
+  listingId            String?         @map("listing_id") @db.Uuid
+  scheduledAt          DateTime        @map("scheduled_at") @db.Timestamptz(3)
+  /// Who from the company will meet the customer.
+  hostUserId           String?         @map("host_user_id") @db.Uuid
+  ownerUserId          String?         @map("owner_user_id") @db.Uuid
+  channelPartnerFirmId String?         @map("channel_partner_firm_id") @db.Uuid
+  status               SiteVisitStatus @default(SCHEDULED)
+  feedback             String?
+  rescheduleCount      Int             @default(0) @map("reschedule_count")
+  reminderSentAt       DateTime?       @map("reminder_sent_at") @db.Timestamptz(3)
+  confirmedByUserId    String?         @map("confirmed_by_user_id") @db.Uuid
+  confirmedAt          DateTime?       @map("confirmed_at") @db.Timestamptz(3)
+  createdAt            DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([organizationId, scheduledAt])
+  @@map("site_visits")
+}
+
+model Activity {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String          @map("organization_id") @db.Uuid
+  type           ActivityType
+  contactId      String?         @map("contact_id") @db.Uuid
+  dealId         String?         @map("deal_id") @db.Uuid
+  enquiryId      String?         @map("enquiry_id") @db.Uuid
+  body           String?
+  /// Non-personal details (stage ids, task id, visit id...).
+  metadata       Json            @default("{}")
+  /// For messages and calls: which channel and purpose (weekly marketing limit).
+  channel        ContactChannel?
+  purpose        ContactPurpose?
+  actorUserId    String?         @map("actor_user_id") @db.Uuid
+  occurredAt     DateTime        @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([contactId, occurredAt])
+  @@index([dealId, occurredAt])
+  @@map("activities")
+}
+
+model CrmTask {
+  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String       @map("organization_id") @db.Uuid
+  title           String
+  contactId       String?      @map("contact_id") @db.Uuid
+  dealId          String?      @map("deal_id") @db.Uuid
+  ownerUserId     String       @map("owner_user_id") @db.Uuid
+  dueDate         DateTime     @map("due_date") @db.Date
+  priority        TaskPriority @default(MEDIUM)
+  status          TaskStatus   @default(OPEN)
+  doneAt          DateTime?    @map("done_at") @db.Timestamptz(3)
+  createdByUserId String?      @map("created_by_user_id") @db.Uuid
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([organizationId, ownerUserId, status, dueDate])
+  @@map("crm_tasks")
+}
+
+model SavedView {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  /// DEALS or CONTACTS
+  entity         String
+  name           String
+  filters        Json
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([userId])
+  @@map("saved_views")
+}
+
+/// Round-robin assignment of new enquiries among chosen people, optionally filtered.
+model AssignmentRule {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  name           String
+  isActive       Boolean  @default(true) @map("is_active")
+  position       Int      @default(0)
+  userIds        String[] @map("user_ids") @db.Uuid
+  projectId      String?  @map("project_id") @db.Uuid
+  locale         String?
+  city           String?
+  /// How many leads this rule has handed out (next person = counter mod number of people).
+  assignedCount  Int      @default(0) @map("assigned_count")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@map("assignment_rules")
+}
+
+model Hold {
+  id              String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String     @map("organization_id") @db.Uuid
+  unitId          String     @map("unit_id") @db.Uuid
+  dealId          String?    @map("deal_id") @db.Uuid
+  status          HoldStatus @default(ACTIVE)
+  expiresAt       DateTime   @map("expires_at") @db.Timestamptz(3)
+  createdByUserId String?    @map("created_by_user_id") @db.Uuid
+  endedAt         DateTime?  @map("ended_at") @db.Timestamptz(3)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  unit Unit @relation(fields: [unitId], references: [id])
+
+  @@index([organizationId])
+  @@index([status, expiresAt])
+  @@map("holds")
+}
+
+model Booking {
+  id                   String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId       String        @map("organization_id") @db.Uuid
+  reference            String
+  unitId               String        @map("unit_id") @db.Uuid
+  dealId               String        @map("deal_id") @db.Uuid
+  status               BookingStatus @default(ACTIVE)
+  bookingDate          DateTime      @map("booking_date") @db.Date
+  bookingAmountMinor   BigInt        @map("booking_amount_minor")
+  currency             String        @default("INR") @db.Char(3)
+  /// Frozen copy of the cost sheet at booking (amounts as strings of paise).
+  costSheet            Json          @map("cost_sheet")
+  /// Frozen payment schedule built from the plan template.
+  paymentSchedule      Json          @map("payment_schedule")
+  paymentPlanId        String?       @map("payment_plan_id") @db.Uuid
+  /// Contact ids of the applicants at booking time (main buyer first).
+  applicantContactIds  String[]      @map("applicant_contact_ids") @db.Uuid
+  channelPartnerFirmId String?       @map("channel_partner_firm_id") @db.Uuid
+  createdByUserId      String?       @map("created_by_user_id") @db.Uuid
+  cancelReason         String?       @map("cancel_reason")
+  refundMinor          BigInt?       @map("refund_minor")
+  cancelledOn          DateTime?     @map("cancelled_on") @db.Date
+  cancelledByUserId    String?       @map("cancelled_by_user_id") @db.Uuid
+  createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  unit Unit @relation(fields: [unitId], references: [id])
+
+  @@unique([organizationId, reference])
+  @@index([organizationId])
+  @@index([dealId])
+  @@map("bookings")
+}
+
+model LeadRegistration {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId     String   @map("organization_id") @db.Uuid
+  firmId             String   @map("firm_id") @db.Uuid
+  registeredByUserId String?  @map("registered_by_user_id") @db.Uuid
+  contactId          String   @map("contact_id") @db.Uuid
+  enquiryId          String?  @map("enquiry_id") @db.Uuid
+  projectId          String?  @map("project_id") @db.Uuid
+  e164               String
+  registeredAt       DateTime @default(now()) @map("registered_at") @db.Timestamptz(3)
+  protectionEndsAt   DateTime @map("protection_ends_at") @db.Timestamptz(3)
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([organizationId, e164, protectionEndsAt])
+  @@map("lead_registrations")
+}
+
+/// Evidence for channel-partner attribution of a deal. Append-only: never edited.
+model AttributionEvidence {
+  id               String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String          @map("organization_id") @db.Uuid
+  dealId           String          @map("deal_id") @db.Uuid
+  firmId           String          @map("firm_id") @db.Uuid
+  kind             AttributionKind
+  /// Registration time, visit confirmation, booking reference... (no personal data).
+  details          Json
+  recordedByUserId String?         @map("recorded_by_user_id") @db.Uuid
+  recordedAt       DateTime        @default(now()) @map("recorded_at") @db.Timestamptz(3)
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([dealId])
+  @@map("attribution_evidence")
+}
+
+/// Site keys for website enquiry forms. The key is public (it is in the page); the allowed
+/// domains and rate limits protect it.
+model LeadCaptureKey {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String    @map("organization_id") @db.Uuid
+  siteKey          String    @unique @map("site_key")
+  name             String
+  allowedDomains   String[]  @map("allowed_domains")
+  /// Consent text shown on the form, per language, and its version.
+  consentText      Json      @map("consent_text")
+  consentVersion   String    @map("consent_version")
+  defaultProjectId String?   @map("default_project_id") @db.Uuid
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdByUserId  String?   @map("created_by_user_id") @db.Uuid
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@map("lead_capture_keys")
+}
+
+model ImportJob {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String        @map("organization_id") @db.Uuid
+  userId          String        @map("user_id") @db.Uuid
+  kind            ImportKind
+  status          ImportStatus  @default(PREVIEW)
+  fileName        String        @map("file_name")
+  storageKey      String        @map("storage_key")
+  /// Our field -> CSV column.
+  mapping         Json          @default("{}")
+  duplicateMode   DuplicateMode @default(SKIP) @map("duplicate_mode")
+  /// For consent columns: source and evidence text to store.
+  consentEvidence String?       @map("consent_evidence")
+  projectId       String?       @map("project_id") @db.Uuid
+  totalRows       Int           @default(0) @map("total_rows")
+  processedRows   Int           @default(0) @map("processed_rows")
+  createdCount    Int           @default(0) @map("created_count")
+  updatedCount    Int           @default(0) @map("updated_count")
+  skippedCount    Int           @default(0) @map("skipped_count")
+  failedCount     Int           @default(0) @map("failed_count")
+  /// [{"row": 5, "error": "PHONE_INVALID"}] (no personal data).
+  errors          Json          @default("[]")
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@map("import_jobs")
 }
