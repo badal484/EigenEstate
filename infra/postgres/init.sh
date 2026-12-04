@@ -4,7 +4,8 @@
 #   eigen_owner  - owns the databases and tables; used ONLY for migrations.
 #   eigen_app    - used by the API and worker. No BYPASSRLS, owns nothing,
 #                  so Row-Level Security always applies to it.
-# and the databases in $EIGEN_DATABASES, each with the pgvector extension.
+# and the databases in $EIGEN_DATABASES, each with the pgvector extension
+# and a "pgboss" schema for the job queue.
 # Keep in sync with packages/db/scripts/setup-roles.ts (same steps, for non-Docker setups).
 set -eu
 
@@ -23,5 +24,7 @@ GRANT CONNECT, TEMPORARY ON DATABASE $db TO eigen_app;
 CREATE SCHEMA IF NOT EXISTS extensions AUTHORIZATION eigen_owner;
 CREATE EXTENSION IF NOT EXISTS vector SCHEMA extensions;
 GRANT USAGE ON SCHEMA extensions TO eigen_app;
+-- Job queue tables (pg-boss). Owned by the app role; holds no company data.
+CREATE SCHEMA IF NOT EXISTS pgboss AUTHORIZATION eigen_app;
 SQL
 done

@@ -7,6 +7,7 @@
  *   - role eigen_app   (used by the apps; NO BYPASSRLS, owns nothing)
  *   - the dev and test databases named in DATABASE_URL / TEST_DATABASE_URL
  *   - the pgvector extension in an "extensions" schema
+ *   - a "pgboss" schema (job queue) owned by eigen_app
  * Passwords are taken from MIGRATION_DATABASE_URL and DATABASE_URL.
  * Safe to run again.
  */
@@ -85,7 +86,9 @@ for (const db of databases) {
     await c.query("CREATE SCHEMA IF NOT EXISTS extensions AUTHORIZATION eigen_owner");
     await c.query("CREATE EXTENSION IF NOT EXISTS vector SCHEMA extensions");
     await c.query("GRANT USAGE ON SCHEMA extensions TO eigen_app");
-    console.log(`database ${db}: access and pgvector ready`);
+    // Job queue tables (pg-boss). Owned by the app role; holds no company data.
+    await c.query("CREATE SCHEMA IF NOT EXISTS pgboss AUTHORIZATION eigen_app");
+    console.log(`database ${db}: access, pgvector and job-queue schema ready`);
   });
 }
 console.log("Database setup done. Next: pnpm db:migrate");

@@ -1,0 +1,31 @@
+{
+  "name": "@eigen/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Background jobs (pg-boss): outbox dispatcher and nightly reconciliation",
+  "scripts": {
+    "dev": "tsx watch --clear-screen=false src/main.ts",
+    "build": "tsup",
+    "start": "node dist/main.js",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts"
+  },
+  "dependencies": {
+    "@eigen/db": "workspace:*",
+    "@eigen/shared": "workspace:*",
+    "@prisma/client": "~6.19.3",
+    "pg": "^8.23.1",
+    "pg-boss": "^10.4.2"
+  },
+  "devDependencies": {
+    "@eigen/config": "workspace:*",
+    "@types/node": "^22.19.1",
+    "@types/pg": "^8.23.1",
+    "tsup": "^8.5.1",
+    "tsx": "^4.21.0",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.7"
+  }
+}
