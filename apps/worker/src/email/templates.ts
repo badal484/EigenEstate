@@ -13,6 +13,7 @@ export const EMAIL_TEMPLATES = [
   "new_device_login",
   "ownership_transferred",
   "support_access_granted",
+  "site_visit_reminder",
 ] as const;
 export type EmailTemplate = (typeof EMAIL_TEMPLATES)[number];
 
@@ -80,6 +81,12 @@ const en: Catalog = {
     ],
     button: "Manage support access",
   },
+  site_visit_reminder: {
+    subject: "Site visit at {when}",
+    heading: "Upcoming site visit",
+    body: ["Reminder: you have a site visit with {customer} at {when}.", "Place: {place}"],
+    button: "Open site visits",
+  },
 };
 
 const hi: Catalog = {
@@ -132,6 +139,12 @@ const hi: Catalog = {
       "सहायता द्वारा की गई हर कार्रवाई आपके ऑडिट लॉग में दर्ज होती है। मालिक या व्यवस्थापक इस पहुँच को कभी भी समाप्त कर सकते हैं।",
     ],
     button: "सहायता पहुँच प्रबंधित करें",
+  },
+  site_visit_reminder: {
+    subject: "{when} पर साइट विज़िट",
+    heading: "आने वाली साइट विज़िट",
+    body: ["याद दिलाना: {when} पर {customer} के साथ आपकी साइट विज़िट है।", "स्थान: {place}"],
+    button: "साइट विज़िट खोलें",
   },
 };
 

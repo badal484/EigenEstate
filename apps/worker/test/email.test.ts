@@ -14,6 +14,9 @@ const vars = {
   from: "Ravi",
   to: "Meera",
   granter: "Ravi",
+  customer: "Meera Test",
+  when: "5 Dec 2026, 11:00 am",
+  place: "Test Heights, Pune",
 };
 
 describe("email templates", () => {

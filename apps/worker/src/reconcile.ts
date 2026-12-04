@@ -1,11 +1,17 @@
-import { type Db, outboxProblemReport, type OutboxProblemReport, rateLimitPrune } from "@eigen/db";
+import {
+  crmReconciliationReport,
+  type Db,
+  outboxProblemReport,
+  type OutboxProblemReport,
+  rateLimitPrune,
+} from "@eigen/db";
 import type { Logger } from "@eigen/shared/node";
 
 export const RECONCILE_QUEUE = "nightly-reconciliation";
 
 /**
- * Nightly reconciliation (sync rule 5). Today it reports stuck or failed outbox
- * events. Later modules add their own checks here (e.g. data that two sources
+ * Nightly reconciliation (sync rule 5). It reports stuck or failed outbox events and CRM
+ * records that disagree (units vs holds and bookings, stuck imports). Later modules add their own checks here (e.g. data that two sources
  * disagree on goes to a person to decide, per sync rule 4).
  */
 export async function runReconciliation(deps: {
@@ -25,6 +31,16 @@ export async function runReconciliation(deps: {
     );
   } else {
     deps.logger.info(summary, "reconciliation: outbox healthy");
+  }
+  // CRM: units, holds, bookings and imports that disagree. Reported for a person to decide
+  // (sync rule 4); nothing is changed automatically.
+  const crm = await crmReconciliationReport(deps.db);
+  if (crm.length) {
+    const byCheck: Record<string, number> = {};
+    for (const i of crm) byCheck[i.check] = (byCheck[i.check] ?? 0) + 1;
+    deps.logger.warn({ byCheck, samples: crm.slice(0, 20) }, "reconciliation: CRM problems found");
+  } else {
+    deps.logger.info("reconciliation: CRM consistent");
   }
   // Housekeeping: rate-limit counters older than a day are no longer needed.
   const pruned = await rateLimitPrune(deps.db, 24 * 60);

@@ -1,6 +1,7 @@
 import fp from "fastify-plugin";
 import type { FastifyError, FastifyReply, FastifyRequest } from "fastify";
 import { hasZodFastifySchemaValidationErrors } from "fastify-type-provider-zod";
+import { CrmError } from "@eigen/db";
 import {
   type ApiErrorBody,
   AppError,
@@ -32,6 +33,26 @@ function codeForStatus(status: number): ErrorCode {
   }
 }
 
+/**
+ * Database refusals that are the caller's fault, not ours:
+ * - a reference to a row the person cannot see (other company or outside their scope) -> 404
+ * - a row-level-security refusal (writing a record outside their scope) -> 403
+ * - a unique rule (e.g. two units with the same number) -> 409
+ */
+export function databaseErrorCode(error: unknown): ErrorCode | null {
+  const e = error as { code?: string; message?: string; name?: string };
+  if (!e || typeof e !== "object") return null;
+  const msg = e.message ?? "";
+  if (e.code === "P2025") return ErrorCode.NOT_FOUND;
+  if (e.code === "P2003" || /violates foreign key constraint/.test(msg)) return ErrorCode.NOT_FOUND;
+  if (e.code === "P2002" || /duplicate key value violates unique constraint/.test(msg)) {
+    return ErrorCode.CONFLICT;
+  }
+  if (/row-level security policy/.test(msg)) return ErrorCode.FORBIDDEN;
+  if (/violates check constraint/.test(msg)) return ErrorCode.VALIDATION_FAILED;
+  return null;
+}
+
 function send(req: FastifyRequest, reply: FastifyReply, code: ErrorCode, details?: unknown) {
   const body: ApiErrorBody = {
     error: {
@@ -57,6 +78,14 @@ export const errorsPlugin = fp(async (app) => {
     if (error instanceof AppError) {
       if (ERROR_HTTP_STATUS[error.code] >= 500) req.log.error({ err: error }, "request failed");
       return send(req, reply, error.code, error.details);
+    }
+    if (error instanceof CrmError) {
+      return send(req, reply, ErrorCode[error.code], error.details);
+    }
+    const dbCode = databaseErrorCode(error);
+    if (dbCode) {
+      req.log.info({ err: { message: error.message } }, "database refused the change");
+      return send(req, reply, dbCode);
     }
     if (hasZodFastifySchemaValidationErrors(error)) {
       const details = error.validation.map((v) => ({

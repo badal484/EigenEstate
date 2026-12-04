@@ -12,5 +12,5 @@ export interface AppContext {
   /** Encrypts two-step secrets. */
   box: SecretBox;
   /** Sign-in/sign-up/reset attempts per IP address and per email (or person). */
-  limiters: { ip: AttemptLimiter; email: AttemptLimiter };
+  limiters: { ip: AttemptLimiter; email: AttemptLimiter; lead?: AttemptLimiter };
 }

@@ -20,3 +20,4 @@ export * from "./organizations.ts";
 export * from "./outbox.ts";
 export * from "./platform.ts";
 export * from "./rate-limits.ts";
+export * from "./crm/index.ts";

@@ -121,6 +121,7 @@ export const EVENT_DEFINITIONS = {
   },
   "pipeline.updated": { scope: "organization", payload: z.object({ stageIds: z.array(id) }) },
   "assignment_rule.saved": { scope: "organization", payload: z.object({ ruleId: id }) },
+  "assignment_rule.deleted": { scope: "organization", payload: z.object({ ruleId: id }) },
   "project.created": { scope: "organization", payload: z.object({ projectId: id }) },
   "project.updated": {
     scope: "organization",

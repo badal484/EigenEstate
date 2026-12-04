@@ -36,7 +36,12 @@ declare module "fastify" {
   }
 }
 
-export const csrfPlugin = fp<{ secret: string; secureCookie: boolean }>(async (app, opts) => {
+export const csrfPlugin = fp<{
+  secret: string;
+  secureCookie: boolean;
+  /** Paths that use no cookies at all (the public website form endpoint). */
+  exemptPrefixes?: string[];
+}>(async (app, opts) => {
   app.decorateReply("ensureCsrfCookie", function (this: FastifyReply) {
     const existing = this.request.cookies[CSRF_COOKIE];
     if (isValidCsrfToken(opts.secret, existing)) return existing!;
@@ -52,6 +57,7 @@ export const csrfPlugin = fp<{ secret: string; secureCookie: boolean }>(async (a
 
   app.addHook("onRequest", async (req) => {
     if (SAFE_METHODS.has(req.method)) return;
+    if (opts.exemptPrefixes?.some((p) => req.url.startsWith(p))) return;
     const cookie = req.cookies[CSRF_COOKIE];
     const header = req.headers[CSRF_HEADER];
     if (typeof header !== "string" || header !== cookie || !isValidCsrfToken(opts.secret, header)) {

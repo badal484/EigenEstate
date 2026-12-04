@@ -18,13 +18,14 @@ function files(dir: string): string[] {
  * Request code should act as the signed-in member (withMember) or person (withUser).
  * The stronger contexts are allowed only where they are needed:
  *  - withContext (system): sign-up, email links and invitation acceptance, where the
- *    person is not yet a member or not yet signed in;
+ *    person is not yet a member or not yet signed in; the public website form, where the
+ *    visitor is nobody's member (the company comes from the site key);
  *  - withSupport: the platform support view;
  *  - withOrg: nowhere in the API.
  */
 const ALLOWED: Record<string, string[]> = {
   ".withOrg(": [],
-  ".withContext(": ["routes/auth.ts", "routes/invitations.ts"],
+  ".withContext(": ["routes/auth.ts", "routes/invitations.ts", "routes/crm/lead-capture.ts"],
   ".withSupport(": ["routes/platform.ts"],
 };
 

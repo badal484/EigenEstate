@@ -1507,7 +1507,9 @@ model ImportJob {
   kind            ImportKind
   status          ImportStatus  @default(PREVIEW)
   fileName        String        @map("file_name")
-  storageKey      String        @map("storage_key")
+  storageKey      String?       @map("storage_key")
+  /// The uploaded CSV text until the job has run (cleared afterwards).
+  content         String?
   /// Our field -> CSV column.
   mapping         Json          @default("{}")
   duplicateMode   DuplicateMode @default(SKIP) @map("duplicate_mode")

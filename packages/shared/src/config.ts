@@ -78,6 +78,13 @@ export const apiEnvSchema = z
     ENABLE_API_DOCS: booleanFlag(true),
     ENABLE_DEMO_LOGIN: booleanFlag(false),
     APP_BASE_URL: appBaseUrl,
+    /** Public address of the API, used in the website enquiry form snippet. */
+    API_PUBLIC_URL: z
+      .url()
+      .default("http://localhost:4000")
+      .transform((v) => v.replace(/\/+$/, "")),
+    /** Website enquiry form submissions allowed per minute per IP address. */
+    LEAD_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(10),
     /** Signs CSRF tokens. */
     SESSION_SECRET: secret,
     /** Encrypts two-step (TOTP) secrets at rest. */

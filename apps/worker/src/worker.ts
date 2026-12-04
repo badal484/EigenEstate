@@ -8,6 +8,7 @@ import { createHandlerRegistry, type HandlerRegistry } from "./handlers/index.ts
 import { processOutboxEvent } from "./outbox/process-event.ts";
 import { type DispatchJobData, OUTBOX_QUEUE, relayOnce } from "./outbox/relay.ts";
 import { RECONCILE_QUEUE, runReconciliation } from "./reconcile.ts";
+import { CRM_TICK_CRON, CRM_TICK_QUEUE, runCrmTick } from "./crm-jobs.ts";
 
 export interface Worker {
   boss: PgBoss;
@@ -30,6 +31,7 @@ export async function startWorker(deps: {
     deps.registry ??
     createHandlerRegistry({
       email: { sender: createEmailSender(env), appBaseUrl: env.APP_BASE_URL },
+      db,
     });
 
   if (await ensureJobSchema(env.DATABASE_URL)) logger.info("job queue tables installed");
@@ -45,6 +47,7 @@ export async function startWorker(deps: {
 
   await boss.createQueue(OUTBOX_QUEUE);
   await boss.createQueue(RECONCILE_QUEUE);
+  await boss.createQueue(CRM_TICK_QUEUE);
 
   await boss.work<DispatchJobData>(
     OUTBOX_QUEUE,
@@ -70,6 +73,10 @@ export async function startWorker(deps: {
       });
     }
   });
+  await boss.work(CRM_TICK_QUEUE, async () => {
+    await runCrmTick(db, logger.child({ queue: CRM_TICK_QUEUE }));
+  });
+  await boss.schedule(CRM_TICK_QUEUE, CRM_TICK_CRON, {}, { tz: "UTC" });
   // 02:30 Asia/Kolkata by default.
   await boss.schedule(RECONCILE_QUEUE, env.RECONCILE_CRON, {}, { tz: env.RECONCILE_TZ });
 

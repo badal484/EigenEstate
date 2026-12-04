@@ -31,6 +31,15 @@ import { invitationRoutes } from "./routes/invitations.ts";
 import { organizationRoutes } from "./routes/organization.ts";
 import { platformRoutes } from "./routes/platform.ts";
 import { teamRoutes } from "./routes/team.ts";
+import { bookingRoutes } from "./routes/crm/bookings.ts";
+import { contactRoutes } from "./routes/crm/contacts.ts";
+import { dataRoutes } from "./routes/crm/data.ts";
+import { dealRoutes } from "./routes/crm/deals.ts";
+import { enquiryRoutes } from "./routes/crm/enquiries.ts";
+import { leadCaptureRoutes } from "./routes/crm/lead-capture.ts";
+import { partnerRoutes } from "./routes/crm/partners.ts";
+import { propertyRoutes } from "./routes/crm/properties.ts";
+import { crmSettingsRoutes } from "./routes/crm/settings.ts";
 
 export interface AppDeps {
   env: ApiEnv;
@@ -73,14 +82,24 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     // The docs UI (development only) needs inline scripts; JSON responses don't need a CSP.
     contentSecurityPolicy: env.ENABLE_API_DOCS ? false : undefined,
   });
+  const publicPrefix = `${API_PREFIX}/public/`;
   await app.register(cors, {
-    origin: (origin, cb) => {
-      // Same-origin requests and tools such as curl send no Origin header.
-      if (!origin || env.CORS_ORIGINS.includes(origin)) return cb(null, true);
-      cb(null, false);
+    delegator: (req, cb) => {
+      // The public website form may be posted from customer websites (no cookies);
+      // the allowed domains of each site key are checked by the route itself.
+      if (req.url?.startsWith(publicPrefix)) {
+        return cb(null, { origin: true, credentials: false, methods: ["POST"] });
+      }
+      cb(null, {
+        origin: (origin, done) => {
+          // Same-origin requests and tools such as curl send no Origin header.
+          if (!origin || env.CORS_ORIGINS.includes(origin)) return done(null, true);
+          done(null, false);
+        },
+        credentials: true,
+        exposedHeaders: ["x-request-id"],
+      });
     },
-    credentials: true,
-    exposedHeaders: ["x-request-id"],
   });
   await app.register(rateLimit, {
     max: env.RATE_LIMIT_MAX,
@@ -90,7 +109,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   await app.register(cookie);
   await app.register(multipart, { limits: { fileSize: 1_000_000, files: 1 } });
-  await app.register(csrfPlugin, { secret: env.SESSION_SECRET, secureCookie: env.COOKIE_SECURE });
+  await app.register(csrfPlugin, {
+    secret: env.SESSION_SECRET,
+    secureCookie: env.COOKIE_SECURE,
+    exemptPrefixes: [publicPrefix],
+  });
   await app.register(sessionPlugin, { ctx });
 
   if (env.ENABLE_API_DOCS) {
@@ -119,6 +142,15 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     invitationRoutes,
     companyAdminRoutes,
     platformRoutes,
+    crmSettingsRoutes,
+    propertyRoutes,
+    contactRoutes,
+    enquiryRoutes,
+    dealRoutes,
+    bookingRoutes,
+    partnerRoutes,
+    leadCaptureRoutes,
+    dataRoutes,
   ]) {
     await app.register(routes(ctx), { prefix: API_PREFIX });
   }
