@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { Trans, useTranslation } from "react-i18next";
 import { type Locale, type PasswordProblem, SUPPORTED_LOCALES } from "@eigen/shared";
 import { PasswordField } from "../../components/auth/PasswordField.tsx";
@@ -52,7 +52,6 @@ export function AcceptTerms({
 
 export function SignupPage() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const { refresh } = useSession();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -61,8 +60,8 @@ export function SignupPage() {
   const [accept, setAccept] = useState(false);
   const action = useAction(async () => {
     await api.post("/auth/signup", { name, email, password, locale, acceptTerms: accept });
+    // GuestOnly sends the person on once the session is there.
     await refresh();
-    navigate("/");
   });
   const serverProblems =
     action.errorCode === "PASSWORD_REJECTED"

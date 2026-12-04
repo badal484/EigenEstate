@@ -38,7 +38,11 @@ async function csrfToken(): Promise<string> {
   if (fromCookie) return decodeURIComponent(fromCookie);
   csrfRequest ??= fetch(`${API_PREFIX}/auth/csrf`, { credentials: "same-origin" })
     .then((r) => r.json() as Promise<{ csrfToken: string }>)
-    .then((b) => b.csrfToken)
+    // The cookie is what the API compares with; prefer it if the browser stored one.
+    .then((b) => {
+      const stored = readCookie(CSRF_COOKIE);
+      return stored ? decodeURIComponent(stored) : b.csrfToken;
+    })
     .finally(() => {
       csrfRequest = undefined;
     });

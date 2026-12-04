@@ -69,15 +69,24 @@ export function RequirePlatformAdmin() {
 }
 
 /** Public sign-in pages: a signed-in person goes straight to the app. */
+/**
+ * Where to go after signing in: the "?next=" page if it is a page of this app, else home.
+ * Only the guards redirect after a sign-in; pages must not also call navigate(), because two
+ * redirects at once can cancel each other and leave an empty page.
+ */
+export function safeNext(search: string): string {
+  const next = new URLSearchParams(search).get("next");
+  return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\")
+    ? next
+    : "/";
+}
+
 export function GuestOnly() {
   const { session, loading } = useSession();
   const location = useLocation();
   if (loading) return <Spinner />;
   if (session && !session.twoStepPending) {
-    const next = new URLSearchParams(location.search).get("next");
-    return (
-      <Navigate to={next && next.startsWith("/") && !next.startsWith("//") ? next : "/"} replace />
-    );
+    return <Navigate to={safeNext(location.search)} replace />;
   }
   return <Outlet />;
 }

@@ -30,6 +30,7 @@ export async function initI18n(options: { lng?: Locale } = {}) {
   const instance = options.lng ? i18n : i18n.use(LanguageDetector);
   await instance.use(initReactI18next).init({
     resources,
+    showSupportNotice: false,
     lng: options.lng,
     supportedLngs: LOCALE_CODES,
     nonExplicitSupportedLngs: true,

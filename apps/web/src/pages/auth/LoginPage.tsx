@@ -17,9 +17,12 @@ export function LoginPage() {
   const action = useAction(async () => {
     const res = await api.post<{ status: string }>("/auth/login", { email, password });
     await refresh();
-    const next = params.get("next");
-    const qs = next ? `?next=${encodeURIComponent(next)}` : "";
-    navigate(res.status === "TWO_STEP_REQUIRED" ? `/two-step${qs}` : next || "/");
+    // Signed in: GuestOnly sends the person on (to "?next=" or home). Only the two-step
+    // case needs a page change here, because GuestOnly keeps showing this page meanwhile.
+    if (res.status === "TWO_STEP_REQUIRED") {
+      const next = params.get("next");
+      navigate(`/two-step${next ? `?next=${encodeURIComponent(next)}` : ""}`);
+    }
   });
   const submit = (e: FormEvent) => {
     e.preventDefault();

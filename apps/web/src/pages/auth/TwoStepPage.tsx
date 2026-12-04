@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from "react";
-import { Navigate, useNavigate, useSearchParams } from "react-router";
+import { Navigate, useLocation } from "react-router";
+import { safeNext } from "../../components/layout/Guards.tsx";
 import { useTranslation } from "react-i18next";
 import { AuthHeading } from "../../components/layout/AuthLayout.tsx";
 import { Alert, Button, Input } from "../../components/ui/index.ts";
@@ -9,17 +10,15 @@ import { useSession } from "../../lib/session.tsx";
 
 export function TwoStepPage() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const [params] = useSearchParams();
+  const location = useLocation();
   const { session, refresh } = useSession();
   const [code, setCode] = useState("");
   const action = useAction(async () => {
     await api.post("/auth/two-step", { code });
     await refresh();
-    navigate(params.get("next") || "/");
   });
   if (!session) return <Navigate to="/login" replace />;
-  if (!session.twoStepPending) return <Navigate to="/" replace />;
+  if (!session.twoStepPending) return <Navigate to={safeNext(location.search)} replace />;
   const submit = (e: FormEvent) => {
     e.preventDefault();
     void action.run();

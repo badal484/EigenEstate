@@ -135,8 +135,9 @@ export const authRoutes =
           response: { 200: sessionResponseSchema },
         },
       },
-      async (req, reply) => {
-        reply.ensureCsrfCookie();
+      // Does not set the CSRF cookie: only GET /auth/csrf does. Two responses setting
+      // different tokens at the same time would leave the browser with a mismatched pair.
+      async (req) => {
         const auth = requireUser(req, { allowTwoStepPending: true, allowSetupRequired: true });
         return sessionView(ctx, auth);
       },

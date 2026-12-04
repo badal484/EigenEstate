@@ -63,3 +63,14 @@ describe("CSRF check", () => {
     expect(res.json()).toEqual({ password: true, google: false });
   });
 });
+
+describe("one source of CSRF cookies", () => {
+  let app: FastifyInstance;
+  afterEach(async () => app?.close());
+
+  it("GET /auth/session never sets one (only /auth/csrf does), so parallel requests agree", async () => {
+    ({ app } = await testApp());
+    const res = await app.inject({ url: "/api/v1/auth/session" });
+    expect(res.cookies.find((c) => c.name === "eigen_csrf")).toBeUndefined();
+  });
+});
