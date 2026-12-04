@@ -1,0 +1,83 @@
+import type { ReactNode } from "react";
+import { Navigate, Outlet, useLocation } from "react-router";
+import { useTranslation } from "react-i18next";
+import type { Permission } from "@eigen/shared";
+import { useSession } from "../../lib/session.tsx";
+import { Alert } from "../ui/Alert.tsx";
+import { PageHeader, Spinner } from "../ui/States.tsx";
+
+/**
+ * Signed-in area. Sends people to the right place first:
+ * not signed in → login; code pending → two-step page; two-step required → setup page.
+ */
+export function RequireAuth() {
+  const { session, loading } = useSession();
+  const location = useLocation();
+  if (loading) return <Spinner />;
+  if (!session) {
+    const next = location.pathname + location.search;
+    return (
+      <Navigate to={`/login${next !== "/" ? `?next=${encodeURIComponent(next)}` : ""}`} replace />
+    );
+  }
+  if (session.twoStepPending) return <Navigate to="/two-step" replace />;
+  if (session.twoStepSetupRequired && location.pathname !== "/account/two-step") {
+    return <Navigate to="/account/two-step" replace />;
+  }
+  return <Outlet />;
+}
+
+/** Company pages: needs an active, usable company and (optionally) a permission. */
+export function RequireCompany({
+  permission,
+  children,
+}: {
+  permission?: Permission;
+  children?: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const { session, can } = useSession();
+  const org = session?.activeOrganization;
+  const membership = session?.memberships.find((m) => m.organizationId === org?.id);
+  if (!org) return <Navigate to="/onboarding" replace />;
+  if (org.status !== "ACTIVE") {
+    return (
+      <div className="mx-auto flex max-w-2xl flex-col gap-4">
+        <PageHeader title={t("suspended.title")} />
+        <Alert tone="warning">{t("suspended.body", { company: org.name })}</Alert>
+      </div>
+    );
+  }
+  if (membership?.status !== "ACTIVE") {
+    return (
+      <div className="mx-auto flex max-w-2xl flex-col gap-4">
+        <PageHeader title={t("deactivated.title")} />
+        <Alert tone="warning">{t("deactivated.body", { company: org.name })}</Alert>
+      </div>
+    );
+  }
+  if (permission && !can(permission)) {
+    return <Alert tone="error">{t("errors.noPermission")}</Alert>;
+  }
+  return children ?? <Outlet />;
+}
+
+export function RequirePlatformAdmin() {
+  const { session } = useSession();
+  if (!session?.user.isPlatformAdmin) return <Navigate to="/" replace />;
+  return <Outlet />;
+}
+
+/** Public sign-in pages: a signed-in person goes straight to the app. */
+export function GuestOnly() {
+  const { session, loading } = useSession();
+  const location = useLocation();
+  if (loading) return <Spinner />;
+  if (session && !session.twoStepPending) {
+    const next = new URLSearchParams(location.search).get("next");
+    return (
+      <Navigate to={next && next.startsWith("/") && !next.startsWith("//") ? next : "/"} replace />
+    );
+  }
+  return <Outlet />;
+}

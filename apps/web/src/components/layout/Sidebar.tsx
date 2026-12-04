@@ -1,51 +1,102 @@
 import { NavLink } from "react-router";
 import { useTranslation } from "react-i18next";
+import type { Permission } from "@eigen/shared";
 import type { TranslationShape } from "../../i18n/index.ts";
 import { cn } from "../../lib/cn.ts";
+import { useSession } from "../../lib/session.tsx";
 
-type NavKey = keyof Pick<TranslationShape["nav"], "home" | "leads" | "properties" | "documents">;
+type NavKey = keyof Omit<
+  TranslationShape["nav"],
+  "label" | "comingSoon" | "openMenu" | "closeMenu"
+>;
 
-/** Modules arrive in later prompts; until then they are listed as "coming soon". */
-const ITEMS: Array<{ key: NavKey; to?: string }> = [
-  { key: "home", to: "/" },
-  { key: "leads" },
-  { key: "properties" },
-  { key: "documents" },
+interface Item {
+  key: NavKey;
+  to?: string;
+  permission?: Permission;
+  platform?: boolean;
+}
+
+/** Modules from later prompts are listed as "coming soon". */
+const GROUPS: Array<{ heading?: NavKey; items: Item[] }> = [
+  {
+    items: [
+      { key: "home", to: "/" },
+      { key: "team", to: "/team", permission: "team.view" },
+      { key: "leads" },
+      { key: "properties" },
+      { key: "documents" },
+    ],
+  },
+  {
+    heading: "settings",
+    items: [
+      { key: "company", to: "/settings/company", permission: "org.view" },
+      { key: "security", to: "/settings/security", permission: "settings.security.view" },
+      { key: "audit", to: "/settings/audit", permission: "audit.view" },
+      { key: "privacy", to: "/settings/privacy", permission: "privacy.view" },
+    ],
+  },
+  {
+    heading: "account",
+    items: [
+      { key: "profile", to: "/account" },
+      { key: "sessions", to: "/account/sessions" },
+      { key: "twoStep", to: "/account/two-step" },
+    ],
+  },
+  { heading: "platform", items: [{ key: "companies", to: "/platform", platform: true }] },
 ];
 
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useTranslation();
+  const { session, can } = useSession();
+  const visible = (i: Item) =>
+    i.platform ? !!session?.user.isPlatformAdmin : !i.permission || can(i.permission);
   return (
-    <nav aria-label={t("nav.label")} className="flex flex-col gap-1 p-3">
-      {ITEMS.map((item) =>
-        item.to ? (
-          <NavLink
-            key={item.key}
-            to={item.to}
-            end
-            onClick={onNavigate}
-            className={({ isActive }) =>
-              cn(
-                "rounded-md px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-brand-600",
-                isActive
-                  ? "bg-brand-50 text-brand-800 dark:bg-brand-800/30 dark:text-brand-100"
-                  : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800",
-              )
-            }
-          >
-            {t(`nav.${item.key}`)}
-          </NavLink>
-        ) : (
-          <span
-            key={item.key}
-            aria-disabled="true"
-            className="flex items-center justify-between rounded-md px-3 py-2 text-sm text-slate-400 dark:text-slate-500"
-          >
-            {t(`nav.${item.key}`)}
-            <span className="text-xs">{t("nav.comingSoon")}</span>
-          </span>
-        ),
-      )}
+    <nav aria-label={t("nav.label")} className="flex flex-col gap-4 p-3">
+      {GROUPS.map((group, gi) => {
+        const items = group.items.filter(visible);
+        if (!items.length) return null;
+        return (
+          <div key={group.heading ?? gi} className="flex flex-col gap-1">
+            {group.heading && (
+              <p className="px-3 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                {t(`nav.${group.heading}`)}
+              </p>
+            )}
+            {items.map((item) =>
+              item.to ? (
+                <NavLink
+                  key={item.key}
+                  to={item.to}
+                  end
+                  onClick={onNavigate}
+                  className={({ isActive }) =>
+                    cn(
+                      "rounded-md px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-brand-600",
+                      isActive
+                        ? "bg-brand-50 text-brand-800 dark:bg-brand-800/30 dark:text-brand-100"
+                        : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800",
+                    )
+                  }
+                >
+                  {t(`nav.${item.key}`)}
+                </NavLink>
+              ) : (
+                <span
+                  key={item.key}
+                  aria-disabled="true"
+                  className="flex items-center justify-between rounded-md px-3 py-2 text-sm text-slate-400 dark:text-slate-500"
+                >
+                  {t(`nav.${item.key}`)}
+                  <span className="text-xs">{t("nav.comingSoon")}</span>
+                </span>
+              ),
+            )}
+          </div>
+        );
+      })}
     </nav>
   );
 }

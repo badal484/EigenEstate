@@ -11,7 +11,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "test:integration": "echo 'no integration tests in @eigen/web'",
-    "i18n:check": "tsx scripts/i18n-check.ts"
+    "i18n:check": "tsx scripts/i18n-check.ts",
+    "i18n:sync": "tsx scripts/i18n-sync.ts"
   },
   "dependencies": {
     "@eigen/shared": "workspace:*",

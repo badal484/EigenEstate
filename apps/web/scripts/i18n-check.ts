@@ -10,7 +10,11 @@ import { fileURLToPath } from "node:url";
 import { LOCALE_CODES } from "@eigen/shared";
 
 /** Keys that are meant to be the same in every language (brand names). */
-export const SAME_IN_ALL_LANGUAGES = new Set(["app.name"]);
+export const SAME_IN_ALL_LANGUAGES = new Set([
+  "app.name",
+  "company.fields.gstin",
+  "company.fields.pan",
+]);
 
 type Tree = { [key: string]: string | Tree };
 

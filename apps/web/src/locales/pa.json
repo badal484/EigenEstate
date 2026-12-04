@@ -6,26 +6,241 @@
   "a11y": {
     "skipToContent": "Skip to main content"
   },
+  "common": {
+    "loading": "Loading…",
+    "retry": "Try again",
+    "save": "Save",
+    "saved": "Saved.",
+    "cancel": "Cancel",
+    "confirmYes": "Yes, continue",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "errors": {
+    "network": "Could not reach Eigen Estate. Check your connection and try again.",
+    "noPermission": "You do not have permission to see this page."
+  },
   "nav": {
     "label": "Main navigation",
     "home": "Home",
+    "team": "Team",
     "leads": "Leads",
     "properties": "Properties",
     "documents": "Documents",
+    "settings": "Company settings",
+    "company": "Company profile",
+    "security": "Security",
+    "audit": "Audit log",
+    "privacy": "Data and privacy",
+    "account": "My account",
+    "profile": "Profile and language",
+    "sessions": "My sessions",
+    "twoStep": "Two-step login",
+    "platform": "Eigen Estate staff",
+    "companies": "Companies",
     "comingSoon": "Coming soon",
     "openMenu": "Open menu",
     "closeMenu": "Close menu"
   },
   "header": {
     "language": "Language",
+    "company": "Company",
+    "suspended": "suspended",
+    "logout": "Log out",
     "theme": {
       "toLight": "Switch to light mode",
       "toDark": "Switch to dark mode"
     }
   },
+  "banner": {
+    "supportAccess": "Eigen Estate support can view this company's data until {{until}}. Every action is recorded in the audit log.",
+    "manage": "Manage access"
+  },
+  "suspended": {
+    "title": "Company suspended",
+    "body": "The account of {{company}} is suspended, so its data cannot be opened. Please contact Eigen Estate support. If you work for another company, switch to it at the top of the page."
+  },
+  "deactivated": {
+    "title": "Access paused",
+    "body": "Your access to {{company}} has been deactivated by an administrator. Ask them to reactivate you."
+  },
+  "roles": {
+    "OWNER": "Owner",
+    "ADMIN": "Administrator",
+    "MANAGER": "Manager",
+    "AGENT": "Agent",
+    "CHANNEL_PARTNER": "Channel partner",
+    "VIEWER": "Viewer"
+  },
+  "auth": {
+    "fields": {
+      "name": "Full name",
+      "email": "Email address",
+      "password": "Password",
+      "language": "Language"
+    },
+    "backToLogin": "Back to log in",
+    "linkMissing": "This link is incomplete. Open the link from your email again.",
+    "login": {
+      "title": "Log in",
+      "submit": "Log in",
+      "forgot": "Forgot your password?",
+      "noAccount": "New to Eigen Estate?",
+      "signup": "Create an account"
+    },
+    "signup": {
+      "title": "Create your account",
+      "intro": "Free to start. You can create your company after confirming your email.",
+      "accept": "I accept the <terms>Terms of Service</terms> and the <privacy>Privacy Notice</privacy>.",
+      "mustAccept": "Please accept the Terms of Service and the Privacy Notice to continue.",
+      "submit": "Create account",
+      "haveAccount": "Already have an account?",
+      "login": "Log in"
+    },
+    "twoStep": {
+      "title": "Two-step login",
+      "intro": "Enter the 6-digit code from your authenticator app.",
+      "code": "Code",
+      "hint": "Lost your phone? Enter one of your recovery codes instead.",
+      "submit": "Continue"
+    },
+    "forgot": {
+      "title": "Reset your password",
+      "intro": "Enter your email and we will send you a link to choose a new password.",
+      "submit": "Send reset link",
+      "sent": "If an account exists for this email, a reset link is on its way. It works for 1 hour."
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "intro": "After this, you will be logged out on other devices.",
+      "newPassword": "New password",
+      "submit": "Save new password",
+      "done": "Your password has been changed. You can log in now."
+    },
+    "verify": {
+      "title": "Confirm your email",
+      "done": "Thank you, your email address is confirmed.",
+      "continue": "Continue to Eigen Estate"
+    }
+  },
+  "password": {
+    "label": "Password",
+    "hint": "At least 10 characters. A few unrelated words make a strong, memorable password.",
+    "strengthLabel": "Strength: {{level}}",
+    "strength": {
+      "0": "too weak",
+      "1": "weak",
+      "2": "fair",
+      "3": "good",
+      "4": "strong"
+    },
+    "problems": {
+      "TOO_SHORT": "Use at least 10 characters.",
+      "TOO_LONG": "Use at most 128 characters.",
+      "TOO_COMMON": "This password is too common.",
+      "CONTAINS_PERSONAL_INFO": "Do not use your name or email in the password."
+    }
+  },
+  "invite": {
+    "title": "Join {{company}}",
+    "intro": "You have been invited to join {{company}} on Eigen Estate as {{role}}.",
+    "accept": "Accept invitation",
+    "acceptAndCreate": "Create account and join",
+    "createAccount": "Create your account for {{email}} to join.",
+    "loginFirst": "An account for {{email}} already exists. Log in with it to accept.",
+    "login": "Log in to accept",
+    "wrongAccount": "This invitation is for {{email}}. Log out and log in with that account to accept it.",
+    "status": {
+      "EXPIRED": "This invitation has expired. Ask for a new one.",
+      "ACCEPTED": "This invitation has already been used.",
+      "REVOKED": "This invitation was cancelled.",
+      "COMPANY_SUSPENDED": "This company's account is suspended.",
+      "PENDING": "This invitation is waiting to be accepted."
+    }
+  },
+  "verifyNotice": {
+    "body": "We sent a confirmation link to {{email}}. Open it to confirm your email; then you can create your company.",
+    "resend": "Send the link again",
+    "sent": "A new link is on its way."
+  },
+  "onboarding": {
+    "title": "Set up your company",
+    "intro": "A few quick steps. Your progress is saved after each one.",
+    "progress": "Setup progress",
+    "steps": {
+      "COMPANY": "Company details",
+      "LANGUAGES": "Languages",
+      "TEAM": "Invite your team"
+    },
+    "next": "Save and continue",
+    "finish": "Finish",
+    "waitForOwner": "Your company's owner is still setting things up.",
+    "company": {
+      "submit": "Create company"
+    },
+    "languages": {
+      "default": "Main language",
+      "working": "Languages your company works in",
+      "defaultMissing": "The main language must be one of the working languages."
+    },
+    "team": {
+      "intro": "Invite colleagues now or later from the Team page. Invitations are valid for 7 days.",
+      "sent": "Invitation sent to: {{emails}}",
+      "skip": "Skip for now"
+    }
+  },
+  "company": {
+    "optional": "Optional",
+    "fields": {
+      "name": "Company name",
+      "type": "Type of business",
+      "city": "City",
+      "state": "State or union territory",
+      "rera": "RERA registration number",
+      "gstin": "GSTIN",
+      "pan": "PAN"
+    },
+    "types": {
+      "BROKERAGE": "Brokerage",
+      "CHANNEL_PARTNER": "Channel partner",
+      "DEVELOPER": "Developer",
+      "OTHER": "Other"
+    },
+    "errors": {
+      "name": "Enter the company name.",
+      "city": "Enter the city.",
+      "gstin": "This GSTIN is not valid. Check the 15 characters.",
+      "pan": "This PAN is not valid. It looks like ABCDE1234F.",
+      "rera": "This does not look like a RERA number."
+    }
+  },
   "home": {
-    "title": "Welcome to Eigen Estate",
-    "intro": "This is the foundation of the platform. Modules for leads, properties, conversations and documents will appear here as they are built.",
+    "title": "Welcome, {{name}}",
+    "intro": "You are working in {{company}}.",
+    "checklist": {
+      "heading": "Get started",
+      "hide": "Hide",
+      "allHidden": "All items are hidden.",
+      "showHidden": "Show hidden items ({{count}})",
+      "items": {
+        "add_project": {
+          "title": "Add your first project",
+          "body": "List a project with its towers, units and prices."
+        },
+        "connect_whatsapp": {
+          "title": "Connect WhatsApp",
+          "body": "Let the AI advisor answer buyers on WhatsApp."
+        },
+        "setup_voice_advisor": {
+          "title": "Set up the voice advisor",
+          "body": "Answer buyer calls in their language, day and night."
+        },
+        "upload_documents": {
+          "title": "Upload documents",
+          "body": "Agreements and RERA papers, ready for questions."
+        }
+      }
+    },
     "status": {
       "heading": "System status",
       "checking": "Checking the API…",
@@ -36,17 +251,278 @@
       "checkedAt": "Checked at {{time}}",
       "retry": "Check again",
       "refreshed": "Status refreshed"
+    }
+  },
+  "team": {
+    "title": "Team",
+    "intro": "People in your company and what they can do.",
+    "invite": {
+      "title": "Invite someone",
+      "email": "Email address",
+      "role": "Role",
+      "submit": "Send invitation",
+      "sent": "Invitation sent to {{email}}."
     },
-    "formats": {
-      "heading": "Indian formats",
-      "caption": "How numbers, money and dates look in the selected language",
-      "item": "Item",
-      "value": "Value",
-      "price": "Sample price",
-      "priceWords": "In lakh / crore",
-      "number": "Large number",
-      "dateTime": "Now (India time)",
-      "dueDate": "Sample due date"
+    "members": {
+      "title": "Members",
+      "name": "Name",
+      "role": "Role",
+      "status": "Status",
+      "twoStep": "Two-step login",
+      "actions": "Actions",
+      "you": "you",
+      "active": "Active",
+      "inactive": "Deactivated",
+      "changeRole": "Role of {{name}}",
+      "roleChanged": "Role changed.",
+      "deactivate": "Deactivate",
+      "deactivated": "Member deactivated.",
+      "reactivate": "Reactivate",
+      "reactivated": "Member reactivated.",
+      "remove": "Remove",
+      "removeConfirm": "Remove {{name}} from the company?",
+      "removed": "Member removed."
+    },
+    "pending": {
+      "title": "Pending invitations",
+      "empty": "No pending invitations.",
+      "expires": "Expires",
+      "expired": "Expired",
+      "resend": "Resend",
+      "resent": "Invitation sent again.",
+      "revoke": "Cancel",
+      "revoked": "Invitation cancelled."
+    },
+    "transfer": {
+      "title": "Transfer ownership",
+      "intro": "The new owner gets full control. You will become an administrator.",
+      "to": "New owner",
+      "password": "Your password",
+      "code": "Code from your authenticator app",
+      "submit": "Transfer ownership",
+      "done": "Ownership transferred. You are now an administrator.",
+      "noCandidates": "Add another active member first."
+    }
+  },
+  "account": {
+    "title": "My account",
+    "profile": {
+      "title": "Profile and language"
+    },
+    "password": {
+      "title": "Change password",
+      "current": "Current password",
+      "new": "New password",
+      "submit": "Change password",
+      "done": "Password changed. Your other sessions have been logged out."
+    },
+    "sessions": {
+      "title": "My sessions",
+      "intro": "Browsers and devices where you are logged in. Log out any you do not recognise.",
+      "list": "Active sessions",
+      "device": "Device",
+      "ip": "IP address",
+      "signedIn": "Logged in",
+      "lastSeen": "Last active",
+      "thisDevice": "This device",
+      "logOut": "Log out",
+      "loggedOut": "Logged out.",
+      "allOthers": "Log out all others",
+      "allOthersConfirm": "Log out every other session?"
+    }
+  },
+  "twoStep": {
+    "title": "Two-step login",
+    "intro": "After your password, also enter a code from an authenticator app on your phone. This protects your account even if your password leaks.",
+    "required": "Two-step login is required for your account. Set it up to continue.",
+    "enabled": "Two-step login is on.",
+    "setup": {
+      "title": "Set up two-step login",
+      "needApp": "You need an authenticator app, such as Google Authenticator or Microsoft Authenticator.",
+      "start": "Start setup",
+      "scan": "Scan this QR code with your authenticator app.",
+      "qrAlt": "QR code to add Eigen Estate to your authenticator app",
+      "manual": "Cannot scan? Enter this key in the app:",
+      "code": "6-digit code from the app",
+      "enable": "Turn on two-step login"
+    },
+    "recovery": {
+      "title": "Your recovery codes",
+      "newTitle": "Recovery codes",
+      "warning": "Save these codes somewhere safe. Each one works once if you lose your phone. They are shown only now.",
+      "copy": "Copy codes",
+      "regenerate": "Make new recovery codes"
+    },
+    "disable": {
+      "title": "Turn off two-step login",
+      "submit": "Turn off"
+    }
+  },
+  "settings": {
+    "company": {
+      "title": "Company profile",
+      "profile": "Details",
+      "logo": "Logo",
+      "logoAlt": "Logo of {{company}}",
+      "noLogo": "No logo",
+      "chooseLogo": "Upload logo",
+      "logoHint": "PNG, JPEG or WebP, up to 1 MB.",
+      "logoTooLarge": "This file is larger than 1 MB."
+    },
+    "security": {
+      "title": "Security",
+      "sessions": "Login rules",
+      "requireTwoStep": "Require two-step login for owners and administrators",
+      "idleHours": "Log out after inactivity (hours)",
+      "maxDays": "Log out in any case after (days)",
+      "limit": "Leave empty for the default. Maximum {{max}}."
+    },
+    "support": {
+      "title": "Support access",
+      "intro": "Allow Eigen Estate support to view your company's data for a limited time, for example to help with a problem. Everything they look at is recorded in your audit log.",
+      "none": "Support cannot see your data.",
+      "activeUntil": "Support can view your data until {{until}}.",
+      "hours": "Hours (max 72)",
+      "reason": "Reason",
+      "grant": "Allow access",
+      "revoke": "End access now",
+      "revoked": "Support access ended.",
+      "history": "Recent access",
+      "empty": "Support access has never been given.",
+      "grantedBy": "Given by",
+      "until": "Until",
+      "statusActive": "Active",
+      "statusRevoked": "Ended",
+      "statusExpired": "Expired"
+    }
+  },
+  "audit": {
+    "title": "Audit log",
+    "intro": "Who did what in your company. Entries cannot be changed.",
+    "filters": "Filters",
+    "person": "Person",
+    "anyone": "Anyone",
+    "action": "Type of action",
+    "anyAction": "Any action",
+    "from": "From",
+    "to": "To",
+    "entries": "Entries",
+    "empty": "No entries match these filters.",
+    "when": "When",
+    "who": "Who",
+    "what": "What happened",
+    "system": "Eigen Estate (automatic)",
+    "support": "Eigen Estate support: {{name}}",
+    "pagination": "Pages",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {{page}} of {{pages}} ({{total}} entries)",
+    "groups": {
+      "organization": "Company",
+      "member": "Team",
+      "ownership": "Ownership",
+      "support_access": "Support access",
+      "privacy": "Data and privacy"
+    },
+    "actions": {
+      "organization.created": "Created the company",
+      "organization.updated": "Changed company settings",
+      "organization.suspended": "Suspended the company",
+      "organization.reactivated": "Reactivated the company",
+      "member.invited": "Invited a person",
+      "member.invite_resent": "Sent an invitation again",
+      "member.invite_revoked": "Cancelled an invitation",
+      "member.joined": "Joined the company",
+      "member.role_changed": "Changed a member's role",
+      "member.deactivated": "Deactivated a member",
+      "member.reactivated": "Reactivated a member",
+      "member.removed": "Removed a member",
+      "ownership.transferred": "Transferred ownership",
+      "support_access.granted": "Allowed support access",
+      "support_access.revoked": "Ended support access",
+      "support_access.used": "Viewed company data (support)",
+      "privacy.request_created": "Requested a data export or deletion"
+    }
+  },
+  "privacy": {
+    "title": "Data and privacy",
+    "intro": "Requests about your company's data. Our team handles each request and you can follow its status here.",
+    "export": {
+      "title": "Export your data",
+      "body": "Get a copy of your company's data.",
+      "submit": "Request a data export"
+    },
+    "deletion": {
+      "title": "Delete your company",
+      "body": "Ask us to permanently delete your company and its data.",
+      "submit": "Request company deletion",
+      "confirm": "Request permanent deletion of this company?"
+    },
+    "ownerOnly": "Only an owner can make this request.",
+    "requests": "Requests",
+    "empty": "No requests yet.",
+    "type": "Request",
+    "requestedBy": "Requested by",
+    "types": {
+      "EXPORT": "Data export",
+      "DELETION": "Company deletion"
+    },
+    "statuses": {
+      "REQUESTED": "Received",
+      "IN_PROGRESS": "In progress",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled"
+    }
+  },
+  "platform": {
+    "title": "Eigen Estate staff area",
+    "intro": "Every action here is recorded. Company data is visible only with the company's permission.",
+    "created": "Created",
+    "members": "Members",
+    "owners": "Owners",
+    "pendingInvites": "Pending invitations",
+    "supportUntil": "Support access",
+    "noSupport": "Not given",
+    "summary": "Summary",
+    "back": "Back to companies",
+    "statuses": {
+      "ACTIVE": "Active",
+      "SUSPENDED": "Suspended",
+      "ARCHIVED": "Archived"
+    },
+    "companies": {
+      "title": "Companies",
+      "search": "Search by name or city",
+      "searchButton": "Search",
+      "count": "{{count}} companies",
+      "empty": "No companies found."
+    },
+    "signups": {
+      "title": "Recent sign-ups",
+      "verified": "Email confirmed",
+      "companies": "Companies"
+    },
+    "failed": {
+      "title": "Failed background jobs",
+      "empty": "No failed jobs.",
+      "type": "Job",
+      "company": "Company",
+      "attempts": "Attempts",
+      "when": "Failed at"
+    },
+    "status": {
+      "title": "Account status",
+      "reason": "Reason for suspension",
+      "suspend": "Suspend company",
+      "reactivate": "Reactivate company",
+      "suspendedBecause": "Suspended. Reason: {{reason}}"
+    },
+    "support": {
+      "title": "Support view",
+      "intro": "Read-only view of the company's team and recent activity. Works only while the company allows support access.",
+      "open": "Open support view",
+      "noGrant": "This company has not allowed support access. Ask an owner or administrator to allow it from their Security settings.",
+      "recorded": "Access allowed until {{until}}. This view is recorded in the company's audit log."
     }
   },
   "notFound": {
