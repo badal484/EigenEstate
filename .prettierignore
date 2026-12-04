@@ -5,3 +5,4 @@ coverage
 apps/voice-agent
 CLAUDE.local.md
 .plan
+packages/shared/data

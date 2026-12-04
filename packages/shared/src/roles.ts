@@ -14,3 +14,31 @@ export type OrganizationStatus = (typeof ORGANIZATION_STATUSES)[number];
 
 export const USER_STATUSES = ["INVITED", "ACTIVE", "DISABLED"] as const;
 export type UserStatus = (typeof USER_STATUSES)[number];
+
+export const ORGANIZATION_TYPES = ["BROKERAGE", "CHANNEL_PARTNER", "DEVELOPER", "OTHER"] as const;
+export type OrganizationType = (typeof ORGANIZATION_TYPES)[number];
+
+export const MEMBERSHIP_STATUSES = ["ACTIVE", "DEACTIVATED"] as const;
+export type MembershipStatus = (typeof MEMBERSHIP_STATUSES)[number];
+
+export const PRIVACY_REQUEST_TYPES = ["EXPORT", "DELETION"] as const;
+export type PrivacyRequestType = (typeof PRIVACY_REQUEST_TYPES)[number];
+export const PRIVACY_REQUEST_STATUSES = [
+  "REQUESTED",
+  "IN_PROGRESS",
+  "COMPLETED",
+  "CANCELLED",
+] as const;
+
+/** Items on the home-page checklist. Each becomes available when its module is built. */
+export const ONBOARDING_CHECKLIST = [
+  { key: "add_project", availableFromPrompt: 5 },
+  { key: "connect_whatsapp", availableFromPrompt: 7 },
+  { key: "setup_voice_advisor", availableFromPrompt: 6 },
+  { key: "upload_documents", availableFromPrompt: 9 },
+] as const;
+export type ChecklistKey = (typeof ONBOARDING_CHECKLIST)[number]["key"];
+
+/** Company wizard steps, saved as the company's onboarding step. */
+export const ONBOARDING_STEPS = ["COMPANY", "LANGUAGES", "TEAM", "DONE"] as const;
+export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];

@@ -13,6 +13,26 @@ export const ErrorCode = {
   RATE_LIMITED: "RATE_LIMITED",
   NOT_READY: "NOT_READY",
   INTERNAL: "INTERNAL",
+  // Accounts and sign-in
+  INVALID_CREDENTIALS: "INVALID_CREDENTIALS",
+  EMAIL_IN_USE: "EMAIL_IN_USE",
+  EMAIL_NOT_VERIFIED: "EMAIL_NOT_VERIFIED",
+  TOKEN_INVALID: "TOKEN_INVALID",
+  PASSWORD_REJECTED: "PASSWORD_REJECTED",
+  TWO_STEP_REQUIRED: "TWO_STEP_REQUIRED",
+  TWO_STEP_INVALID: "TWO_STEP_INVALID",
+  TWO_STEP_SETUP_REQUIRED: "TWO_STEP_SETUP_REQUIRED",
+  CSRF_FAILED: "CSRF_FAILED",
+  SESSION_EXPIRED: "SESSION_EXPIRED",
+  // Companies and teams
+  NO_ACTIVE_ORGANIZATION: "NO_ACTIVE_ORGANIZATION",
+  ORGANIZATION_SUSPENDED: "ORGANIZATION_SUSPENDED",
+  ROLE_NOT_ALLOWED: "ROLE_NOT_ALLOWED",
+  LAST_OWNER: "LAST_OWNER",
+  INVITE_EMAIL_MISMATCH: "INVITE_EMAIL_MISMATCH",
+  ALREADY_MEMBER: "ALREADY_MEMBER",
+  STORAGE_UNAVAILABLE: "STORAGE_UNAVAILABLE",
+  FEATURE_DISABLED: "FEATURE_DISABLED",
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -28,6 +48,24 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   RATE_LIMITED: 429,
   NOT_READY: 503,
   INTERNAL: 500,
+  INVALID_CREDENTIALS: 401,
+  EMAIL_IN_USE: 409,
+  EMAIL_NOT_VERIFIED: 403,
+  TOKEN_INVALID: 400,
+  PASSWORD_REJECTED: 400,
+  TWO_STEP_REQUIRED: 401,
+  TWO_STEP_INVALID: 401,
+  TWO_STEP_SETUP_REQUIRED: 403,
+  CSRF_FAILED: 403,
+  SESSION_EXPIRED: 401,
+  NO_ACTIVE_ORGANIZATION: 409,
+  ORGANIZATION_SUSPENDED: 403,
+  ROLE_NOT_ALLOWED: 403,
+  LAST_OWNER: 409,
+  INVITE_EMAIL_MISMATCH: 403,
+  ALREADY_MEMBER: 409,
+  STORAGE_UNAVAILABLE: 503,
+  FEATURE_DISABLED: 404,
 };
 
 /** The one error shape every API error uses. */
@@ -65,6 +103,27 @@ const en: Messages = {
   RATE_LIMITED: "Too many requests. Please wait a moment and try again.",
   NOT_READY: "The service is starting up or temporarily unavailable.",
   INTERNAL: "Something went wrong on our side. Please try again.",
+  INVALID_CREDENTIALS:
+    "Incorrect email or password. After several failed attempts, sign-in is paused for a few minutes.",
+  EMAIL_IN_USE:
+    "An account with this email already exists. Try logging in or resetting your password.",
+  EMAIL_NOT_VERIFIED: "Please verify your email address first.",
+  TOKEN_INVALID: "This link is invalid, has expired or has already been used.",
+  PASSWORD_REJECTED: "Please choose a stronger password.",
+  TWO_STEP_REQUIRED: "Enter the code from your authenticator app to continue.",
+  TWO_STEP_INVALID: "That code is not correct. Try again.",
+  TWO_STEP_SETUP_REQUIRED: "Set up two-step login to continue.",
+  CSRF_FAILED: "Your session could not be confirmed. Refresh the page and try again.",
+  SESSION_EXPIRED: "Your session has ended. Please log in again.",
+  NO_ACTIVE_ORGANIZATION: "Choose or create a company first.",
+  ORGANIZATION_SUSPENDED:
+    "This company's account is suspended. Please contact Eigen Estate support.",
+  ROLE_NOT_ALLOWED: "You cannot give or change this role.",
+  LAST_OWNER: "A company must always have at least one owner.",
+  INVITE_EMAIL_MISMATCH: "This invitation was sent to a different email address.",
+  ALREADY_MEMBER: "This person is already a member of the company.",
+  STORAGE_UNAVAILABLE: "File storage is not available right now. Please try again later.",
+  FEATURE_DISABLED: "This feature is not available yet.",
 };
 
 const hi: Messages = {
@@ -78,6 +137,25 @@ const hi: Messages = {
   RATE_LIMITED: "बहुत अधिक अनुरोध। कृपया थोड़ी देर बाद फिर से प्रयास करें।",
   NOT_READY: "सेवा शुरू हो रही है या अस्थायी रूप से उपलब्ध नहीं है।",
   INTERNAL: "हमारी ओर से कुछ गलत हो गया। कृपया फिर से प्रयास करें।",
+  INVALID_CREDENTIALS:
+    "ईमेल या पासवर्ड गलत है। कई बार गलत प्रयास के बाद साइन-इन कुछ मिनटों के लिए रोक दिया जाता है।",
+  EMAIL_IN_USE: "इस ईमेल से पहले से एक खाता मौजूद है। लॉग इन करें या पासवर्ड रीसेट करें।",
+  EMAIL_NOT_VERIFIED: "कृपया पहले अपना ईमेल पता सत्यापित करें।",
+  TOKEN_INVALID: "यह लिंक अमान्य है, इसकी समय-सीमा समाप्त हो गई है या इसका उपयोग हो चुका है।",
+  PASSWORD_REJECTED: "कृपया एक मज़बूत पासवर्ड चुनें।",
+  TWO_STEP_REQUIRED: "जारी रखने के लिए अपने ऑथेंटिकेटर ऐप का कोड दर्ज करें।",
+  TWO_STEP_INVALID: "यह कोड सही नहीं है। फिर से प्रयास करें।",
+  TWO_STEP_SETUP_REQUIRED: "जारी रखने के लिए दो-चरणीय लॉगिन सेट करें।",
+  CSRF_FAILED: "आपके सत्र की पुष्टि नहीं हो सकी। पेज रीफ़्रेश करके फिर से प्रयास करें।",
+  SESSION_EXPIRED: "आपका सत्र समाप्त हो गया है। कृपया फिर से लॉग इन करें।",
+  NO_ACTIVE_ORGANIZATION: "पहले कोई कंपनी चुनें या बनाएँ।",
+  ORGANIZATION_SUSPENDED: "इस कंपनी का खाता निलंबित है। कृपया Eigen Estate सहायता से संपर्क करें।",
+  ROLE_NOT_ALLOWED: "आप यह भूमिका नहीं दे सकते या बदल नहीं सकते।",
+  LAST_OWNER: "कंपनी में हमेशा कम से कम एक मालिक होना चाहिए।",
+  INVITE_EMAIL_MISMATCH: "यह आमंत्रण किसी दूसरे ईमेल पते पर भेजा गया था।",
+  ALREADY_MEMBER: "यह व्यक्ति पहले से कंपनी का सदस्य है।",
+  STORAGE_UNAVAILABLE: "फ़ाइल स्टोरेज अभी उपलब्ध नहीं है। कृपया बाद में फिर से प्रयास करें।",
+  FEATURE_DISABLED: "यह सुविधा अभी उपलब्ध नहीं है।",
 };
 
 /**

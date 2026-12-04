@@ -39,6 +39,26 @@ const storage = {
   S3_FORCE_PATH_STYLE: booleanFlag(false),
 };
 
+/** Long random strings used to sign and encrypt. Placeholders from .env.example are refused in production. */
+const secret = z.string().min(32, "Must be at least 32 characters");
+const LOCAL_SECRET_MARKER = "local-dev-only";
+
+/** Web address of the app, used in email links (e.g. http://localhost:5173). */
+const appBaseUrl = z
+  .url()
+  .default("http://localhost:5173")
+  .transform((v) => v.replace(/\/+$/, ""));
+
+const email = {
+  APP_BASE_URL: appBaseUrl,
+  /** smtp: send through SMTP (Mailpit locally). file: write each email to EMAIL_FILE_DIR (tests). */
+  EMAIL_TRANSPORT: z.enum(["smtp", "file"]).default("smtp"),
+  EMAIL_FILE_DIR: z.string().default(".data/emails"),
+  SMTP_HOST: z.string().default("localhost"),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
+  MAIL_FROM: z.string().default("Eigen Estate (local) <no-reply@eigen.local>"),
+};
+
 const withLogLevel = <T extends { NODE_ENV: z.infer<typeof nodeEnvSchema>; LOG_LEVEL?: string }>(
   env: T,
 ) => ({ ...env, LOG_LEVEL: env.LOG_LEVEL ?? defaultLogLevel(env.NODE_ENV) });
@@ -57,15 +77,56 @@ export const apiEnvSchema = z
     TRUST_PROXY: booleanFlag(false),
     ENABLE_API_DOCS: booleanFlag(true),
     ENABLE_DEMO_LOGIN: booleanFlag(false),
+    APP_BASE_URL: appBaseUrl,
+    /** Signs CSRF tokens. */
+    SESSION_SECRET: secret,
+    /** Encrypts two-step (TOTP) secrets at rest. */
+    MFA_ENCRYPTION_KEY: secret,
+    /** Session cookie has the Secure flag (HTTPS only; browsers allow it on localhost). */
+    COOKIE_SECURE: booleanFlag(true),
+    /** Log out after this many hours without activity (companies may choose less). */
+    SESSION_IDLE_HOURS: z.coerce.number().int().min(1).max(168).default(12),
+    /** Log out after this many days in any case (companies may choose less). */
+    SESSION_MAX_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+    /** Failed sign-ins in a row before the account is paused. */
+    LOGIN_MAX_FAILURES: z.coerce.number().int().min(3).max(20).default(5),
+    LOGIN_LOCK_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
+    /** Sign-in/sign-up/reset requests allowed per minute per IP address and per email. */
+    AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(10),
+    /** Google sign-in arrives in a later prompt; it must stay false until then. */
+    GOOGLE_SIGNIN_ENABLED: booleanFlag(false),
   })
   .superRefine((env, ctx) => {
     refineDemoLogin(env, ctx);
+    if (env.GOOGLE_SIGNIN_ENABLED) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["GOOGLE_SIGNIN_ENABLED"],
+        message: "Google sign-in is not built yet; keep this false.",
+      });
+    }
     if (env.NODE_ENV === "production") {
       if (env.CORS_ORIGINS.length === 0) {
         ctx.addIssue({ code: "custom", path: ["CORS_ORIGINS"], message: "Required in production" });
       }
       if (env.CORS_ORIGINS.includes("*")) {
         ctx.addIssue({ code: "custom", path: ["CORS_ORIGINS"], message: '"*" is not allowed' });
+      }
+      for (const key of ["SESSION_SECRET", "MFA_ENCRYPTION_KEY"] as const) {
+        if (env[key].includes(LOCAL_SECRET_MARKER)) {
+          ctx.addIssue({
+            code: "custom",
+            path: [key],
+            message: "Replace the local placeholder value",
+          });
+        }
+      }
+      if (!env.COOKIE_SECURE) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["COOKIE_SECURE"],
+          message: "Must be true in production",
+        });
       }
     }
   })
@@ -89,6 +150,7 @@ export const workerEnvSchema = z
     /** Nightly reconciliation: cron expression and time zone. */
     RECONCILE_CRON: z.string().default("30 2 * * *"),
     RECONCILE_TZ: z.string().default("Asia/Kolkata"),
+    ...email,
   })
   .superRefine(refineDemoLogin)
   .transform(withLogLevel);
@@ -117,9 +179,7 @@ export const OTHER_DOCUMENTED_ENV_KEYS = [
   "MINIO_CONSOLE_HOST_PORT",
   "SMTP_HOST_PORT",
   "MAILPIT_UI_HOST_PORT",
-  "SMTP_HOST",
-  "SMTP_PORT",
-  "MAIL_FROM",
+  "E2E_MAILPIT_URL",
   "WEB_PORT",
   "API_PROXY_TARGET",
 ] as const;

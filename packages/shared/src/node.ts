@@ -1,5 +1,5 @@
 /** Node-only helpers (not for the browser bundle). */
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 export { createLogger, type Logger } from "./logger.ts";
@@ -34,4 +34,20 @@ export function loadConfigOrExit<T>(parse: () => T): T {
     process.stderr.write(`\n${error instanceof Error ? error.message : String(error)}\n\n`);
     process.exit(1);
   }
+}
+
+let commonPasswords: Set<string> | undefined;
+
+/** True if the (lower-cased) word is in the bundled list of 10,000 common passwords. */
+export function isCommonPassword(word: string): boolean {
+  if (!commonPasswords) {
+    const file = new URL("../data/common-passwords.txt", import.meta.url);
+    commonPasswords = new Set(
+      readFileSync(file, "utf8")
+        .split("\n")
+        .map((l) => l.trim())
+        .filter((l) => l && !l.startsWith("#")),
+    );
+  }
+  return commonPasswords.has(word.toLowerCase());
 }

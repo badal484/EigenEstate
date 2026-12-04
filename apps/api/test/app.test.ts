@@ -173,7 +173,12 @@ describe("security", () => {
     expect((await app.inject({ url: "/api/docs/json" })).json().openapi).toMatch(/^3/);
     await app.close();
     ({ app } = await testApp({
-      env: { NODE_ENV: "production", ENABLE_API_DOCS: "true" },
+      env: {
+        NODE_ENV: "production",
+        ENABLE_API_DOCS: "true",
+        SESSION_SECRET: "a-real-production-session-secret-0123456789",
+        MFA_ENCRYPTION_KEY: "a-real-production-encryption-key-0123456789",
+      },
     }));
     expect((await app.inject({ url: "/api/docs/json" })).statusCode).toBe(404);
   });

@@ -32,6 +32,12 @@ const base = {
   S3_BUCKET: "bucket",
   S3_ACCESS_KEY_ID: "id",
   S3_SECRET_ACCESS_KEY: "secret",
+  SESSION_SECRET: "local-dev-only-session-secret-change-me",
+  MFA_ENCRYPTION_KEY: "local-dev-only-two-step-key-change-me",
+};
+const prodSecrets = {
+  SESSION_SECRET: "a-real-production-session-secret-0123456789",
+  MFA_ENCRYPTION_KEY: "a-real-production-encryption-key-0123456789",
 };
 
 describe(".env.example", () => {
@@ -64,7 +70,12 @@ describe("api config per environment", () => {
   });
 
   it("production: docs forced off, CORS required, demo login refused", () => {
-    const prod = { ...base, NODE_ENV: "production", CORS_ORIGINS: "https://app.example.com" };
+    const prod = {
+      ...base,
+      ...prodSecrets,
+      NODE_ENV: "production",
+      CORS_ORIGINS: "https://app.example.com",
+    };
     const env = parseEnv(apiEnvSchema, { ...prod, ENABLE_API_DOCS: "true" });
     expect(env.ENABLE_API_DOCS).toBe(false);
     expect(env.LOG_LEVEL).toBe("info");
@@ -73,12 +84,34 @@ describe("api config per environment", () => {
     expect(() => parseEnv(apiEnvSchema, { ...prod, ENABLE_DEMO_LOGIN: "true" })).toThrow(
       /ENABLE_DEMO_LOGIN/,
     );
+    expect(() => parseEnv(apiEnvSchema, { ...prod, SESSION_SECRET: base.SESSION_SECRET })).toThrow(
+      /SESSION_SECRET: Replace the local placeholder/,
+    );
+    expect(() => parseEnv(apiEnvSchema, { ...prod, COOKIE_SECURE: "false" })).toThrow(
+      /COOKIE_SECURE/,
+    );
   });
 
   it("stops with a clear message when required values are missing", () => {
     expect(() => parseEnv(apiEnvSchema, {})).toThrow(/DATABASE_URL[\s\S]*S3_BUCKET/);
     expect(() => parseEnv(apiEnvSchema, { ...base, DATABASE_URL: "mysql://x" })).toThrow(
       /postgres:\/\//,
+    );
+  });
+});
+
+describe("sign-in settings", () => {
+  it("has safe defaults and keeps Google sign-in off", () => {
+    const env = parseEnv(apiEnvSchema, base);
+    expect(env.SESSION_IDLE_HOURS).toBe(12);
+    expect(env.SESSION_MAX_DAYS).toBe(30);
+    expect(env.COOKIE_SECURE).toBe(true);
+    expect(env.GOOGLE_SIGNIN_ENABLED).toBe(false);
+    expect(() => parseEnv(apiEnvSchema, { ...base, GOOGLE_SIGNIN_ENABLED: "true" })).toThrow(
+      /GOOGLE_SIGNIN_ENABLED/,
+    );
+    expect(() => parseEnv(apiEnvSchema, { ...base, SESSION_SECRET: "short" })).toThrow(
+      /SESSION_SECRET/,
     );
   });
 });

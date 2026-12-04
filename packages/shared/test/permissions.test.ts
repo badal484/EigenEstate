@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import {
+  canAssignRole,
+  canManageMember,
+  hasPermission,
+  PERMISSIONS,
+  renderPermissionMatrix,
+  ROLE_PERMISSIONS,
+} from "../src/permissions.ts";
+import { MEMBERSHIP_ROLES } from "../src/roles.ts";
+
+describe("permission matrix", () => {
+  it("is exactly this table (update docs/permissions.md when it changes)", () => {
+    const table = renderPermissionMatrix();
+    console.log(`\n${table}\n`);
+    expect(table).toBe(
+      [
+        "permission               | OWNER           | ADMIN           | MANAGER         | AGENT           | CHANNEL_PARTNER | VIEWER",
+        "org.view                 | yes             | yes             | yes             | yes             | yes             | yes",
+        "org.edit                 | yes             | yes             | -               | -               | -               | -",
+        "onboarding.manage        | yes             | yes             | -               | -               | -               | -",
+        "team.view                | yes             | yes             | yes             | yes             | -               | yes",
+        "team.invite              | yes             | yes             | yes             | -               | -               | -",
+        "team.manage              | yes             | yes             | -               | -               | -               | -",
+        "ownership.transfer       | yes             | -               | -               | -               | -               | -",
+        "settings.security.view   | yes             | yes             | -               | -               | -               | -",
+        "settings.security.edit   | yes             | yes             | -               | -               | -               | -",
+        "audit.view               | yes             | yes             | -               | -               | -               | -",
+        "billing.view             | yes             | yes             | -               | -               | -               | -",
+        "privacy.view             | yes             | yes             | -               | -               | -               | -",
+        "privacy.export.request   | yes             | yes             | -               | -               | -               | -",
+        "privacy.deletion.request | yes             | -               | -               | -               | -               | -",
+        "support_access.manage    | yes             | yes             | -               | -               | -               | -",
+        "crm.records.view_all     | yes             | yes             | yes             | -               | -               | yes",
+        "crm.records.view_own     | -               | -               | -               | yes             | yes             | -",
+      ].join("\n"),
+    );
+  });
+
+  it("every role has only known permissions, and OWNER can do every company action", () => {
+    for (const role of MEMBERSHIP_ROLES) {
+      for (const p of ROLE_PERMISSIONS[role]) expect(PERMISSIONS).toContain(p);
+    }
+    expect(hasPermission("OWNER", "ownership.transfer")).toBe(true);
+    expect(hasPermission("ADMIN", "ownership.transfer")).toBe(false);
+  });
+
+  it("roles can only be given at or below one's own level", () => {
+    expect(canAssignRole("ADMIN", "ADMIN")).toBe(true);
+    expect(canAssignRole("ADMIN", "OWNER")).toBe(false);
+    expect(canAssignRole("MANAGER", "AGENT")).toBe(true);
+    expect(canAssignRole("MANAGER", "ADMIN")).toBe(false);
+    expect(canManageMember("ADMIN", "OWNER")).toBe(false);
+    expect(canManageMember("OWNER", "OWNER")).toBe(true);
+  });
+});

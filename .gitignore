@@ -24,3 +24,6 @@ coverage/
 # python (voice agent, later)
 __pycache__/
 .venv/
+
+# local runtime data (emails written by EMAIL_TRANSPORT=file, test artifacts)
+.data/

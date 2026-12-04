@@ -13,6 +13,8 @@ export function testEnv(overrides: Record<string, string> = {}): ApiEnv {
     S3_ACCESS_KEY_ID: "test",
     S3_SECRET_ACCESS_KEY: "test",
     CORS_ORIGINS: "http://localhost:5173",
+    SESSION_SECRET: "local-dev-only-session-secret-for-tests",
+    MFA_ENCRYPTION_KEY: "local-dev-only-two-step-key-for-tests",
     ...overrides,
   });
 }
