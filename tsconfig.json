@@ -1,0 +1,5 @@
+{
+  "extends": "@eigen/config/tsconfig.base.json",
+  "compilerOptions": { "noEmit": true },
+  "include": ["*.js", "*.ts"]
+}

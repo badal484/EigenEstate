@@ -1,0 +1,34 @@
+{
+  "name": "eigen-estate",
+  "private": true,
+  "description": "Eigen Estate: AI property advisor, CRM and Document Intelligence for Indian real estate",
+  "type": "module",
+  "packageManager": "pnpm@12.4.2",
+  "engines": {
+    "node": ">=22.12.0 <23",
+    "pnpm": ">=12.4.2"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @eigen/api --filter @eigen/worker --filter @eigen/web dev",
+    "build": "pnpm -r build",
+    "lint": "eslint . --max-warnings=0 && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "test:integration": "pnpm db:test:prepare && pnpm -r --workspace-concurrency=1 test:integration",
+    "infra:up": "docker compose up -d --wait",
+    "infra:down": "docker compose down",
+    "db:setup": "pnpm --filter @eigen/db setup-roles",
+    "db:migrate": "pnpm --filter @eigen/db migrate",
+    "db:reset": "pnpm --filter @eigen/db reset",
+    "db:seed": "pnpm --filter @eigen/db seed",
+    "db:test:prepare": "pnpm --filter @eigen/db test:prepare",
+    "i18n:check": "pnpm --filter @eigen/web i18n:check"
+  },
+  "devDependencies": {
+    "@eigen/config": "workspace:*",
+    "eslint": "^9.39.5",
+    "prettier": "^3.6.2",
+    "typescript": "~5.9.3"
+  }
+}

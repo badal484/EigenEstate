@@ -1,0 +1,27 @@
+{
+  "name": "@eigen/shared",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared schemas, types, error codes and money/date/phone/i18n helpers",
+  "exports": {
+    ".": "./src/index.ts",
+    "./logger": "./src/logger.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:integration": "echo 'no integration tests in @eigen/shared'"
+  },
+  "dependencies": {
+    "libphonenumber-js": "^1.12.26",
+    "pino": "^9.14.0",
+    "zod": "^4.1.13"
+  },
+  "devDependencies": {
+    "@eigen/config": "workspace:*",
+    "@types/node": "^22.19.1",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.7"
+  }
+}
