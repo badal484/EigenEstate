@@ -78,3 +78,12 @@ describe("redaction", () => {
     expect(out).toContain('"level":"info"');
   });
 });
+
+describe("request logging", () => {
+  it("redacts URL-encoded personal data in request URLs", async () => {
+    const { redactUrl } = await import("../src/logger.ts");
+    expect(redactUrl("/api/v1/x?phone=%2B919876500001&email=owner%40example.com")).toBe(
+      "/api/v1/x?phone=[PHONE]&email=[EMAIL]",
+    );
+  });
+});

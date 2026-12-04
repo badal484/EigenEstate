@@ -1,0 +1,38 @@
+{
+  "name": "@eigen/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "REST API (Fastify) under /api/v1",
+  "scripts": {
+    "dev": "tsx watch --clear-screen=false src/server.ts",
+    "build": "tsup",
+    "start": "node dist/server.js",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1184.0",
+    "@eigen/db": "workspace:*",
+    "@eigen/shared": "workspace:*",
+    "@fastify/cors": "^11.4.3",
+    "@fastify/helmet": "^13.2.0",
+    "@fastify/rate-limit": "^11.3.0",
+    "@fastify/swagger": "^9.9.5",
+    "@fastify/swagger-ui": "^6.1.5",
+    "@prisma/client": "~6.19.3",
+    "fastify": "^5.12.8",
+    "fastify-plugin": "^6.0.1",
+    "fastify-type-provider-zod": "^6.1.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eigen/config": "workspace:*",
+    "@types/node": "^22.19.1",
+    "tsup": "^8.5.1",
+    "tsx": "^4.21.0",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.7"
+  }
+}
