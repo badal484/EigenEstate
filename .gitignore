@@ -1,0 +1,26 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# builds
+dist/
+build/
+coverage/
+*.tsbuildinfo
+.vite/
+
+# environment (only .env.example is committed)
+.env
+.env.*
+!.env.example
+
+# local tool settings
+.claude/settings.local.json
+
+# logs and OS files
+*.log
+.DS_Store
+
+# python (voice agent, later)
+__pycache__/
+.venv/
