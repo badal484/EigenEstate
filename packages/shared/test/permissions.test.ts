@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   canAssignRole,
@@ -10,6 +11,11 @@ import {
 import { MEMBERSHIP_ROLES } from "../src/roles.ts";
 
 describe("permission matrix", () => {
+  it("docs/permissions.md shows the same table as the code", () => {
+    const doc = readFileSync(new URL("../../../docs/permissions.md", import.meta.url), "utf8");
+    expect(doc).toContain(renderPermissionMatrix());
+  });
+
   it("is exactly this table (update docs/permissions.md when it changes)", () => {
     const table = renderPermissionMatrix();
     console.log(`\n${table}\n`);
