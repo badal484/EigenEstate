@@ -1,38 +1,97 @@
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
-import { type EventPayload, type EventType, parseEventPayload } from "@eigen/shared";
+import { type EventPayload, type EventType, eventScope, parseEventPayload } from "@eigen/shared";
 import type { Db, TenantTx } from "./client.ts";
+
+export interface EventActor {
+  type: "USER" | "PLATFORM_ADMIN" | "SYSTEM";
+  userId?: string | null;
+  /** Display name at the time of the action (kept in the audit log). */
+  label?: string | null;
+}
+
+export const SYSTEM_ACTOR: EventActor = { type: "SYSTEM" };
+
+export interface EmitEventInput<T extends EventType> {
+  type: T;
+  payload: EventPayload<T>;
+  /** Required for company events. */
+  organizationId?: string | null;
+  /** Required for personal events: the person the event is about. */
+  userId?: string | null;
+  actor?: EventActor;
+  /** What the audit entry is about; defaults are derived from the event. */
+  entity?: { type: string; id?: string | null };
+  /** Extra, non-personal details for the audit entry. */
+  metadata?: Record<string, unknown>;
+  /** Same key twice = one event. Defaults to a fresh UUID. */
+  idempotencyKey?: string;
+  /** IP address for personal security entries (sign-in). */
+  ip?: string | null;
+}
 
 /**
  * Sync rule 2: every change is announced.
- * Call emitEvent with the SAME transaction (TenantTx) that makes the change,
- * so the change and its announcement are saved together or not at all.
+ * Call with the SAME transaction (TenantTx) that makes the change: the outbox event
+ * and its audit entry are saved together with the change, or not at all.
+ * Returns the event id, or null if an event with the same idempotency key exists.
  */
 export async function emitEvent<T extends EventType>(
   tx: TenantTx,
-  event: {
-    organizationId: string;
-    type: T;
-    payload: EventPayload<T>;
-    /** Same key twice = one event. Defaults to a fresh UUID. */
-    idempotencyKey?: string;
-  },
-): Promise<void> {
+  event: EmitEventInput<T>,
+): Promise<string | null> {
   const payload = parseEventPayload(event.type, event.payload);
-  await tx.outboxEvent.createMany({
+  const scope = eventScope(event.type);
+  const organizationId = scope === "organization" ? (event.organizationId ?? null) : null;
+  const userId = scope === "user" ? (event.userId ?? null) : null;
+  if (scope === "organization" && !organizationId) {
+    throw new Error(`${event.type} is a company event: organizationId is required`);
+  }
+  if (scope === "user" && !userId) {
+    throw new Error(`${event.type} is a personal event: userId is required`);
+  }
+  const id = randomUUID();
+  const created = await tx.outboxEvent.createMany({
     data: {
-      organizationId: event.organizationId,
+      id,
+      organizationId,
+      userId,
       type: event.type,
       payload: payload as Prisma.InputJsonValue,
-      idempotencyKey: event.idempotencyKey ?? randomUUID(),
+      idempotencyKey: event.idempotencyKey ?? id,
     },
     skipDuplicates: true,
   });
+  if (created.count === 0) return null;
+
+  const actor = event.actor ?? SYSTEM_ACTOR;
+  const firstId = Object.entries(payload as Record<string, unknown>).find(
+    ([k, v]) => k.endsWith("Id") && typeof v === "string",
+  )?.[1] as string | undefined;
+  await tx.auditEvent.create({
+    data: {
+      organizationId,
+      subjectUserId: userId,
+      actorType: actor.type,
+      actorUserId: actor.userId ?? null,
+      actorLabel: actor.label ?? null,
+      action: event.type,
+      entityType: event.entity?.type ?? event.type.split(".")[0]!,
+      entityId: event.entity ? (event.entity.id ?? null) : (firstId ?? null),
+      metadata: {
+        ...(event.metadata ?? {}),
+        ...(event.ip ? { ip: event.ip } : {}),
+      } as Prisma.InputJsonObject,
+      sourceEventId: id,
+    },
+  });
+  return id;
 }
 
 export interface ClaimedOutboxEvent {
   id: string;
-  organizationId: string;
+  organizationId: string | null;
+  userId: string | null;
   type: string;
 }
 
@@ -45,15 +104,21 @@ export async function claimOutboxBatch(
   options: { limit: number; requeueAfterMinutes: number },
 ): Promise<ClaimedOutboxEvent[]> {
   const rows = await db.prisma.$queryRaw<
-    Array<{ id: string; organization_id: string; type: string }>
+    Array<{ id: string; organization_id: string | null; user_id: string | null; type: string }>
   >`SELECT * FROM outbox_claim_batch(${options.limit}::int, make_interval(mins => ${options.requeueAfterMinutes}::int))`;
-  return rows.map((r) => ({ id: r.id, organizationId: r.organization_id, type: r.type }));
+  return rows.map((r) => ({
+    id: r.id,
+    organizationId: r.organization_id,
+    userId: r.user_id,
+    type: r.type,
+  }));
 }
 
 export interface OutboxProblem {
   problem: "failed" | "stuck";
   eventId: string;
-  organizationId: string;
+  organizationId: string | null;
+  userId: string | null;
   type: string;
   attempts: number;
   lastError: string | null;
@@ -75,7 +140,8 @@ export async function outboxProblemReport(
     Array<{
       problem: "failed" | "stuck";
       event_id: string;
-      organization_id: string;
+      organization_id: string | null;
+      user_id: string | null;
       type: string;
       attempts: number;
       last_error: string | null;
@@ -91,6 +157,7 @@ export async function outboxProblemReport(
       problem: r.problem,
       eventId: r.event_id,
       organizationId: r.organization_id,
+      userId: r.user_id,
       type: r.type,
       attempts: r.attempts,
       lastError: r.last_error,

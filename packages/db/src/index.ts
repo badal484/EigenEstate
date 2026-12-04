@@ -1,5 +1,21 @@
 export { Prisma } from "@prisma/client";
-export type { AuditEvent, Membership, Organization, OutboxEvent, User } from "@prisma/client";
+export type {
+  AuditEvent,
+  AuthToken,
+  EmailDelivery,
+  Invitation,
+  Membership,
+  Organization,
+  OutboxEvent,
+  PlatformAdmin,
+  PrivacyRequest,
+  RecoveryCode,
+  Session,
+  SupportAccessGrant,
+  User,
+} from "@prisma/client";
 export * from "./client.ts";
+export * from "./lookups.ts";
 export * from "./organizations.ts";
 export * from "./outbox.ts";
+export * from "./platform.ts";

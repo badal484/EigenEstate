@@ -4,14 +4,17 @@ import type { Logger } from "@eigen/shared/node";
 
 export interface OutboxEventInfo {
   id: string;
-  organizationId: string;
+  /** Set for company events. */
+  organizationId: string | null;
+  /** Set for personal events. */
+  userId: string | null;
   type: string;
   attempts: number;
   createdAt: Date;
 }
 
 export interface HandlerContext<T extends EventType> {
-  /** Transaction scoped to the event's company (Row-Level Security applies). */
+  /** Transaction scoped to the event's company or person (Row-Level Security applies). */
   tx: TenantTx;
   event: OutboxEventInfo;
   payload: EventPayload<T>;

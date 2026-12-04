@@ -6,7 +6,8 @@ export const OUTBOX_QUEUE = "outbox-dispatch";
 
 export interface DispatchJobData {
   eventId: string;
-  organizationId: string;
+  organizationId: string | null;
+  userId: string | null;
   type: string;
 }
 
@@ -29,6 +30,7 @@ export async function relayOnce(deps: {
     const data: DispatchJobData = {
       eventId: event.id,
       organizationId: event.organizationId,
+      userId: event.userId,
       type: event.type,
     };
     const jobId = await deps.boss.send(OUTBOX_QUEUE, data, { singletonKey: event.id });

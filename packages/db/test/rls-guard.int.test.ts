@@ -8,8 +8,18 @@ import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ownerRoleClient } from "./helpers.ts";
 
-/** Tables that are global by design (protected by their own policies). */
-const GLOBAL_TABLES = new Set(["organizations", "users"]);
+/** Tables that are not owned by one company (protected by their own policies). */
+const GLOBAL_TABLES = new Set([
+  "organizations",
+  "users",
+  "sessions",
+  "auth_tokens",
+  "recovery_codes",
+  "platform_admins",
+  "platform_audit_events",
+]);
+/** Tables whose rows belong to a company OR to one person (organization_id may be null). */
+const MIXED_TABLES = new Set(["audit_events", "outbox_events", "email_deliveries"]);
 
 let owner: pg.Client;
 beforeAll(async () => {
@@ -70,10 +80,25 @@ describe("RLS guard", () => {
     for (const r of rows.filter((r) => !GLOBAL_TABLES.has(r.table))) {
       expect({ table: r.table, notnull: r.notnull, indexed: r.indexed }).toEqual({
         table: r.table,
-        notnull: true,
+        notnull: !MIXED_TABLES.has(r.table),
         indexed: true,
       });
     }
+  });
+
+  it("mixed tables always belong to a company or a person", async () => {
+    const { rows } = await owner.query<{ table: string }>(`
+      SELECT c.conrelid::regclass::text AS table FROM pg_constraint c
+       WHERE c.contype = 'c' AND c.conname LIKE '%_owner_present'`);
+    expect(rows.map((r) => r.table).sort()).toEqual([...MIXED_TABLES].sort());
+  });
+
+  it("every company policy applies to the app role and includes the membership check", async () => {
+    const { rows } = await owner.query<{ table: string; policy: string; qual: string }>(`
+      SELECT tablename AS table, policyname AS policy, qual FROM pg_policies
+       WHERE schemaname = 'public' AND policyname = 'tenant_isolation'`);
+    expect(rows.length).toBeGreaterThanOrEqual(8);
+    for (const r of rows) expect(r.qual, r.table).toContain("app_org_access_ok");
   });
 
   it("the migrations table is not reachable by the app role", async () => {

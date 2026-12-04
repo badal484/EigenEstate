@@ -1,30 +1,49 @@
-import type { Prisma } from "@prisma/client";
-import { PrismaClient } from "@prisma/client";
+import { type Prisma, PrismaClient } from "@prisma/client";
 import { z } from "zod";
 
 /**
- * A Prisma transaction that is scoped to one company (organization).
- * Only obtainable through withOrg / withContext, so code that receives a
- * TenantTx knows Row-Level Security is set up for the right company.
+ * A Prisma transaction with the database context set (company, person, actor).
+ * Only obtainable through the with* functions below.
  */
 export type TenantTx = Prisma.TransactionClient & { readonly __tenant: unique symbol };
 
+/**
+ * Who is acting. The database checks this on every company row:
+ *  - member:  a person working in a company; must be an ACTIVE member of an ACTIVE company
+ *  - support: Eigen Estate staff; needs an active support-access grant from the company
+ *  - user:    a person outside any company (own profile, sessions, two-step login)
+ *  - system:  the worker and trusted internal steps (creating a company, accepting an invite)
+ */
+export type Actor = "member" | "support" | "user" | "system";
+
 export interface TenantContext {
-  /** The company whose data may be read or written. */
-  orgId: string;
-  /** Optional: the signed-in person. Lets a user see their own user row. */
+  actor: Actor;
+  /** Company whose rows may be used (required for member and support). */
+  orgId?: string | null;
+  /** Person acting (required for member, support and user). */
   userId?: string | null;
 }
 
 export interface Db {
   /**
-   * Raw client. Queries on company tables made with it (outside withOrg)
-   * return nothing, because Row-Level Security finds no company set.
+   * Raw client. Queries on company or personal tables made with it return nothing,
+   * because Row-Level Security finds no context set.
    */
   readonly prisma: PrismaClient;
-  /** Runs fn in a transaction where only `orgId`'s rows are visible. */
+  /** System work inside one company (worker, seed, trusted internal steps). */
   withOrg<T>(orgId: string, fn: (tx: TenantTx) => Promise<T>): Promise<T>;
-  /** Like withOrg, also setting the current user. */
+  /** A person working in a company. The database refuses rows unless they are an active member. */
+  withMember<T>(
+    ctx: { orgId: string; userId: string },
+    fn: (tx: TenantTx) => Promise<T>,
+  ): Promise<T>;
+  /** Eigen Estate staff viewing a company. The database refuses rows without an active grant. */
+  withSupport<T>(
+    ctx: { orgId: string; adminUserId: string },
+    fn: (tx: TenantTx) => Promise<T>,
+  ): Promise<T>;
+  /** A person outside any company (their own sessions, profile, two-step settings). */
+  withUser<T>(userId: string, fn: (tx: TenantTx) => Promise<T>): Promise<T>;
   withContext<T>(context: TenantContext, fn: (tx: TenantTx) => Promise<T>): Promise<T>;
   disconnect(): Promise<void>;
 }
@@ -34,7 +53,7 @@ const uuid = z.uuid();
 export interface CreateDbOptions {
   url: string;
   poolSize?: number;
-  /** Max time (ms) one withOrg transaction may run. */
+  /** Max time (ms) one transaction may run. */
   transactionTimeoutMs?: number;
 }
 
@@ -46,13 +65,22 @@ export function createDb(options: CreateDbOptions): Db {
 
   const withContext: Db["withContext"] = async (context, fn) => {
     // Validate first: a bad value must never reach the database setting.
-    const orgId = uuid.parse(context.orgId);
+    const orgId = context.orgId ? uuid.parse(context.orgId) : "";
     const userId = context.userId ? uuid.parse(context.userId) : "";
+    if ((context.actor === "member" || context.actor === "support") && (!orgId || !userId)) {
+      throw new Error(`${context.actor} context needs both orgId and userId`);
+    }
+    if (context.actor === "user" && !userId) throw new Error("user context needs userId");
+    if (context.actor === "system" && !orgId && !userId) {
+      throw new Error("system context needs orgId or userId");
+    }
     return prisma.$transaction(
       async (tx) => {
         // set_config(..., true) == SET LOCAL: reset automatically when the transaction ends,
         // so a pooled connection never keeps another company's context.
-        await tx.$queryRaw`SELECT set_config('app.org_id', ${orgId}, true), set_config('app.user_id', ${userId}, true)`;
+        await tx.$queryRaw`SELECT set_config('app.org_id', ${orgId}, true),
+                                  set_config('app.user_id', ${userId}, true),
+                                  set_config('app.actor', ${context.actor}, true)`;
         return fn(tx as TenantTx);
       },
       { timeout, maxWait: 5_000 },
@@ -62,7 +90,11 @@ export function createDb(options: CreateDbOptions): Db {
   return {
     prisma,
     withContext,
-    withOrg: (orgId, fn) => withContext({ orgId }, fn),
+    withOrg: (orgId, fn) => withContext({ actor: "system", orgId }, fn),
+    withMember: ({ orgId, userId }, fn) => withContext({ actor: "member", orgId, userId }, fn),
+    withSupport: ({ orgId, adminUserId }, fn) =>
+      withContext({ actor: "support", orgId, userId: adminUserId }, fn),
+    withUser: (userId, fn) => withContext({ actor: "user", userId }, fn),
     disconnect: () => prisma.$disconnect(),
   };
 }

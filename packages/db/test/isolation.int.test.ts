@@ -142,7 +142,10 @@ describe("no company set", () => {
     expect(await db.prisma.organization.count()).toBe(0);
     // A raw session that sets the value without LOCAL is reset by the next transaction too.
     await raw.query("BEGIN");
-    await raw.query("SELECT set_config('app.org_id', $1, true)", [A()]);
+    await raw.query(
+      "SELECT set_config('app.org_id', $1, true), set_config('app.actor', 'system', true)",
+      [A()],
+    );
     expect((await raw.query("SELECT * FROM organizations")).rowCount).toBe(1);
     await raw.query("COMMIT");
     expect((await raw.query("SELECT * FROM organizations")).rowCount).toBe(0);
@@ -176,9 +179,12 @@ describe("the app role cannot turn isolation off", () => {
     "CREATE POLICY sneaky ON memberships USING (true)",
     "SET ROLE eigen_owner",
     "ALTER ROLE eigen_app BYPASSRLS",
+    "ALTER TABLE sessions DISABLE ROW LEVEL SECURITY",
+    "DROP POLICY tenant_isolation ON invitations",
+    "INSERT INTO platform_admins (user_id, created_by) VALUES (gen_random_uuid(), 'x')",
   ])("refuses: %s", async (sql) => {
     await expect(raw.query(sql)).rejects.toThrow(
-      /must be owner|permission denied|must have|only roles with/i,
+      /must be owner|permission denied|must have|only roles with|row-level security/i,
     );
   });
 

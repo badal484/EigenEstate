@@ -1,44 +1,73 @@
 import { randomUUID } from "node:crypto";
-import { DEFAULT_TIMEZONE, type Locale } from "@eigen/shared";
+import {
+  DEFAULT_TIMEZONE,
+  type Locale,
+  type OrganizationType,
+  type OnboardingStep,
+} from "@eigen/shared";
 import type { Db } from "./client.ts";
-import { emitEvent } from "./outbox.ts";
+import { emitEvent, type EventActor } from "./outbox.ts";
 
-export interface CreateOrganizationInput {
-  id?: string;
+/** URL-friendly, unique-enough company slug: "Asha Realty" -> "asha-realty-3f9a1c". */
+export function makeSlug(name: string): string {
+  const base = name
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+  return `${base || "company"}-${randomUUID().slice(0, 6)}`;
+}
+
+export interface CompanyProfileInput {
   name: string;
-  slug: string;
+  type?: OrganizationType;
+  city?: string | null;
+  state?: string | null;
+  reraNumber?: string | null;
+  gstin?: string | null;
+  pan?: string | null;
   defaultLocale?: Locale;
-  timezone?: string;
-  owner: { id?: string; email: string; name: string; locale?: Locale };
+  languages?: Locale[];
 }
 
 /**
- * Creates a company with its first owner, and announces `organization.created`
- * in the same transaction.
+ * Creates a company for an existing (verified) person, who becomes its OWNER, and
+ * announces `organization.created` in the same transaction. Runs as a trusted system
+ * step because the person is not a member until this transaction commits.
  */
-export async function createOrganizationWithOwner(db: Db, input: CreateOrganizationInput) {
+export async function createOrganizationForUser(
+  db: Db,
+  input: CompanyProfileInput & {
+    id?: string;
+    slug?: string;
+    ownerUserId: string;
+    actor?: EventActor;
+    onboardingStep?: OnboardingStep;
+  },
+) {
   const orgId = input.id ?? randomUUID();
-  const userId = input.owner.id ?? randomUUID();
-  return db.withContext({ orgId, userId }, async (tx) => {
+  return db.withContext({ actor: "system", orgId, userId: input.ownerUserId }, async (tx) => {
     const organization = await tx.organization.create({
       data: {
         id: orgId,
         name: input.name,
-        slug: input.slug,
+        slug: input.slug ?? makeSlug(input.name),
+        type: input.type ?? "OTHER",
+        city: input.city ?? null,
+        state: input.state ?? null,
+        reraNumber: input.reraNumber ?? null,
+        gstin: input.gstin ?? null,
+        pan: input.pan ?? null,
         defaultLocale: input.defaultLocale ?? "en",
-        timezone: input.timezone ?? DEFAULT_TIMEZONE,
+        languages: input.languages ?? [input.defaultLocale ?? "en"],
+        timezone: DEFAULT_TIMEZONE,
+        onboardingStep: input.onboardingStep ?? "DONE",
       },
     });
-    const owner = await tx.user.create({
-      data: {
-        id: userId,
-        email: input.owner.email.trim().toLowerCase(),
-        name: input.owner.name,
-        locale: input.owner.locale ?? input.defaultLocale ?? "en",
-        status: "ACTIVE",
-      },
+    const membership = await tx.membership.create({
+      data: { organizationId: orgId, userId: input.ownerUserId, role: "OWNER" },
     });
-    await tx.membership.create({ data: { organizationId: orgId, userId, role: "OWNER" } });
     await emitEvent(tx, {
       organizationId: orgId,
       type: "organization.created",
@@ -46,10 +75,64 @@ export async function createOrganizationWithOwner(db: Db, input: CreateOrganizat
         organizationId: orgId,
         name: organization.name,
         slug: organization.slug,
-        createdByUserId: userId,
+        createdByUserId: input.ownerUserId,
       },
+      actor: input.actor ?? { type: "SYSTEM" },
       idempotencyKey: `organization.created:${orgId}`,
     });
-    return { organization, owner };
+    return { organization, membership };
   });
+}
+
+/** Creates a verified person (no password) as a system step. Used by seed and tests. */
+export async function createUser(
+  db: Db,
+  input: {
+    id?: string;
+    email: string;
+    name: string;
+    locale?: Locale;
+    passwordHash?: string | null;
+    verified?: boolean;
+  },
+) {
+  const userId = input.id ?? randomUUID();
+  return db.withContext({ actor: "system", userId }, (tx) =>
+    tx.user.create({
+      data: {
+        id: userId,
+        email: input.email.trim().toLowerCase(),
+        name: input.name,
+        locale: input.locale ?? "en",
+        status: "ACTIVE",
+        passwordHash: input.passwordHash ?? null,
+        emailVerifiedAt: input.verified === false ? null : new Date(),
+      },
+    }),
+  );
+}
+
+export interface CreateOrganizationInput extends CompanyProfileInput {
+  id?: string;
+  slug: string;
+  owner: {
+    id?: string;
+    email: string;
+    name: string;
+    locale?: Locale;
+    passwordHash?: string | null;
+  };
+}
+
+/** Creates a person and a company they own. Used by seed and tests. */
+export async function createOrganizationWithOwner(db: Db, input: CreateOrganizationInput) {
+  const owner = await createUser(db, {
+    ...input.owner,
+    locale: input.owner.locale ?? input.defaultLocale ?? "en",
+  });
+  const { organization } = await createOrganizationForUser(db, {
+    ...input,
+    ownerUserId: owner.id,
+  });
+  return { organization, owner };
 }

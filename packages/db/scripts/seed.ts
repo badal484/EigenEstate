@@ -2,6 +2,10 @@
  * Local demo data: two companies with one owner each, so company isolation can
  * be seen locally. FAKE data only (example.com addresses are reserved for examples).
  * Runs as the app role, through the same code the product uses. Safe to run again.
+ *
+ * The demo owners have NO password (this repository is public, so no shared
+ * credentials). To sign in as one locally, use "Forgot password" on the login page
+ * and open the reset link from Mailpit (or from .data/emails with EMAIL_TRANSPORT=file).
  */
 import { nodeEnvSchema, parseEnv, postgresUrl } from "@eigen/shared";
 import { loadConfigOrExit, loadDotEnv } from "@eigen/shared/node";
@@ -23,7 +27,11 @@ const DEMO_COMPANIES = [
     id: "0a6b1c3e-0000-4000-8000-00000000a001",
     name: "Asha Realty (Demo)",
     slug: "asha-realty-demo",
+    type: "BROKERAGE" as const,
+    city: "Pune",
+    state: "MH",
     defaultLocale: "en" as const,
+    languages: ["en" as const, "mr" as const, "hi" as const],
     owner: {
       id: "0a6b1c3e-0000-4000-8000-0000000a0001",
       email: "owner@asha-realty.example.com",
@@ -34,7 +42,11 @@ const DEMO_COMPANIES = [
     id: "0a6b1c3e-0000-4000-8000-00000000b002",
     name: "Bodhi Homes (Demo)",
     slug: "bodhi-homes-demo",
+    type: "DEVELOPER" as const,
+    city: "Lucknow",
+    state: "UP",
     defaultLocale: "hi" as const,
+    languages: ["hi" as const, "en" as const],
     owner: {
       id: "0a6b1c3e-0000-4000-8000-0000000b0002",
       email: "owner@bodhi-homes.example.com",

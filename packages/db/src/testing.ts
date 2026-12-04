@@ -5,7 +5,7 @@
 import { randomUUID } from "node:crypto";
 import { loadDotEnv } from "@eigen/shared/node";
 import { createDb, type Db } from "./client.ts";
-import { createOrganizationWithOwner } from "./organizations.ts";
+import { createOrganizationWithOwner, createUser } from "./organizations.ts";
 
 export function testDatabaseUrls(): { app: string; owner: string } {
   loadDotEnv();
@@ -34,4 +34,22 @@ export async function createTestOrganization(db: Db, label = "Test Co") {
     slug: `test-${suffix}`,
     owner: { email: `owner-${suffix}@example.com`, name: `${label} Owner` },
   });
+}
+
+/** Creates a verified person with a random example.com email (fake data). */
+export async function createTestUser(db: Db, label = "Test Person") {
+  const suffix = randomUUID().slice(0, 8);
+  return createUser(db, { email: `person-${suffix}@example.com`, name: `${label} ${suffix}` });
+}
+
+/** Adds a person to a company with a role (system step, as an accepted invitation would). */
+export async function addTestMember(
+  db: Db,
+  orgId: string,
+  userId: string,
+  role: "OWNER" | "ADMIN" | "MANAGER" | "AGENT" | "CHANNEL_PARTNER" | "VIEWER",
+) {
+  return db.withOrg(orgId, (tx) =>
+    tx.membership.create({ data: { organizationId: orgId, userId, role } }),
+  );
 }

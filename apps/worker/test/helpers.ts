@@ -1,7 +1,19 @@
 import { Writable } from "node:stream";
 import { parseEnv, workerEnvSchema } from "@eigen/shared";
 import { createLogger } from "@eigen/shared/node";
+import pg from "pg";
 import { testDatabaseUrls } from "@eigen/db/testing";
+
+/** Runs one SQL statement as the owner role (test setup only). */
+export async function ownerQuery(sql: string, params: unknown[] = []) {
+  const client = new pg.Client({ connectionString: testDatabaseUrls().owner });
+  await client.connect();
+  try {
+    return await client.query(sql, params);
+  } finally {
+    await client.end();
+  }
+}
 
 export function testLogger() {
   const lines: string[] = [];

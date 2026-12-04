@@ -38,6 +38,58 @@ enum MembershipRole {
   VIEWER
 }
 
+enum OrganizationType {
+  BROKERAGE
+  CHANNEL_PARTNER
+  DEVELOPER
+  OTHER
+}
+
+enum OnboardingStep {
+  COMPANY
+  LANGUAGES
+  TEAM
+  DONE
+}
+
+enum MembershipStatus {
+  ACTIVE
+  DEACTIVATED
+}
+
+enum AuthTokenPurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
+enum ActorType {
+  USER
+  PLATFORM_ADMIN
+  SYSTEM
+}
+
+enum PrivacyRequestType {
+  EXPORT
+  DELETION
+}
+
+enum PrivacyRequestStatus {
+  REQUESTED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum PlatformAdminStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum EmailDeliveryStatus {
+  SENT
+  FAILED
+}
+
 enum OutboxStatus {
   PENDING
   QUEUED
@@ -47,18 +99,42 @@ enum OutboxStatus {
 
 /// A customer company (brokerage, channel partner firm, developer). The tenant.
 model Organization {
-  id            String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name          String
-  slug          String             @unique
-  defaultLocale String             @default("en") @map("default_locale")
-  timezone      String             @default("Asia/Kolkata")
-  status        OrganizationStatus @default(ACTIVE)
-  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt     DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                      String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                    String
+  slug                    String             @unique
+  defaultLocale           String             @default("en") @map("default_locale")
+  timezone                String             @default("Asia/Kolkata")
+  status                  OrganizationStatus @default(ACTIVE)
+  type                    OrganizationType   @default(OTHER)
+  city                    String?
+  /// Indian state / union territory code (see INDIAN_STATES in packages/shared).
+  state                   String?
+  reraNumber              String?            @map("rera_number")
+  gstin                   String?
+  pan                     String?
+  /// Languages the company works in (codes from SUPPORTED_LOCALES).
+  languages               String[]           @default([])
+  /// Object key of the logo in file storage.
+  logoKey                 String?            @map("logo_key")
+  onboardingStep          OnboardingStep     @default(DONE) @map("onboarding_step")
+  /// Home-page checklist progress: { "<item key>": "<completed ISO time>" }.
+  checklist               Json               @default("{}")
+  /// Security settings.
+  requireTwoStepForAdmins Boolean            @default(false) @map("require_two_step_for_admins")
+  sessionIdleHours        Int?               @map("session_idle_hours")
+  sessionMaxDays          Int?               @map("session_max_days")
+  suspendedAt             DateTime?          @map("suspended_at") @db.Timestamptz(3)
+  suspendedReason         String?            @map("suspended_reason")
+  createdAt               DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  memberships  Membership[]
-  auditEvents  AuditEvent[]
-  outboxEvents OutboxEvent[]
+  memberships     Membership[]
+  auditEvents     AuditEvent[]
+  outboxEvents    OutboxEvent[]
+  invitations     Invitation[]
+  supportGrants   SupportAccessGrant[]
+  privacyRequests PrivacyRequest[]
+  emailDeliveries EmailDelivery[]
 
   @@map("organizations")
 }
@@ -66,27 +142,49 @@ model Organization {
 /// A person who can sign in. Global (one person can belong to several companies),
 /// but only visible inside a company they are a member of.
 model User {
-  id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  email     String     @unique
-  name      String
-  locale    String     @default("en")
-  status    UserStatus @default(INVITED)
-  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                      String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email                   String     @unique
+  name                    String
+  locale                  String     @default("en")
+  status                  UserStatus @default(INVITED)
+  /// argon2id hash. Null for people who have not set a password.
+  passwordHash            String?    @map("password_hash")
+  emailVerifiedAt         DateTime?  @map("email_verified_at") @db.Timestamptz(3)
+  failedLoginCount        Int        @default(0) @map("failed_login_count")
+  lockedUntil             DateTime?  @map("locked_until") @db.Timestamptz(3)
+  lastLoginAt             DateTime?  @map("last_login_at") @db.Timestamptz(3)
+  /// Two-step login (TOTP) secret, encrypted with MFA_ENCRYPTION_KEY.
+  twoStepSecretEnc        String?    @map("two_step_secret_enc")
+  /// Secret being set up, not yet confirmed with a code.
+  twoStepPendingSecretEnc String?    @map("two_step_pending_secret_enc")
+  twoStepEnabledAt        DateTime?  @map("two_step_enabled_at") @db.Timestamptz(3)
+  /// Accepted legal notices (DPDP Act): versions and times.
+  termsVersion            String?    @map("terms_version")
+  termsAcceptedAt         DateTime?  @map("terms_accepted_at") @db.Timestamptz(3)
+  privacyVersion          String?    @map("privacy_version")
+  privacyAcceptedAt       DateTime?  @map("privacy_accepted_at") @db.Timestamptz(3)
+  createdAt               DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  memberships Membership[]
+  memberships   Membership[]
+  sessions      Session[]
+  authTokens    AuthToken[]
+  recoveryCodes RecoveryCode[]
+  platformAdmin PlatformAdmin?
 
   @@map("users")
 }
 
 /// A person's role inside one company.
 model Membership {
-  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String         @map("organization_id") @db.Uuid
-  userId         String         @map("user_id") @db.Uuid
-  role           MembershipRole
-  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String           @map("organization_id") @db.Uuid
+  userId          String           @map("user_id") @db.Uuid
+  role            MembershipRole
+  status          MembershipStatus @default(ACTIVE)
+  invitedByUserId String?          @map("invited_by_user_id") @db.Uuid
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -98,23 +196,30 @@ model Membership {
 }
 
 /// Append-only record of who did what. The app role may insert and read, never change or delete.
+/// Company entries have organization_id; personal security entries (sign-in, password,
+/// two-step) have no company and belong to subject_user_id.
 model AuditEvent {
-  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String   @map("organization_id") @db.Uuid
-  actorUserId    String?  @map("actor_user_id") @db.Uuid
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String?   @map("organization_id") @db.Uuid
+  subjectUserId  String?   @map("subject_user_id") @db.Uuid
+  actorType      ActorType @default(SYSTEM) @map("actor_type")
+  actorUserId    String?   @map("actor_user_id") @db.Uuid
+  /// Name of the actor at the time (kept even if the person is renamed later).
+  actorLabel     String?   @map("actor_label")
   action         String
-  entityType     String   @map("entity_type")
-  entityId       String?  @map("entity_id")
-  metadata       Json     @default("{}")
+  entityType     String    @map("entity_type")
+  entityId       String?   @map("entity_id")
+  metadata       Json      @default("{}")
   /// The outbox event that produced this row, if any. Unique, so a handler
   /// that runs twice cannot create a second row.
-  sourceEventId  String?  @unique @map("source_event_id") @db.Uuid
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  sourceEventId  String?   @unique @map("source_event_id") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId, createdAt])
+  @@index([subjectUserId, createdAt])
   @@map("audit_events")
 }
 
@@ -122,7 +227,10 @@ model AuditEvent {
 /// it announces; the worker relays it to pg-boss and runs the handlers.
 model OutboxEvent {
   id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String       @map("organization_id") @db.Uuid
+  /// Set for company events; null for personal (user) events.
+  organizationId String?      @map("organization_id") @db.Uuid
+  /// Set for personal (user) events.
+  userId         String?      @map("user_id") @db.Uuid
   type           String
   payload        Json
   idempotencyKey String       @map("idempotency_key")
@@ -134,10 +242,181 @@ model OutboxEvent {
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([organizationId, idempotencyKey])
   @@index([organizationId])
+  @@index([userId])
   @@index([status, availableAt])
   @@map("outbox_events")
+}
+
+/// A signed-in browser. Only a hash of the cookie value is stored.
+model Session {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tokenHash             String    @unique @map("token_hash")
+  userId                String    @map("user_id") @db.Uuid
+  /// Company the person is working in (checked against membership on every request).
+  activeOrganizationId  String?   @map("active_organization_id") @db.Uuid
+  /// Platform admins only: company being viewed under a support-access grant.
+  supportOrganizationId String?   @map("support_organization_id") @db.Uuid
+  /// True until the two-step code is entered (only /auth/two-step works meanwhile).
+  twoStepPending        Boolean   @default(false) @map("two_step_pending")
+  twoStepVerifiedAt     DateTime? @map("two_step_verified_at") @db.Timestamptz(3)
+  userAgent             String?   @map("user_agent")
+  ip                    String?
+  lastSeenAt            DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  expiresAt             DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt             DateTime? @map("revoked_at") @db.Timestamptz(3)
+  revokedReason         String?   @map("revoked_reason")
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+/// One-time email links (verify email, reset password). Only a hash is stored.
+model AuthToken {
+  id        String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  purpose   AuthTokenPurpose
+  tokenHash String           @unique @map("token_hash")
+  expiresAt DateTime         @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime?        @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("auth_tokens")
+}
+
+/// Two-step login recovery codes. Only hashes are stored; each works once.
+model RecoveryCode {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  codeHash  String    @map("code_hash")
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("recovery_codes")
+}
+
+/// Invitation to join a company. The email link token is created by the worker when it
+/// sends the email; only its hash is stored.
+model Invitation {
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String         @map("organization_id") @db.Uuid
+  email            String
+  role             MembershipRole
+  tokenHash        String?        @unique @map("token_hash")
+  invitedByUserId  String?        @map("invited_by_user_id") @db.Uuid
+  expiresAt        DateTime       @map("expires_at") @db.Timestamptz(3)
+  lastSentAt       DateTime?      @map("last_sent_at") @db.Timestamptz(3)
+  acceptedAt       DateTime?      @map("accepted_at") @db.Timestamptz(3)
+  acceptedByUserId String?        @map("accepted_by_user_id") @db.Uuid
+  revokedAt        DateTime?      @map("revoked_at") @db.Timestamptz(3)
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@map("invitations")
+}
+
+/// Time-limited permission, given by a company OWNER/ADMIN, for Eigen Estate staff to view
+/// the company's data for support.
+model SupportAccessGrant {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String    @map("organization_id") @db.Uuid
+  grantedByUserId String    @map("granted_by_user_id") @db.Uuid
+  reason          String?
+  expiresAt       DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt       DateTime? @map("revoked_at") @db.Timestamptz(3)
+  revokedByUserId String?   @map("revoked_by_user_id") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@map("support_access_grants")
+}
+
+/// A company's request to export or delete its data (the work itself comes later).
+model PrivacyRequest {
+  id                String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String               @map("organization_id") @db.Uuid
+  type              PrivacyRequestType
+  status            PrivacyRequestStatus @default(REQUESTED)
+  requestedByUserId String               @map("requested_by_user_id") @db.Uuid
+  completedAt       DateTime?            @map("completed_at") @db.Timestamptz(3)
+  createdAt         DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@map("privacy_requests")
+}
+
+/// Eigen Estate staff. Not owned by any company. Created only with `pnpm platform:create-admin`.
+model PlatformAdmin {
+  id        String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String              @unique @map("user_id") @db.Uuid
+  status    PlatformAdminStatus @default(ACTIVE)
+  createdBy String              @map("created_by")
+  createdAt DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("platform_admins")
+}
+
+/// Every action taken in the platform area. Append-only.
+model PlatformAuditEvent {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  adminUserId    String   @map("admin_user_id") @db.Uuid
+  action         String
+  organizationId String?  @map("organization_id") @db.Uuid
+  metadata       Json     @default("{}")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@index([organizationId])
+  @@map("platform_audit_events")
+}
+
+/// Log of emails sent by the worker. Makes email handlers idempotent
+/// (one row per event, template and recipient).
+model EmailDelivery {
+  id             String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String?             @map("organization_id") @db.Uuid
+  userId         String?             @map("user_id") @db.Uuid
+  toEmail        String              @map("to_email")
+  template       String
+  locale         String
+  sourceEventId  String              @map("source_event_id") @db.Uuid
+  status         EmailDeliveryStatus
+  sentAt         DateTime?           @map("sent_at") @db.Timestamptz(3)
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceEventId, template, toEmail])
+  @@index([organizationId])
+  @@index([userId])
+  @@map("email_deliveries")
 }

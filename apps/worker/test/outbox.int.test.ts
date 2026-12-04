@@ -6,7 +6,7 @@ import { auditOrganizationCreated } from "../src/handlers/organization-created.t
 import { processOutboxEvent } from "../src/outbox/process-event.ts";
 import { runReconciliation } from "../src/reconcile.ts";
 import { startWorker } from "../src/worker.ts";
-import { testLogger, testWorkerEnv } from "./helpers.ts";
+import { ownerQuery, testLogger, testWorkerEnv } from "./helpers.ts";
 
 let db: Db;
 beforeAll(() => {
@@ -30,11 +30,14 @@ describe("organization.created handler", () => {
   it("running the handler twice creates only one audit row", async () => {
     const { orgId, event } = await orgWithEvent();
     const { logger } = testLogger();
+    // Remove the entry written at creation (owner role), so the handler must write it.
+    await ownerQuery("DELETE FROM audit_events WHERE source_event_id = $1", [event.id]);
+    expect(await auditCount(orgId)).toBe(0);
     for (let i = 0; i < 2; i++) {
       await db.withOrg(orgId, (tx) =>
         auditOrganizationCreated.handle({
           tx,
-          event: { ...event, attempts: 0 },
+          event: { ...event, userId: null, attempts: 0 },
           payload: event.payload as never,
           logger,
         }),
@@ -92,7 +95,9 @@ describe("failures", () => {
     expect(row).toMatchObject({ status: "PENDING", attempts: 1 });
     expect(row.availableAt.getTime()).toBeGreaterThan(Date.now());
     expect(row.lastError).toContain("[PHONE]"); // personal data hidden in stored errors too
-    expect(await auditCount(orgId)).toBe(0); // the successful handler's write was rolled back
+    expect(
+      await db.withOrg(orgId, (tx) => tx.outboxEvent.count({ where: { status: "PROCESSED" } })),
+    ).toBe(0);
 
     expect(await processOutboxEvent(deps, ref)).toBe("failed");
     row = await db.withOrg(orgId, (tx) =>
@@ -117,10 +122,13 @@ describe("worker end to end (pg-boss)", () => {
     try {
       const { orgId } = await orgWithEvent();
       expect(await worker.relayNow()).toBeGreaterThan(0);
+      const processed = () =>
+        db.withOrg(orgId, (tx) => tx.outboxEvent.count({ where: { status: "PROCESSED" } }));
       const deadline = Date.now() + 15_000;
-      while ((await auditCount(orgId)) === 0 && Date.now() < deadline) {
+      while ((await processed()) === 0 && Date.now() < deadline) {
         await new Promise((r) => setTimeout(r, 200));
       }
+      expect(await processed()).toBe(1);
       expect(await auditCount(orgId)).toBe(1);
       const processedLine = lines.find((l) => l.includes("outbox event processed"));
       expect(processedLine).toMatch(/"jobId":"[0-9a-f-]{36}"/);

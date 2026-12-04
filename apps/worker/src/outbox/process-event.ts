@@ -1,9 +1,27 @@
-import { type Db, retryDelayMs } from "@eigen/db";
+import { type Db, retryDelayMs, type TenantTx } from "@eigen/db";
 import { isEventType, parseEventPayload, redactString } from "@eigen/shared";
 import type { Logger } from "@eigen/shared/node";
 import type { HandlerRegistry } from "../handlers/index.ts";
 
 export type ProcessResult = "processed" | "skipped" | "retry" | "failed";
+
+/** Which outbox row to process: company events have organizationId, personal ones userId. */
+export interface EventRef {
+  eventId: string;
+  organizationId?: string | null;
+  userId?: string | null;
+}
+
+/** Company events run in the company's system context; personal events in the person's. */
+export function withEventContext<T>(
+  db: Db,
+  ref: EventRef,
+  fn: (tx: TenantTx) => Promise<T>,
+): Promise<T> {
+  if (ref.organizationId) return db.withOrg(ref.organizationId, fn);
+  if (ref.userId) return db.withContext({ actor: "system", userId: ref.userId }, fn);
+  throw new Error(`Outbox event ${ref.eventId} has neither a company nor a person`);
+}
 
 /**
  * Runs all handlers for one outbox event, inside the event's company context.
@@ -13,12 +31,12 @@ export type ProcessResult = "processed" | "skipped" | "retry" | "failed";
  */
 export async function processOutboxEvent(
   deps: { db: Db; registry: HandlerRegistry; logger: Logger; maxAttempts: number },
-  ref: { eventId: string; organizationId: string },
+  ref: EventRef,
 ): Promise<ProcessResult> {
   const { db, registry, logger } = deps;
   const log = logger.child({ eventId: ref.eventId, organizationId: ref.organizationId });
   try {
-    return await db.withOrg(ref.organizationId, async (tx) => {
+    return await withEventContext(db, ref, async (tx) => {
       const [event] = await tx.$queryRaw<
         Array<{
           id: string;
@@ -38,7 +56,8 @@ export async function processOutboxEvent(
       const payload = parseEventPayload(event.type, event.payload);
       const info = {
         id: event.id,
-        organizationId: ref.organizationId,
+        organizationId: ref.organizationId ?? null,
+        userId: ref.userId ?? null,
         type: event.type,
         attempts: event.attempts,
         createdAt: event.created_at,
@@ -65,7 +84,7 @@ export async function processOutboxEvent(
 
 async function recordFailure(
   deps: { db: Db; maxAttempts: number },
-  ref: { eventId: string; organizationId: string },
+  ref: EventRef,
   error: unknown,
   log: Logger,
 ): Promise<ProcessResult> {
@@ -73,7 +92,7 @@ async function recordFailure(
     0,
     2000,
   );
-  return deps.db.withOrg(ref.organizationId, async (tx) => {
+  return withEventContext(deps.db, ref, async (tx) => {
     const event = await tx.outboxEvent.findUnique({ where: { id: ref.eventId } });
     if (!event) return "skipped";
     const attempts = event.attempts + 1;
