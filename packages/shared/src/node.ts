@@ -1,6 +1,7 @@
 /** Node-only helpers (not for the browser bundle). */
+import { createHash, randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, isAbsolute, join } from "node:path";
 
 export { createLogger, type Logger } from "./logger.ts";
 
@@ -10,20 +11,28 @@ export { createLogger, type Logger } from "./logger.ts";
  * for the folder that has pnpm-workspace.yaml.
  */
 export function loadDotEnv(startDir: string = process.cwd()): string | undefined {
+  const root = findRepoRoot(startDir);
+  if (!root) return undefined;
+  const file = join(root, ".env");
+  if (!existsSync(file)) return undefined;
+  process.loadEnvFile(file);
+  return file;
+}
+
+/** The repository folder (the one with pnpm-workspace.yaml), looking upward from startDir. */
+export function findRepoRoot(startDir: string = process.cwd()): string | undefined {
   let dir = startDir;
   for (;;) {
-    if (existsSync(join(dir, "pnpm-workspace.yaml"))) {
-      const file = join(dir, ".env");
-      if (existsSync(file)) {
-        process.loadEnvFile(file);
-        return file;
-      }
-      return undefined;
-    }
+    if (existsSync(join(dir, "pnpm-workspace.yaml"))) return dir;
     const parent = dirname(dir);
     if (parent === dir) return undefined;
     dir = parent;
   }
+}
+
+/** Resolves a path from settings: absolute as given, relative to the repository folder. */
+export function resolveFromRepo(path: string): string {
+  return isAbsolute(path) ? path : join(findRepoRoot() ?? process.cwd(), path);
 }
 
 /** Runs parse() and, on a configuration error, prints it and stops the process. */
@@ -50,4 +59,17 @@ export function isCommonPassword(word: string): boolean {
     );
   }
   return commonPasswords.has(word.toLowerCase());
+}
+
+/**
+ * A new secret for a link or cookie: 32 random bytes, URL-safe.
+ * Only its hash (hashToken) is stored, so a database copy cannot be used to sign in.
+ */
+export function generateToken(): string {
+  return randomBytes(32).toString("base64url");
+}
+
+/** SHA-256 (hex) of a token. Tokens are long and random, so a plain hash is enough. */
+export function hashToken(token: string): string {
+  return createHash("sha256").update(token, "utf8").digest("hex");
 }

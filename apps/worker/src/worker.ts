@@ -2,6 +2,7 @@ import PgBoss from "pg-boss";
 import type { Db } from "@eigen/db";
 import type { WorkerEnv } from "@eigen/shared";
 import type { Logger } from "@eigen/shared/node";
+import { createEmailSender } from "./email/sender.ts";
 import { ensureJobSchema } from "./job-schema.ts";
 import { createHandlerRegistry, type HandlerRegistry } from "./handlers/index.ts";
 import { processOutboxEvent } from "./outbox/process-event.ts";
@@ -25,7 +26,11 @@ export async function startWorker(deps: {
   pollOutbox?: boolean;
 }): Promise<Worker> {
   const { env, db, logger } = deps;
-  const registry = deps.registry ?? createHandlerRegistry();
+  const registry =
+    deps.registry ??
+    createHandlerRegistry({
+      email: { sender: createEmailSender(env), appBaseUrl: env.APP_BASE_URL },
+    });
 
   if (await ensureJobSchema(env.DATABASE_URL)) logger.info("job queue tables installed");
 

@@ -13,3 +13,4 @@ export * from "./phone.ts";
 export * from "./redact.ts";
 export * from "./roles.ts";
 export * from "./time.ts";
+export * from "./user-agent.ts";

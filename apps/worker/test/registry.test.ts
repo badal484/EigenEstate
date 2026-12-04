@@ -11,6 +11,24 @@ describe("handler registry", () => {
     expect(createHandlerRegistry().handlersFor("unknown.event")).toEqual([]);
   });
 
+  it("registers email handlers when an email sender is given", () => {
+    const registry = createHandlerRegistry({
+      email: { sender: { send: async () => {} }, appBaseUrl: "http://localhost:5173" },
+    });
+    for (const type of [
+      "user.signed_up",
+      "user.verification_requested",
+      "user.password_reset_requested",
+      "member.invited",
+      "member.invite_resent",
+      "auth.login_succeeded",
+      "ownership.transferred",
+      "support_access.granted",
+    ]) {
+      expect(registry.handlersFor(type).length, type).toBe(1);
+    }
+  });
+
   it("refuses the same handler twice", () => {
     const registry = new HandlerRegistry().register(auditOrganizationCreated);
     expect(() => registry.register(auditOrganizationCreated)).toThrow(/already registered/);

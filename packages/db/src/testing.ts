@@ -7,6 +7,8 @@ import { loadDotEnv } from "@eigen/shared/node";
 import { createDb, type Db } from "./client.ts";
 import { createOrganizationWithOwner, createUser } from "./organizations.ts";
 
+export { createUser };
+
 export function testDatabaseUrls(): { app: string; owner: string } {
   loadDotEnv();
   const app = process.env.TEST_DATABASE_URL;

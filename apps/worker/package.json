@@ -10,18 +10,21 @@
     "start": "node dist/main.js",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "test:integration": "vitest run --config vitest.integration.config.ts"
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "i18n:check": "tsx scripts/email-i18n-check.ts"
   },
   "dependencies": {
     "@eigen/db": "workspace:*",
     "@eigen/shared": "workspace:*",
     "@prisma/client": "~6.19.3",
+    "nodemailer": "^10.6.3",
     "pg": "^8.23.1",
     "pg-boss": "^10.4.2"
   },
   "devDependencies": {
     "@eigen/config": "workspace:*",
     "@types/node": "^22.19.1",
+    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "tsup": "^8.5.1",
     "tsx": "^4.21.0",
