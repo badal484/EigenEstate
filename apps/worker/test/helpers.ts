@@ -1,3 +1,5 @@
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { Writable } from "node:stream";
 import { parseEnv, workerEnvSchema } from "@eigen/shared";
 import { createLogger } from "@eigen/shared/node";
@@ -30,6 +32,9 @@ export function testWorkerEnv(overrides: Record<string, string> = {}) {
   return parseEnv(workerEnvSchema, {
     NODE_ENV: "test",
     DATABASE_URL: testDatabaseUrls().app,
+    // Tests never send real email: messages are written to a temporary folder.
+    EMAIL_TRANSPORT: "file",
+    EMAIL_FILE_DIR: join(tmpdir(), "eigen-worker-test-emails"),
     ...overrides,
   });
 }

@@ -56,6 +56,7 @@ ADD COLUMN     "privacy_version" TEXT,
 ADD COLUMN     "terms_accepted_at" TIMESTAMPTZ(3),
 ADD COLUMN     "terms_version" TEXT,
 ADD COLUMN     "two_step_enabled_at" TIMESTAMPTZ(3),
+ADD COLUMN     "two_step_last_step" INTEGER,
 ADD COLUMN     "two_step_pending_secret_enc" TEXT,
 ADD COLUMN     "two_step_secret_enc" TEXT;
 
@@ -79,7 +80,6 @@ CREATE TABLE "sessions" (
     "token_hash" TEXT NOT NULL,
     "user_id" UUID NOT NULL,
     "active_organization_id" UUID,
-    "support_organization_id" UUID,
     "two_step_pending" BOOLEAN NOT NULL DEFAULT false,
     "two_step_verified_at" TIMESTAMPTZ(3),
     "user_agent" TEXT,

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { fakeDb, fakeStorage, testApp } from "./helpers.ts";
+import { fakeDb, fakeStorage, csrf, testApp } from "./helpers.ts";
 
 let app: FastifyInstance | undefined;
 afterEach(async () => {
@@ -103,6 +103,7 @@ describe("error format", () => {
       method: "POST",
       url: "/api/v1/test-echo",
       payload: { name: "" },
+      ...(await csrf(app)),
     });
     expect(res.statusCode).toBe(400);
     const { error } = res.json();
@@ -128,6 +129,7 @@ describe("error format", () => {
       method: "POST",
       url: "/api/v1/test-body",
       payload: { text: "x".repeat(500) },
+      ...(await csrf(app)),
     });
     expect(res.statusCode).toBe(413);
     expect(res.json().error.code).toBe("PAYLOAD_TOO_LARGE");

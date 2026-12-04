@@ -124,8 +124,10 @@ describe("worker end to end (pg-boss)", () => {
       expect(await worker.relayNow()).toBeGreaterThan(0);
       const processed = () =>
         db.withOrg(orgId, (tx) => tx.outboxEvent.count({ where: { status: "PROCESSED" } }));
-      const deadline = Date.now() + 15_000;
+      const deadline = Date.now() + 25_000;
+      // Other tests may have left events waiting; keep relaying until ours is done.
       while ((await processed()) === 0 && Date.now() < deadline) {
+        await worker.relayNow();
         await new Promise((r) => setTimeout(r, 200));
       }
       expect(await processed()).toBe(1);

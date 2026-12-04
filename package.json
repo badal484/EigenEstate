@@ -23,7 +23,8 @@
     "db:reset": "pnpm --filter @eigen/db reset",
     "db:seed": "pnpm --filter @eigen/db seed",
     "db:test:prepare": "pnpm --filter @eigen/db test:prepare",
-    "i18n:check": "pnpm --filter @eigen/web i18n:check && pnpm --filter @eigen/worker i18n:check"
+    "i18n:check": "pnpm --filter @eigen/web i18n:check && pnpm --filter @eigen/worker i18n:check",
+    "platform:create-admin": "pnpm --silent --filter @eigen/api platform:create-admin"
   },
   "devDependencies": {
     "@eigen/config": "workspace:*",

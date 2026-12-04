@@ -22,6 +22,7 @@ export const EVENT_DEFINITIONS = {
   "user.email_verified": { scope: "user", payload: z.object({ userId: id }) },
   "user.password_reset_requested": { scope: "user", payload: z.object({ userId: id }) },
   "user.password_reset": { scope: "user", payload: z.object({ userId: id }) },
+  "user.password_changed": { scope: "user", payload: z.object({ userId: id }) },
   "auth.login_succeeded": {
     scope: "user",
     payload: z.object({ userId: id, sessionId: id, newDevice: z.boolean() }),
@@ -40,7 +41,7 @@ export const EVENT_DEFINITIONS = {
       userId: id,
       sessionId: id.nullable(),
       scope: z.enum(["ONE", "OTHERS", "ALL"]),
-      reason: z.enum(["USER", "PASSWORD_RESET", "LOGOUT"]),
+      reason: z.enum(["USER", "PASSWORD_RESET", "PASSWORD_CHANGED", "LOGOUT"]),
     }),
   },
   "mfa.enabled": { scope: "user", payload: z.object({ userId: id }) },

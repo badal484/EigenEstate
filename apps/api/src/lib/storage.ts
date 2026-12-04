@@ -1,10 +1,18 @@
-import { HeadBucketCommand, S3Client } from "@aws-sdk/client-s3";
+import {
+  GetObjectCommand,
+  HeadBucketCommand,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
 import type { ApiEnv } from "@eigen/shared";
 
 /** File storage (S3 API). Locally MinIO; later AWS S3 in Mumbai (ap-south-1). */
 export interface Storage {
   /** Resolves if the bucket is reachable; rejects otherwise. */
   checkReady(): Promise<void>;
+  putObject(key: string, body: Buffer, contentType: string): Promise<void>;
+  /** Null if the file does not exist. */
+  getObject(key: string): Promise<{ body: Buffer; contentType: string } | null>;
 }
 
 export function createS3Storage(env: ApiEnv): Storage {
@@ -18,11 +26,38 @@ export function createS3Storage(env: ApiEnv): Storage {
     },
     maxAttempts: 1,
   });
+  const timeout = (ms: number) => ({ abortSignal: AbortSignal.timeout(ms) });
   return {
     async checkReady() {
-      await client.send(new HeadBucketCommand({ Bucket: env.S3_BUCKET }), {
-        abortSignal: AbortSignal.timeout(2_000),
-      });
+      await client.send(new HeadBucketCommand({ Bucket: env.S3_BUCKET }), timeout(2_000));
+    },
+    async putObject(key, body, contentType) {
+      await client.send(
+        new PutObjectCommand({
+          Bucket: env.S3_BUCKET,
+          Key: key,
+          Body: body,
+          ContentType: contentType,
+        }),
+        timeout(10_000),
+      );
+    },
+    async getObject(key) {
+      try {
+        const out = await client.send(
+          new GetObjectCommand({ Bucket: env.S3_BUCKET, Key: key }),
+          timeout(10_000),
+        );
+        const bytes = await out.Body?.transformToByteArray();
+        if (!bytes) return null;
+        return {
+          body: Buffer.from(bytes),
+          contentType: out.ContentType ?? "application/octet-stream",
+        };
+      } catch (error) {
+        if ((error as { name?: string }).name === "NoSuchKey") return null;
+        throw error;
+      }
     },
   };
 }

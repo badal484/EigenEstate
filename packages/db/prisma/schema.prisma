@@ -158,6 +158,8 @@ model User {
   /// Secret being set up, not yet confirmed with a code.
   twoStepPendingSecretEnc String?    @map("two_step_pending_secret_enc")
   twoStepEnabledAt        DateTime?  @map("two_step_enabled_at") @db.Timestamptz(3)
+  /// Last accepted 30-second step, so the same code cannot be used twice.
+  twoStepLastStep         Int?       @map("two_step_last_step")
   /// Accepted legal notices (DPDP Act): versions and times.
   termsVersion            String?    @map("terms_version")
   termsAcceptedAt         DateTime?  @map("terms_accepted_at") @db.Timestamptz(3)
@@ -253,24 +255,22 @@ model OutboxEvent {
 
 /// A signed-in browser. Only a hash of the cookie value is stored.
 model Session {
-  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tokenHash             String    @unique @map("token_hash")
-  userId                String    @map("user_id") @db.Uuid
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tokenHash            String    @unique @map("token_hash")
+  userId               String    @map("user_id") @db.Uuid
   /// Company the person is working in (checked against membership on every request).
-  activeOrganizationId  String?   @map("active_organization_id") @db.Uuid
-  /// Platform admins only: company being viewed under a support-access grant.
-  supportOrganizationId String?   @map("support_organization_id") @db.Uuid
+  activeOrganizationId String?   @map("active_organization_id") @db.Uuid
   /// True until the two-step code is entered (only /auth/two-step works meanwhile).
-  twoStepPending        Boolean   @default(false) @map("two_step_pending")
-  twoStepVerifiedAt     DateTime? @map("two_step_verified_at") @db.Timestamptz(3)
-  userAgent             String?   @map("user_agent")
-  ip                    String?
-  lastSeenAt            DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
-  expiresAt             DateTime  @map("expires_at") @db.Timestamptz(3)
-  revokedAt             DateTime? @map("revoked_at") @db.Timestamptz(3)
-  revokedReason         String?   @map("revoked_reason")
-  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt             DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  twoStepPending       Boolean   @default(false) @map("two_step_pending")
+  twoStepVerifiedAt    DateTime? @map("two_step_verified_at") @db.Timestamptz(3)
+  userAgent            String?   @map("user_agent")
+  ip                   String?
+  lastSeenAt           DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  expiresAt            DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt            DateTime? @map("revoked_at") @db.Timestamptz(3)
+  revokedReason        String?   @map("revoked_reason")
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

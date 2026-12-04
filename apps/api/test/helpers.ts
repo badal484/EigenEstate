@@ -2,7 +2,7 @@ import { Writable } from "node:stream";
 import type { Db } from "@eigen/db";
 import { apiEnvSchema, type ApiEnv, parseEnv } from "@eigen/shared";
 import { createLogger } from "@eigen/shared/node";
-import { buildApp } from "../src/app.ts";
+import { type AppDeps, buildApp } from "../src/app.ts";
 import type { Storage } from "../src/lib/storage.ts";
 
 export function testEnv(overrides: Record<string, string> = {}): ApiEnv {
@@ -29,15 +29,37 @@ export const fakeDb = (ok = true) =>
     },
   }) as unknown as Db;
 
-export const fakeStorage = (ok = true): Storage => ({
-  checkReady: async () => {
+/** In-memory file storage; `ok: false` behaves like storage being down. */
+export const fakeStorage = (
+  ok = true,
+): Storage & { files: Map<string, { body: Buffer; contentType: string }> } => {
+  const files = new Map<string, { body: Buffer; contentType: string }>();
+  const check = () => {
     if (!ok) throw new Error("storage down");
-  },
-});
+  };
+  return {
+    files,
+    checkReady: async () => check(),
+    putObject: async (key, body, contentType) => {
+      check();
+      files.set(key, { body, contentType });
+    },
+    getObject: async (key) => {
+      check();
+      return files.get(key) ?? null;
+    },
+  };
+};
 
 /** Builds the app with fakes, capturing log lines. */
 export async function testApp(
-  options: { env?: Record<string, string>; db?: Db; storage?: Storage; logLevel?: string } = {},
+  options: {
+    env?: Record<string, string>;
+    db?: Db;
+    storage?: Storage;
+    logLevel?: string;
+    limiters?: AppDeps["limiters"];
+  } = {},
 ) {
   const logs: string[] = [];
   const sink = new Writable({
@@ -52,6 +74,14 @@ export async function testApp(
     db: options.db ?? fakeDb(),
     storage: options.storage ?? fakeStorage(),
     version: "test",
+    limiters: options.limiters,
   });
   return { app, logs };
+}
+
+/** A CSRF cookie + header pair for app.inject (changes need both). */
+export async function csrf(app: { inject: (o: { url: string }) => Promise<{ json(): unknown }> }) {
+  const res = await app.inject({ url: "/api/v1/auth/csrf" });
+  const { csrfToken } = res.json() as { csrfToken: string };
+  return { cookies: { eigen_csrf: csrfToken }, headers: { "x-csrf-token": csrfToken } };
 }
