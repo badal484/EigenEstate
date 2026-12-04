@@ -10,7 +10,7 @@ set -eu
 
 psql -v ON_ERROR_STOP=1 --username postgres --dbname postgres \
   -v owner_pw="$EIGEN_OWNER_PASSWORD" -v app_pw="$EIGEN_APP_PASSWORD" <<'SQL'
-CREATE ROLE eigen_owner LOGIN CREATEDB BYPASSRLS PASSWORD :'owner_pw';
+CREATE ROLE eigen_owner LOGIN CREATEDB NOBYPASSRLS PASSWORD :'owner_pw';
 CREATE ROLE eigen_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD :'app_pw';
 SQL
 

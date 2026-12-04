@@ -1,0 +1,39 @@
+{
+  "name": "@eigen/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Database schema, migrations, Row-Level Security and the tenant-scoped client",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "scripts": {
+    "postinstall": "prisma generate",
+    "generate": "prisma generate",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "setup-roles": "tsx scripts/setup-roles.ts",
+    "migrate": "tsx scripts/prisma-as-owner.ts migrate deploy",
+    "reset": "tsx scripts/reset.ts",
+    "seed": "tsx scripts/seed.ts",
+    "test:prepare": "tsx scripts/reset.ts --test",
+    "migration:sql": "prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script"
+  },
+  "dependencies": {
+    "@eigen/shared": "workspace:*",
+    "@prisma/client": "~6.19.3",
+    "zod": "^4.1.13"
+  },
+  "devDependencies": {
+    "@eigen/config": "workspace:*",
+    "@types/node": "^22.19.1",
+    "@types/pg": "^8.15.6",
+    "pg": "^8.16.3",
+    "prisma": "~6.19.3",
+    "tsx": "^4.21.0",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.7"
+  }
+}

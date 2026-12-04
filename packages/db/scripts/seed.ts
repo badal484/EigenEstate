@@ -1,0 +1,67 @@
+/**
+ * Local demo data: two companies with one owner each, so company isolation can
+ * be seen locally. FAKE data only (example.com addresses are reserved for examples).
+ * Runs as the app role, through the same code the product uses. Safe to run again.
+ */
+import { nodeEnvSchema, parseEnv, postgresUrl } from "@eigen/shared";
+import { loadConfigOrExit, loadDotEnv } from "@eigen/shared/node";
+import { z } from "zod";
+import { createDb } from "../src/client.ts";
+import { createOrganizationWithOwner } from "../src/organizations.ts";
+
+loadDotEnv();
+const env = loadConfigOrExit(() =>
+  parseEnv(z.object({ NODE_ENV: nodeEnvSchema, DATABASE_URL: postgresUrl })),
+);
+if (env.NODE_ENV === "production") {
+  console.error("Refusing to seed demo data in production.");
+  process.exit(1);
+}
+
+const DEMO_COMPANIES = [
+  {
+    id: "0a6b1c3e-0000-4000-8000-00000000a001",
+    name: "Asha Realty (Demo)",
+    slug: "asha-realty-demo",
+    defaultLocale: "en" as const,
+    owner: {
+      id: "0a6b1c3e-0000-4000-8000-0000000a0001",
+      email: "owner@asha-realty.example.com",
+      name: "Asha Demo Owner",
+    },
+  },
+  {
+    id: "0a6b1c3e-0000-4000-8000-00000000b002",
+    name: "Bodhi Homes (Demo)",
+    slug: "bodhi-homes-demo",
+    defaultLocale: "hi" as const,
+    owner: {
+      id: "0a6b1c3e-0000-4000-8000-0000000b0002",
+      email: "owner@bodhi-homes.example.com",
+      name: "Bodhi Demo Owner",
+    },
+  },
+];
+
+const db = createDb({ url: env.DATABASE_URL });
+try {
+  for (const company of DEMO_COMPANIES) {
+    const exists = await db.withOrg(company.id, (tx) =>
+      tx.organization.findUnique({ where: { id: company.id } }),
+    );
+    if (exists) {
+      console.log(`exists   ${company.name} (${company.slug})`);
+      continue;
+    }
+    await createOrganizationWithOwner(db, company);
+    console.log(`created  ${company.name} (${company.slug}), owner ${company.owner.email}`);
+  }
+  // Show isolation: each company sees only itself.
+  for (const company of DEMO_COMPANIES) {
+    const visible = await db.withOrg(company.id, (tx) => tx.organization.count());
+    console.log(`inside ${company.slug}: sees ${visible} organization(s)`);
+  }
+  console.log(`outside any company: sees ${await db.prisma.organization.count()} organization(s)`);
+} finally {
+  await db.disconnect();
+}

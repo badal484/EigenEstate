@@ -1,0 +1,143 @@
+// Eigen Estate database schema.
+//
+// Company isolation rules (see docs/architecture.md and CLAUDE.md):
+// - Every company-owned table has organization_id (NOT NULL, indexed).
+// - Every table has Row-Level Security enabled AND forced; policies live in
+//   the SQL migrations (Prisma cannot express them).
+// - The apps connect as eigen_app (no BYPASSRLS, owns nothing).
+//   Migrations run as eigen_owner.
+// - Ids are UUIDs; every table has created_at / updated_at (timestamptz, UTC).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+}
+
+enum UserStatus {
+  INVITED
+  ACTIVE
+  DISABLED
+}
+
+enum MembershipRole {
+  OWNER
+  ADMIN
+  MANAGER
+  AGENT
+  CHANNEL_PARTNER
+  VIEWER
+}
+
+enum OutboxStatus {
+  PENDING
+  QUEUED
+  PROCESSED
+  FAILED
+}
+
+/// A customer company (brokerage, channel partner firm, developer). The tenant.
+model Organization {
+  id            String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name          String
+  slug          String             @unique
+  defaultLocale String             @default("en") @map("default_locale")
+  timezone      String             @default("Asia/Kolkata")
+  status        OrganizationStatus @default(ACTIVE)
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  memberships  Membership[]
+  auditEvents  AuditEvent[]
+  outboxEvents OutboxEvent[]
+
+  @@map("organizations")
+}
+
+/// A person who can sign in. Global (one person can belong to several companies),
+/// but only visible inside a company they are a member of.
+model User {
+  id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email     String     @unique
+  name      String
+  locale    String     @default("en")
+  status    UserStatus @default(INVITED)
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  memberships Membership[]
+
+  @@map("users")
+}
+
+/// A person's role inside one company.
+model Membership {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  userId         String         @map("user_id") @db.Uuid
+  role           MembershipRole
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([organizationId])
+  @@index([userId])
+  @@map("memberships")
+}
+
+/// Append-only record of who did what. The app role may insert and read, never change or delete.
+model AuditEvent {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  actorUserId    String?  @map("actor_user_id") @db.Uuid
+  action         String
+  entityType     String   @map("entity_type")
+  entityId       String?  @map("entity_id")
+  metadata       Json     @default("{}")
+  /// The outbox event that produced this row, if any. Unique, so a handler
+  /// that runs twice cannot create a second row.
+  sourceEventId  String?  @unique @map("source_event_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@map("audit_events")
+}
+
+/// Transactional outbox (sync rule 2). Written in the same transaction as the change
+/// it announces; the worker relays it to pg-boss and runs the handlers.
+model OutboxEvent {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  type           String
+  payload        Json
+  idempotencyKey String       @map("idempotency_key")
+  status         OutboxStatus @default(PENDING)
+  attempts       Int          @default(0)
+  lastError      String?      @map("last_error")
+  availableAt    DateTime     @default(now()) @map("available_at") @db.Timestamptz(3)
+  processedAt    DateTime?    @map("processed_at") @db.Timestamptz(3)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId])
+  @@index([status, availableAt])
+  @@map("outbox_events")
+}
