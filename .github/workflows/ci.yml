@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, typecheck, tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: postgres_ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      # CI-only throwaway values (the database exists only for this run).
+      NODE_ENV: test
+      ADMIN_DATABASE_URL: postgresql://postgres:postgres_ci_only@localhost:5432/postgres
+      DATABASE_URL: postgresql://eigen_app:app_ci_only@localhost:5432/eigen_dev
+      MIGRATION_DATABASE_URL: postgresql://eigen_owner:owner_ci_only@localhost:5432/eigen_dev
+      TEST_DATABASE_URL: postgresql://eigen_app:app_ci_only@localhost:5432/eigen_test
+      TEST_MIGRATION_DATABASE_URL: postgresql://eigen_owner:owner_ci_only@localhost:5432/eigen_test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Translations
+        run: pnpm i18n:check
+
+      - name: Database setup (roles, databases, pgvector)
+        run: pnpm db:setup
+
+      - name: Migrations apply cleanly
+        run: pnpm db:migrate
+
+      - name: Integration tests (incl. company isolation)
+        run: pnpm test:integration
+
+      - name: Seed
+        run: pnpm db:seed
+
+      - name: Build
+        run: pnpm build
+
+  secret-scan:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Scan full git history
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/repo" ghcr.io/gitleaks/gitleaks:latest \
+            git /repo --redact --verbose --no-banner
