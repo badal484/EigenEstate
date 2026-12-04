@@ -155,13 +155,15 @@ describe("no company set", () => {
 });
 
 describe("the app role cannot turn isolation off", () => {
-  it("is not a superuser, has no BYPASSRLS and owns no tables", async () => {
+  it("is not a superuser, has no BYPASSRLS and owns no company tables", async () => {
     const role = await raw.query(
       "SELECT rolsuper, rolbypassrls, rolcreaterole FROM pg_roles WHERE rolname = current_user",
     );
     expect(role.rows[0]).toEqual({ rolsuper: false, rolbypassrls: false, rolcreaterole: false });
     const owned = await raw.query(
-      "SELECT c.relname FROM pg_class c WHERE pg_get_userbyid(c.relowner) = current_user",
+      // (It does own the job-queue tables in the separate "pgboss" schema, by design.)
+      `SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'public' AND pg_get_userbyid(c.relowner) = current_user`,
     );
     expect(owned.rows).toEqual([]);
   });

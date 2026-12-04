@@ -133,6 +133,8 @@ database logins (`eigen_owner`, `eigen_app`), the databases and the extensions. 
   wrong. The message names it. Compare with `.env.example`.
 - **"port is already allocated"** when running `pnpm infra:up`: another program uses that port.
   Change the matching `*_HOST_PORT` value in `.env` (and the port in the URLs).
+- **"Port 5173 is already in use"** when running `pnpm dev`: another app (for example another
+  Vite project) uses it. Set `WEB_PORT=5174` in `.env` and open http://localhost:5174 instead.
 - **The home page says "Cannot reach the API"**: check that `pnpm dev` is running and shows no
   errors.
 
