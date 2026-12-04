@@ -1,0 +1,16 @@
+# Secret scan settings (used by the "Secret scan (gitleaks)" CI job).
+# All default gitleaks rules stay on. The only exceptions are values that are fake ON PURPOSE:
+#  - placeholders containing "local-dev-only" (production refuses any secret containing it)
+#  - the fictional passwords used by tests (they protect nothing)
+# Add a value here only if it is clearly fictional. Never allowlist a whole file or folder.
+title = "Eigen Estate gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fictional test values and local-only placeholders"
+regexes = [
+  '''local-dev-only[\w-]*''',
+  '''^(Sunlit-Courtyard-2026|Monsoon-Terrace-4821|Monsoon-Terrace-Garden-77|Another-Fresh-Phrase-77|Another-Fresh-Password-99|Wrong-Password-123|Coconut-Harbour-9071|Copper-Lantern-Harbour-88)$''',
+]
