@@ -99,6 +99,241 @@ export const EVENT_DEFINITIONS = {
     scope: "organization",
     payload: z.object({ requestId: id, type: z.enum(["EXPORT", "DELETION"]) }),
   },
+
+  // --- CRM (Prompt 3). Payloads carry ids and codes only, never names or phone numbers. ---
+  "team.created": { scope: "organization", payload: z.object({ teamId: id }) },
+  "team.updated": {
+    scope: "organization",
+    payload: z.object({ teamId: id, memberUserIds: z.array(id) }),
+  },
+  "team.deleted": { scope: "organization", payload: z.object({ teamId: id }) },
+  "member.scope_changed": {
+    scope: "organization",
+    payload: z.object({
+      membershipId: id,
+      managerScope: z.enum(["COMPANY", "TEAMS"]),
+      channelPartnerFirmId: id.nullable(),
+    }),
+  },
+  "crm_settings.updated": {
+    scope: "organization",
+    payload: z.object({ changedFields: z.array(z.string()) }),
+  },
+  "pipeline.updated": { scope: "organization", payload: z.object({ stageIds: z.array(id) }) },
+  "assignment_rule.saved": { scope: "organization", payload: z.object({ ruleId: id }) },
+  "project.created": { scope: "organization", payload: z.object({ projectId: id }) },
+  "project.updated": {
+    scope: "organization",
+    payload: z.object({ projectId: id, changedFields: z.array(z.string()) }),
+  },
+  "tower.saved": { scope: "organization", payload: z.object({ towerId: id, projectId: id }) },
+  "unit.created": { scope: "organization", payload: z.object({ unitId: id, projectId: id }) },
+  "units.imported": {
+    scope: "organization",
+    payload: z.object({ projectId: id, count: z.number().int(), importJobId: id.nullable() }),
+  },
+  "unit.updated": {
+    scope: "organization",
+    payload: z.object({ unitId: id, changedFields: z.array(z.string()) }),
+  },
+  "unit.status_changed": {
+    scope: "organization",
+    payload: z.object({
+      unitId: id,
+      from: z.string(),
+      to: z.string(),
+      reason: z.enum([
+        "MANUAL",
+        "HOLD",
+        "HOLD_RELEASED",
+        "HOLD_EXPIRED",
+        "BOOKING",
+        "CANCELLATION",
+      ]),
+    }),
+  },
+  "unit.price_overridden": {
+    scope: "organization",
+    payload: z.object({ unitId: id, priceMinor: z.string().nullable() }),
+  },
+  "price_list.created": {
+    scope: "organization",
+    payload: z.object({ priceListId: id, projectId: id, version: z.number().int() }),
+  },
+  "payment_plan.saved": {
+    scope: "organization",
+    payload: z.object({ paymentPlanId: id, projectId: id }),
+  },
+  "media.uploaded": {
+    scope: "organization",
+    payload: z.object({ fileId: id, entityType: z.string(), entityId: id }),
+  },
+  "listing.created": { scope: "organization", payload: z.object({ listingId: id }) },
+  "listing.updated": {
+    scope: "organization",
+    payload: z.object({ listingId: id, changedFields: z.array(z.string()) }),
+  },
+  "contact.created": {
+    scope: "organization",
+    payload: z.object({ contactId: id, source: z.string() }),
+  },
+  "contact.updated": {
+    scope: "organization",
+    payload: z.object({ contactId: id, changedFields: z.array(z.string()) }),
+  },
+  "contact.assigned": {
+    scope: "organization",
+    payload: z.object({ contactId: id, fromUserId: id.nullable(), toUserId: id.nullable() }),
+  },
+  "contact.merged": {
+    scope: "organization",
+    payload: z.object({ keptContactId: id, mergedContactId: id }),
+  },
+  "contact.shared": {
+    scope: "organization",
+    payload: z.object({ entityType: z.string(), entityId: id, userId: id }),
+  },
+  "consent.granted": {
+    scope: "organization",
+    payload: z.object({ consentId: id, contactId: id, channel: z.string(), purpose: z.string() }),
+  },
+  "consent.withdrawn": {
+    scope: "organization",
+    payload: z.object({ consentId: id, contactId: id, channel: z.string(), purpose: z.string() }),
+  },
+  "contact.opted_out": { scope: "organization", payload: z.object({ contactId: id }) },
+  "suppression.added": {
+    scope: "organization",
+    payload: z.object({ suppressionId: id, kind: z.enum(["PHONE", "EMAIL"]) }),
+  },
+  "suppression.lifted": { scope: "organization", payload: z.object({ suppressionId: id }) },
+  "enquiry.created": {
+    scope: "organization",
+    payload: z.object({ enquiryId: id, contactId: id }),
+  },
+  "enquiry.updated": {
+    scope: "organization",
+    payload: z.object({ enquiryId: id, changedFields: z.array(z.string()) }),
+  },
+  "enquiry.requirement_changed": {
+    scope: "organization",
+    payload: z.object({
+      enquiryId: id,
+      version: z.number().int(),
+      source: z.enum(["USER", "AI_ADVISOR", "IMPORT"]),
+      changedFields: z.array(z.string()),
+    }),
+  },
+  "enquiry.suggestion_created": {
+    scope: "organization",
+    payload: z.object({ enquiryId: id, suggestionId: id, field: z.string() }),
+  },
+  "enquiry.suggestion_resolved": {
+    scope: "organization",
+    payload: z.object({ enquiryId: id, suggestionId: id, accepted: z.boolean() }),
+  },
+  "enquiry.assigned": {
+    scope: "organization",
+    payload: z.object({ enquiryId: id, fromUserId: id.nullable(), toUserId: id.nullable() }),
+  },
+  "deal.created": { scope: "organization", payload: z.object({ dealId: id, stageId: id }) },
+  "deal.updated": {
+    scope: "organization",
+    payload: z.object({ dealId: id, changedFields: z.array(z.string()) }),
+  },
+  "deal.stage_changed": {
+    scope: "organization",
+    payload: z.object({ dealId: id, fromStageId: id, toStageId: id }),
+  },
+  "deal.assigned": {
+    scope: "organization",
+    payload: z.object({ dealId: id, fromUserId: id.nullable(), toUserId: id.nullable() }),
+  },
+  "site_visit.scheduled": {
+    scope: "organization",
+    payload: z.object({ siteVisitId: id, scheduledAt: z.iso.datetime() }),
+  },
+  "site_visit.rescheduled": {
+    scope: "organization",
+    payload: z.object({ siteVisitId: id, scheduledAt: z.iso.datetime() }),
+  },
+  "site_visit.completed": {
+    scope: "organization",
+    payload: z.object({ siteVisitId: id, status: z.enum(["DONE", "NO_SHOW", "CANCELLED"]) }),
+  },
+  "site_visit.reminder_due": { scope: "organization", payload: z.object({ siteVisitId: id }) },
+  "task.created": { scope: "organization", payload: z.object({ taskId: id }) },
+  "task.completed": { scope: "organization", payload: z.object({ taskId: id }) },
+  "activity.logged": {
+    scope: "organization",
+    payload: z.object({ activityId: id, type: z.string() }),
+  },
+  "hold.created": {
+    scope: "organization",
+    payload: z.object({
+      holdId: id,
+      unitId: id,
+      dealId: id.nullable(),
+      expiresAt: z.iso.datetime(),
+    }),
+  },
+  "hold.released": { scope: "organization", payload: z.object({ holdId: id, unitId: id }) },
+  "hold.expired": { scope: "organization", payload: z.object({ holdId: id, unitId: id }) },
+  "booking.created": {
+    scope: "organization",
+    payload: z.object({ bookingId: id, unitId: id, dealId: id, reference: z.string() }),
+  },
+  "booking.cancelled": {
+    scope: "organization",
+    payload: z.object({ bookingId: id, unitId: id, unitStatusAfter: z.string() }),
+  },
+  "partner_firm.created": { scope: "organization", payload: z.object({ firmId: id }) },
+  "partner_firm.updated": {
+    scope: "organization",
+    payload: z.object({ firmId: id, changedFields: z.array(z.string()) }),
+  },
+  "lead.registered": {
+    scope: "organization",
+    payload: z.object({ registrationId: id, firmId: id, contactId: id, projectId: id.nullable() }),
+  },
+  "lead.registration_rejected": {
+    scope: "organization",
+    payload: z.object({ firmId: id, reason: z.literal("PROTECTED") }),
+  },
+  "attribution.recorded": {
+    scope: "organization",
+    payload: z.object({ evidenceId: id, dealId: id, firmId: id, kind: z.string() }),
+  },
+  "lead.captured": {
+    scope: "organization",
+    payload: z.object({
+      contactId: id,
+      enquiryId: id,
+      siteKeyId: id,
+      newContact: z.boolean(),
+      assignedUserId: id.nullable(),
+    }),
+  },
+  "lead_capture_key.created": { scope: "organization", payload: z.object({ siteKeyId: id }) },
+  "lead_capture_key.revoked": { scope: "organization", payload: z.object({ siteKeyId: id }) },
+  "import.confirmed": {
+    scope: "organization",
+    payload: z.object({ importJobId: id, kind: z.enum(["CONTACTS", "ENQUIRIES", "UNITS"]) }),
+  },
+  "import.completed": {
+    scope: "organization",
+    payload: z.object({
+      importJobId: id,
+      created: z.number().int(),
+      updated: z.number().int(),
+      skipped: z.number().int(),
+      failed: z.number().int(),
+    }),
+  },
+  "export.created": {
+    scope: "organization",
+    payload: z.object({ entity: z.string(), rows: z.number().int(), fullPhones: z.boolean() }),
+  },
 } as const satisfies Record<string, { scope: "user" | "organization"; payload: z.ZodType }>;
 
 type Defs = typeof EVENT_DEFINITIONS;

@@ -33,6 +33,18 @@ export const ErrorCode = {
   ALREADY_MEMBER: "ALREADY_MEMBER",
   STORAGE_UNAVAILABLE: "STORAGE_UNAVAILABLE",
   FEATURE_DISABLED: "FEATURE_DISABLED",
+  // CRM
+  AADHAAR_NOT_ALLOWED: "AADHAAR_NOT_ALLOWED",
+  DUPLICATE_CONTACT: "DUPLICATE_CONTACT",
+  CONTACT_MERGED: "CONTACT_MERGED",
+  UNIT_NOT_AVAILABLE: "UNIT_NOT_AVAILABLE",
+  UNIT_ALREADY_BOOKED: "UNIT_ALREADY_BOOKED",
+  PAYMENT_PLAN_INVALID: "PAYMENT_PLAN_INVALID",
+  PRICE_LIST_MISSING: "PRICE_LIST_MISSING",
+  LEAD_PROTECTED: "LEAD_PROTECTED",
+  SITE_KEY_INVALID: "SITE_KEY_INVALID",
+  IMPORT_INVALID: "IMPORT_INVALID",
+  VERSION_CONFLICT: "VERSION_CONFLICT",
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -66,6 +78,17 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   ALREADY_MEMBER: 409,
   STORAGE_UNAVAILABLE: 503,
   FEATURE_DISABLED: 404,
+  AADHAAR_NOT_ALLOWED: 422,
+  DUPLICATE_CONTACT: 409,
+  CONTACT_MERGED: 409,
+  UNIT_NOT_AVAILABLE: 409,
+  UNIT_ALREADY_BOOKED: 409,
+  PAYMENT_PLAN_INVALID: 400,
+  PRICE_LIST_MISSING: 409,
+  LEAD_PROTECTED: 409,
+  SITE_KEY_INVALID: 403,
+  IMPORT_INVALID: 400,
+  VERSION_CONFLICT: 409,
 };
 
 /** The one error shape every API error uses. */
@@ -124,6 +147,20 @@ const en: Messages = {
   ALREADY_MEMBER: "This person is already a member of the company.",
   STORAGE_UNAVAILABLE: "File storage is not available right now. Please try again later.",
   FEATURE_DISABLED: "This feature is not available yet.",
+  AADHAAR_NOT_ALLOWED:
+    "Aadhaar numbers must not be saved here. Remove the 12-digit number and try again.",
+  DUPLICATE_CONTACT: "A contact with this phone number already exists.",
+  CONTACT_MERGED: "This contact was merged into another contact.",
+  UNIT_NOT_AVAILABLE: "This unit is not available any more.",
+  UNIT_ALREADY_BOOKED: "This unit has just been booked by someone else.",
+  PAYMENT_PLAN_INVALID:
+    "The payment plan is not valid: the percentages must add up to exactly 100.",
+  PRICE_LIST_MISSING: "This project has no active price list yet.",
+  LEAD_PROTECTED:
+    "This customer cannot be registered right now. Please contact the developer's sales team.",
+  SITE_KEY_INVALID: "This form is not set up correctly. Please contact the website owner.",
+  IMPORT_INVALID: "The file could not be imported. Check the error report.",
+  VERSION_CONFLICT: "Someone else changed this in the meantime. Reload and try again.",
 };
 
 const hi: Messages = {
@@ -156,6 +193,17 @@ const hi: Messages = {
   ALREADY_MEMBER: "यह व्यक्ति पहले से कंपनी का सदस्य है।",
   STORAGE_UNAVAILABLE: "फ़ाइल स्टोरेज अभी उपलब्ध नहीं है। कृपया बाद में फिर से प्रयास करें।",
   FEATURE_DISABLED: "यह सुविधा अभी उपलब्ध नहीं है।",
+  AADHAAR_NOT_ALLOWED: "यहाँ आधार नंबर सहेजना मना है। 12 अंकों का नंबर हटाकर फिर से प्रयास करें।",
+  DUPLICATE_CONTACT: "इस फ़ोन नंबर वाला संपर्क पहले से मौजूद है।",
+  CONTACT_MERGED: "इस संपर्क को किसी दूसरे संपर्क में मिला दिया गया है।",
+  UNIT_NOT_AVAILABLE: "यह यूनिट अब उपलब्ध नहीं है।",
+  UNIT_ALREADY_BOOKED: "यह यूनिट अभी किसी और ने बुक कर ली है।",
+  PAYMENT_PLAN_INVALID: "भुगतान योजना मान्य नहीं है: प्रतिशत का जोड़ ठीक 100 होना चाहिए।",
+  PRICE_LIST_MISSING: "इस प्रोजेक्ट की अभी कोई सक्रिय मूल्य सूची नहीं है।",
+  LEAD_PROTECTED: "इस ग्राहक को अभी पंजीकृत नहीं किया जा सकता। कृपया डेवलपर की बिक्री टीम से संपर्क करें।",
+  SITE_KEY_INVALID: "यह फ़ॉर्म सही तरह से सेट नहीं है। कृपया वेबसाइट के मालिक से संपर्क करें।",
+  IMPORT_INVALID: "फ़ाइल आयात नहीं हो सकी। त्रुटि रिपोर्ट देखें।",
+  VERSION_CONFLICT: "इस बीच किसी और ने इसे बदल दिया। रीलोड करके फिर से प्रयास करें।",
 };
 
 /**

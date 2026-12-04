@@ -38,6 +38,28 @@ privacy.deletion.request | yes             | -               | -               |
 support_access.manage    | yes             | yes             | -               | -               | -               | -
 crm.records.view_all     | yes             | yes             | yes             | -               | -               | yes
 crm.records.view_own     | -               | -               | -               | yes             | yes             | -
+crm.contacts.view        | yes             | yes             | yes             | yes             | yes             | yes
+crm.contacts.edit        | yes             | yes             | yes             | yes             | -               | -
+crm.contacts.merge       | yes             | yes             | yes             | -               | -               | -
+crm.assign               | yes             | yes             | yes             | -               | -               | -
+crm.consent.record       | yes             | yes             | yes             | yes             | -               | -
+crm.suppression.manage   | yes             | yes             | yes             | -               | -               | -
+crm.deals.view           | yes             | yes             | yes             | yes             | yes             | yes
+crm.deals.edit           | yes             | yes             | yes             | yes             | -               | -
+crm.import               | yes             | yes             | yes             | -               | -               | -
+crm.export               | yes             | yes             | yes             | -               | -               | -
+crm.export.full          | yes             | yes             | -               | -               | -               | -
+crm.settings.manage      | yes             | yes             | -               | -               | -               | -
+teams.manage             | yes             | yes             | -               | -               | -               | -
+properties.view          | yes             | yes             | yes             | yes             | yes             | yes
+properties.edit          | yes             | yes             | yes             | -               | -               | -
+prices.manage            | yes             | yes             | -               | -               | -               | -
+units.hold               | yes             | yes             | yes             | yes             | -               | -
+bookings.create          | yes             | yes             | yes             | yes             | -               | -
+bookings.cancel          | yes             | yes             | yes             | -               | -               | -
+partners.view            | yes             | yes             | yes             | yes             | -               | yes
+partners.manage          | yes             | yes             | yes             | -               | -               | -
+leads.register           | yes             | yes             | yes             | -               | yes             | -
 ```
 
 ## Extra rules on top of the matrix
