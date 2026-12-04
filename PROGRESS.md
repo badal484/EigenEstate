@@ -23,7 +23,25 @@ into `main` only when the owner says so.
     page showing API status
   - CI on every push: lint, typecheck, unit + integration tests, build, gitleaks secret scan
   - Docs: README, CLAUDE.md, architecture, decision records
-- [ ] Prompt 2: Sign-in, teams and permissions
+- [x] **Prompt 2: Sign-in, teams and permissions** (branch `phase-2-accounts`)
+  - Sign-up with email confirmation and recorded acceptance of the (draft) Terms and Privacy
+    Notice; login, logout, forgot/reset password; server-side sessions with "My sessions"
+  - Two-step login with authenticator apps (QR code) and recovery codes; can be required per
+    company; always required for staff
+  - Rate limits per IP and per email, account pause after repeated wrong passwords, CSRF
+    protection, new-device emails
+  - Company wizard (details with GSTIN/PAN/RERA checks, languages, invite team) and home checklist
+  - Six roles with one permission matrix (`docs/permissions.md`); invitations, role changes,
+    deactivate/remove, last-owner rule, ownership transfer, company switcher
+  - Company admin: profile and logo, security settings, audit log with filters, data and privacy
+    requests, support access grants
+  - Staff area: companies list, company detail, suspend/reactivate, sign-ups, failed jobs,
+    support view only with a grant; first admin via `pnpm platform:create-admin`
+  - Database-enforced membership and support checks (RLS with `app_org_access_ok()`)
+  - Emails (verify, reset, invite, new device, ownership, support access) sent by the worker from
+    outbox events, in English and Hindi
+  - All screens in English and Hindi, usable by keyboard and on mobile
+  - Playwright end-to-end tests in CI
 - [ ] Prompt 3: CRM core (contacts and leads)
 - [ ] Prompt 4: Notification hub
 - [ ] Prompt 5: Property inventory

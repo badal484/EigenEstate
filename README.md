@@ -12,7 +12,8 @@ It is sold to companies: first brokerages and channel partners, later developers
 company (an "organization") only ever sees its own data. The database enforces this, so a bug in
 our code cannot leak it.
 
-> **Status:** foundation only (Prompt 1 of 14). See [PROGRESS.md](PROGRESS.md).
+> **Status:** foundation, sign-in, companies, teams and permissions (Prompts 1 and 2 of 14).
+> See [PROGRESS.md](PROGRESS.md).
 
 ---
 
@@ -75,6 +76,10 @@ pnpm db:migrate   # creates the tables and the company-isolation rules
 pnpm db:seed      # adds two fake demo companies, each with one owner
 ```
 
+The demo owners have no password. To log in as one, use **Forgot your password?** with
+`owner@asha-realty.example.com` (or `owner@bodhi-homes.example.com`) and open the link from
+Mailpit.
+
 `pnpm db:reset` empties the local database and re-creates the tables (local `dev`/`test`
 databases only; it refuses anything else).
 
@@ -98,27 +103,63 @@ app**. Leave the terminal open; press `Ctrl+C` to stop.
 | Test mailbox (Mailpit)       | http://localhost:8025                                                                            |
 | File storage (MinIO)         | http://localhost:9001 (user and password: `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` in `.env`) |
 
-The home page shows **"API is running"** when everything works. Use the language menu at the top
-right to switch language, and the moon/sun button for dark mode.
+Use the language menu at the top right to switch language, and the moon/sun button for dark
+mode.
+
+### 8. Try it: create an account and a company
+
+1. Open http://localhost:5173 and click **Create an account**. Fill in your name, an email (any
+   address works; nothing leaves your computer), a password, and accept the terms.
+2. Open the mailbox at http://localhost:8025 and click the link in **"Confirm your email
+   address"**.
+3. Click **Continue to Eigen Estate**. The setup wizard asks for the company details, the
+   languages your company works in, and (optionally) colleagues to invite.
+4. The home page shows the getting-started checklist and **"API is running"**.
+5. To try a team: on **Team**, invite another email address, open the invitation from Mailpit in a
+   private browser window, and create the second account there.
+6. Under **My account** you can change your language, see where you are logged in, and turn on
+   two-step login with an authenticator app (Google Authenticator, Microsoft Authenticator...).
+
+### 9. Eigen Estate staff (platform admin)
+
+Staff pages are at http://localhost:5173/platform. Nobody can become staff through the website;
+create the first staff account in the terminal:
+
+```bash
+pnpm platform:create-admin
+```
+
+It asks for an email, name and password (or makes an existing account staff). At the first login
+the staff member must set up two-step login. Staff see a list of companies with counts only; they
+can read a company's data only while an owner or administrator of that company allows support
+access (**Company settings → Security**), and every such view is written to that company's audit
+log.
 
 ---
 
 ## Everyday commands
 
-| Command                 | What it does                                              |
-| ----------------------- | --------------------------------------------------------- |
-| `pnpm dev`              | start API, worker and web app                             |
-| `pnpm lint`             | check code style and rules                                |
-| `pnpm typecheck`        | check TypeScript types                                    |
-| `pnpm test`             | fast tests (no database needed)                           |
-| `pnpm test:integration` | tests against the real test database (wipes `eigen_test`) |
-| `pnpm build`            | production build of every app                             |
-| `pnpm i18n:check`       | check translation files; lists untranslated text          |
-| `pnpm db:migrate`       | apply database changes                                    |
-| `pnpm db:reset`         | empty the local dev database and re-apply changes         |
-| `pnpm db:seed`          | add the demo companies                                    |
+| Command                      | What it does                                              |
+| ---------------------------- | --------------------------------------------------------- |
+| `pnpm dev`                   | start API, worker and web app                             |
+| `pnpm lint`                  | check code style and rules                                |
+| `pnpm typecheck`             | check TypeScript types                                    |
+| `pnpm test`                  | fast tests (no database needed)                           |
+| `pnpm test:integration`      | tests against the real test database (wipes `eigen_test`) |
+| `pnpm test:e2e`              | real-browser tests (Playwright); wipes `eigen_test`       |
+| `pnpm build`                 | production build of every app                             |
+| `pnpm i18n:check`            | check translation files; lists untranslated text          |
+| `pnpm db:migrate`            | apply database changes                                    |
+| `pnpm db:reset`              | empty the local dev database and re-apply changes         |
+| `pnpm db:seed`               | add the demo companies                                    |
+| `pnpm platform:create-admin` | create an Eigen Estate staff account (terminal only)      |
 
 A piece of work counts as done only when `lint`, `typecheck`, `test` and `test:integration` all pass.
+
+**End-to-end tests** start their own API (port 4100), worker and web app (port 5180) on the test
+database, so they do not disturb `pnpm dev`. The first time, install the browser with
+`pnpm --filter @eigen/e2e exec playwright install chromium`. They read emails from the folder
+`.data/e2e-emails`, or from Mailpit if `E2E_MAILPIT_URL=http://localhost:8025` is set in `.env`.
 
 ## Using your own Postgres instead of Docker
 
@@ -135,6 +176,14 @@ database logins (`eigen_owner`, `eigen_app`), the databases and the extensions. 
   Change the matching `*_HOST_PORT` value in `.env` (and the port in the URLs).
 - **"Port 5173 is already in use"** when running `pnpm dev`: another app (for example another
   Vite project) uses it. Set `WEB_PORT=5174` in `.env` and open http://localhost:5174 instead.
+- **Login works but you are logged out at once (Safari)**: Safari may refuse "secure" cookies on
+  `http://localhost`. Set `COOKIE_SECURE=false` in `.env` (local only; production refuses it).
+- **No email arrives**: emails are sent by the worker, which `pnpm dev` starts. Check Mailpit at
+  http://localhost:8025. Without Docker, set `EMAIL_TRANSPORT=file` and read the files in
+  `.data/emails`.
+- **"Too many attempts"**: sign-in, sign-up and reset requests are limited per minute
+  (`AUTH_RATE_LIMIT_PER_MINUTE`); after 5 wrong passwords in a row an account pauses for 15
+  minutes.
 - **The home page says "Cannot reach the API"**: check that `pnpm dev` is running and shows no
   errors.
 

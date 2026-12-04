@@ -55,7 +55,8 @@ crm.records.view_own     | -               | -               | -               |
   Until then these permissions are placeholders that no screen uses.
 - **Suspended companies.** When the platform team suspends a company, every member loses access
   to its data (the database itself refuses), whatever their role.
-- **Email must be confirmed** before a person can create a company or accept an invitation.
+- **Email must be confirmed** before a person can create a company (accepting an invitation from
+  the email link confirms it).
 
 ## Platform staff (Eigen Estate team)
 

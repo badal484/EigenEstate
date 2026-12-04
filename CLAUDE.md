@@ -39,8 +39,9 @@ packages/
   shared/        Zod schemas, types, error codes, env config, money/time/phone/locale helpers,
                  log redaction; Node-only helpers under "@eigen/shared/node"
   config/        Shared tsconfig, ESLint (incl. the no-hard-coded-UI-text rule), Prettier
+e2e/             Playwright end-to-end tests (own API/worker/web on ports 4100/5180, test DB)
 infra/postgres/  Docker init script (roles, databases, pgvector)
-docs/            architecture.md and adr/ (decision records)
+docs/            architecture.md, permissions.md, legal/ (draft notices), adr/ (decision records)
 ```
 
 ## Company isolation (most important)
@@ -56,6 +57,20 @@ docs/            architecture.md and adr/ (decision records)
   `db.withContext({ orgId, userId }, ...)`). Outside it, company tables return nothing.
 - Cross-company reads are only allowed through narrow `SECURITY DEFINER` functions (today: the
   outbox relay and the reconciliation report), never by loosening policies.
+
+## Who can do what (permissions)
+
+- Roles: OWNER, ADMIN, MANAGER, AGENT, CHANNEL_PARTNER, VIEWER. The ONE matrix is
+  `ROLE_PERMISSIONS` in `packages/shared/src/permissions.ts`; the plain-English version is
+  `docs/permissions.md` (a test fails if they differ: update both together).
+- **Check permissions, never role names**: `requireMember(req, "team.manage")` in the API,
+  `can("team.manage")` in the web. New features add a named permission to the matrix.
+- Company routes use `db.withMember({ orgId, userId })`, so the database also checks the active
+  membership. Do not use `withOrg`/system context in API routes (a guard test lists the few
+  allowed files); staff use `withSupport` only in the read-only support view.
+- AGENT and CHANNEL_PARTNER see only records assigned to them (`crm.records.view_own`): Prompt 3
+  must enforce this in RLS, not only in the screens.
+- Never add a way to become platform staff through the website (`pnpm platform:create-admin` only).
 
 ## The five sync rules (details in docs/architecture.md)
 
@@ -125,4 +140,5 @@ docs/            architecture.md and adr/ (decision records)
 ## Local commands
 
 `pnpm infra:up`, `pnpm db:migrate`, `pnpm db:seed`, `pnpm dev`, `pnpm lint`, `pnpm typecheck`,
-`pnpm test`, `pnpm test:integration`, `pnpm build`. See README.md.
+`pnpm test`, `pnpm test:integration`, `pnpm test:e2e` (Playwright), `pnpm build`,
+`pnpm i18n:check`, `pnpm platform:create-admin`. See README.md.

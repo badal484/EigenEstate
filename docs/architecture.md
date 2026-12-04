@@ -63,6 +63,69 @@ sequenceDiagram
 - Proven by integration tests in `packages/db/test/isolation.int.test.ts`; a guard test
   (`rls-guard.int.test.ts`) fails if a new table lacks forced RLS.
 
+### Who is asking: four access contexts
+
+Since Prompt 2 the database knows not only _which company_ but also _who_ is asking. Each
+transaction sets `app.org_id`, `app.user_id` and `app.actor`:
+
+| Helper (packages/db)                     | Actor     | Sees company rows when…                                                      | Used by                                 |
+| ---------------------------------------- | --------- | ---------------------------------------------------------------------------- | --------------------------------------- |
+| `db.withMember({ orgId, userId })`       | `member`  | the person has an ACTIVE membership in an ACTIVE company                     | every company API route                 |
+| `db.withSupport({ orgId, adminUserId })` | `support` | the person is platform staff AND the company has an active support grant     | the read-only staff support view only   |
+| `db.withUser(userId)`                    | `user`    | never (personal rows only: own profile, sessions, two-step settings)         | account routes                          |
+| `db.withContext({ actor: "system" })`    | `system`  | always, for the given company (trusted code: worker, sign-up, invite accept) | worker handlers, seed, a few auth steps |
+
+The policies call `app_org_access_ok()` (a `SECURITY DEFINER` function) to check membership or
+the support grant, so a removed member, a suspended company or an expired grant loses access in
+the database itself, even if API code forgot a check. A guard test fails if `withOrg`/system
+context is used in API routes outside the few allowed files (`withOrg`: none; system context:
+only sign-up/email links and invitation acceptance).
+
+Platform staff never read company tables directly. The companies list, sign-ups and failed jobs
+come from narrow `SECURITY DEFINER` functions (`platform_*`) that return counts and ids, and
+every staff action is written to `platform_audit_events`. Support views are also written to the
+company's own audit log.
+
+## Accounts and sign-in (Prompt 2)
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant A as API
+  participant DB as Postgres
+  participant W as Worker
+  B->>A: GET /auth/csrf (sets eigen_csrf cookie)
+  B->>A: POST /auth/signup (x-csrf-token)
+  A->>DB: create user + consent + session, outbox user.signed_up (one transaction)
+  A-->>B: Set-Cookie eigen_session (httpOnly, Secure, SameSite=Lax)
+  W->>DB: claim user.signed_up
+  W->>DB: create one-time token (only its hash is stored)
+  W-->>B: email "Confirm your email" (link /verify-email#token=…)
+```
+
+- **Passwords**: argon2id; checked against length, the person's name/email and a common-password
+  list. Sign-in errors are the same whether or not the email exists. Five failures in a row pause
+  the account for 15 minutes; requests are also limited per IP and per email per minute.
+- **Sessions** live in the `sessions` table; the browser holds a random token, the database only
+  its SHA-256. A new token is issued after login, two-step, company switch and password change.
+  Sessions end after inactivity and after a maximum age (the stricter of the server setting and
+  the company's security setting). "My sessions" lists and ends them.
+- **Two-step login (TOTP)**: secrets encrypted with AES-256-GCM (`MFA_ENCRYPTION_KEY`); a code can
+  be used only once; 10 recovery codes stored hashed. Companies can require it for owners and
+  admins; platform staff must always use it.
+- **CSRF**: signed double-submit cookie. Only `GET /auth/csrf` sets it; every POST/PUT/PATCH/DELETE
+  must send the same value in `x-csrf-token`.
+- **Links in emails** carry the token after `#`, so it never reaches server logs or other sites'
+  `Referer` headers; the web app removes it from the address bar at once.
+- **Emails** are sent only by the worker, from outbox events (`user.signed_up`,
+  `member.invited`, `user.password_reset_requested`, ...). The table `email_deliveries` (unique per
+  event, template and recipient) makes sending idempotent. Prompt 4 moves this behind the
+  notification hub.
+- **Permissions**: one matrix in `packages/shared/src/permissions.ts`, explained in
+  [permissions.md](permissions.md). API routes check permissions, never role names.
+- **Consent (DPDP)**: sign-up and invite acceptance record which versions of the Terms and Privacy
+  Notice were accepted, and when (columns on `users`); the drafts are in [legal/](legal/).
+
 ## The five sync rules
 
 1. **One home per fact.** Every fact has exactly one home table. Other modules read it (via
@@ -90,9 +153,10 @@ sequenceDiagram
    it reports failed outbox events and events waiting longer than `OUTBOX_STUCK_AFTER_MINUTES`.
    Each new module adds its own consistency checks here.
 
-Built now: rules 2 and 5 (outbox, dispatcher, retries, reconciliation skeleton) plus the sample
-event `organization.created`, whose handler writes one `AuditEvent` (tested to stay at one row
-when run twice).
+Built now: rules 2 and 5 (outbox, dispatcher, retries, reconciliation skeleton). Every event is
+written together with its audit entry by `emitEvent()`; Prompt 2 adds account, company, team,
+support-access and privacy events, and email handlers that are tested to send once when run
+twice.
 
 ## Cross-cutting conventions
 
@@ -114,7 +178,7 @@ This is the expected order; each prompt may refine it.
 | Prompt | Module                                      | Main contents                                                                                              |
 | ------ | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | 1      | **Foundation** (done)                       | monorepo, RLS isolation, outbox + worker, i18n, API/web base, CI                                           |
-| 2      | Sign-in, teams and permissions              | login (OTP/email), sessions, invitations, roles (OWNER…VIEWER), demo login behind `ENABLE_DEMO_LOGIN`      |
+| 2      | **Sign-in, teams and permissions** (done)   | email + password, two-step login, sessions, invitations, roles and permissions, company admin, staff area  |
 | 3      | CRM core: contacts and leads                | lead capture, duplicate detection, pipeline stages, assignment, activity timeline                          |
 | 4      | Notification hub                            | one place for WhatsApp/SMS/email/in-app; templates per language, consent/DND, quiet hours, delivery status |
 | 5      | Property inventory                          | projects, towers, units, pricing in paise, availability, media in S3, RERA numbers                         |
