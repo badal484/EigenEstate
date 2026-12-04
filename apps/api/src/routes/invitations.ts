@@ -102,7 +102,7 @@ export const invitationRoutes =
         },
       },
       async (req) => {
-        limitAttempts(ctx, req, "invite-preview");
+        await limitAttempts(ctx, req, "invite-preview");
         const inv = await lookupInvitation(db, hashToken(req.body.token));
         if (!inv) throw new AppError(ErrorCode.TOKEN_INVALID);
         return {
@@ -127,7 +127,7 @@ export const invitationRoutes =
       },
       async (req, reply) => {
         const auth = requireUser(req, { allowSetupRequired: true });
-        limitAttempts(ctx, req, "invite-accept", auth.user.id);
+        await limitAttempts(ctx, req, "invite-accept", auth.user.id);
         const inv = await pendingInvitation(ctx, req.body.token);
         if (inv.email !== auth.user.email) throw new AppError(ErrorCode.INVITE_EMAIL_MISMATCH);
         await join(ctx, inv, auth.user);
@@ -151,7 +151,7 @@ export const invitationRoutes =
       },
       async (req, reply) => {
         const body = req.body;
-        limitAttempts(ctx, req, "invite-accept-new");
+        await limitAttempts(ctx, req, "invite-accept-new");
         const inv = await pendingInvitation(ctx, body.token);
         if (await lookupUserIdByEmail(db, inv.email)) throw new AppError(ErrorCode.EMAIL_IN_USE);
         assertGoodPassword(body.password, { email: inv.email, name: body.name });

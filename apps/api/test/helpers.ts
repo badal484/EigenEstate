@@ -1,3 +1,4 @@
+import { MemoryRateLimiter } from "../src/lib/rate-limiter.ts";
 import { Writable } from "node:stream";
 import type { Db } from "@eigen/db";
 import { apiEnvSchema, type ApiEnv, parseEnv } from "@eigen/shared";
@@ -74,7 +75,10 @@ export async function testApp(
     db: options.db ?? fakeDb(),
     storage: options.storage ?? fakeStorage(),
     version: "test",
-    limiters: options.limiters,
+    limiters: options.limiters ?? {
+      ip: new MemoryRateLimiter(1000, 60_000),
+      email: new MemoryRateLimiter(1000, 60_000),
+    },
   });
   return { app, logs };
 }

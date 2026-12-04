@@ -197,9 +197,16 @@ export function assertGoodPassword(password: string, person: { email?: string; n
 }
 
 /** Sign-in style limits: per IP address and per email (or person). */
-export function limitAttempts(ctx: AppContext, req: FastifyRequest, action: string, who?: string) {
-  const okIp = ctx.limiters.ip.take(`${action}:${req.ip}`);
-  const okWho = who ? ctx.limiters.email.take(`${action}:${who.toLowerCase()}`) : true;
+export async function limitAttempts(
+  ctx: AppContext,
+  req: FastifyRequest,
+  action: string,
+  who?: string,
+) {
+  const [okIp, okWho] = await Promise.all([
+    ctx.limiters.ip.take(`${action}:${req.ip}`),
+    who ? ctx.limiters.email.take(`${action}:${who.toLowerCase()}`) : true,
+  ]);
   if (!okIp || !okWho) throw new AppError(ErrorCode.RATE_LIMITED);
 }
 

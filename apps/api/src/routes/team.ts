@@ -186,7 +186,7 @@ export const teamRoutes =
       },
       async (req, reply) => {
         const m = requireMember(req, "ownership.transfer");
-        limitAttempts(ctx, req, "ownership-transfer", m.userId);
+        await limitAttempts(ctx, req, "ownership-transfer", m.userId);
         const confirmed = await db.withUser(m.userId, async (tx) => {
           const user = await tx.user.findUniqueOrThrow({ where: { id: m.userId } });
           if (req.body.code) return verifySecondFactor(ctx, tx, user, req.body.code);
@@ -331,7 +331,7 @@ export const teamRoutes =
       },
       async (req) => {
         const m = requireMember(req, "team.invite");
-        limitAttempts(ctx, req, "invite-resend", req.params.id);
+        await limitAttempts(ctx, req, "invite-resend", req.params.id);
         await db.withMember(m, async (tx) => {
           const inv = await openInvite(tx, m, req.params.id);
           await tx.invitation.update({

@@ -16,7 +16,7 @@ import { API_PREFIX, type ApiEnv } from "@eigen/shared";
 import type { Logger } from "@eigen/shared/node";
 import type { Db } from "@eigen/db";
 import type { AppContext } from "./lib/context.ts";
-import { RateLimiter } from "./lib/rate-limiter.ts";
+import { PostgresRateLimiter } from "./lib/rate-limiter.ts";
 import { createSecretBox } from "./lib/security/secret-box.ts";
 import type { Storage } from "./lib/storage.ts";
 import { csrfPlugin } from "./plugins/csrf.ts";
@@ -50,8 +50,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     storage: deps.storage,
     box: createSecretBox(env.MFA_ENCRYPTION_KEY),
     limiters: deps.limiters ?? {
-      ip: new RateLimiter(env.AUTH_RATE_LIMIT_PER_MINUTE, 60_000),
-      email: new RateLimiter(env.AUTH_RATE_LIMIT_PER_MINUTE, 60_000),
+      ip: new PostgresRateLimiter(deps.db, "ip", env.AUTH_RATE_LIMIT_PER_MINUTE, 60_000),
+      email: new PostgresRateLimiter(deps.db, "who", env.AUTH_RATE_LIMIT_PER_MINUTE, 60_000),
     },
   };
   const app = Fastify({

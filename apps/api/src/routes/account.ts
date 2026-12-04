@@ -84,7 +84,7 @@ export const accountRoutes =
       },
       async (req, reply) => {
         const auth = requireUser(req, setup);
-        limitAttempts(ctx, req, "change-password", auth.user.id);
+        await limitAttempts(ctx, req, "change-password", auth.user.id);
         if (
           !auth.user.passwordHash ||
           !(await verifyPassword(auth.user.passwordHash, req.body.currentPassword))
@@ -240,7 +240,7 @@ export const accountRoutes =
       },
       async (req, reply) => {
         const auth = requireUser(req, setup);
-        limitAttempts(ctx, req, "two-step-enable", auth.user.id);
+        await limitAttempts(ctx, req, "two-step-enable", auth.user.id);
         if (auth.user.twoStepEnabledAt) throw new AppError(ErrorCode.CONFLICT);
         if (!auth.user.twoStepPendingSecretEnc) throw new AppError(ErrorCode.BAD_REQUEST);
         const secret = ctx.box.open(auth.user.twoStepPendingSecretEnc);
@@ -287,7 +287,7 @@ export const accountRoutes =
       },
       async (req, reply) => {
         const auth = requireUser(req, setup);
-        limitAttempts(ctx, req, "two-step-disable", auth.user.id);
+        await limitAttempts(ctx, req, "two-step-disable", auth.user.id);
         if (!auth.user.twoStepEnabledAt) return { ok: true as const };
         if (twoStepIsRequired(auth)) throw new AppError(ErrorCode.FORBIDDEN);
         const token = await db.withUser(auth.user.id, async (tx) => {
@@ -336,7 +336,7 @@ export const accountRoutes =
       },
       async (req) => {
         const auth = requireUser(req, setup);
-        limitAttempts(ctx, req, "recovery-codes", auth.user.id);
+        await limitAttempts(ctx, req, "recovery-codes", auth.user.id);
         const codes = generateRecoveryCodes();
         const done = await db.withUser(auth.user.id, async (tx) => {
           const user = await tx.user.findUniqueOrThrow({ where: { id: auth.user.id } });

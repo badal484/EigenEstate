@@ -8,7 +8,7 @@ import pg from "pg";
 import { addTestMember, createTestDb, createUser, testDatabaseUrls } from "@eigen/db/testing";
 import type { Db } from "@eigen/db";
 import type { MembershipRole } from "@eigen/shared";
-import { RateLimiter } from "../src/lib/rate-limiter.ts";
+import { MemoryRateLimiter } from "../src/lib/rate-limiter.ts";
 import { hashPassword } from "../src/lib/security/passwords.ts";
 import { createSecretBox } from "../src/lib/security/secret-box.ts";
 import { generateTotpSecret, totpAt } from "../src/lib/security/totp.ts";
@@ -32,7 +32,7 @@ export interface IntApp {
   app: FastifyInstance;
   db: Db;
   storage: ReturnType<typeof fakeStorage>;
-  limiters: { ip: RateLimiter; email: RateLimiter };
+  limiters: { ip: MemoryRateLimiter; email: MemoryRateLimiter };
   close(): Promise<void>;
 }
 
@@ -42,7 +42,10 @@ export async function intApp(
   const db = createTestDb();
   const storage = fakeStorage(options.storageOk ?? true);
   const limit = options.limit ?? 1000;
-  const limiters = { ip: new RateLimiter(limit, 60_000), email: new RateLimiter(limit, 60_000) };
+  const limiters = {
+    ip: new MemoryRateLimiter(limit, 60_000),
+    email: new MemoryRateLimiter(limit, 60_000),
+  };
   const { app } = await testApp({ db, storage, env: options.env, limiters });
   return {
     app,

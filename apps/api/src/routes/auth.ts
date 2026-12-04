@@ -155,7 +155,7 @@ export const authRoutes =
       },
       async (req, reply) => {
         const body = req.body;
-        limitAttempts(ctx, req, "signup", body.email);
+        await limitAttempts(ctx, req, "signup", body.email);
         assertGoodPassword(body.password, { email: body.email, name: body.name });
         // Accepted trade-off (ADR 0010): sign-up says when an email is taken.
         if (await lookupUserIdByEmail(db, body.email)) throw new AppError(ErrorCode.EMAIL_IN_USE);
@@ -222,7 +222,7 @@ export const authRoutes =
       },
       async (req, reply) => {
         const { email, password } = req.body;
-        limitAttempts(ctx, req, "login", email);
+        await limitAttempts(ctx, req, "login", email);
         const userId = await lookupUserIdByEmail(db, email);
         if (!userId) {
           await burnPasswordCheck(password);
@@ -316,7 +316,7 @@ export const authRoutes =
       async (req, reply) => {
         const auth = requireUser(req, { allowTwoStepPending: true, allowSetupRequired: true });
         if (!auth.session.twoStepPending) return { status: "SIGNED_IN" as const };
-        limitAttempts(ctx, req, "two-step", auth.user.id);
+        await limitAttempts(ctx, req, "two-step", auth.user.id);
         const result = await db.withUser(auth.user.id, async (tx) => {
           const user = await tx.user.findUniqueOrThrow({ where: { id: auth.user.id } });
           const actor = { type: "USER" as const, userId: user.id, label: user.name };
@@ -384,7 +384,7 @@ export const authRoutes =
         },
       },
       async (req) => {
-        limitAttempts(ctx, req, "verify-email");
+        await limitAttempts(ctx, req, "verify-email");
         const found = await lookupAuthToken(db, hashToken(req.body.token), "VERIFY_EMAIL");
         if (!found) throw new AppError(ErrorCode.TOKEN_INVALID);
         const used = await db.withContext({ actor: "system", userId: found.userId }, async (tx) => {
@@ -425,7 +425,7 @@ export const authRoutes =
       },
       async (req, reply) => {
         const auth = requireUser(req, { allowSetupRequired: true });
-        limitAttempts(ctx, req, "resend-verification", auth.user.id);
+        await limitAttempts(ctx, req, "resend-verification", auth.user.id);
         if (!auth.user.emailVerifiedAt) {
           await db.withUser(auth.user.id, (tx) =>
             emitEvent(tx, {
@@ -452,7 +452,7 @@ export const authRoutes =
         },
       },
       async (req, reply) => {
-        limitAttempts(ctx, req, "forgot-password", req.body.email);
+        await limitAttempts(ctx, req, "forgot-password", req.body.email);
         const userId = await lookupUserIdByEmail(db, req.body.email);
         if (userId) {
           await db.withContext({ actor: "system", userId }, (tx) =>
@@ -480,7 +480,7 @@ export const authRoutes =
         },
       },
       async (req) => {
-        limitAttempts(ctx, req, "reset-password");
+        await limitAttempts(ctx, req, "reset-password");
         const found = await lookupAuthToken(db, hashToken(req.body.token), "RESET_PASSWORD");
         if (!found) throw new AppError(ErrorCode.TOKEN_INVALID);
         const keepSessionId = req.auth?.user.id === found.userId ? req.auth.session.id : undefined;

@@ -19,3 +19,4 @@ export * from "./lookups.ts";
 export * from "./organizations.ts";
 export * from "./outbox.ts";
 export * from "./platform.ts";
+export * from "./rate-limits.ts";

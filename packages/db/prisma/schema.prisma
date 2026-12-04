@@ -420,3 +420,17 @@ model EmailDelivery {
   @@index([userId])
   @@map("email_deliveries")
 }
+
+/// Attempt counters for sign-in style rate limits (shared by every API process).
+/// Keys are SHA-256 hashes (no emails or IP addresses stored). The app login has no
+/// rights on this table; it only calls rate_limit_take().
+model RateLimitCounter {
+  keyHash         String   @id @map("key_hash")
+  windowStartedAt DateTime @map("window_started_at") @db.Timestamptz(3)
+  hits            Int
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([windowStartedAt])
+  @@map("rate_limit_counters")
+}

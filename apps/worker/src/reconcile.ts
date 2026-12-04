@@ -1,4 +1,4 @@
-import { type Db, outboxProblemReport, type OutboxProblemReport } from "@eigen/db";
+import { type Db, outboxProblemReport, type OutboxProblemReport, rateLimitPrune } from "@eigen/db";
 import type { Logger } from "@eigen/shared/node";
 
 export const RECONCILE_QUEUE = "nightly-reconciliation";
@@ -26,5 +26,8 @@ export async function runReconciliation(deps: {
   } else {
     deps.logger.info(summary, "reconciliation: outbox healthy");
   }
+  // Housekeeping: rate-limit counters older than a day are no longer needed.
+  const pruned = await rateLimitPrune(deps.db, 24 * 60);
+  deps.logger.info({ pruned }, "reconciliation: old rate-limit counters removed");
   return report;
 }
