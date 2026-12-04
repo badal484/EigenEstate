@@ -1,0 +1,78 @@
+# Local services for development. Start: pnpm infra:up   Stop: pnpm infra:down
+# Values come from .env (same file the apps use); the defaults below match .env.example.
+# Local-only passwords: never reuse them anywhere real.
+name: eigen-estate
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:-postgres_local_only}
+      POSTGRES_DB: postgres
+      # Read by infra/postgres/init.sh to create the two roles and two databases.
+      EIGEN_OWNER_PASSWORD: ${EIGEN_OWNER_PASSWORD:-owner_local_only}
+      EIGEN_APP_PASSWORD: ${EIGEN_APP_PASSWORD:-app_local_only}
+      EIGEN_DATABASES: eigen_dev eigen_test
+    ports:
+      - "${POSTGRES_HOST_PORT:-55432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/postgres/init.sh:/docker-entrypoint-initdb.d/10-eigen-init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d eigen_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  minio:
+    # S3-compatible storage; stands in for AWS S3 (Mumbai, ap-south-1).
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-eigen_local_minio}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-minio_local_only}
+    ports:
+      - "${MINIO_HOST_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_HOST_PORT:-9001}:9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  minio-init:
+    # One-off: creates the bucket. Run by `pnpm infra:up` after MinIO is healthy.
+    image: minio/mc:latest
+    profiles: ["init"]
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-eigen_local_minio}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-minio_local_only}
+      S3_BUCKET: ${S3_BUCKET:-eigen-local}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        mc alias set local http://minio:9000 "$$S3_ACCESS_KEY_ID" "$$S3_SECRET_ACCESS_KEY" &&
+        mc mb --ignore-existing "local/$$S3_BUCKET" &&
+        echo "bucket $$S3_BUCKET ready"
+
+  mailpit:
+    # Catches every outgoing email. Inbox: http://localhost:8025
+    image: axllent/mailpit:latest
+    ports:
+      - "${SMTP_HOST_PORT:-1025}:1025"
+      - "${MAILPIT_UI_HOST_PORT:-8025}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  postgres-data:
+  minio-data:
