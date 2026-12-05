@@ -19,6 +19,8 @@ const TIMESTAMP: Partial<Record<MessageStatus, keyof Message>> = {
   FAILED: "failedAt",
 };
 
+const STILL_SENDING = new Set<MessageStatus>(["QUEUED", "SCHEDULED", "SENDING"]);
+
 /**
  * Records a status change. Every report is kept in the history (message_status_events), but
  * the message itself only moves forward (see canMoveTo): a late "sent" after "delivered" is
@@ -34,6 +36,8 @@ export async function applyMessageStatus(
   const data: Prisma.MessageUncheckedUpdateInput = { ...change.data, status: next };
   const field = TIMESTAMP[next];
   if (field) (data as Record<string, unknown>)[field] = at;
+  // A sealed one-time code is needed only until the message leaves the queue for good.
+  if (!STILL_SENDING.has(next)) data.sealedContent = null;
   // Guarded update: the status is changed only from the value it was checked against. If another
   // report changed it meanwhile (for example "delivered" and "read" processed at the same time),
   // the current status is read again and the move re-checked, so no forward move is lost and

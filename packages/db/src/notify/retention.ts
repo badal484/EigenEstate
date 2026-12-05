@@ -7,6 +7,9 @@ import { hubSettings } from "./settings.ts";
  * whether it arrived" can always be answered; only the words and variables are removed.
  * Raw webhook bodies (which contain message text) follow the same period.
  */
+/** A sealed one-time code older than this is erased and never sent (codes last 5 minutes). */
+export const SEALED_CONTENT_TTL_MS = 15 * 60_000;
+
 export async function purgeExpiredContent(
   tx: TenantTx,
   organizationId: string,
@@ -23,6 +26,15 @@ export async function purgeExpiredContent(
       variables: {},
       contentDeletedAt: now,
     },
+  });
+  // Sealed one-time codes never outlive SEALED_CONTENT_TTL_MS, whatever happened to them.
+  await tx.message.updateMany({
+    where: {
+      organizationId,
+      sealedContent: { not: null },
+      createdAt: { lt: new Date(now.getTime() - SEALED_CONTENT_TTL_MS) },
+    },
+    data: { sealedContent: null },
   });
   const webhooks = await tx.webhookEvent.updateMany({
     where: { organizationId, receivedAt: { lt: before }, NOT: { payload: { equals: {} } } },

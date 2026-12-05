@@ -72,17 +72,21 @@ export interface AppDeps {
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const { env } = deps;
+  const encryption = encryptionFromEnv(env);
   const ctx: AppContext = {
     env,
     db: deps.db,
     storage: deps.storage,
     box: createSecretBox(env.MFA_ENCRYPTION_KEY),
-    encryption: encryptionFromEnv(env),
+    encryption,
     unsubscribeKey: unsubscribeSigningKey(env.MASTER_ENCRYPTION_KEY),
     bus: deps.bus ?? createNotificationBus(env.DATABASE_URL, deps.logger),
     advisor:
       deps.advisor ??
-      engineFromConfig(env, deps.db, { log: deps.logger.child({ module: "advisor" }) }),
+      engineFromConfig(env, deps.db, {
+        log: deps.logger.child({ module: "advisor" }),
+        encryption,
+      }),
     limiters: deps.limiters ?? {
       ip: new PostgresRateLimiter(deps.db, "ip", env.AUTH_RATE_LIMIT_PER_MINUTE, 60_000),
       email: new PostgresRateLimiter(deps.db, "who", env.AUTH_RATE_LIMIT_PER_MINUTE, 60_000),

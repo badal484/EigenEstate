@@ -188,7 +188,7 @@ export function createAdvisorDeps(
 ): AdvisorWorkerDeps {
   const log = logger.child({ module: "advisor" });
   return {
-    engine: engineFromConfig(env, db, { log, model }),
+    engine: engineFromConfig(env, db, { log, model, encryption: notify.encryption }),
     loadFile: notify.media ? (key) => notify.media!.read(key) : null,
     logger: log,
   };

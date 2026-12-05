@@ -1,4 +1,4 @@
-import type { DndRegistry, EventActor, TenantTx } from "@eigen/db";
+import type { DndRegistry, EncryptionService, EventActor, TenantTx } from "@eigen/db";
 import type { z } from "zod";
 import type { EmbeddingAdapter } from "../embeddings/index.ts";
 
@@ -40,6 +40,8 @@ export interface AdvisorServices {
   /** Tests only: a fixed one-time code instead of a random one. */
   generateCode?: () => string;
   dnd?: DndRegistry;
+  /** Seals one-time codes for the worker (see HubOptions.encryption). Without it no code is sent. */
+  encryption?: Pick<EncryptionService, "encrypt">;
 }
 
 export interface SessionInfo {

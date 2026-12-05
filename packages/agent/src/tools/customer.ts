@@ -146,7 +146,7 @@ async function sendCode(ctx: ToolContext, phone: string): Promise<VerifyOut> {
           hasSecret: true,
           now: ctx.now,
         },
-        { dnd: ctx.services.dnd },
+        { dnd: ctx.services.dnd, encryption: ctx.services.encryption },
       );
       if (sent.message.status === "BLOCKED" || sent.message.status === "SKIPPED") {
         return result("COULD_NOT_SEND");
@@ -364,7 +364,7 @@ export const sendMedia = defineTool({
             idempotencyKey: `advisor-media:${ctx.customerMessage.id ?? ctx.session.id}:${fileId}`,
             now: ctx.now,
           },
-          { dnd: ctx.services.dnd },
+          { dnd: ctx.services.dnd, encryption: ctx.services.encryption },
         );
         const blocked = sent.message.status === "BLOCKED" || sent.message.status === "SKIPPED";
         return {

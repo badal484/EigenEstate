@@ -25,6 +25,7 @@ import {
   whatsappWindowOpen,
 } from "@eigen/shared";
 import type { TenantTx } from "../client.ts";
+import type { EncryptionService } from "../crypto.ts";
 import { canContact, contactRules, type DndRegistry } from "../crm/consent.ts";
 import { emitEvent } from "../outbox.ts";
 import { companyNow, hubSettings } from "./settings.ts";
@@ -95,6 +96,19 @@ export interface HubOptions {
   dnd?: DndRegistry;
   /** Signed link that withdraws email marketing consent without login. */
   unsubscribeUrl?: (input: { organizationId: string; contactId: string }) => string;
+  /**
+   * Seals the content of a secret message to a customer (a one-time code) with the company key,
+   * so the worker can send it. Without it such a message is never sent (it fails).
+   */
+  encryption?: Pick<EncryptionService, "encrypt">;
+}
+
+/** What a sealed secret message holds (see HubOptions.encryption). */
+export interface SealedContent {
+  subject: string | null;
+  text: string;
+  html: string | null;
+  variables: Record<string, string>;
 }
 
 export interface ChannelDecision {
@@ -584,6 +598,17 @@ export async function sendNotification(
       costEstimateMinor: estimateCostPaise(chosen.channel, chosen.version?.waCategory, {
         freeForm: chosen.freeForm,
       }),
+      sealedContent:
+        request.hasSecret && options.encryption
+          ? await options.encryption.encrypt(
+              tx,
+              orgId!,
+              JSON.stringify({
+                ...chosen.rendered,
+                variables: jsonValues(values) as Record<string, string>,
+              } satisfies SealedContent),
+            )
+          : null,
     },
     chosen.rendered,
   );
@@ -652,7 +677,7 @@ async function finish(
     },
   });
   if (saved.organizationId && saved.recipientType === "CONTACT") {
-    if (saved.status === "QUEUED" && !saved.hasSecret) {
+    if (saved.status === "QUEUED" && (!saved.hasSecret || saved.sealedContent)) {
       await emitEvent(tx, {
         type: "message.queued",
         organizationId: saved.organizationId,

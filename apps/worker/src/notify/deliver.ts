@@ -15,6 +15,8 @@ import {
   markSent,
   nextRetryAt,
   reschedule,
+  SEALED_CONTENT_TTL_MS,
+  type SealedContent,
   type SendResult,
   sendNotification,
   type TenantTx,
@@ -63,6 +65,7 @@ export function unsubscribeLinks(
 
 /** Options every hub call made by the worker uses (signed unsubscribe link). */
 export const hubOptions = (deps: NotifyDeps): HubOptions => ({
+  encryption: deps.encryption,
   unsubscribeUrl: ({ organizationId, contactId }) =>
     unsubscribeLinks(deps, organizationId, contactId).url,
 });
@@ -235,6 +238,19 @@ async function prepare(deps: NotifyDeps, tx: TenantTx, messageId: string): Promi
     await markFailed(tx, message, { reason: "PROVIDER_PAUSED", retryAt: connection.pausedUntil });
     return { kind: "done", outcome: "paused" };
   }
+  // A one-time code to a customer travels sealed; without it the message would arrive empty.
+  let sealed: SealedContent | null = null;
+  if (message.hasSecret) {
+    if (!message.sealedContent) {
+      await markFailed(tx, message, { reason: "CONTENT_NOT_STORED" });
+      return { kind: "done", outcome: "failed" };
+    }
+    if (message.createdAt.getTime() < now.getTime() - SEALED_CONTENT_TTL_MS) {
+      await markFailed(tx, message, { reason: "CODE_EXPIRED" });
+      return { kind: "done", outcome: "failed" };
+    }
+    sealed = await openSealed(deps, tx, message);
+  }
   const settings = (connection.settings ?? {}) as Record<string, unknown>;
   const perSecond =
     Number(settings.messagesPerSecond) || DEFAULT_PER_SECOND[connection.channel] || 10;
@@ -251,8 +267,14 @@ async function prepare(deps: NotifyDeps, tx: TenantTx, messageId: string): Promi
     message,
     connection,
     check.address ?? message.toAddress!,
+    sealed,
   );
   return { kind: "send", message, connection, secrets, outgoing };
+}
+
+async function openSealed(deps: NotifyDeps, tx: TenantTx, message: Message) {
+  const plain = await deps.encryption.decrypt(tx, message.organizationId!, message.sealedContent!);
+  return JSON.parse(plain) as SealedContent;
 }
 
 async function buildOutgoing(
@@ -261,6 +283,7 @@ async function buildOutgoing(
   message: Message,
   connection: ChannelConnection,
   to: string,
+  sealed: SealedContent | null = null,
 ): Promise<OutgoingMessage> {
   const version = message.templateVersionId
     ? await tx.templateVersion.findUnique({ where: { id: message.templateVersionId } })
@@ -274,7 +297,7 @@ async function buildOutgoing(
           language: version.locale,
           params: positionalValues(
             version.body,
-            message.variables as TemplateValues,
+            (sealed?.variables ?? message.variables) as TemplateValues,
             versionVariables(version),
             locale,
           ),
@@ -286,9 +309,9 @@ async function buildOutgoing(
     channel: message.channel!,
     purpose: message.purpose,
     to,
-    subject: message.subject,
-    text: message.bodyText ?? "",
-    html: message.bodyHtml,
+    subject: sealed ? sealed.subject : message.subject,
+    text: (sealed ? sealed.text : message.bodyText) ?? "",
+    html: sealed ? sealed.html : message.bodyHtml,
     whatsappTemplate,
     dlt:
       message.channel === "SMS" && version?.dltTemplateId
@@ -388,6 +411,11 @@ export async function fallbackAfterFailure(
     : template.defaultChannels;
   const rest = order.slice(order.indexOf(message.channel) + 1);
   if (!rest.length) return null;
+  // A one-time code falls back only while it is still sealed (it is never stored readable).
+  if (message.hasSecret && !message.sealedContent) return null;
+  const variables = message.hasSecret
+    ? (await openSealed(deps, tx, message)).variables
+    : (message.variables as TemplateValues);
   const result = await sendNotification(
     tx,
     {
@@ -395,8 +423,9 @@ export async function fallbackAfterFailure(
       recipient: { type: "CONTACT", contactId: message.contactId },
       purpose: message.purpose,
       templateKey: message.templateKey,
-      variables: message.variables as TemplateValues,
+      variables,
       channels: rest,
+      hasSecret: message.hasSecret,
       idempotencyKey: `${message.idempotencyKey}:fallback:${message.channel}`,
       priority: message.priority,
       related: {

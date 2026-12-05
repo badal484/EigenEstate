@@ -23,6 +23,9 @@ export async function installStarterTemplates(
   organizationId: string,
   options: { approveForLocalUse?: boolean } = {},
 ): Promise<number> {
+  // The worker (on company creation) and the simulator's "connect" can install at the same
+  // moment; a per-company lock makes the second wait and then skip what the first created.
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`starter-templates:${organizationId}`}))`;
   let installed = 0;
   for (const starter of STARTER_TEMPLATES) {
     const existing = await tx.messageTemplate.findUnique({

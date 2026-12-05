@@ -1,5 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { type Db, rateLimitTake } from "@eigen/db";
+import { type Db, type EncryptionService, rateLimitTake } from "@eigen/db";
 import {
   createFakeEmbeddings,
   createVoyageEmbeddings,
@@ -84,7 +84,11 @@ export function verifyToken<T extends Record<string, unknown>>(
 /** Shared files reach customers through a link that works for 7 days. */
 export const MEDIA_LINK_TTL_MS = 7 * 24 * 60 * 60_000;
 
-export function servicesFromConfig(config: AdvisorConfig, db: Db): AdvisorServices {
+export function servicesFromConfig(
+  config: AdvisorConfig,
+  db: Db,
+  encryption?: Pick<EncryptionService, "encrypt">,
+): AdvisorServices {
   return {
     embeddings: embeddingsFromConfig(config),
     mediaLink: ({ organizationId, fileId }) =>
@@ -97,18 +101,23 @@ export function servicesFromConfig(config: AdvisorConfig, db: Db): AdvisorServic
     rateLimit: (key, limit, windowMs) =>
       rateLimitTake(db, createHash("sha256").update(key).digest("hex"), limit, windowMs),
     codeSecret: config.ADVISOR_SECRET,
+    encryption,
   };
 }
 
 export function engineFromConfig(
   config: AdvisorConfig,
   db: Db,
-  options: { log?: AdvisorLogger; model?: ModelAdapter } = {},
+  options: {
+    log?: AdvisorLogger;
+    model?: ModelAdapter;
+    encryption?: Pick<EncryptionService, "encrypt">;
+  } = {},
 ): AdvisorEngine {
   return {
     db,
     model: options.model ?? modelFromConfig(config),
-    services: servicesFromConfig(config, db),
+    services: servicesFromConfig(config, db, options.encryption),
     usdToInr: config.ADVISOR_USD_INR_RATE,
     maxTokens: config.ADVISOR_MAX_TOKENS,
     log: options.log,

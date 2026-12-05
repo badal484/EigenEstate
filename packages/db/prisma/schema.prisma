@@ -1868,6 +1868,8 @@ model Message {
   bodyText             String?              @map("body_text")
   bodyHtml             String?              @map("body_html")
   contentDeletedAt     DateTime?            @map("content_deleted_at") @db.Timestamptz(3)
+  /// Customer one-time codes only: the text, encrypted with the company key, until sent.
+  sealedContent        String?              @map("sealed_content")
   connectionId         String?              @map("connection_id") @db.Uuid
   provider             ConnectionProvider?
   providerMessageId    String?              @map("provider_message_id")

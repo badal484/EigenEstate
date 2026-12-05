@@ -277,6 +277,70 @@ describe("provider failures", () => {
   });
 });
 
+describe("one-time codes to a customer", () => {
+  const code = "482913";
+  const sendCode = (contactId: string, sealed: boolean) =>
+    db.withOrg(orgId, (tx) =>
+      sendNotification(
+        tx,
+        {
+          organizationId: orgId,
+          recipient: { type: "CONTACT", contactId },
+          purpose: "SERVICE",
+          templateKey: "verification_code",
+          variables: { code, minutes: "5" },
+          channels: ["WHATSAPP", "SMS"],
+          idempotencyKey: randomUUID(),
+          hasSecret: true,
+          now: clock,
+        },
+        sealed ? { encryption: deps().encryption } : {},
+      ),
+    );
+
+  it("is stored only sealed, reaches the provider with the code, falls back and is erased", async () => {
+    const c = await customer([
+      ["WHATSAPP", "SERVICE"],
+      ["SMS", "SERVICE"],
+    ]);
+    const queued = await sendCode(c.id, true);
+    const stored = await messageOf(queued.message.id);
+    expect(stored).toMatchObject({ status: "QUEUED", bodyText: null, variables: {} });
+    expect(stored.sealedContent).toBeTruthy();
+    expect(stored.sealedContent).not.toContain(code);
+
+    // WhatsApp refuses it for good: the SMS fallback still carries the code, sealed.
+    behaviour.WHATSAPP = "permanent";
+    expect(await deliverMessage(deps(), orgId, queued.message.id)).toBe("failed");
+    expect(JSON.stringify(calls.at(-1))).toContain(code);
+    expect((await messageOf(queued.message.id)).sealedContent).toBeNull();
+    const fallback = await db.withOrg(orgId, (tx) =>
+      tx.message.findFirstOrThrow({
+        where: { idempotencyKey: `${queued.message.idempotencyKey}:fallback:WHATSAPP` },
+      }),
+    );
+    expect(fallback).toMatchObject({ channel: "SMS", status: "QUEUED", bodyText: null });
+    expect(await deliverMessage(deps(), orgId, fallback.id)).toBe("sent");
+    expect(calls.at(-1)!.text).toContain(code);
+    expect((await messageOf(fallback.id)).sealedContent).toBeNull();
+  });
+
+  it("is never sent empty: without sealed content it fails, and an old code is not sent", async () => {
+    const c = await customer([["WHATSAPP", "SERVICE"]]);
+    const unsealed = await sendCode(c.id, false);
+    expect(await deliverMessage(deps(), orgId, unsealed.message.id)).toBe("failed");
+    const events = await db.withOrg(orgId, (tx) =>
+      tx.messageStatusEvent.findMany({ where: { messageId: unsealed.message.id } }),
+    );
+    expect(events.map((e) => e.detail)).toContain("CONTENT_NOT_STORED");
+    const old = await sendCode(c.id, true);
+    clock = new Date(MONDAY_11.getTime() + 20 * 60_000);
+    expect(await deliverMessage(deps(), orgId, old.message.id)).toBe("failed");
+    expect((await messageOf(old.message.id)).sealedContent).toBeNull();
+    expect(calls).toHaveLength(0);
+  });
+});
+
 describe("webhooks", () => {
   it("statuses move the message forward and a replay is processed once", async () => {
     const c = await customer([["WHATSAPP", "SERVICE"]]);
