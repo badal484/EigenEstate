@@ -124,8 +124,15 @@ export const unitInclude = {
   tower: { select: { name: true } },
 } as const;
 
+/** "A-101" for tower A, unit 101. A unit number that already starts with the tower name stays as it is. */
 export function unitLabel(u: { unitNumber: string; tower?: { name: string } | null }) {
-  return u.tower ? `${u.tower.name}-${u.unitNumber}` : u.unitNumber;
+  if (!u.tower) return u.unitNumber;
+  const prefix = u.tower.name.trim().toLowerCase();
+  const number = u.unitNumber.trim().toLowerCase();
+  if (number === prefix || number.startsWith(`${prefix}-`) || number.startsWith(`${prefix} `)) {
+    return u.unitNumber;
+  }
+  return `${u.tower.name}-${u.unitNumber}`;
 }
 
 function priceListView(p: PriceList) {

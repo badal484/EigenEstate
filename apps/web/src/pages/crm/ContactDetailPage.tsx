@@ -479,7 +479,7 @@ export function AssignForm({
   return (
     <div className="flex flex-col gap-4">
       <form
-        className="grid grid-cols-1 items-end gap-3 md:grid-cols-3"
+        className="flex flex-col gap-3"
         onSubmit={(e) => {
           e.preventDefault();
           void run(
@@ -510,7 +510,7 @@ export function AssignForm({
       </form>
       {allowShare && (
         <form
-          className="grid grid-cols-1 items-end gap-3 md:grid-cols-3"
+          className="flex flex-col gap-3"
           onSubmit={(e) => {
             e.preventDefault();
             if (!shareWith) return;
