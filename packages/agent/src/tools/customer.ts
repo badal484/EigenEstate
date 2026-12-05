@@ -12,6 +12,7 @@ import {
 import { normalizePhone } from "@eigen/shared";
 import { z } from "zod";
 import { containsInjection } from "../guardrails/safety.ts";
+import { searchDocuments } from "../knowledge/documents.ts";
 import { searchKnowledge } from "../knowledge/index.ts";
 import { defineTool, type ToolContext, ToolFailure } from "./types.ts";
 
@@ -277,7 +278,7 @@ export const getMyBookingSummary = defineTool({
 export const getNextPayment = defineTool({
   name: "get_next_payment",
   description:
-    "The verified customer's next scheduled payment from the payment schedule frozen at booking (milestone, amount, due date or construction stage). It does not know about receipts: for paid amounts, hand over to the team.",
+    "The verified customer's next payment due: the open instalment from their payment deadlines (milestone, amount, due date, or the construction stage it waits for). Paid instalments are not listed. For receipts or disputes, hand over to the team.",
   input: z.object({}),
   output: z.object({
     payments: z.array(
@@ -287,6 +288,7 @@ export const getNextPayment = defineTool({
         amountMinor: z.string(),
         dueDate: z.string().nullable(),
         stageName: z.string().nullable(),
+        overdue: z.boolean(),
       }),
     ),
     note: z.string(),
@@ -295,26 +297,69 @@ export const getNextPayment = defineTool({
   needsContact: true,
   needsVerified: true,
   async run(ctx) {
-    const today = new Date(ctx.now.getTime() + 330 * 60_000).toISOString().slice(0, 10);
     const payments = [];
     for (const b of await myBookings(ctx)) {
-      const lines = (b.paymentSchedule as ScheduleLine[]) ?? [];
-      const next =
-        lines.find((l) => l.dueDate && l.dueDate >= today) ??
-        lines.find((l) => !l.dueDate && l.dueRule === "ON_CONSTRUCTION_STAGE");
-      if (!next) continue;
-      payments.push({
-        reference: b.reference,
-        milestone:
-          next.name[ctx.session.locale] ?? next.name.en ?? Object.values(next.name)[0] ?? "",
-        amountMinor: next.amountMinor,
-        dueDate: next.dueDate,
-        stageName: next.stageName,
+      // Buyer instalment deadlines are the one home for "what is due when" (Prompt 8).
+      const open = await ctx.tx.deadline.findMany({
+        where: {
+          bookingId: b.id,
+          kind: "INSTALMENT",
+          audience: "BUYER",
+          status: { in: ["UPCOMING", "DUE_SOON", "OVERDUE"] },
+        },
+        orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { scheduleIndex: "asc" }],
+        take: 1,
       });
+      const lines = (b.paymentSchedule as ScheduleLine[]) ?? [];
+      const d = open[0];
+      if (d) {
+        const line = lines.find((l, i) => (l.position ?? i) === d.scheduleIndex);
+        const title = d.title as Record<string, string>;
+        payments.push({
+          reference: b.reference,
+          milestone:
+            (line && (line.name[ctx.session.locale] ?? line.name.en)) ??
+            title[ctx.session.locale] ??
+            title.en ??
+            "",
+          amountMinor: (d.amountMinor ?? BigInt(line?.amountMinor ?? "0")).toString(),
+          dueDate: d.dueDate ? d.dueDate.toISOString().slice(0, 10) : null,
+          stageName: line?.stageName ?? null,
+          overdue: d.status === "OVERDUE",
+        });
+      }
     }
     return {
       payments,
-      note: "From the payment schedule at booking; receipts are confirmed by the team.",
+      note: "From the customer's payment deadlines; receipts are confirmed by the team.",
+    };
+  },
+});
+
+export const getMyDocumentAnswer = defineTool({
+  name: "get_my_document_answer",
+  description:
+    "Search the verified customer's own shared documents (agreement for sale, allotment letter, demand letters, receipts) for a question, e.g. the possession date or a clause. Returns exact passages with the page; answer only from them and say which document and page. Identity documents are never searched.",
+  input: z.object({ question: z.string().min(3).max(300) }),
+  output: z.object({
+    passages: z.array(z.object({ document: z.string(), page: z.number().int(), text: z.string() })),
+    note: z.string(),
+  }),
+  permission: "advisor.customer.read",
+  needsContact: true,
+  needsVerified: true,
+  async run(ctx, { question }) {
+    // Row-level security shows the advisor only this buyer's ready, shareable documents.
+    const hits = await searchDocuments(ctx.tx, ctx.services.embeddings, question, { limit: 4 });
+    return {
+      passages: hits.map((h) => ({
+        document: h.documentType,
+        page: h.page,
+        text: h.content.slice(0, 1200),
+      })),
+      note: hits.length
+        ? "Quote only these passages; if they do not answer, say so and offer the team."
+        : "Nothing found in the customer's shared documents; offer the team.",
     };
   },
 });

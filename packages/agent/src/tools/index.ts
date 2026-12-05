@@ -12,6 +12,7 @@ import { getPriceQuote, getProjectDetails, searchProperties } from "./catalogue.
 import { createEnquiryTool, handoffToHuman, recordConsentTool, updateRequirements } from "./crm.ts";
 import {
   getMyBookingSummary,
+  getMyDocumentAnswer,
   getNextPayment,
   searchKnowledgeTool,
   sendMedia,
@@ -48,6 +49,7 @@ export const ADVISOR_TOOLS: readonly ToolDefinition<never, unknown>[] = [
   handoffToHuman,
   verifyCustomer,
   getMyBookingSummary,
+  getMyDocumentAnswer,
   getNextPayment,
 ] as unknown as ToolDefinition<never, unknown>[];
 

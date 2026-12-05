@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createFakeEmbeddings } from "@eigen/agent";
+import { createFakeEmbeddings, searchDocuments } from "@eigen/agent";
 import { type Db, encryptionFromEnv } from "@eigen/db";
 import { createTestDb, createTestOrganization } from "@eigen/db/testing";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
@@ -39,6 +39,7 @@ let orgId: string;
 let ownerId: string;
 let dealId: string;
 let bookingId: string;
+let buyerId: string;
 
 beforeAll(async () => {
   db = createTestDb();
@@ -110,6 +111,7 @@ beforeAll(async () => {
     });
     dealId = deal.id;
     bookingId = booking.id;
+    buyerId = contact.id;
     await startChecklists(tx, orgId, booking.id);
     await startChecklists(tx, orgId, booking.id); // runs twice
   });
@@ -231,6 +233,32 @@ describe("a deal's documents", () => {
     });
     const extra = zipSync({ ...entries, "files/99-extra.pdf": strToU8("x") });
     expect(verifyEvidencePack(extra, KEY)).toMatchObject({ ok: false, reason: "EXTRA_FILE" });
+  });
+
+  it("the advisor searches only this buyer's shareable documents, never identity documents", async () => {
+    const asBuyer = await db.withAdvisor(
+      { orgId, contactId: buyerId, sessionId: randomUUID() },
+      async (tx) => ({
+        hits: await searchDocuments(tx, deps.embeddings, "possession date agreement", {
+          limit: 20,
+        }),
+        docs: await tx.document.findMany({ select: { type: true } }),
+      }),
+    );
+    const types = new Set(asBuyer.hits.map((h) => h.documentType));
+    expect(types.has("AGREEMENT_FOR_SALE")).toBe(true);
+    expect(types.has("ID_DOCUMENT")).toBe(false);
+    expect(types.has("CHANNEL_PARTNER_AGREEMENT")).toBe(false); // not a shareable type
+    expect(asBuyer.docs.map((d) => d.type).sort()).toEqual(["AGREEMENT_FOR_SALE"]);
+
+    const stranger = await db.withOrg(orgId, (tx) =>
+      tx.contact.create({ data: { organizationId: orgId, name: "Other Specimen" } }),
+    );
+    const asStranger = await db.withAdvisor(
+      { orgId, contactId: stranger.id, sessionId: randomUUID() },
+      (tx) => searchDocuments(tx, deps.embeddings, "possession date agreement", { limit: 20 }),
+    );
+    expect(asStranger).toEqual([]);
   });
 
   it("an identity document is deleted when its keep-until date passes", async () => {

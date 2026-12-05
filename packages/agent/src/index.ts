@@ -10,6 +10,7 @@ export * from "./prompt/prompts.ts";
 export * from "./prompt/texts.ts";
 export * from "./embeddings/index.ts";
 export * from "./knowledge/index.ts";
+export * from "./knowledge/documents.ts";
 export * from "./model/fake.ts";
 export * from "./runtime/hours.ts";
 export * from "./runtime/sessions.ts";
