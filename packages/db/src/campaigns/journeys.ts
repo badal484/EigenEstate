@@ -1,5 +1,6 @@
 import {
   addDays,
+  addDaysTo,
   allSteps,
   calendarDateToDb,
   type JourneyExit,
@@ -39,6 +40,8 @@ export interface JourneyContext {
   stageId?: string;
   siteVisitId?: string;
   bookingId?: string;
+  /** The buyer instalment deadline a payment reminder is about (Prompt 8). */
+  deadlineId?: string;
   scheduleIndex?: number;
   dueDate?: string;
   /** Result of the last AI call step. */
@@ -313,6 +316,13 @@ export async function exitReasonFor(
       });
       if (booking) return rule;
     }
+    if (rule === "PAYMENT_RECORDED" && ctx.deadlineId) {
+      // The deadline was paid, waived or cancelled (or the payment closed it).
+      const open = await tx.deadline.count({
+        where: { id: ctx.deadlineId, status: { in: ["UPCOMING", "DUE_SOON", "OVERDUE"] } },
+      });
+      if (!open) return rule;
+    }
     if (rule === "PAYMENT_RECORDED" && ctx.bookingId) {
       const paid = await tx.bookingPayment.count({
         where: {
@@ -441,7 +451,7 @@ export async function runJourneyEnrollment(
         await exitEnrollment(tx, e, "STEP_REMOVED", now);
         return "EXITED";
       }
-      const outcome = await runStep(tx, orgId, journey, e, step, now, deps);
+      const outcome = await runStep(tx, orgId, journey, e, step, now, deps, steps);
       if (outcome.kind === "WAIT") {
         await tx.journeyEnrollment.update({
           where: { id: e.id },
@@ -489,6 +499,13 @@ async function stepRun(
   });
 }
 
+/** Days before the due date a payment reminder template speaks of ("in 3 days" = 3), else null. */
+export function dueLeadDays(templateKey: string): number | null {
+  if (templateKey === "payment_due_today") return 0;
+  const m = /^payment_due_(\d+)d$/.exec(templateKey);
+  return m ? Number(m[1]) : null;
+}
+
 function nextTimeOfDay(now: Date, minute: number): Date {
   const ist = new Date(now.getTime() + 330 * 60_000);
   const day = ist.toISOString().slice(0, 10);
@@ -505,26 +522,55 @@ async function runStep(
   step: JourneyStep,
   now: Date,
   deps: JourneyDeps,
+  steps: JourneyStep[] = [],
 ): Promise<StepOutcome> {
   const ctx = (e.context ?? {}) as JourneyContext;
   switch (step.type) {
     case "WAIT": {
-      const mark = `WAIT:${step.id}`;
-      if (e.waitingFor === mark) return { kind: "NEXT", outcome: "CONTINUED" };
+      // The mark keeps the wait's end: an early run (an exit check woke the enrollment) keeps
+      // waiting instead of skipping ahead to the next message.
+      const prefix = `WAIT:${step.id}:`;
+      if (e.waitingFor?.startsWith(prefix)) {
+        const end = new Date(e.waitingFor.slice(prefix.length));
+        if (Number.isNaN(end.getTime()) || end <= now)
+          return { kind: "NEXT", outcome: "CONTINUED" };
+        return { kind: "WAIT", until: end, waitingFor: e.waitingFor };
+      }
       // The wait counts from when the contact reached this step, not from when the worker got
       // to it: a late worker never makes a wait longer.
       const from = e.nextRunAt && e.nextRunAt < now ? e.nextRunAt : now;
-      const until =
+      let until =
         step.minutes !== undefined
           ? new Date(from.getTime() + step.minutes * 60_000)
           : nextTimeOfDay(from, step.untilMinute ?? 600);
-      return { kind: "WAIT", until, waitingFor: mark };
+      // Before a "due in N days" reminder, the wait ends on that reminder's day (10:00 India
+      // time), never later than designed, so a buyer who entered late is still told the truth.
+      const next = nextStep(steps, step.id);
+      const lead = next?.type === "SEND_TEMPLATE" ? dueLeadDays(next.templateKey) : null;
+      if (lead !== null && ctx.dueDate) {
+        const aligned = new Date(
+          Date.parse(`${addDaysTo(ctx.dueDate, -lead)}T00:00:00Z`) - 330 * 60_000 + 600 * 60_000,
+        );
+        if (aligned < until) until = aligned;
+        if (until <= now) return { kind: "NEXT", outcome: "CONTINUED" };
+      }
+      return { kind: "WAIT", until, waitingFor: `${prefix}${until.toISOString()}` };
     }
     case "CONDITION": {
       const yes = await conditionHolds(tx, e, step, journey.purpose, now);
       return { kind: "NEXT", outcome: yes ? "YES" : "NO", branch: yes ? "yes" : "no" };
     }
     case "SEND_TEMPLATE": {
+      // A "due in N days" reminder whose day has passed would say something untrue: skipped.
+      const lead = dueLeadDays(step.templateKey);
+      if (lead !== null && ctx.dueDate) {
+        const left = Math.round(
+          (Date.parse(`${ctx.dueDate}T00:00:00Z`) -
+            Date.parse(`${todayIn("Asia/Kolkata", now)}T00:00:00Z`)) /
+            86_400_000,
+        );
+        if (left < lead) return { kind: "NEXT", outcome: "SKIPPED", detail: "OUTDATED" };
+      }
       const gate = await outboundGate(tx, orgId, { window: false, base: deps.base });
       if (!gate.open) {
         return {

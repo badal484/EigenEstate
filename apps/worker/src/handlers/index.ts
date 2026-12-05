@@ -6,6 +6,7 @@ import { auditOrganizationCreated } from "./organization-created.ts";
 import { type AdvisorWorkerDeps, createAdvisorHandlers } from "../advisor.ts";
 import { createVoiceHandlers, type VoiceWorkerDeps } from "../voice.ts";
 import { type CampaignWorkerDeps, createCampaignHandlers } from "../campaigns.ts";
+import { createDocumentHandlers } from "../documents.ts";
 import { HandlerRegistry } from "./types.ts";
 
 export * from "./types.ts";
@@ -29,7 +30,10 @@ export function createHandlerRegistry(
   if (deps.notify) {
     for (const handler of createNotifyHandlers(deps.notify)) registry.register(handler);
   }
-  if (deps.db) registry.register(importConfirmedHandler(deps.db));
+  if (deps.db) {
+    registry.register(importConfirmedHandler(deps.db));
+    for (const handler of createDocumentHandlers()) registry.register(handler);
+  }
   if (deps.advisor) {
     for (const handler of createAdvisorHandlers(deps.advisor)) registry.register(handler);
   }

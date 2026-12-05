@@ -28,6 +28,7 @@ import { type AdvisorWorkerDeps, runAdvisorTick } from "./advisor.ts";
 import { runVoiceTick, type VoiceWorkerDeps } from "./voice.ts";
 import { type CampaignWorkerDeps, newCampaignTickState, runCampaignTick } from "./campaigns.ts";
 import { type DocumentDeps, documentDepsFromEnv, runDocumentTick } from "@eigen/documents";
+import { DEADLINE_CRON, DEADLINE_QUEUE, runDeadlineTick } from "./documents.ts";
 
 /** New uploads are picked up within a few seconds. */
 const DOCUMENT_TICK_MS = 3000;
@@ -46,6 +47,8 @@ export interface Worker {
   campaignsNow(options?: { force?: boolean }): ReturnType<typeof runCampaignTick>;
   /** Scans, reads and extracts uploaded documents now (and retries waiting ones). */
   documentsNow(): ReturnType<typeof runDocumentTick>;
+  /** Deadline statuses, team reminders and escalation now. */
+  deadlinesNow(now?: Date): Promise<number>;
   stop(): Promise<void>;
 }
 
@@ -108,6 +111,7 @@ export async function startWorker(deps: {
   await boss.createQueue(OUTBOX_QUEUE);
   await boss.createQueue(RECONCILE_QUEUE);
   await boss.createQueue(CRM_TICK_QUEUE);
+  await boss.createQueue(DEADLINE_QUEUE);
 
   await boss.work<DispatchJobData>(
     OUTBOX_QUEUE,
@@ -138,6 +142,10 @@ export async function startWorker(deps: {
     await runCrmTick(db, logger.child({ queue: CRM_TICK_QUEUE }));
   });
   await boss.schedule(CRM_TICK_QUEUE, CRM_TICK_CRON, {}, { tz: "UTC" });
+  await boss.work(DEADLINE_QUEUE, async () => {
+    await runDeadlineTick(db, logger.child({ queue: DEADLINE_QUEUE }));
+  });
+  await boss.schedule(DEADLINE_QUEUE, DEADLINE_CRON, {}, { tz: "Asia/Kolkata" });
   // 02:30 Asia/Kolkata by default.
   await boss.schedule(RECONCILE_QUEUE, env.RECONCILE_CRON, {}, { tz: env.RECONCILE_TZ });
 
@@ -218,6 +226,7 @@ export async function startWorker(deps: {
     voiceNow,
     campaignsNow,
     documentsNow,
+    deadlinesNow: (now?: Date) => runDeadlineTick(db, logger, now),
     async stop() {
       if (timer) clearInterval(timer);
       if (notifyTimer) clearInterval(notifyTimer);

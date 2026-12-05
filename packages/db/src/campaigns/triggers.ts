@@ -5,8 +5,8 @@ import { enterJourney, type EnterResult } from "./journeys.ts";
 
 /**
  * Time-based journey triggers (Prompt 7), scanned by the worker every few minutes:
- *  - PAYMENT_DUE: a line of a booking's frozen payment schedule falls due in N days (default 7)
- *    and no payment was recorded against it. The starter journey then sends the 7-, 3-, 1-day
+ *  - PAYMENT_DUE: a buyer instalment deadline (made from the booking's frozen payment schedule)
+ *    falls due in N days (default 7) and is still open. The starter journey then sends the 7-, 3-, 1-day
  *    and due-day reminders and stops when the payment is recorded.
  *  - NO_REPLY: our last message to a contact with an open enquiry is N days old and they have
  *    not written since.
@@ -47,45 +47,54 @@ async function paymentDue(tx: TenantTx, journey: Journey, now: Date, limit: numb
   const days = config(journey).days ?? 7;
   const today = todayIn("Asia/Kolkata", now);
   const target = addDays(today, days);
-  const bookings = await tx.booking.findMany({
-    where: { status: "ACTIVE" },
-    include: { unit: { select: { unitNumber: true } } },
+  // Buyer instalment deadlines are the one home for "what is due when" (Prompt 8): the
+  // journey reads them, keyed by deadline, so one instalment is reminded once.
+  const due = await tx.deadline.findMany({
+    where: {
+      kind: "INSTALMENT",
+      audience: "BUYER",
+      status: { in: ["UPCOMING", "DUE_SOON", "OVERDUE"] },
+      contactId: { not: null },
+      // Due within the next N days (catches up if the worker was down on the exact day).
+      dueDate: { gte: new Date(`${today}T00:00:00Z`), lte: new Date(`${target}T00:00:00Z`) },
+    },
+    orderBy: { dueDate: "asc" },
     take: 2_000,
   });
   const out: EnterResult[] = [];
-  for (const b of bookings) {
-    const lines = (b.paymentSchedule ?? []) as unknown as ScheduleLine[];
-    for (const [i, line] of lines.entries()) {
-      // Due within the next N days (catches up if the worker was down on the exact day).
-      if (!line.dueDate || line.dueDate < today || line.dueDate > target) continue;
-      const index = line.position ?? i;
-      const paid = await tx.bookingPayment.count({
-        where: { bookingId: b.id, scheduleIndex: index },
-      });
-      if (paid) continue;
-      const contactId = b.applicantContactIds[0];
-      if (!contactId) continue;
-      out.push(
-        await enterJourney(tx, journey, {
-          contactId,
-          triggerKey: `payment:${b.id}:${index}`,
-          context: {
-            bookingId: b.id,
-            dealId: b.dealId,
-            scheduleIndex: index,
-            dueDate: line.dueDate,
-            values: {
-              // The template renders these in the customer's language (money in paise, date).
-              amount: line.amountMinor,
-              due_date: line.dueDate,
-              unit: b.unit.unitNumber,
-            },
+  for (const d of due) {
+    const booking = d.bookingId
+      ? await tx.booking.findUnique({
+          where: { id: d.bookingId },
+          include: { unit: { select: { unitNumber: true } } },
+        })
+      : null;
+    if (!booking || booking.status !== "ACTIVE") continue;
+    const dueDate = d.dueDate!.toISOString().slice(0, 10);
+    const line = ((booking.paymentSchedule ?? []) as unknown as ScheduleLine[]).find(
+      (l, i) => (l.position ?? i) === d.scheduleIndex,
+    );
+    out.push(
+      await enterJourney(tx, journey, {
+        contactId: d.contactId!,
+        triggerKey: `deadline:${d.id}`,
+        context: {
+          deadlineId: d.id,
+          bookingId: booking.id,
+          dealId: booking.dealId,
+          scheduleIndex: d.scheduleIndex ?? undefined,
+          dueDate,
+          values: {
+            // The template renders these in the customer's language (money in paise, date).
+            amount: (d.amountMinor ?? (line ? BigInt(line.amountMinor) : 0n)).toString(),
+            due_date: dueDate,
+            unit: booking.unit.unitNumber,
           },
-          now,
-        }),
-      );
-      if (out.length >= limit) return out;
-    }
+        },
+        now,
+      }),
+    );
+    if (out.length >= limit) return out;
   }
   return out;
 }

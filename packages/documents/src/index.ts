@@ -11,3 +11,5 @@ export * from "./scanner.ts";
 export * from "./storage.ts";
 export * from "./setup.ts";
 export * from "./jobs.ts";
+export * from "./deadlines.ts";
+export * from "./review.ts";
