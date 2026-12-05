@@ -251,7 +251,7 @@ written to `fake_provider_messages` and `MESSAGE_FILE_DIR`, and the **message si
 ## AI advisor (Prompt 5)
 
 The advisor's brain is built **once**, in `packages/agent`, and used by every channel: WhatsApp
-and the web chat widget now, phone calls (the Python voice agent, Prompt 6) next. See ADR 0023
+and the web chat widget now, phone calls through the voice gateway (see Voice advisor below). See ADR 0023
 to 0032.
 
 ```mermaid
@@ -299,6 +299,39 @@ One turn:
 Knowledge stays fresh through events: `knowledge.source_created`/`updated` re-index a file or
 FAQ, and project and unit events rebuild the project knowledge. Customer one-time codes go through
 the hub sealed with the company key and are erased once sent (ADR 0031).
+
+## Voice advisor (Prompt 6)
+
+Phone calls and microphone test calls use the **same brain** through the API's voice gateway
+(ADR 0033 to 0038). The Python agent only moves speech; every rule runs in the API.
+
+```mermaid
+flowchart LR
+  Caller["Caller"] --> Plivo["Plivo (India numbers)"] --> LK["LiveKit room<br/>(metadata: call id only)"]
+  Browser["Talk to the advisor<br/>(microphone)"] --> LK
+  LK --> Agent["apps/voice-agent (Python)<br/>Sarvam speech, turn-taking,<br/>fillers, silence, live redaction"]
+  Agent -->|service token + call token| GW["API voice gateway<br/>/internal/voice/calls/:id/..."]
+  Text["Talk to the advisor<br/>(type)"] --> TA["text agent (same protocol)"] --> GW
+  GW --> Brain["packages/agent: tools,<br/>sentence check, masking"]
+  GW --> PG[("calls, call_turns,<br/>call_tool_uses, phone_numbers,<br/>voice_settings")]
+  GW -->|call.ended| Worker["Worker: after-call summary,<br/>CRM update, retention, sweeps"]
+  WorkerD["Worker: dialling"] -->|canContact + series + A2P| LK
+```
+
+| Area     | Tables (home of the fact)                                     | Code                                          |
+| -------- | ------------------------------------------------------------- | --------------------------------------------- |
+| Numbers  | `phone_numbers` (purpose, series, A2P declared, hours)        | `routes/voice/manage.ts`                      |
+| Settings | `voice_settings` (voices, opening, recording, transfers)      | `routes/voice/manage.ts`                      |
+| Calls    | `calls`, `call_turns` (text, checks, speed), `call_tool_uses` | `routes/voice/internal.ts`, `worker/voice.ts` |
+| Webhooks | `webhook_events` (LiveKit and Plivo, signed, stored once)     | `routes/voice/webhooks.ts`                    |
+
+One caller line: the agent sends the final transcript to `caller` (redaction, language,
+don't-call, recording objection, handover signals, masking) → streams the model with the
+gateway's prompt and tools → each tool via `tools/:name` (fillers after 0.7 s) → each sentence
+via `check` before it is spoken → `agent` stores the spoken line with speed metrics. After the
+call the worker writes summary, outcome and next step and updates the CRM through the normal
+rules (test calls never touch the CRM). Outgoing calls ("Call with AI", callbacks) pass
+`canContact`, the number series rule and the A2P declaration in the API and again in the worker.
 
 ## The five sync rules
 

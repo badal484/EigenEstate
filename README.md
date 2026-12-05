@@ -214,7 +214,33 @@ The widget asks the visitor to accept the chat terms, then answers in their lang
 their own booking or next payment, a visitor verifies their phone with a 6-digit code; in the
 simulator, **What the providers received** shows the code.
 
-### 12. Eigen Estate staff (platform admin)
+### 12. Try the voice advisor (no phone or speech account needed)
+
+The seed adds a **test** advisor number and a test callback number (they never dial), voice
+settings with a pronunciation list and a transfer list, and two finished example calls.
+
+1. Log in as the Asha Realty owner. **Voice advisor → Calls** lists the example calls; open one
+   to see the transcript (each line with its fact check, tools and speed), the summary, the cost
+   and any handover.
+2. **Voice advisor → Talk to the advisor**: choose a contact (optional), keep **Type (text
+   mode)** and press **Start the call**. Type what a caller would say, for example
+   `Mujhe 80 lakh tak 2BHK chahiye`. You see each spoken sentence, fillers, tools, checks and
+   cost. Test calls read real data but never send or save anything.
+3. **Voice settings** (voices, opening line, recording, call limits, fillers, pronunciations,
+   transfer list) and **Phone numbers** (series rules) are under **Voice advisor**. **Voice
+   health** shows speed against the targets.
+4. **Talk with a microphone** (optional): install the LiveKit server (`brew install livekit`) and
+   [uv](https://docs.astral.sh/uv/) (Python), copy the `LIVEKIT_*` lines from `.env.example`
+   into `.env`, then in three terminals: `pnpm dev`, `pnpm voice:livekit`, and (after
+   `pnpm voice:download-files` once) `pnpm voice:dev`. Choose **Microphone** on the Talk page.
+   Add `SARVAM_API_KEY` to hear real Indian-language speech; without it you type your lines.
+
+Real phone calls need Plivo, LiveKit in the India region, and the calling rules in
+`docs/setup/calling-rules-india.md` (read it with your lawyer first). Guides: `docs/setup/livekit.md`,
+`plivo.md`, `sarvam.md`. `pnpm eval:voice` scores the real model on 21 scripted calls (needs
+`ANTHROPIC_API_KEY`; never in CI).
+
+### 13. Eigen Estate staff (platform admin)
 
 Staff pages are at http://localhost:5173/platform. Nobody can become staff through the website;
 create the first staff account in the terminal:
@@ -244,6 +270,10 @@ log.
 | `pnpm build`                 | production build of every app                             |
 | `pnpm i18n:check`            | check translation files; lists untranslated text          |
 | `pnpm eval:advisor`          | score the real AI model (needs `ANTHROPIC_API_KEY`)       |
+| `pnpm eval:voice`            | score the real model on scripted calls (needs a key)      |
+| `pnpm test:voice`            | Python voice agent checks and tests (needs uv)            |
+| `pnpm voice:livekit`         | start a local LiveKit server (microphone calls)           |
+| `pnpm voice:dev`             | start the Python voice agent                              |
 | `pnpm db:migrate`            | apply database changes                                    |
 | `pnpm db:reset`              | empty the local dev database and re-apply changes         |
 | `pnpm db:seed`               | add the demo companies                                    |

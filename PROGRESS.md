@@ -109,7 +109,24 @@ into `main` only when the owner says so.
     advisor" checklist item
   - 83 scripted evaluation conversations (20 attacks) in six language styles, run in CI with the
     FAKE model; `pnpm eval:advisor` for the real model
-- [ ] Prompt 6: Voice AI agent (Python LiveKit)
+- [x] **Prompt 6: Voice AI agent** (branch `phase-6-voice`)
+  - Python LiveKit agent (`apps/voice-agent`, uv, ruff, pyright, pytest, CI job): Sarvam speech
+    in 11 languages, natural turn-taking, interruptions, fillers, silence and call length, keypad
+    0, warm transfer, live redaction of spoken Aadhaar and card numbers, pronunciation list,
+    apology on speech failure; fake speech and model for tests (86 tests in LiveKit text mode)
+  - Voice gateway in the API: every rule shared with chat (tools, grounding per sentence before
+    speech, masking, don't-call, recording objection, handover); room metadata holds only the
+    call id
+  - Phone numbers with series rules (140 promotional; 1601/1600 or ordinary for service) and
+    the A2P declaration (TRAI 2026), voice settings, calls with transcripts, tools, speed and
+    cost, recordings encrypted with retention, signed LiveKit and Plivo webhooks
+  - Worker: dialling through canContact, after-call summary and CRM update, stale-call sweep,
+    recording retention, reconciliation checks
+  - Screens in English and Hindi: calls, call detail, Talk to the advisor (type or microphone),
+    voice settings with samples, phone numbers, voice health, Call with AI on the contact page,
+    "Set up the voice advisor" checklist item
+  - 21 scripted calls in `evals/voice` over the real gateway (fake model in CI, `pnpm eval:voice`
+    for the real model), a browser test, setup guides and India calling rules with sources
 - [ ] Prompt 7: Advisor on more channels
 - [ ] Prompt 8: Advisor brain (matching and recommendations)
 - [ ] Prompt 9: Document Intelligence

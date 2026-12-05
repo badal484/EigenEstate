@@ -33,7 +33,7 @@ apps/
   api/           Fastify REST API under /api/v1 (Zod validation, OpenAPI at /api/docs in dev)
   worker/        Background jobs with pg-boss: outbox dispatcher, nightly reconciliation
   web/           React + Vite + Tailwind + TanStack Query + React Router + i18next
-  voice-agent/   Placeholder; Python LiveKit voice agent arrives in Prompt 6
+  voice-agent/   Python LiveKit voice agent (uv): speech only; rules via the API voice gateway
 packages/
   agent/         AI advisor brain shared by chat and voice: turn loop, tools, guardrails, models
   db/            Prisma schema, SQL migrations (incl. Row-Level Security), withOrg(), outbox helpers, db scripts
@@ -42,6 +42,7 @@ packages/
   config/        Shared tsconfig, ESLint (incl. the no-hard-coded-UI-text rule), Prettier
 prompts/advisor/ Versioned advisor prompts (v1, ...); the only place prompts live
 evals/advisor/   Scripted advisor conversations (fake model in CI; pnpm eval:advisor = real model)
+evals/voice/     Scripted calls over the voice gateway (fake model in CI; pnpm eval:voice = real model)
 e2e/             Playwright end-to-end tests (own API/worker/web on ports 4100/5180, test DB)
 infra/postgres/  Docker init script (roles, databases, pgvector)
 docs/            architecture.md, permissions.md, events.md (every outbox event), legal/ (draft
@@ -126,6 +127,25 @@ docs/            architecture.md, permissions.md, events.md (every outbox event)
   before the model sees them.
 - New behaviour gets eval cases in `evals/advisor/` (attacks too); the fake-model eval runs in CI.
 
+## Voice advisor rule (Prompt 6)
+
+- **Python only moves speech.** `apps/voice-agent` hears, speaks and keeps turn-taking; every
+  rule runs in the API voice gateway (`/api/v1/internal/voice/...`, service token plus per-call
+  token, ADR 0033). Never add business logic, database access or provider calls for rules to the
+  Python agent; add a gateway endpoint instead. Text mode (`text-agent.ts`) speaks the same
+  protocol and holds no rules either.
+- **Room metadata carries only the call id** (`build_metadata`/`parse_call_id`).
+- **Every spoken sentence passes the gateway `check` before speech**; never add a path that
+  speaks unchecked model text (fixed phrases from `prompts/advisor/<version>/voice/` are fine).
+- **Every outgoing call** passes `canContact(..., "CALL", ...)`, the number series rule
+  (`ALLOWED_SERIES`, also a database check) and the A2P declaration, in the API and again in the
+  worker before dialling. No dialling lists or campaigns; one AI call at a time per contact.
+- Test calls (`testMode`) never send, never write to the CRM and never change consent.
+- Calling rules and their sources live in `docs/setup/calling-rules-india.md`; when TRAI changes
+  them, update that page, `ALLOWED_SERIES` and the database check together.
+- New voice behaviour gets cases in `evals/voice/` (fake model in CI) and, for speech timing,
+  Python tests in `apps/voice-agent/tests`.
+
 ## The five sync rules (details in docs/architecture.md)
 
 1. **One home per fact.** Every fact lives in exactly one table; other modules read it, never copy it.
@@ -195,4 +215,5 @@ docs/            architecture.md, permissions.md, events.md (every outbox event)
 
 `pnpm infra:up`, `pnpm db:migrate`, `pnpm db:seed`, `pnpm dev`, `pnpm lint`, `pnpm typecheck`,
 `pnpm test`, `pnpm test:integration`, `pnpm test:e2e` (Playwright), `pnpm build`,
-`pnpm i18n:check`, `pnpm platform:create-admin`. See README.md.
+`pnpm i18n:check`, `pnpm platform:create-admin`, `pnpm test:voice` (Python agent), `pnpm eval:voice`,
+`pnpm voice:livekit`, `pnpm voice:dev`. See README.md.
