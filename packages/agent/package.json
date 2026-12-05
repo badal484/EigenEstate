@@ -10,7 +10,8 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "test:integration": "vitest run --config vitest.integration.config.ts"
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "seed": "tsx scripts/seed-advisor.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
@@ -23,6 +24,7 @@
   "devDependencies": {
     "@eigen/config": "workspace:*",
     "@types/node": "^22.19.1",
+    "tsx": "^4.21.0",
     "typescript": "~5.9.3",
     "vitest": "^3.2.7"
   }
