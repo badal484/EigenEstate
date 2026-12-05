@@ -1,6 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { api, errorCode, type IntApp, intApp } from "./int-helpers.ts";
-import { createContact, createDeal, crmCompany, expectStatus, pipeline } from "./crm-helpers.ts";
+import {
+  createContact,
+  createDeal,
+  createProject,
+  crmCompany,
+  expectStatus,
+  pipeline,
+} from "./crm-helpers.ts";
 
 let t: IntApp;
 let a: Awaited<ReturnType<typeof crmCompany>>;
@@ -88,5 +95,36 @@ describe("pipeline and teams", () => {
     );
     expect((await b.owner.browser.delete(api(`/crm/teams/${team.id}`))).statusCode).toBe(404);
     expectStatus(await a.owner.browser.delete(api(`/crm/teams/${team.id}`)), 200);
+  });
+});
+
+describe("home page", () => {
+  it("counts only what the person may see, and 'Add your first project' becomes done", async () => {
+    const c = await crmCompany(t);
+    const before = expectStatus(await c.owner.browser.get(api("/organization")), 200);
+    expect(before.checklist.find((i: { key: string }) => i.key === "add_project").status).toBe(
+      "TODO",
+    );
+    expect(before.checklist.find((i: { key: string }) => i.key === "connect_whatsapp").status).toBe(
+      "COMING_SOON",
+    );
+    await createProject(c.owner.browser);
+    const contact = await createContact(c.agent1.browser);
+    await createDeal(c.agent1.browser, contact.id);
+    const after = expectStatus(await c.owner.browser.get(api("/organization")), 200);
+    expect(after.checklist.find((i: { key: string }) => i.key === "add_project").status).toBe(
+      "DONE",
+    );
+
+    const owner = expectStatus(await c.owner.browser.get(api("/crm/home")), 200);
+    expect(owner.projects).toBe(1);
+    expect(owner.openDeals).toBe(1);
+    const newStage = owner.dealsByStage.find((s: { key: string }) => s.key === "NEW");
+    expect(newStage.count).toBe(1);
+    // The second agent sees none of the first agent's records.
+    const other = expectStatus(await c.agent2.browser.get(api("/crm/home")), 200);
+    expect(other.openDeals).toBe(0);
+    expect(other.newEnquiriesToday).toBe(0);
+    expect(other.dealsByStage.every((s: { count: number }) => s.count === 0)).toBe(true);
   });
 });

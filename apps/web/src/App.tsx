@@ -1,4 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactElement } from "react";
+import type { Permission } from "@eigen/shared";
 import { createBrowserRouter, createMemoryRouter, RouterProvider } from "react-router";
 import { AppLayout } from "./components/layout/AppLayout.tsx";
 import { AuthLayout } from "./components/layout/AuthLayout.tsx";
@@ -30,6 +32,46 @@ import { CompanySettingsPage } from "./pages/settings/CompanySettingsPage.tsx";
 import { PrivacyPage } from "./pages/settings/PrivacyPage.tsx";
 import { SecuritySettingsPage } from "./pages/settings/SecuritySettingsPage.tsx";
 import { TeamPage } from "./pages/TeamPage.tsx";
+import { BookingsPage } from "./pages/crm/BookingsPage.tsx";
+import { ContactDetailPage } from "./pages/crm/ContactDetailPage.tsx";
+import { ContactsPage } from "./pages/crm/ContactsPage.tsx";
+import { CrmSettingsPage } from "./pages/crm/CrmSettingsPage.tsx";
+import { DataPage, SearchPage } from "./pages/crm/DataPage.tsx";
+import { DealDetailPage } from "./pages/crm/DealDetailPage.tsx";
+import { DealsPage } from "./pages/crm/DealsPage.tsx";
+import { EnquiryDetailPage } from "./pages/crm/EnquiryDetailPage.tsx";
+import { ListingsPage } from "./pages/crm/ListingsPage.tsx";
+import { PartnerPortalPage, PartnersPage } from "./pages/crm/PartnersPage.tsx";
+import { ProjectDetailPage } from "./pages/crm/ProjectDetailPage.tsx";
+import { ProjectsPage } from "./pages/crm/ProjectsPage.tsx";
+import { SiteVisitsPage } from "./pages/crm/SiteVisitsPage.tsx";
+import { TasksPage } from "./pages/crm/TasksPage.tsx";
+import { UnitDetailPage } from "./pages/crm/UnitDetailPage.tsx";
+
+const guarded = (permission: Permission, element: ReactElement) => (
+  <RequireCompany permission={permission}>{element}</RequireCompany>
+);
+
+/** CRM screens. Each checks a permission; the API and the database check again. */
+const crmRoutes = [
+  { path: "contacts", element: guarded("crm.contacts.view", <ContactsPage />) },
+  { path: "contacts/:id", element: guarded("crm.contacts.view", <ContactDetailPage />) },
+  { path: "enquiries/:id", element: guarded("crm.contacts.view", <EnquiryDetailPage />) },
+  { path: "deals", element: guarded("crm.deals.view", <DealsPage />) },
+  { path: "deals/:id", element: guarded("crm.deals.view", <DealDetailPage />) },
+  { path: "tasks", element: guarded("crm.contacts.view", <TasksPage />) },
+  { path: "visits", element: guarded("crm.contacts.view", <SiteVisitsPage />) },
+  { path: "projects", element: guarded("properties.view", <ProjectsPage />) },
+  { path: "projects/:id", element: guarded("properties.view", <ProjectDetailPage />) },
+  { path: "units/:id", element: guarded("properties.view", <UnitDetailPage />) },
+  { path: "listings", element: guarded("properties.view", <ListingsPage />) },
+  { path: "bookings", element: guarded("crm.deals.view", <BookingsPage />) },
+  { path: "partners", element: guarded("partners.view", <PartnersPage />) },
+  { path: "partner-portal", element: guarded("leads.register", <PartnerPortalPage />) },
+  { path: "data", element: <DataPage /> },
+  { path: "search", element: <SearchPage /> },
+  { path: "settings/crm", element: <CrmSettingsPage /> },
+];
 
 export const routes = [
   {
@@ -73,6 +115,7 @@ export const routes = [
                   </RequireCompany>
                 ),
               },
+              ...crmRoutes,
               { path: "settings/company", element: <CompanySettingsPage /> },
               {
                 path: "settings/security",

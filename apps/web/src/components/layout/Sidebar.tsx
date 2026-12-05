@@ -14,6 +14,10 @@ interface Item {
   key: NavKey;
   to?: string;
   permission?: Permission;
+  /** Shown when the person has any of these permissions. */
+  anyOf?: Permission[];
+  /** Shown only without this permission (the partner portal is for partners, not managers). */
+  notWith?: Permission;
   platform?: boolean;
 }
 
@@ -22,16 +26,45 @@ const GROUPS: Array<{ heading?: NavKey; items: Item[] }> = [
   {
     items: [
       { key: "home", to: "/" },
-      { key: "team", to: "/team", permission: "team.view" },
-      { key: "leads" },
-      { key: "properties" },
+      { key: "search", to: "/search", anyOf: ["crm.contacts.view", "properties.view"] },
+      {
+        key: "partnerPortal",
+        to: "/partner-portal",
+        permission: "leads.register",
+        notWith: "partners.view",
+      },
       { key: "documents" },
+    ],
+  },
+  {
+    heading: "sales",
+    items: [
+      { key: "contacts", to: "/contacts", permission: "crm.contacts.view" },
+      { key: "deals", to: "/deals", permission: "crm.deals.view" },
+      { key: "tasks", to: "/tasks", permission: "crm.contacts.view" },
+      { key: "visits", to: "/visits", permission: "crm.contacts.view" },
+      { key: "partners", to: "/partners", permission: "partners.view" },
+      { key: "data", to: "/data", anyOf: ["crm.import", "crm.export"] },
+    ],
+  },
+  {
+    heading: "properties",
+    items: [
+      { key: "projects", to: "/projects", permission: "properties.view" },
+      { key: "listings", to: "/listings", permission: "properties.view" },
+      { key: "bookings", to: "/bookings", permission: "crm.deals.view" },
     ],
   },
   {
     heading: "settings",
     items: [
       { key: "company", to: "/settings/company", permission: "org.view" },
+      { key: "team", to: "/team", permission: "team.view" },
+      {
+        key: "crmSettings",
+        to: "/settings/crm",
+        anyOf: ["crm.settings.manage", "teams.manage", "crm.suppression.manage"],
+      },
       { key: "security", to: "/settings/security", permission: "settings.security.view" },
       { key: "audit", to: "/settings/audit", permission: "audit.view" },
       { key: "privacy", to: "/settings/privacy", permission: "privacy.view" },
@@ -52,7 +85,11 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useTranslation();
   const { session, can } = useSession();
   const visible = (i: Item) =>
-    i.platform ? !!session?.user.isPlatformAdmin : !i.permission || can(i.permission);
+    i.platform
+      ? !!session?.user.isPlatformAdmin
+      : (!i.permission || can(i.permission)) &&
+        (!i.anyOf || i.anyOf.some((p) => can(p))) &&
+        (!i.notWith || !can(i.notWith));
   return (
     <nav aria-label={t("nav.label")} className="flex flex-col gap-4 p-3">
       {GROUPS.map((group, gi) => {
@@ -70,7 +107,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                 <NavLink
                   key={item.key}
                   to={item.to}
-                  end
+                  end={item.to === "/" || item.to === "/account"}
                   onClick={onNavigate}
                   className={({ isActive }) =>
                     cn(

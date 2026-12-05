@@ -190,6 +190,8 @@ function dealWhere(f: z.infer<typeof dealFiltersSchema>): Prisma.DealWhereInput 
     channelPartnerFirmId: f.channelPartnerFirmId,
     ...(f.projectId ? { unit: { projectId: f.projectId } } : {}),
     ...(f.stageType ? { stage: { type: f.stageType } } : {}),
+    ...(f.contactId ? { contacts: { some: { contactId: f.contactId } } } : {}),
+    ...(f.tag ? { tags: { has: f.tag } } : {}),
     ...(f.q
       ? {
           OR: [

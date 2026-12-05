@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
-import { createOrganizationForUser, emitEvent, type Organization } from "@eigen/db";
+import { createOrganizationForUser, emitEvent, type Organization, type TenantTx } from "@eigen/db";
 import {
   AppError,
+  BUILT_UP_TO_PROMPT,
+  type ChecklistKey,
   checklistUpdateSchema,
   companyLanguagesSchema,
   companyProfileSchema,
@@ -39,7 +41,16 @@ interface ChecklistState {
   dismissed?: string[];
 }
 
-export function organizationView(org: Organization): OrganizationResponse {
+/** Checklist items the company has already completed (read inside its own context). */
+async function checklistDone(tx: TenantTx): Promise<ChecklistKey[]> {
+  const projects = await tx.project.count();
+  return projects > 0 ? ["add_project"] : [];
+}
+
+export function organizationView(
+  org: Organization,
+  done: readonly ChecklistKey[] = [],
+): OrganizationResponse {
   const state = (org.checklist ?? {}) as ChecklistState;
   return {
     id: org.id,
@@ -60,7 +71,11 @@ export function organizationView(org: Organization): OrganizationResponse {
       key: item.key,
       status: state.dismissed?.includes(item.key)
         ? ("DISMISSED" as const)
-        : ("COMING_SOON" as const),
+        : done.includes(item.key)
+          ? ("DONE" as const)
+          : item.availableFromPrompt <= BUILT_UP_TO_PROMPT
+            ? ("TODO" as const)
+            : ("COMING_SOON" as const),
     })),
     createdAt: org.createdAt.toISOString(),
   };
@@ -113,10 +128,13 @@ export const organizationRoutes =
       },
       async (req) => {
         const m = requireMember(req, "org.view");
-        const org = await db.withMember(m, (tx) =>
-          tx.organization.findUniqueOrThrow({ where: { id: m.orgId } }),
+        const [org, done] = await db.withMember(m, (tx) =>
+          Promise.all([
+            tx.organization.findUniqueOrThrow({ where: { id: m.orgId } }),
+            checklistDone(tx),
+          ]),
         );
-        return organizationView(org);
+        return organizationView(org, done);
       },
     );
 
@@ -230,12 +248,15 @@ export const organizationRoutes =
           const dismissed = new Set(state.dismissed ?? []);
           if (req.body.dismissed) dismissed.add(req.body.key);
           else dismissed.delete(req.body.key);
-          return tx.organization.update({
-            where: { id: m.orgId },
-            data: { checklist: { ...state, dismissed: [...dismissed] } },
-          });
+          return Promise.all([
+            tx.organization.update({
+              where: { id: m.orgId },
+              data: { checklist: { ...state, dismissed: [...dismissed] } },
+            }),
+            checklistDone(tx),
+          ]);
         });
-        return organizationView(org);
+        return organizationView(...org);
       },
     );
 

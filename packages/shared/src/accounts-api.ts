@@ -172,7 +172,8 @@ export const CHECKLIST_KEYS = ONBOARDING_CHECKLIST.map((i) => i.key) as [
 ];
 export const checklistItemSchema = z.object({
   key: z.enum(CHECKLIST_KEYS),
-  status: z.enum(["COMING_SOON", "DONE", "DISMISSED"]),
+  /** TODO: ready to do now; DONE: already done; COMING_SOON: its module is not built yet. */
+  status: z.enum(["TODO", "COMING_SOON", "DONE", "DISMISSED"]),
 });
 export const checklistUpdateSchema = z.object({
   key: z.enum(CHECKLIST_KEYS),
@@ -213,6 +214,9 @@ export const memberSchema = z.object({
   twoStepEnabled: z.boolean(),
   joinedAt: z.iso.datetime(),
   isYou: z.boolean(),
+  /** CRM: a manager's record scope, and a channel partner's firm. */
+  managerScope: z.enum(["COMPANY", "TEAMS"]),
+  channelPartnerFirmId: z.uuid().nullable(),
 });
 export const inviteBodySchema = z.object({ email: emailSchema, role: roleSchema });
 export const roleBodySchema = z.object({ role: roleSchema });

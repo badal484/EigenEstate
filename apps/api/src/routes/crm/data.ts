@@ -496,6 +496,10 @@ export const dataRoutes =
         const today = calendarDateToDb(todayIn());
         const startOfDay = new Date(`${todayIn()}T00:00:00+05:30`);
         const endOfDay = new Date(startOfDay.getTime() + 86_400_000);
+        // Monday 00:00 India time of the current week, to the next Monday.
+        const weekday = (new Date(`${todayIn()}T12:00:00Z`).getUTCDay() + 6) % 7;
+        const weekStart = new Date(startOfDay.getTime() - weekday * 86_400_000);
+        const weekEnd = new Date(weekStart.getTime() + 7 * 86_400_000);
         const monthStart = calendarDateToDb(
           todayIn().replace(/-\d{2}$/, "-01") as ReturnType<typeof todayIn>,
         );
@@ -515,6 +519,11 @@ export const dataRoutes =
             visitsToday,
             activeHolds,
             bookingsThisMonth,
+            newEnquiriesToday,
+            visitsThisWeek,
+            myOverdueTasks,
+            stages,
+            stageCounts,
           ] = await Promise.all([
             props ? tx.project.count() : zero,
             props ? tx.unit.count() : zero,
@@ -536,7 +545,30 @@ export const dataRoutes =
             deals
               ? tx.booking.count({ where: { status: "ACTIVE", bookingDate: { gte: monthStart } } })
               : zero,
+            crm
+              ? tx.enquiry.count({ where: { createdAt: { gte: startOfDay, lt: endOfDay } } })
+              : zero,
+            crm
+              ? tx.siteVisit.count({
+                  where: { status: "SCHEDULED", scheduledAt: { gte: weekStart, lt: weekEnd } },
+                })
+              : zero,
+            crm
+              ? tx.crmTask.count({
+                  where: { ownerUserId: m.userId, status: "OPEN", dueDate: { lt: today } },
+                })
+              : zero,
+            deals
+              ? tx.pipelineStage.findMany({
+                  where: { isActive: true },
+                  orderBy: { position: "asc" },
+                })
+              : Promise.resolve([]),
+            deals
+              ? tx.deal.groupBy({ by: ["stageId"], _count: { _all: true } })
+              : Promise.resolve([]),
           ]);
+          const countByStage = new Map(stageCounts.map((c) => [c.stageId, c._count._all]));
           return {
             projects,
             units,
@@ -548,6 +580,16 @@ export const dataRoutes =
             visitsToday,
             activeHolds,
             bookingsThisMonth,
+            newEnquiriesToday,
+            visitsThisWeek,
+            myOverdueTasks,
+            dealsByStage: stages.map((st) => ({
+              stageId: st.id,
+              key: st.key,
+              name: st.name as Record<string, string>,
+              type: st.type,
+              count: countByStage.get(st.id) ?? 0,
+            })),
           };
         });
       },

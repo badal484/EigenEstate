@@ -14,6 +14,22 @@ export const SAME_IN_ALL_LANGUAGES = new Set([
   "app.name",
   "company.fields.gstin",
   "company.fields.pan",
+  // Written the same way in Indian languages (units, brands, tax names, layout-only strings).
+  "crm.enquiries.detailTitle",
+  "crm.prices.gst",
+  "crm.media.kb",
+  "crm.enums.unitType.BHK1",
+  "crm.enums.unitType.BHK1_5",
+  "crm.enums.unitType.BHK2",
+  "crm.enums.unitType.BHK2_5",
+  "crm.enums.unitType.BHK3",
+  "crm.enums.unitType.BHK3_5",
+  "crm.enums.unitType.BHK4",
+  "crm.enums.unitType.BHK5_PLUS",
+  "crm.enums.source.WHATSAPP",
+  "crm.enums.channel.WHATSAPP",
+  "crm.enums.channel.SMS",
+  "crm.enums.costLine.GST",
 ]);
 
 type Tree = { [key: string]: string | Tree };

@@ -81,6 +81,8 @@ export const teamRoutes =
           twoStepEnabled: !!x.user.twoStepEnabledAt,
           joinedAt: x.createdAt.toISOString(),
           isYou: x.userId === m.userId,
+          managerScope: x.managerScope,
+          channelPartnerFirmId: x.channelPartnerFirmId,
         }));
       },
     );

@@ -58,7 +58,7 @@ describe("company wizard", () => {
       dismissed: true,
     });
     expect(list.json().checklist).toEqual([
-      { key: "add_project", status: "COMING_SOON" },
+      { key: "add_project", status: "TODO" },
       { key: "connect_whatsapp", status: "DISMISSED" },
       { key: "setup_voice_advisor", status: "COMING_SOON" },
       { key: "upload_documents", status: "COMING_SOON" },

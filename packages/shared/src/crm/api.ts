@@ -595,6 +595,8 @@ export const dealFiltersSchema = z.object({
   projectId: z.uuid().optional(),
   channelPartnerFirmId: z.uuid().optional(),
   stageType: z.enum(STAGE_TYPES).optional(),
+  contactId: z.uuid().optional(),
+  tag: z.string().trim().max(40).optional(),
   q: z.string().trim().max(100).optional(),
 });
 export const dealBulkBodySchema = z.object({
@@ -932,4 +934,55 @@ export const crmHomeSchema = z.object({
   visitsToday: z.number().int(),
   activeHolds: z.number().int(),
   bookingsThisMonth: z.number().int(),
+  newEnquiriesToday: z.number().int(),
+  /** Scheduled visits from Monday to Sunday of this week (India time). */
+  visitsThisWeek: z.number().int(),
+  myOverdueTasks: z.number().int(),
+  /** Open-pipeline deals per active stage, in stage order. */
+  dealsByStage: z.array(
+    z.object({
+      stageId: z.uuid(),
+      key: z.string().nullable(),
+      name: localizedTextSchema,
+      type: z.enum(STAGE_TYPES),
+      count: z.number().int(),
+    }),
+  ),
 });
+
+// ---------------------------------------------------------------- types for the web app
+
+export type PipelineStageDto = z.infer<typeof pipelineStageSchema>;
+export type TeamDto = z.infer<typeof teamSchema>;
+export type AssignmentRuleDto = z.infer<typeof assignmentRuleSchema>;
+export type TowerDto = z.infer<typeof towerSchema>;
+export type PriceListDto = z.infer<typeof priceListSchema>;
+export type PriceListBody = z.input<typeof priceListBodySchema>;
+export type UnitPriceDto = z.infer<typeof unitPriceSchema>;
+export type CostSheetDto = z.infer<typeof costSheetSchema>;
+export type PaymentPlanDto = z.infer<typeof paymentPlanSchema>;
+export type MilestoneBody = z.input<typeof milestoneBodySchema>;
+export type CrmFileDto = z.infer<typeof crmFileSchema>;
+export type ConsentRecordDto = z.infer<typeof consentRecordSchema>;
+export type SuppressionDto = z.infer<typeof suppressionSchema>;
+export type CanContactDto = z.infer<typeof canContactSchema>;
+export type RequirementVersionDto = z.infer<typeof requirementVersionSchema>;
+export type SuggestionDto = z.infer<typeof suggestionSchema>;
+export type MatchDto = z.infer<typeof matchSchema>;
+export type SavedViewDto = z.infer<typeof savedViewSchema>;
+export type SiteVisitDto = z.infer<typeof siteVisitSchema>;
+export type ActivityDto = z.infer<typeof activitySchema>;
+export type TaskDto = z.infer<typeof taskSchema>;
+export type HoldDto = z.infer<typeof holdSchema>;
+export type FirmDto = z.infer<typeof firmSchema>;
+export type LeadRegistrationDto = z.infer<typeof leadRegistrationSchema>;
+export type LeadRegistrationResult = z.infer<typeof leadRegistrationResultSchema>;
+export type AttributionDto = z.infer<typeof attributionSchema>;
+export type LeadCaptureKeyDto = z.infer<typeof leadCaptureKeySchema>;
+export type ImportPreviewDto = z.infer<typeof importPreviewSchema>;
+export type SearchResultDto = z.infer<typeof searchResultSchema>;
+export type CrmHomeDto = z.infer<typeof crmHomeSchema>;
+export interface Paged<T> {
+  items: T[];
+  total: number;
+}

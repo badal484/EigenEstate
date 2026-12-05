@@ -1,16 +1,85 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Navigate } from "react-router";
+import { Link, Navigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { formatDateTime, type OrganizationResponse } from "@eigen/shared";
+import { type CrmHomeDto, formatDateTime, type OrganizationResponse } from "@eigen/shared";
 import { Button, Card, ErrorState, PageHeader, Spinner, useToast } from "../components/ui/index.ts";
 import { currentLocale } from "../i18n/index.ts";
 import { api, getHealth } from "../lib/api.ts";
 import { useErrorText } from "../lib/forms.ts";
 import { useSession } from "../lib/session.tsx";
+import { useStageName } from "../crm/format.ts";
 
 function StatusDot({ tone }: { tone: "ok" | "error" | "pending" }) {
   const color = tone === "ok" ? "bg-green-600" : tone === "error" ? "bg-red-600" : "bg-amber-500";
   return <span aria-hidden="true" className={`inline-block size-2.5 rounded-full ${color}`} />;
+}
+
+/** Where each ready checklist item is done. */
+const CHECKLIST_LINKS: Partial<Record<string, string>> = { add_project: "/projects" };
+
+/** Simple counts for the CRM (only what the person may see). */
+function CrmCounts() {
+  const { t } = useTranslation();
+  const { can } = useSession();
+  const stageName = useStageName();
+  const home = useQuery({
+    queryKey: ["crm", "home"],
+    queryFn: () => api.get<CrmHomeDto>("/crm/home"),
+  });
+  if (!can("crm.contacts.view") && !can("properties.view")) return null;
+  if (home.isPending) return <Spinner />;
+  if (home.isError) return <ErrorState error={home.error} onRetry={() => void home.refetch()} />;
+  const h = home.data;
+  const tiles: Array<[string, number, string]> = [
+    [t("home.crm.newEnquiriesToday"), h.newEnquiriesToday, "/contacts"],
+    [t("home.crm.visitsThisWeek"), h.visitsThisWeek, "/visits"],
+    [t("home.crm.myOverdueTasks"), h.myOverdueTasks, "/tasks"],
+    [t("home.crm.tasksToday"), h.tasksDueToday, "/tasks"],
+    [t("home.crm.openDeals"), h.openDeals, "/deals"],
+    [t("home.crm.availableUnits"), h.availableUnits, "/projects"],
+    [t("home.crm.activeHolds"), h.activeHolds, "/bookings"],
+    [t("home.crm.bookingsThisMonth"), h.bookingsThisMonth, "/bookings"],
+  ];
+  const open = h.dealsByStage.filter((s) => s.type === "OPEN");
+  const max = Math.max(1, ...open.map((s) => s.count));
+  return (
+    <Card title={t("home.crm.heading")}>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-testid="crm-counts">
+        {tiles.map(([label, n, to]) => (
+          <Link
+            key={label}
+            to={to}
+            className="rounded-md border border-slate-200 p-3 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-brand-600 dark:border-slate-700 dark:hover:bg-slate-800"
+          >
+            <p className="text-2xl font-semibold tabular-nums">{n}</p>
+            <p className="text-sm text-slate-600 dark:text-slate-400">{label}</p>
+          </Link>
+        ))}
+      </div>
+      {open.length > 0 && (
+        <div className="mt-5">
+          <h3 className="mb-2 text-sm font-semibold">{t("home.crm.dealsByStage")}</h3>
+          <ul className="flex flex-col gap-1">
+            {open.map((s) => (
+              <li
+                key={s.stageId}
+                className="grid grid-cols-[10rem_1fr_2rem] items-center gap-2 text-sm"
+              >
+                <span className="truncate">{stageName(s)}</span>
+                <span aria-hidden="true" className="h-2 rounded bg-slate-100 dark:bg-slate-800">
+                  <span
+                    className="block h-2 rounded bg-brand-600"
+                    style={{ width: `${(s.count / max) * 100}%` }}
+                  />
+                </span>
+                <span className="text-right tabular-nums">{s.count}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </Card>
+  );
 }
 
 /** "Get started" items. Each becomes available when its module is built. */
@@ -52,9 +121,22 @@ function Checklist() {
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                {t("nav.comingSoon")}
-              </span>
+              {item.status === "DONE" ? (
+                <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-800 dark:bg-green-900/40 dark:text-green-200">
+                  {t("home.checklist.done")}
+                </span>
+              ) : item.status === "TODO" && CHECKLIST_LINKS[item.key] ? (
+                <Link
+                  to={CHECKLIST_LINKS[item.key]!}
+                  className="rounded-md bg-brand-700 px-3 py-1 text-sm font-medium text-white hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-brand-600"
+                >
+                  {t("home.checklist.start")}
+                </Link>
+              ) : (
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                  {t("nav.comingSoon")}
+                </span>
+              )}
               {can("onboarding.manage") && (
                 <Button size="sm" variant="ghost" onClick={() => void setDismissed(item.key, true)}>
                   {t("home.checklist.hide")}
@@ -155,6 +237,7 @@ export function HomePage() {
         title={t("home.title", { name: session.user.name })}
         intro={t("home.intro", { company: org.name })}
       />
+      <CrmCounts />
       <Checklist />
       <SystemStatus />
     </div>
