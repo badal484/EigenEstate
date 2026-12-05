@@ -1,0 +1,136 @@
+# Launch checklist (owner)
+
+Everything that only the owner can do by hand before real customers use Eigen Estate:
+accounts, keys, lawyer and accountant checks, business decisions and the final go-live steps.
+The software already enforces its rules; these items are what it cannot do for you.
+
+Tick an item (`[x]`) when it is done. **Every new prompt (Prompt 7 onwards) must add its own
+owner items here** (rule in `CLAUDE.md`).
+
+Last updated: 5 December 2026 (Prompts 1 to 6).
+
+## 1. Accounts and KYC
+
+- [ ] **Docker Desktop**: install and open it once; it runs the local database, file storage
+      and test mailbox. → [README: install the tools](../README.md#1-install-the-tools-one-time)
+- [ ] **GitHub CLI (`gh`)** (optional): lets you look at CI runs and branches from the
+      terminal. Install from <https://cli.github.com> and run `gh auth login`.
+      → [README: everyday commands](../README.md#everyday-commands)
+- [ ] **Meta Business account and WhatsApp Business number**: verified business, display name,
+      permanent access token, webhook, approved message templates.
+      → [WhatsApp setup](setup/whatsapp.md)
+- [ ] **DLT registration for SMS**: register the company, sender header and every SMS template
+      on a DLT portal; India blocks unregistered business SMS. → [SMS and DLT](setup/sms-dlt.md)
+- [ ] **Plivo account (India) with KYC**: Indian registered company, certificate of
+      incorporation, GST registration; rent the numbers you need. → [Plivo setup](setup/plivo.md)
+- [ ] **Declare automated (A2P) calls to Plivo** with every number the AI will call from (TRAI,
+      September 2026); undeclared AI calls count as spam. Then tick "Declared to our telecom
+      provider for automated (AI) calls" on the number. → [Plivo setup](setup/plivo.md#1-account-and-kyc)
+- [ ] **LiveKit Cloud in the India region**: API key and secret, SIP inbound trunk and dispatch
+      rule, SIP outbound trunk, webhook URL. → [LiveKit setup](setup/livekit.md#production-later-not-deployed-yet)
+- [ ] **Sarvam account**: speech to text and text to speech for Indian languages.
+      → [Sarvam setup](setup/sarvam.md#get-a-key)
+- [ ] **Anthropic account**: the AI model behind the advisor (chat, WhatsApp and voice).
+      → [README: AI advisor](../README.md#11-try-the-ai-advisor-no-ai-account-needed)
+- [ ] **Voyage AI account**: search over project documents and FAQs in many languages.
+      → [ADR 0024](adr/0024-multilingual-embeddings.md)
+- [ ] **Email from your own domain**: an SMTP provider or Amazon SES, plus SPF, DKIM and DMARC
+      records at your domain provider, so emails reach the inbox. → [Email setup](setup/email.md)
+
+## 2. Keys to add to `.env`
+
+Real keys go only in `.env` on your own machine or in the server's secret store, never in the
+repository. `.env.example` lists every setting with a safe placeholder.
+
+- [ ] `ANTHROPIC_API_KEY`: turns on the real AI model (without it a fake rule-based model
+      answers). → [.env.example](../.env.example)
+- [ ] `VOYAGE_API_KEY`: real document search (without it a fake search is used).
+      → [.env.example](../.env.example)
+- [ ] `SARVAM_API_KEY`: real voices and speech recognition (without it calls run in text mode).
+      → [Sarvam setup](setup/sarvam.md#get-a-key)
+- [ ] `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `LIVEKIT_SIP_OUTBOUND_TRUNK_ID`:
+      the call rooms and outgoing calls. → [LiveKit setup](setup/livekit.md)
+- [ ] `PLIVO_AUTH_ID`, `PLIVO_AUTH_TOKEN`: phone calls and SMS (company keys can also be entered
+      on **Settings → Channels**, where they are encrypted). → [Plivo setup](setup/plivo.md)
+- [ ] WhatsApp keys (access token, phone number id, webhook verify token): entered on
+      **Settings → Channels**, stored encrypted. → [WhatsApp setup](setup/whatsapp.md)
+- [ ] `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM` (and SMTP user and password): sending email from
+      your domain. → [Email setup](setup/email.md)
+- [ ] Replace every `local-dev-only-...` secret with a long random value on the server:
+      `SESSION_SECRET`, `MFA_ENCRYPTION_KEY`, `MASTER_ENCRYPTION_KEY`, `ADVISOR_SERVICE_TOKEN`,
+      `ADVISOR_SECRET`, database passwords. → [.env.example](../.env.example)
+
+## 3. Lawyer checks ⚖️
+
+- [ ] **Terms of Service**: the current text is a placeholder; a lawyer must write the real one.
+      → [Terms (draft)](legal/terms.md)
+- [ ] **Privacy Notice (DPDP Act 2023)**: a lawyer must review the draft before launch.
+      → [Privacy Notice (draft)](legal/privacy.md)
+- [ ] **Grievance officer**: name a person and a contact address in the Privacy Notice (DPDP).
+      → [Privacy Notice (draft)](legal/privacy.md)
+- [ ] **Consent texts**: the website form and chat widget consent wording (English and Hindi)
+      that customers accept; each version is stored as evidence (set in the advisor and
+      website settings). → [ADR 0017](adr/0017-website-lead-capture.md), [ADR 0030](adr/0030-web-chat-widget.md)
+- [ ] **Number series for service callbacks**: may your company use a 1601-series number or an
+      ordinary number for now? → [Calling rules](setup/calling-rules-india.md#checklist-before-the-first-real-call-️)
+- [ ] **Is real estate in TRAI's 1601 Phase II** (announced 27 November 2026), and by when must
+      you move? → [Calling rules](setup/calling-rules-india.md#tcccpr-2018-and-its-amendments-trai)
+- [ ] **When the A2P (automated call) declaration rule applies to you** (phased commencement).
+      → [Calling rules](setup/calling-rules-india.md#tcccpr-2018-and-its-amendments-trai)
+- [ ] **Complaint threshold**: how many customer complaints trigger action against a sender.
+      → [Calling rules](setup/calling-rules-india.md#tcccpr-2018-and-its-amendments-trai)
+- [ ] **Calling hours**: confirm 09:00 to 21:00 India time is right for AI calls.
+      → [Calling rules](setup/calling-rules-india.md#tcccpr-2018-and-its-amendments-trai)
+- [ ] **DPDP dates**: when the notice and consent duties apply (sources say 13 May 2027 for the
+      core duties) and that recordings and transcripts are handled correctly.
+      → [Calling rules](setup/calling-rules-india.md#personal-data-dpdp-act-2023-and-rules-2025)
+- [ ] **Commercial use of generated voices**: check Sarvam's terms for the apology recordings
+      and voices. → [Sarvam setup](setup/sarvam.md#apology-recordings)
+
+## 4. Chartered accountant checks
+
+- [ ] **GST on cost sheets**: the GST rates and lines shown on price quotes and frozen at
+      booking (GST shown separately). → [ADR 0016](adr/0016-no-double-booking.md)
+- [ ] **Your company's GSTIN, PAN and RERA numbers** entered in the company wizard are correct.
+      → [PROGRESS: Prompt 2](../PROGRESS.md)
+- [ ] **Usage costs**: the per-call cost estimates (phone, speech, AI model) and the dollar to
+      rupee rate `ADVISOR_USD_INR_RATE` used for AI costs. → [Sarvam cost](setup/sarvam.md#cost-checked-5-december-2026)
+- [ ] **How you will bill your customers** for Eigen Estate (subscription and usage, GST on
+      invoices); billing is not built yet. → [Architecture: roadmap](architecture.md)
+
+## 5. Settings to decide
+
+- [ ] **Real prices**: replace the demo price lists with your real ones (versioned; every change
+      is audited). → [README: try the CRM](../README.md#9-try-the-crm)
+- [ ] **Business hours**: working hours for handover to a person and for callbacks
+      (Settings → Advisor). → [ADR 0029](adr/0029-handover-and-reply-modes.md)
+- [ ] **DND provider**: until one is connected, promotional calls and SMS stay blocked.
+      → [Calling rules](setup/calling-rules-india.md#what-the-app-enforces-so-nobody-has-to-remember)
+- [ ] **140-series number** for promotional calls (only after a DND provider is connected).
+      → [Plivo setup](setup/plivo.md#1-account-and-kyc)
+- [ ] **Voice settings**: voices per language, pronunciation list, transfer list, recording
+      retention (default 90 days), maximum call length. → [Sarvam: voices](setup/sarvam.md#voices)
+- [ ] **AI reply mode** per channel (AI replies or AI drafts) and the monthly AI budget.
+      → [ADR 0029](adr/0029-handover-and-reply-modes.md)
+- [ ] **Listen to the opening line** in every language you use (Voice settings → Play sample).
+      → [Calling rules](setup/calling-rules-india.md#checklist-before-the-first-real-call-️)
+
+## 6. Before go-live
+
+- [ ] **Back up the master encryption key** (`MASTER_ENCRYPTION_KEY`) somewhere safe and
+      offline. Without it, saved provider keys and recordings cannot be read again.
+      → [ADR 0021](adr/0021-envelope-encryption-for-provider-secrets.md)
+- [ ] **Set `API_PUBLIC_URL`** to the public https address of the API; webhooks from Meta,
+      Plivo and LiveKit use it. → [.env.example](../.env.example)
+- [ ] **Run the real AI evaluations** with your key and read the reports: `pnpm eval:advisor`
+      (83 conversations) and `pnpm eval:voice` (21 calls). → [README: AI advisor](../README.md#11-try-the-ai-advisor-no-ai-account-needed)
+- [ ] **Measure call speed** on real calls: Voice health must show p50 under 1.5 s and p95 under
+      2.5 s, and the sentence check near 50 ms. → [ADR 0038](adr/0038-voice-trade-offs.md)
+- [ ] **Generate the apology recordings** once with a Sarvam key.
+      → [Sarvam setup](setup/sarvam.md#apology-recordings)
+- [ ] **Record call consent** for every contact the AI will call.
+      → [Calling rules](setup/calling-rules-india.md#checklist-before-the-first-real-call-️)
+- [ ] **Demo login stays off** in production (`ENABLE_DEMO_LOGIN=false`; the apps refuse to
+      start otherwise). → [.env.example](../.env.example)
+- [ ] **Create the first platform staff account** with `pnpm platform:create-admin` (there is no
+      way to do it from the website). → [README: staff](../README.md#13-eigen-estate-staff-platform-admin)

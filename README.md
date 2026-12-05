@@ -319,4 +319,6 @@ database logins (`eigen_owner`, `eigen_app`), the databases and the extensions. 
 ## Where things are
 
 See [CLAUDE.md](CLAUDE.md) for the folder map and project rules, and
-[docs/architecture.md](docs/architecture.md) for how the parts fit together.
+[docs/architecture.md](docs/architecture.md) for how the parts fit together. Everything the
+owner must do by hand before launch (accounts, keys, lawyer and accountant checks) is in
+[docs/launch-checklist.md](docs/launch-checklist.md).

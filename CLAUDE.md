@@ -23,6 +23,9 @@ The owner is non-technical: work independently, make sensible decisions, record 
   Telegram/WhatsApp/Plivo keys.
 - **Demo login is off by default.** `ENABLE_DEMO_LOGIN` defaults to `false`; the apps refuse to
   start if it is `true` while `NODE_ENV=production`.
+- **Owner checklist.** Every prompt must update `docs/launch-checklist.md`: add each new thing
+  only the owner can do by hand (accounts, keys, lawyer ⚖️ or accountant checks, settings to
+  decide, go-live steps), with a checkbox, a one-line plain-English explanation and a guide link.
 - **Boring tools.** Prefer simple, well-known tools. Every module has tests. A step is done only
   when `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:integration` pass.
 
