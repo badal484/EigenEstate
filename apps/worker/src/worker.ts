@@ -9,11 +9,20 @@ import { processOutboxEvent } from "./outbox/process-event.ts";
 import { type DispatchJobData, OUTBOX_QUEUE, relayOnce } from "./outbox/relay.ts";
 import { RECONCILE_QUEUE, runReconciliation } from "./reconcile.ts";
 import { CRM_TICK_CRON, CRM_TICK_QUEUE, runCrmTick } from "./crm-jobs.ts";
+import { encryptionFromEnv } from "@eigen/db";
+import { unsubscribeSigningKey } from "@eigen/shared/node";
+import { createAdapterFactory } from "./notify/adapters/index.ts";
+import { createMediaStore } from "./notify/media.ts";
+import { createSendRateLimiter } from "./notify/rate-limit.ts";
+import { newTickState, runNotifyTick } from "./notify/tick.ts";
+import type { NotifyHandlerDeps } from "./handlers/notify.ts";
 
 export interface Worker {
   boss: PgBoss;
   /** Runs one relay pass now (used by tests; normally on a timer). */
   relayNow(): Promise<number>;
+  /** Runs one notification tick now (scheduled messages, retries, summaries). */
+  notifyNow(): Promise<unknown>;
   stop(): Promise<void>;
 }
 
@@ -27,11 +36,13 @@ export async function startWorker(deps: {
   pollOutbox?: boolean;
 }): Promise<Worker> {
   const { env, db, logger } = deps;
+  const notify = createNotifyDeps(env, db, logger);
   const registry =
     deps.registry ??
     createHandlerRegistry({
-      email: { sender: createEmailSender(env), appBaseUrl: env.APP_BASE_URL },
+      email: { sender: notify.platform, appBaseUrl: env.APP_BASE_URL },
       db,
+      notify,
     });
 
   if (await ensureJobSchema(env.DATABASE_URL)) logger.info("job queue tables installed");
@@ -82,6 +93,17 @@ export async function startWorker(deps: {
   await boss.schedule(RECONCILE_QUEUE, env.RECONCILE_CRON, {}, { tz: env.RECONCILE_TZ });
 
   const relayNow = () => relayOnce({ db, boss, logger });
+  const tickState = newTickState();
+  let ticking: Promise<unknown> = Promise.resolve();
+  const notifyNow = () => runNotifyTick(notify, tickState);
+  const notifyTimer =
+    deps.pollOutbox === false
+      ? undefined
+      : setInterval(() => {
+          ticking = ticking
+            .then(notifyNow)
+            .catch((err) => logger.error({ err }, "notification tick failed"));
+        }, env.NOTIFY_POLL_INTERVAL_MS);
   let relaying: Promise<unknown> = Promise.resolve();
   const timer =
     deps.pollOutbox === false
@@ -100,12 +122,37 @@ export async function startWorker(deps: {
   return {
     boss,
     relayNow,
+    notifyNow,
     async stop() {
       if (timer) clearInterval(timer);
+      if (notifyTimer) clearInterval(notifyTimer);
       await relaying;
+      await ticking;
       // Lets running jobs finish (up to 30s) before closing.
       await boss.stop({ graceful: true, wait: true, timeout: 30_000 });
       logger.info("worker stopped");
     },
+  };
+}
+
+/** Everything the notification hub needs in the worker (adapters, encryption, senders). */
+export function createNotifyDeps(env: WorkerEnv, db: Db, logger: Logger): NotifyHandlerDeps {
+  const encryption = encryptionFromEnv(env);
+  return {
+    db,
+    logger: logger.child({ module: "notify" }),
+    adapters: createAdapterFactory({
+      db,
+      fileDir: env.MESSAGE_FILE_DIR,
+      graphUrl: env.WHATSAPP_GRAPH_URL,
+      plivoUrl: env.PLIVO_API_URL,
+    }),
+    encryption,
+    platform: createEmailSender(env),
+    appBaseUrl: env.APP_BASE_URL,
+    apiPublicUrl: env.API_PUBLIC_URL,
+    unsubscribeKey: unsubscribeSigningKey(env.MASTER_ENCRYPTION_KEY),
+    limiter: createSendRateLimiter(),
+    media: createMediaStore(env, encryption),
   };
 }

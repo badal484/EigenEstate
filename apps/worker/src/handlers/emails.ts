@@ -1,4 +1,4 @@
-import { type TenantTx } from "@eigen/db";
+import { sendNotification, type TenantTx } from "@eigen/db";
 import {
   describeUserAgent,
   type EventType,
@@ -10,15 +10,17 @@ import { generateToken, hashToken } from "@eigen/shared/node";
 import type { EmailSender } from "../email/sender.ts";
 import { renderEmail, type TemplateVars } from "../email/render.ts";
 import { type EmailTemplate, roleName } from "../email/templates.ts";
+import { deliverInline } from "../notify/deliver.ts";
 import type { EventHandler, OutboxEventInfo } from "./types.ts";
 
 /**
- * Email handlers. Each runs inside the event's transaction:
- *  1. skip if this email was already sent for this event (email_deliveries is unique per
+ * Account email handlers. Each runs inside the event's transaction:
+ *  1. skip if this email was already sent for this event (the hub's idempotency key is the
  *     event, template and recipient), which makes the handler idempotent;
  *  2. create any one-time link (only its hash is stored);
- *  3. record the delivery and send. If sending fails, everything rolls back and the
- *     outbox retries later with a fresh link.
+ *  3. send through the notification hub (recorded in the message log; the text of emails
+ *     with a link is never stored). If sending fails, everything rolls back and the outbox
+ *     retries later with a fresh link.
  * A crash between "sent" and "commit" can send the same email twice; that is accepted
  * (at-least-once), never zero times.
  */
@@ -46,29 +48,35 @@ interface Delivery {
   build: () => Promise<{ vars: TemplateVars & { name: string }; link?: string }>;
 }
 
+/** Emails with a one-time link: their text is never stored. */
+const SECRET_TEMPLATES: ReadonlySet<EmailTemplate> = new Set([
+  "verify_email",
+  "reset_password",
+  "invite",
+]);
+
 async function deliver(deps: EmailDeps, d: Delivery): Promise<boolean> {
   const to = d.to.toLowerCase();
-  const already = await d.tx.emailDelivery.findFirst({
-    where: { sourceEventId: d.event.id, template: d.template, toEmail: to },
+  const idempotencyKey = `${d.event.id}:${d.template}:${to}`;
+  const already = await d.tx.message.findFirst({
+    where: { organizationId: d.organizationId, idempotencyKey },
     select: { id: true },
   });
   if (already) return false;
   const { vars, link } = await d.build();
   const rendered = renderEmail(d.template, d.locale, vars, link);
-  await d.tx.emailDelivery.create({
-    data: {
-      organizationId: d.organizationId,
-      userId: d.userId,
-      toEmail: to,
-      template: d.template,
-      locale: d.locale,
-      sourceEventId: d.event.id,
-      status: "SENT",
-      sentAt: new Date(),
-    },
+  // Through the notification hub (purpose ACCOUNT: no marketing consent needed), recorded in
+  // the message log with its status; sent at once from the platform sender.
+  const result = await sendNotification(d.tx, {
+    organizationId: d.organizationId,
+    recipient: d.userId ? { type: "USER", userId: d.userId } : { type: "EMAIL_ADDRESS", email: to },
+    purpose: "ACCOUNT",
+    content: { locale: d.locale, ...rendered },
+    contentKey: d.template,
+    idempotencyKey,
+    hasSecret: SECRET_TEMPLATES.has(d.template),
   });
-  await deps.sender.send({ to, template: d.template, ...rendered });
-  return true;
+  return deliverInline({ platform: deps.sender }, d.tx, result, d.template);
 }
 
 const link = (deps: EmailDeps, path: string, token?: string) =>

@@ -5,6 +5,10 @@ import { parseEnv, workerEnvSchema } from "@eigen/shared";
 import { createLogger } from "@eigen/shared/node";
 import pg from "pg";
 import { testDatabaseUrls } from "@eigen/db/testing";
+import type { Db } from "@eigen/db";
+import type { EmailSender } from "../src/email/sender.ts";
+import type { NotifyHandlerDeps } from "../src/handlers/notify.ts";
+import { createNotifyDeps } from "../src/worker.ts";
 
 /** Runs one SQL statement as the owner role (test setup only). */
 export async function ownerQuery(sql: string, params: unknown[] = []) {
@@ -39,4 +43,14 @@ export function testWorkerEnv(overrides: Record<string, string> = {}) {
     MASTER_ENCRYPTION_KEY: "local-dev-only-master-key-for-tests",
     ...overrides,
   });
+}
+
+/** Hub dependencies for tests: fake providers, a recording platform sender, fixed keys. */
+export function testNotifyDeps(
+  db: Db,
+  platform: EmailSender,
+  overrides: Partial<NotifyHandlerDeps> = {},
+): NotifyHandlerDeps {
+  const deps = createNotifyDeps(testWorkerEnv(), db, testLogger().logger);
+  return { ...deps, platform, media: null, ...overrides };
 }

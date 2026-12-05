@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 /** Constant-time comparison of two strings (false if lengths differ). */
 export function safeEqual(a: string, b: string): boolean {
@@ -76,4 +76,21 @@ export function readSignedToken<T>(token: string, secret: string): T | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Key that signs unsubscribe links. Derived from the master key, so the API (which checks the
+ * link) and the worker (which writes it) agree without another secret.
+ */
+export function unsubscribeSigningKey(masterKey: string): string {
+  return createHash("sha256").update(`eigen-unsubscribe:${masterKey}`).digest("hex");
+}
+
+export interface UnsubscribeToken {
+  /** Company. */
+  o: string;
+  /** Contact. */
+  c: string;
+  /** Channel (EMAIL). */
+  ch: "EMAIL";
 }

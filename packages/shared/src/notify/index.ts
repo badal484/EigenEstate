@@ -7,3 +7,4 @@ export * from "./opt-out-words.ts";
 export * from "./render.ts";
 export * from "./starter-templates.ts";
 export * from "./timing.ts";
+export * from "./connections.ts";

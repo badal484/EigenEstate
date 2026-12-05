@@ -42,7 +42,10 @@ export class HubError extends Error {
 }
 
 export type HubRecipient =
-  { type: "CONTACT"; contactId: string } | { type: "USER"; userId: string };
+  | { type: "CONTACT"; contactId: string }
+  | { type: "USER"; userId: string }
+  /** Account emails to someone without an account yet (invitations). */
+  | { type: "EMAIL_ADDRESS"; email: string };
 
 /** Already-rendered text from a system catalogue (account and team emails). */
 export interface SystemContent {
@@ -62,6 +65,8 @@ export interface SendRequest {
   variables?: TemplateValues;
   /** Team and account messages: text already rendered in the person's language. */
   content?: SystemContent;
+  /** Name of the system text (e.g. "verify_email"), stored like a template key for the log. */
+  contentKey?: string;
   /** An inbox reply typed by a person (WhatsApp: only inside the 24-hour window). */
   freeText?: { text: string; subject?: string };
   /** Channels to try in order; default: the template's channels. */
@@ -152,8 +157,11 @@ export async function sendNotification(
       "customer messages need a company and SERVICE or MARKETING",
     );
   }
-  if (request.recipient.type === "USER" && !request.content) {
-    throw new HubError("INVALID_REQUEST", "team messages use system content");
+  if (request.recipient.type !== "CONTACT" && !request.content) {
+    throw new HubError("INVALID_REQUEST", "team and account messages use system content");
+  }
+  if (request.recipient.type === "EMAIL_ADDRESS" && request.purpose !== "ACCOUNT") {
+    throw new HubError("INVALID_REQUEST", "only account messages go to a bare email address");
   }
   if (!orgId && request.purpose !== "ACCOUNT") {
     throw new HubError("INVALID_REQUEST", "only account messages may have no company");
@@ -176,7 +184,7 @@ export async function sendNotification(
     userId: request.recipient.type === "USER" ? request.recipient.userId : null,
     purpose: request.purpose,
     priority: request.priority ?? "NORMAL",
-    templateKey: request.templateKey ?? null,
+    templateKey: request.templateKey ?? request.contentKey ?? null,
     requestedChannels: Array.isArray(request.channels) ? request.channels : [],
     status: "QUEUED",
     idempotencyKey: request.idempotencyKey,
@@ -218,17 +226,23 @@ export async function sendNotification(
   }
 
   // Team and account messages: system content, sent by email from the platform sender.
-  if (request.recipient.type === "USER") {
+  if (request.recipient.type !== "CONTACT") {
     const content = request.content!;
-    const user = await tx.user.findUnique({ where: { id: request.recipient.userId } });
-    if (!user) throw new HubError("RECIPIENT_NOT_FOUND");
+    let toAddress: string;
+    if (request.recipient.type === "USER") {
+      const user = await tx.user.findUnique({ where: { id: request.recipient.userId } });
+      if (!user) throw new HubError("RECIPIENT_NOT_FOUND");
+      toAddress = user.email;
+    } else {
+      toAddress = request.recipient.email.trim().toLowerCase();
+    }
     return finish(
       tx,
       {
         ...base,
         channel: "EMAIL",
         locale: content.locale,
-        toAddress: user.email,
+        toAddress,
         subject: request.hasSecret ? null : content.subject,
         bodyText: request.hasSecret ? null : content.text,
         bodyHtml: request.hasSecret ? null : content.html,
@@ -281,6 +295,8 @@ export async function sendNotification(
     company: organization.name,
     ...request.variables,
   };
+  // Kept (without secrets) so WhatsApp template parameters and fallbacks use the same values.
+  if (!request.hasSecret) base.variables = jsonValues(values);
 
   const decisions: ChannelDecision[] = [];
   let chosen: {

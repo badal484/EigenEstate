@@ -6,7 +6,7 @@ import { hashToken } from "@eigen/shared/node";
 import type { EmailMessage, EmailSender } from "../src/email/sender.ts";
 import { createHandlerRegistry } from "../src/handlers/index.ts";
 import { processOutboxEvent } from "../src/outbox/process-event.ts";
-import { testLogger } from "./helpers.ts";
+import { testLogger, testNotifyDeps } from "./helpers.ts";
 
 let db: Db;
 beforeAll(() => {
@@ -32,6 +32,7 @@ function deps(sender: EmailSender) {
     db,
     registry: createHandlerRegistry({
       email: { sender, appBaseUrl: "http://localhost:5173" },
+      notify: testNotifyDeps(db, sender),
     }),
     logger: testLogger().logger,
     maxAttempts: 3,
@@ -111,7 +112,7 @@ describe("verification email", () => {
       );
     }
     expect(sent).toHaveLength(1);
-    expect(await db.withUser(user.id, (tx) => tx.emailDelivery.count())).toBe(1);
+    expect(await db.withUser(user.id, (tx) => tx.message.count())).toBe(1);
   });
 
   it("when sending fails nothing is stored and the event is retried", async () => {
@@ -120,7 +121,7 @@ describe("verification email", () => {
     const { sender } = fakeSender(true);
     expect(await processOutboxEvent(deps(sender), { eventId, userId: user.id })).toBe("retry");
     expect(await db.withUser(user.id, (tx) => tx.authToken.count())).toBe(0);
-    expect(await db.withUser(user.id, (tx) => tx.emailDelivery.count())).toBe(0);
+    expect(await db.withUser(user.id, (tx) => tx.message.count())).toBe(0);
   });
 
   it("an already verified person gets no verification email", async () => {

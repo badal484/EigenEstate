@@ -43,6 +43,12 @@ const storage = {
 const secret = z.string().min(32, "Must be at least 32 characters");
 const LOCAL_SECRET_MARKER = "local-dev-only";
 
+/** Public address of the API (webhook and unsubscribe links). */
+const apiPublicUrl = z
+  .url()
+  .default("http://localhost:4000")
+  .transform((v) => v.replace(/\/+$/, ""));
+
 /** Web address of the app, used in email links (e.g. http://localhost:5173). */
 const appBaseUrl = z
   .url()
@@ -106,11 +112,8 @@ export const apiEnvSchema = z
     ENABLE_API_DOCS: booleanFlag(true),
     ENABLE_DEMO_LOGIN: booleanFlag(false),
     APP_BASE_URL: appBaseUrl,
-    /** Public address of the API, used in the website enquiry form snippet. */
-    API_PUBLIC_URL: z
-      .url()
-      .default("http://localhost:4000")
-      .transform((v) => v.replace(/\/+$/, "")),
+    /** Public address of the API, used in the website enquiry form snippet and webhook links. */
+    API_PUBLIC_URL: apiPublicUrl,
     /** Website enquiry form submissions allowed per minute per IP address. */
     LEAD_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(10),
     /** Signs CSRF tokens. */
@@ -198,6 +201,8 @@ export const workerEnvSchema = z
     RECONCILE_TZ: z.string().default("Asia/Kolkata"),
     /** How often (ms) the worker sends scheduled messages and retries. */
     NOTIFY_POLL_INTERVAL_MS: z.coerce.number().int().min(250).default(15_000),
+    /** Public address of the API: provider status callbacks and one-click unsubscribe. */
+    API_PUBLIC_URL: apiPublicUrl,
     /** File storage for incoming WhatsApp media (optional locally; media is skipped without it). */
     S3_ENDPOINT: z.url().optional(),
     S3_REGION: z.string().min(1).default("ap-south-1"),

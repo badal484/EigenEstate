@@ -6,7 +6,7 @@ import { expireDueHolds, queueSiteVisitReminders } from "../src/crm-jobs.ts";
 import { createHandlerRegistry } from "../src/handlers/index.ts";
 import { processOutboxEvent } from "../src/outbox/process-event.ts";
 import { runReconciliation } from "../src/reconcile.ts";
-import { testLogger } from "./helpers.ts";
+import { testLogger, testNotifyDeps } from "./helpers.ts";
 
 let db: Db;
 beforeAll(() => {
@@ -18,7 +18,11 @@ function deps(sent: EmailMessage[] = []) {
   const sender: EmailSender = { send: async (m) => void sent.push(m) };
   return {
     db,
-    registry: createHandlerRegistry({ email: { sender, appBaseUrl: "http://localhost:5173" }, db }),
+    registry: createHandlerRegistry({
+      email: { sender, appBaseUrl: "http://localhost:5173" },
+      db,
+      notify: testNotifyDeps(db, sender),
+    }),
     logger: testLogger().logger,
     maxAttempts: 3,
   };

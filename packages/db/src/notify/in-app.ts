@@ -2,7 +2,7 @@ import type { InAppNotification, NotificationKind } from "@prisma/client";
 import { DEFAULT_NOTIFICATION_DELIVERY, emailFromText, isSupportedLocale } from "@eigen/shared";
 import type { TenantTx } from "../client.ts";
 import { emitEvent } from "../outbox.ts";
-import { sendNotification, type SendResult } from "./send.ts";
+import { sendNotification, type SendResult, type SystemContent } from "./send.ts";
 
 export interface TeamNotification {
   organizationId: string;
@@ -19,6 +19,8 @@ export interface TeamNotification {
   emailLink?: string | null;
   companyName?: string;
   locale?: string;
+  /** A ready email (system catalogue) to use instead of the simple one built from the title. */
+  emailContent?: SystemContent;
 }
 
 /**
@@ -68,12 +70,14 @@ export async function notifyUser(
   if (delivery === "EMAIL" || delivery === "BOTH") {
     const locale = isSupportedLocale(input.locale) ? input.locale : "en";
     const text = [input.body, input.emailLink].filter(Boolean).join("\n\n") || input.title;
-    const built = emailFromText({
-      subject: input.title,
-      text,
-      locale,
-      companyName: input.companyName ?? "Eigen Estate",
-    });
+    const built =
+      input.emailContent ??
+      emailFromText({
+        subject: input.title,
+        text,
+        locale,
+        companyName: input.companyName ?? "Eigen Estate",
+      });
     email = await sendNotification(tx, {
       organizationId: input.organizationId,
       recipient: { type: "USER", userId: input.userId },
