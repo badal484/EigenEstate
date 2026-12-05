@@ -28,7 +28,7 @@
     "db:setup": "pnpm --filter @eigen/db setup-roles",
     "db:migrate": "pnpm --filter @eigen/db migrate",
     "db:reset": "pnpm --filter @eigen/db reset",
-    "db:seed": "pnpm --filter @eigen/db seed && pnpm --filter @eigen/agent seed",
+    "db:seed": "pnpm --filter @eigen/db seed && pnpm --filter @eigen/agent seed && pnpm --filter @eigen/documents seed",
     "keys:rotate": "pnpm --filter @eigen/db keys:rotate",
     "db:test:prepare": "pnpm --filter @eigen/db test:prepare",
     "i18n:check": "pnpm --filter @eigen/web i18n:check && pnpm --filter @eigen/worker i18n:check",
