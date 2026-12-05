@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
 /**
- * Turns text into vectors for knowledge search (ADR 0022). Every vector has 1024 numbers,
+ * Turns text into vectors for knowledge search (ADR 0024). Every vector has 1024 numbers,
  * matching the knowledge_chunks.embedding column.
  */
 export const EMBEDDING_DIMENSIONS = 1024;

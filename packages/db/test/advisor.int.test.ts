@@ -1,5 +1,5 @@
 /**
- * The AI advisor's database scope (ADR 0020): inside one conversation it sees only that
+ * The AI advisor's database scope (ADR 0026): inside one conversation it sees only that
  * customer's own records and the company's catalogue, it cannot read the team's internal
  * tables, it cannot change the catalogue or settings, and it never sees another company.
  */

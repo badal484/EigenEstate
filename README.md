@@ -12,8 +12,8 @@ It is sold to companies: first brokerages and channel partners, later developers
 company (an "organization") only ever sees its own data. The database enforces this, so a bug in
 our code cannot leak it.
 
-> **Status:** foundation, sign-in, companies, teams and permissions, and the CRM (Prompts 1 to 3
-> of 14).
+> **Status:** foundation, sign-in, companies, teams and permissions, the CRM, the notification
+> hub and the AI advisor on WhatsApp and web chat (Prompts 1 to 5 of 14).
 > See [PROGRESS.md](PROGRESS.md).
 
 ---
@@ -169,7 +169,52 @@ message templates. Nothing really leaves your computer.
 
 Emails sent through the simulated email channel are written to `.data/messages/`.
 
-### 11. Eigen Estate staff (platform admin)
+### 11. Try the AI advisor (no AI account needed)
+
+Without a model key the advisor runs on a **FAKE model**: simple rules that use the real tools,
+knowledge base and checks, so you can try everything for free. Its replies are plain; the real
+model writes natural replies.
+
+1. Log in as the Asha Realty owner (AI replies on) or the Bodhi Homes owner (AI drafts: a person
+   approves each reply). The seed added FAQs in English, Hindi and Marathi, project knowledge,
+   visit slots and a website key.
+2. **AI advisor → Playground**: chat as a customer. You see each tool call, its result, the
+   grounding check and the cost. Nothing is saved or sent.
+3. **Messaging → Message simulator**: send as a customer, for example
+   `2 BHK chahiye 80 lakh tak` or `I want to visit on Saturday`. The AI reply arrives through the
+   hub; **AI advisor** shows the conversation, the tools used and any handover. Send
+   `I want to talk to a person` to see the handover alert in the bell.
+4. **Settings → AI advisor**: name, tone, languages, working hours, reply mode per channel,
+   monthly budget, visit slots and the website widget (look, allowed domains, snippet, preview).
+5. **AI advisor → Knowledge base**: add FAQs, upload a PDF, DOCX or TXT, re-index and try a
+   search.
+
+**Using the real model.** Put your keys in `.env` (never commit them) and restart `pnpm dev`:
+
+```
+ANTHROPIC_API_KEY=your-key       # the advisor model (ADVISOR_MODEL, default claude-opus-5-5)
+VOYAGE_API_KEY=your-key          # multilingual search; optional, see docs/adr/0024
+```
+
+Then `pnpm eval:advisor` scores the real model on the 83 scripted conversations and writes a
+report to `evals/reports/`. It costs a little money per run and never runs in CI. Without a
+key it only writes a "not run" note.
+
+**Put the chat widget on a website.** In **Settings → AI advisor → Website widget**, add the
+website's domain (for local tests `localhost` is already allowed) and copy the snippet: one
+`<script>` tag, pasted before `</body>` on every page. To try it locally, save the snippet in a
+file `test.html` in an empty folder, run this in that folder and open
+http://localhost:8000/test.html:
+
+```bash
+python3 -m http.server 8000
+```
+
+The widget asks the visitor to accept the chat terms, then answers in their language. To see
+their own booking or next payment, a visitor verifies their phone with a 6-digit code; in the
+simulator, **What the providers received** shows the code.
+
+### 12. Eigen Estate staff (platform admin)
 
 Staff pages are at http://localhost:5173/platform. Nobody can become staff through the website;
 create the first staff account in the terminal:
@@ -198,6 +243,7 @@ log.
 | `pnpm test:e2e`              | real-browser tests (Playwright); wipes `eigen_test`       |
 | `pnpm build`                 | production build of every app                             |
 | `pnpm i18n:check`            | check translation files; lists untranslated text          |
+| `pnpm eval:advisor`          | score the real AI model (needs `ANTHROPIC_API_KEY`)       |
 | `pnpm db:migrate`            | apply database changes                                    |
 | `pnpm db:reset`              | empty the local dev database and re-apply changes         |
 | `pnpm db:seed`               | add the demo companies                                    |

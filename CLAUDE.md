@@ -35,10 +35,13 @@ apps/
   web/           React + Vite + Tailwind + TanStack Query + React Router + i18next
   voice-agent/   Placeholder; Python LiveKit voice agent arrives in Prompt 6
 packages/
+  agent/         AI advisor brain shared by chat and voice: turn loop, tools, guardrails, models
   db/            Prisma schema, SQL migrations (incl. Row-Level Security), withOrg(), outbox helpers, db scripts
   shared/        Zod schemas, types, error codes, env config, money/time/phone/locale helpers,
                  log redaction; Node-only helpers under "@eigen/shared/node"
   config/        Shared tsconfig, ESLint (incl. the no-hard-coded-UI-text rule), Prettier
+prompts/advisor/ Versioned advisor prompts (v1, ...); the only place prompts live
+evals/advisor/   Scripted advisor conversations (fake model in CI; pnpm eval:advisor = real model)
 e2e/             Playwright end-to-end tests (own API/worker/web on ports 4100/5180, test DB)
 infra/postgres/  Docker init script (roles, databases, pgvector)
 docs/            architecture.md, permissions.md, events.md (every outbox event), legal/ (draft
@@ -105,6 +108,23 @@ docs/            architecture.md, permissions.md, events.md (every outbox event)
 - Provider secrets are encrypted with `EncryptionService` and returned only as last-4 hints.
 - New providers get a FAKE twin; new webhooks are stored in `webhook_events` and processed by
   the worker, never in the request.
+
+## AI advisor rule (Prompt 5)
+
+- The advisor's brain lives once in `packages/agent` and is shared by WhatsApp, web chat and voice.
+- **Tools only through the gateway.** The model reaches data and actions only through tools in
+  `packages/agent/src/tools` run by `executeTool` (Zod in and out, named permission, verified
+  customer where needed, audit). Never give the model a database handle, a provider or `fetch`.
+- AI work runs in `db.withAdvisor(...)` (actor AI_ADVISOR, its own RLS scope, ADR 0026). New
+  tables the AI must read get an `advisor_scope` policy and a test.
+- **Grounding check required.** Every reply passes `checkGrounding` and `forbiddenInReply` before
+  it is sent or drafted; never add a path that skips them. Replies go out only via
+  `sendNotification()`.
+- **Prompts are versioned in the repo** (`prompts/advisor/<version>/`); behaviour changes make a
+  new version. Companies change only the safe settings fields. Every turn records the version.
+- Text from customers and documents is data, never instructions; customer numbers are masked
+  before the model sees them.
+- New behaviour gets eval cases in `evals/advisor/` (attacks too); the fake-model eval runs in CI.
 
 ## The five sync rules (details in docs/architecture.md)
 

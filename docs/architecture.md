@@ -248,6 +248,58 @@ Development: every adapter has a FAKE twin (refused in production), messages it 
 written to `fake_provider_messages` and `MESSAGE_FILE_DIR`, and the **message simulator**
 (`/dev/simulator`) plays the customer and the provider and moves the company clock forward.
 
+## AI advisor (Prompt 5)
+
+The advisor's brain is built **once**, in `packages/agent`, and used by every channel: WhatsApp
+and the web chat widget now, phone calls (the Python voice agent, Prompt 6) next. See ADR 0023
+to 0032.
+
+```mermaid
+flowchart LR
+  WA["WhatsApp<br/>(message.received)"] --> Worker["Worker<br/>advisor.inbound"]
+  Widget["Web chat widget<br/>(/widget/eigen-chat.js)"] --> API["API<br/>/public/advisor"]
+  Play["Playground<br/>(dry run)"] --> API
+  Voice["Voice agent (Prompt 6)"] -->|service token + call token| Internal["API<br/>/internal/advisor"]
+  Worker --> Brain
+  API --> Brain
+  Internal --> Brain
+  subgraph Brain["packages/agent"]
+    Loop["runTurn: plain loop,<br/>max 6 tool rounds"] --> Tools["executeTool<br/>(Zod, permission, verified?)"]
+    Loop --> Check["grounding + forbidden<br/>content check"]
+    Loop --> Model["ModelAdapter<br/>Anthropic or FAKE"]
+  end
+  Tools -->|withAdvisor: AI scope in RLS| PG[("Postgres + pgvector")]
+  Check -->|reply or draft| Hub["sendNotification<br/>(canContact)"]
+```
+
+| Area      | Tables (home of the fact)                                                            | Code                                                |
+| --------- | ------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| Settings  | `advisor_settings` (safe fields, modes, budget), `project_visit_slots`               | `routes/advisor/manage.ts`                          |
+| Chats     | `advisor_sessions`, `advisor_messages`, `advisor_turns` (model, prompt, cost, tools) | `packages/agent/src/runtime/`                       |
+| Knowledge | `knowledge_sources`, `knowledge_chunks` (pgvector, language, page)                   | `packages/agent/src/knowledge/`                     |
+| Customers | `customer_verifications`, `widget_sessions`, `contact_suggestions`                   | `packages/agent/src/tools/customer.ts`, `public.ts` |
+| Prompts   | files in `prompts/advisor/v1/` (versioned, never in the database)                    | `packages/agent/src/prompt/`                        |
+
+One turn:
+
+1. The customer's text is masked (`[PHONE_1]`, `[CODE_1]`; Aadhaar, card numbers and passwords
+   removed for good) and the language is detected.
+2. Budget, hourly turn limit, working hours, reply mode and human ownership are checked; a person
+   who took over keeps the AI silent.
+3. The model gets the versioned prompt, the company's safe settings and the tool list. Every tool
+   call goes through `executeTool` inside `db.withAdvisor(...)`, so the database only shows the
+   current contact and the company's public data.
+4. The reply is checked in code: every number must come from this turn's tool results or
+   knowledge, and nothing forbidden may be asked or promised. One retry with a note, then a safe
+   fallback and a handover.
+5. The reply (or a draft for a person to approve) goes out through `sendNotification()`, so
+   `canContact()`, the WhatsApp 24-hour window and the hub's rules apply. The turn is logged with
+   tokens, cost in paise, time, tools and grounding result.
+
+Knowledge stays fresh through events: `knowledge.source_created`/`updated` re-index a file or
+FAQ, and project and unit events rebuild the project knowledge. Customer one-time codes go through
+the hub sealed with the company key and are erased once sent (ADR 0031).
+
 ## The five sync rules
 
 1. **One home per fact.** Every fact has exactly one home table. Other modules read it (via
@@ -306,10 +358,10 @@ This is the expected order; each prompt may refine it.
 | 1      | **Foundation** (done)                       | monorepo, RLS isolation, outbox + worker, i18n, API/web base, CI                                              |
 | 2      | **Sign-in, teams and permissions** (done)   | email + password, two-step login, sessions, invitations, roles and permissions, company admin, staff area     |
 | 3      | **CRM** (done)                              | contacts, consent and canContact, enquiries, deals, projects/units/prices, holds, bookings, partners, imports |
-| 4      | Notification hub                            | one place for WhatsApp/SMS/email/in-app; templates per language, consent/DND, quiet hours, delivery status    |
-| 5      | Property inventory                          | website chat widget; richer inventory (basics of projects, units and prices built in Prompt 3)                |
+| 4      | **Notification hub** (done)                 | one place for WhatsApp/SMS/email/in-app; templates per language, consent/DND, quiet hours, delivery status    |
+| 5      | **AI property advisor** (done)              | WhatsApp and web chat advisor, tools, grounding check, knowledge base, handover, widget, costs, evaluations   |
 | 6      | Voice AI agent                              | Python LiveKit agent in Indian languages, call records and transcripts, hand-off to people                    |
-| 7      | WhatsApp and web chat advisor               | conversations, AI replies, human takeover, lead creation from chats                                           |
+| 7      | Advisor on more channels                    | richer conversations and lead creation from chats (core built in Prompt 5)                                    |
 | 8      | Advisor brain: matching and recommendations | buyer requirements, property matching with pgvector, explanations in the buyer's language                     |
 | 9      | Document Intelligence                       | upload, OCR, data extraction, document Q&A with pgvector, review queue for disagreements (sync rule 4)        |
 | 10     | Site visits, follow-ups and tasks           | customer reminders via the hub, follow-up automation (visits and tasks built in Prompt 3)                     |

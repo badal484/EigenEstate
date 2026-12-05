@@ -117,6 +117,24 @@ const advisor = {
   ADVISOR_PROMPTS_DIR: z.string().optional(),
 };
 
+/** Production never answers customers with the FAKE model (tests and demos only). */
+function refineAdvisorModel(
+  env: { NODE_ENV: string; ADVISOR_MODEL_PROVIDER: string; ANTHROPIC_API_KEY?: string },
+  ctx: z.RefinementCtx,
+) {
+  if (env.NODE_ENV !== "production") return;
+  if (
+    env.ADVISOR_MODEL_PROVIDER === "fake" ||
+    (env.ADVISOR_MODEL_PROVIDER === "auto" && !env.ANTHROPIC_API_KEY)
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["ADVISOR_MODEL_PROVIDER"],
+      message: "The FAKE model is for tests and demos; set ANTHROPIC_API_KEY in production",
+    });
+  }
+}
+
 const withLogLevel = <T extends { NODE_ENV: z.infer<typeof nodeEnvSchema>; LOG_LEVEL?: string }>(
   env: T,
 ) => ({ ...env, LOG_LEVEL: env.LOG_LEVEL ?? defaultLogLevel(env.NODE_ENV) });
@@ -168,6 +186,7 @@ export const apiEnvSchema = z
   })
   .superRefine((env, ctx) => {
     refineDemoLogin(env, ctx);
+    refineAdvisorModel(env, ctx);
     if (env.GOOGLE_SIGNIN_ENABLED) {
       ctx.addIssue({
         code: "custom",
@@ -246,6 +265,7 @@ export const workerEnvSchema = z
   })
   .superRefine((env, ctx) => {
     refineDemoLogin(env, ctx);
+    refineAdvisorModel(env, ctx);
     for (const key of [
       "MASTER_ENCRYPTION_KEY",
       "ADVISOR_SERVICE_TOKEN",

@@ -44,6 +44,7 @@ const prodSecrets = {
   MASTER_ENCRYPTION_KEY: "a-real-production-master-key-0123456789abc",
   ADVISOR_SERVICE_TOKEN: "a-real-production-advisor-token-0123456789",
   ADVISOR_SECRET: "a-real-production-advisor-secret-0123456789",
+  ANTHROPIC_API_KEY: "placeholder-not-a-real-key",
 };
 
 describe(".env.example", () => {
@@ -95,6 +96,12 @@ describe("api config per environment", () => {
     );
     expect(() => parseEnv(apiEnvSchema, { ...prod, COOKIE_SECURE: "false" })).toThrow(
       /COOKIE_SECURE/,
+    );
+    expect(() => parseEnv(apiEnvSchema, { ...prod, ANTHROPIC_API_KEY: "" })).toThrow(
+      /ADVISOR_MODEL_PROVIDER/,
+    );
+    expect(() => parseEnv(apiEnvSchema, { ...prod, ADVISOR_MODEL_PROVIDER: "fake" })).toThrow(
+      /FAKE model/,
     );
   });
 

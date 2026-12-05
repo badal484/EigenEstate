@@ -87,9 +87,30 @@ into `main` only when the owner says so.
     site visit confirmation and reminders (1 day and 2 hours before)
   - Message simulator for local use, unsubscribe page, messaging settings (retention, fallback)
   - "Connect WhatsApp" checklist item works; owner guides in docs/setup
-- [ ] Prompt 5: Property inventory
+- [x] **Prompt 5: AI property advisor** (branch `phase-5-advisor`)
+  - `packages/agent`: one brain for WhatsApp, web chat and (next) voice; plain loop with at most
+    6 tool rounds; Anthropic model adapter and FAKE models; versioned prompts in
+    `prompts/advisor/v1`
+  - 17 tools (property search, project details, price quotes, requirements without overwriting,
+    enquiries, visit slots and booking, brochures, consent, handover, phone verification by
+    code, own booking and next payment, knowledge search) through one gateway, also served to
+    the voice agent with a service token and a per-call token
+  - The AI's own database scope (current contact plus public company data), grounding check of
+    every number, forbidden-content check, masking of Aadhaar, cards, passwords and codes,
+    prompt-injection in documents withheld and logged
+  - Knowledge base: FAQs, PDF/DOCX/TXT files with pages, project knowledge kept fresh by events,
+    multilingual embeddings (Voyage) with hybrid search
+  - Handover with routing and a summary, give back to AI, reply modes (AI replies, AI drafts,
+    off), WhatsApp 24-hour rule, monthly budget with 80% and 100% alerts, per-turn cost log
+  - Web chat widget (one script, Shadow DOM, about 7 KB gzipped): consent, streaming, uploads,
+    language picker, offline form, continue on WhatsApp
+  - Screens in English and Hindi: dashboard, conversations, knowledge base, playground, settings
+    with widget preview and visit slots, inbox drafts and correction notes; "Set up the AI
+    advisor" checklist item
+  - 83 scripted evaluation conversations (20 attacks) in six language styles, run in CI with the
+    FAKE model; `pnpm eval:advisor` for the real model
 - [ ] Prompt 6: Voice AI agent (Python LiveKit)
-- [ ] Prompt 7: WhatsApp and web chat advisor
+- [ ] Prompt 7: Advisor on more channels
 - [ ] Prompt 8: Advisor brain (matching and recommendations)
 - [ ] Prompt 9: Document Intelligence
 - [ ] Prompt 10: Site visits, follow-ups and tasks

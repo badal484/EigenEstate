@@ -13,7 +13,7 @@ import {
 
 /**
  * FAKE models: deterministic, free and offline. Tests, CI, evals and local use without an API
- * key run on these (ADR 0021).
+ * key run on these (ADR 0023).
  */
 
 export interface ScriptReply {
