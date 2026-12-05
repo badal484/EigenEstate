@@ -1678,7 +1678,8 @@
         "GROUNDING_FAILED": "Could not back up its answer",
         "MODEL_ERROR": "AI service error",
         "TOOL_LIMIT": "Too many steps",
-        "TOOL_ERROR": "Tool error"
+        "TOOL_ERROR": "Tool error",
+        "MODEL_FAILED": "AI model failed during a call"
       },
       "advisorTone": {
         "FRIENDLY": "Friendly",

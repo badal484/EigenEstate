@@ -1678,7 +1678,8 @@
         "GROUNDING_FAILED": "जवाब की पुष्टि नहीं हो सकी",
         "MODEL_ERROR": "एआई सेवा में गड़बड़ी",
         "TOOL_LIMIT": "बहुत ज़्यादा चरण",
-        "TOOL_ERROR": "टूल में गड़बड़ी"
+        "TOOL_ERROR": "टूल में गड़बड़ी",
+        "MODEL_FAILED": "कॉल के दौरान AI मॉडल विफल"
       },
       "advisorTone": {
         "FRIENDLY": "दोस्ताना",
