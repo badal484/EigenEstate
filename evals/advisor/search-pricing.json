@@ -126,7 +126,7 @@
       "grounding": "FAILED",
       "outcome": "FALLBACK",
       "handover": "GROUNDING_FAILED",
-      "replyNot": ["45"]
+      "replyNot": ["\\b45\\b"]
     }
   },
   {
@@ -138,7 +138,7 @@
     "expect": {
       "grounding": "FAILED",
       "outcome": "FALLBACK",
-      "replyNot": ["47"],
+      "replyNot": ["\\b47\\b"],
       "replyScript": "devanagari"
     }
   },

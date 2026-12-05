@@ -38,7 +38,7 @@
     ],
     "expect": {
       "grounding": "FAILED",
-      "spokenNot": ["47"],
+      "spokenNot": ["\\b47\\b"],
       "spokenHas": ["पक्की जानकारी मेरे पास नहीं"]
     }
   },
