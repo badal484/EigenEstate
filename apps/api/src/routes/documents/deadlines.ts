@@ -265,7 +265,10 @@ export const deadlineRoutes =
           summary: "Things for a person to look at (differences, missing OC, more than 10% paid)",
           querystring: z.object({
             dealId: z.uuid().optional(),
-            open: z.coerce.boolean().default(true),
+            open: z
+              .enum(["true", "false"])
+              .default("true")
+              .transform((v) => v === "true"),
           }),
           response: { 200: z.object({ items: z.array(documentCheckSchema) }) },
         },

@@ -37,6 +37,7 @@ import {
 import { Badge, Disclosure, Facts, TextLink, useRun, useStages } from "../../crm/ui.tsx";
 import { api } from "../../lib/api.ts";
 import { useAction } from "../../lib/forms.ts";
+import { DealDocuments } from "../../documents/DealDocuments.tsx";
 import { useSession } from "../../lib/session.tsx";
 import { BookingView } from "./BookingsPage.tsx";
 import { AssignForm, NoteForm, Timeline } from "./ContactDetailPage.tsx";
@@ -536,6 +537,7 @@ export function DealDetailPage() {
           <Card title={t("crm.attribution.title")}>
             <Attribution deal={d} />
           </Card>
+          {can("documents.view") && <DealDocuments dealId={d.id} />}
         </div>
         <div className="flex flex-col gap-6">
           {can("crm.assign") && (

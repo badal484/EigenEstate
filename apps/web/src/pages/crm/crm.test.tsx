@@ -131,7 +131,10 @@ describe("CRM screens", () => {
     expect(within(counts).getByText("Site visits this week").previousSibling).toHaveTextContent(
       "4",
     );
-    expect(screen.getByRole("link", { name: "Start" })).toHaveAttribute("href", "/projects");
+    const starts = screen
+      .getAllByRole("link", { name: "Start" })
+      .map((l) => l.getAttribute("href"));
+    expect(starts).toEqual(["/projects", "/documents"]);
   });
 
   it("a payment plan can only be saved when the milestones add up to exactly 100%", async () => {

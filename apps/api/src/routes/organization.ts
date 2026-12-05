@@ -43,7 +43,7 @@ interface ChecklistState {
 
 /** Checklist items the company has already completed (read inside its own context). */
 async function checklistDone(tx: TenantTx): Promise<ChecklistKey[]> {
-  const [projects, whatsapp, advisorOn, voiceOn, inboundNumbers] = await Promise.all([
+  const [projects, whatsapp, advisorOn, voiceOn, inboundNumbers, documents] = await Promise.all([
     tx.project.count(),
     tx.channelConnection.count({ where: { channel: "WHATSAPP", status: { not: "DISCONNECTED" } } }),
     tx.advisorSettings.count({
@@ -51,6 +51,7 @@ async function checklistDone(tx: TenantTx): Promise<ChecklistKey[]> {
     }),
     tx.advisorSettings.count({ where: { voiceMode: { not: "OFF" } } }),
     tx.phoneNumber.count({ where: { purpose: "INBOUND_ADVISOR", status: "ACTIVE" } }),
+    tx.document.count({ where: { source: { not: "SEED" } } }),
   ]);
   const done: ChecklistKey[] = [];
   if (projects > 0) done.push("add_project");
@@ -59,6 +60,7 @@ async function checklistDone(tx: TenantTx): Promise<ChecklistKey[]> {
   if (advisorOn > 0) done.push("setup_ai_advisor");
   // The voice advisor is set up once it answers calls on an active number of the company.
   if (voiceOn > 0 && inboundNumbers > 0) done.push("setup_voice_advisor");
+  if (documents > 0) done.push("upload_documents");
   return done;
 }
 

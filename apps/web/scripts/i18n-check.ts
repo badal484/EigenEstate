@@ -34,6 +34,7 @@ export const SAME_IN_ALL_LANGUAGES = new Set([
   "crm.enums.knowledgeKind.FAQ",
   "advisor.turn.ms",
   "advisor.settings.whatsappMode",
+  "documents.enums.source.WHATSAPP",
 ]);
 
 type Tree = { [key: string]: string | Tree };

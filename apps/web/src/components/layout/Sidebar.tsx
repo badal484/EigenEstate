@@ -35,7 +35,6 @@ const GROUPS: Array<{ heading?: NavKey; items: Item[] }> = [
         permission: "leads.register",
         notWith: "partners.view",
       },
-      { key: "documents" },
     ],
   },
   {
@@ -85,6 +84,14 @@ const GROUPS: Array<{ heading?: NavKey; items: Item[] }> = [
       { key: "audiences", to: "/campaigns/audiences", permission: "campaigns.view" },
       { key: "journeys", to: "/journeys", permission: "campaigns.view" },
       { key: "outbound", to: "/settings/outbound", permission: "campaigns.view" },
+    ],
+  },
+  {
+    heading: "documents",
+    items: [
+      { key: "documentsList", to: "/documents", permission: "documents.view" },
+      { key: "deadlines", to: "/deadlines", permission: "documents.view" },
+      { key: "documentSettings", to: "/settings/documents", permission: "documents.view" },
     ],
   },
   {

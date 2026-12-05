@@ -96,6 +96,24 @@ export const api = {
   delete: <T = unknown>(path: string) => send("DELETE")(path) as Promise<T>,
   upload: <T = unknown>(path: string, form: FormData) =>
     apiFetch(path, { method: "POST", body: form }) as Promise<T>,
+  /** POSTs and returns the response as a file (for downloads such as the evidence pack). */
+  download: async (path: string, body: unknown = {}): Promise<Blob> => {
+    const res = await fetch(`${API_PREFIX}${path}`, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "content-type": "application/json",
+        "accept-language": currentLocale(),
+        "x-csrf-token": await csrfToken(),
+      },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      const err = ((await res.json().catch(() => undefined)) as ApiErrorBody | undefined)?.error;
+      throw new ApiError(res.status, err?.code ?? "INTERNAL", err?.message ?? res.statusText);
+    }
+    return res.blob();
+  },
 };
 
 export async function getHealth(): Promise<HealthResponse> {

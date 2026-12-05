@@ -67,6 +67,10 @@ import { CampaignsPage } from "./pages/campaigns/CampaignsPage.tsx";
 import { JourneyEditPage } from "./pages/campaigns/JourneyEditPage.tsx";
 import { JourneysPage } from "./pages/campaigns/JourneysPage.tsx";
 import { OutboundSettingsPage } from "./pages/campaigns/OutboundSettingsPage.tsx";
+import { DeadlinesPage } from "./pages/documents/DeadlinesPage.tsx";
+import { DocumentDetailPage } from "./pages/documents/DocumentDetailPage.tsx";
+import { DocumentSettingsPage } from "./pages/documents/DocumentSettingsPage.tsx";
+import { DocumentsPage } from "./pages/documents/DocumentsPage.tsx";
 import { CallsPage } from "./pages/voice/CallsPage.tsx";
 import { PhoneNumbersPage } from "./pages/voice/PhoneNumbersPage.tsx";
 import { TalkPage } from "./pages/voice/TalkPage.tsx";
@@ -132,6 +136,13 @@ const voiceRoutes = [
 ];
 
 /** Campaigns, audiences, journeys and outbound settings (Prompt 7). */
+const documentRoutes = [
+  { path: "documents", element: guarded("documents.view", <DocumentsPage />) },
+  { path: "documents/:id", element: guarded("documents.view", <DocumentDetailPage />) },
+  { path: "deadlines", element: guarded("documents.view", <DeadlinesPage />) },
+  { path: "settings/documents", element: guarded("documents.view", <DocumentSettingsPage />) },
+];
+
 const campaignRoutes = [
   { path: "campaigns", element: guarded("campaigns.view", <CampaignsPage />) },
   { path: "campaigns/new", element: guarded("campaigns.manage", <CampaignEditPage />) },
@@ -192,6 +203,7 @@ export const routes = [
               ...advisorRoutes,
               ...voiceRoutes,
               ...campaignRoutes,
+              ...documentRoutes,
               { path: "settings/company", element: <CompanySettingsPage /> },
               {
                 path: "settings/security",

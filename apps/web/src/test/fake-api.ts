@@ -123,7 +123,7 @@ export const organization = {
     { key: "add_project", status: "COMING_SOON" },
     { key: "connect_whatsapp", status: "COMING_SOON" },
     { key: "setup_voice_advisor", status: "COMING_SOON" },
-    { key: "upload_documents", status: "COMING_SOON" },
+    { key: "upload_documents", status: "TODO" },
   ],
   createdAt: "2026-12-04T10:00:00.000Z",
 };
