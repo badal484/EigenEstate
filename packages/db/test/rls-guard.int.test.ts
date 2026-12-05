@@ -17,6 +17,7 @@ const GLOBAL_TABLES = new Set([
   "recovery_codes",
   "platform_admins",
   "platform_audit_events",
+  "platform_controls",
 ]);
 /** Tables whose rows belong to a company OR to one person (organization_id may be null). */
 const MIXED_TABLES = new Set([

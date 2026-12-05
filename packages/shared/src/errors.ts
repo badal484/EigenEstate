@@ -64,6 +64,12 @@ export const ErrorCode = {
   VOICE_NOT_CONFIGURED: "VOICE_NOT_CONFIGURED",
   NUMBER_IN_USE: "NUMBER_IN_USE",
   RECORDING_UNAVAILABLE: "RECORDING_UNAVAILABLE",
+  CAMPAIGN_NOT_EDITABLE: "CAMPAIGN_NOT_EDITABLE",
+  CAMPAIGN_STATE: "CAMPAIGN_STATE",
+  APPROVAL_REQUIRED: "APPROVAL_REQUIRED",
+  SELF_APPROVAL: "SELF_APPROVAL",
+  OUTBOUND_STOPPED: "OUTBOUND_STOPPED",
+  CAMPAIGN_INVALID: "CAMPAIGN_INVALID",
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -127,6 +133,12 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   VOICE_NOT_CONFIGURED: 503,
   NUMBER_IN_USE: 409,
   RECORDING_UNAVAILABLE: 404,
+  CAMPAIGN_NOT_EDITABLE: 409,
+  CAMPAIGN_STATE: 409,
+  APPROVAL_REQUIRED: 409,
+  SELF_APPROVAL: 403,
+  OUTBOUND_STOPPED: 409,
+  CAMPAIGN_INVALID: 400,
 };
 
 /** The one error shape every API error uses. */
@@ -225,6 +237,14 @@ const en: Messages = {
   NUMBER_IN_USE: "This phone number is already in use.",
   RECORDING_UNAVAILABLE:
     "There is no recording for this call (recording was off, the caller objected, or it was deleted after the retention period).",
+  CAMPAIGN_NOT_EDITABLE: "This campaign can no longer be changed in its current state.",
+  CAMPAIGN_STATE: "This action is not possible in the campaign's current state.",
+  APPROVAL_REQUIRED:
+    "This campaign needs approval from a second person (and no changes since) before it can start.",
+  SELF_APPROVAL:
+    "You cannot approve a campaign you built. Ask another person with approval rights.",
+  OUTBOUND_STOPPED: "All outbound messages and calls are stopped right now.",
+  CAMPAIGN_INVALID: "The campaign settings do not fit together. Check the highlighted fields.",
 };
 
 const hi: Messages = {
@@ -290,6 +310,13 @@ const hi: Messages = {
   NUMBER_IN_USE: "यह फ़ोन नंबर पहले से उपयोग में है।",
   RECORDING_UNAVAILABLE:
     "इस कॉल की कोई रिकॉर्डिंग नहीं है (रिकॉर्डिंग बंद थी, कॉल करने वाले ने मना किया, या अवधि पूरी होने पर हटा दी गई)।",
+  CAMPAIGN_NOT_EDITABLE: "इस स्थिति में यह अभियान अब बदला नहीं जा सकता।",
+  CAMPAIGN_STATE: "अभियान की मौजूदा स्थिति में यह काम संभव नहीं है।",
+  APPROVAL_REQUIRED:
+    "अभियान शुरू करने से पहले किसी दूसरे व्यक्ति की मंज़ूरी ज़रूरी है (और उसके बाद कोई बदलाव नहीं)।",
+  SELF_APPROVAL: "आप अपना बनाया अभियान खुद मंज़ूर नहीं कर सकते। मंज़ूरी के अधिकार वाले किसी दूसरे व्यक्ति से कहें।",
+  OUTBOUND_STOPPED: "अभी सभी बाहर जाने वाले संदेश और कॉल रोके गए हैं।",
+  CAMPAIGN_INVALID: "अभियान की सेटिंग आपस में मेल नहीं खातीं। चिह्नित फ़ील्ड जाँचें।",
 };
 
 /**

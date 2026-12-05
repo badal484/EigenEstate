@@ -268,7 +268,7 @@ export async function seedCrmFixture(db: Db, orgId: string, userId: string) {
         expiresAt: new Date(),
       },
     });
-    await tx.booking.create({
+    const booking = await tx.booking.create({
       data: {
         organizationId: orgId,
         reference: `BK-${randomUUID().slice(0, 6)}`,
@@ -509,6 +509,90 @@ export async function seedCrmFixture(db: Db, orgId: string, userId: string) {
         payload: { event: "room_finished" },
       },
     });
+    // Campaigns and journeys (Prompt 7).
+    await tx.bookingPayment.create({
+      data: {
+        organizationId: orgId,
+        bookingId: booking.id,
+        amountMinor: 100_000n,
+        paidOn: new Date("2026-12-02"),
+      },
+    });
+    await tx.outboundSettings.create({ data: { organizationId: orgId } });
+    await tx.companyHoliday.create({
+      data: { organizationId: orgId, date: new Date("2026-12-25"), name: "Fixture holiday" },
+    });
+    const audience = await tx.audience.create({
+      data: { organizationId: orgId, name: "Fixture list", kind: "LIST", createdByUserId: userId },
+    });
+    await tx.audienceMember.create({
+      data: { organizationId: orgId, audienceId: audience.id, contactId: contact.id },
+    });
+    const campaign = await tx.campaign.create({
+      data: {
+        organizationId: orgId,
+        name: "Fixture campaign",
+        purpose: "SERVICE",
+        serviceReason: "Fixture service reminder",
+        channels: ["EMAIL"],
+        audienceId: audience.id,
+        startAt: new Date(),
+        createdByUserId: userId,
+      },
+    });
+    const enrollment = await tx.campaignEnrollment.create({
+      data: { organizationId: orgId, campaignId: campaign.id, contactId: contact.id },
+    });
+    await tx.campaignEnrollmentEvent.create({
+      data: {
+        organizationId: orgId,
+        enrollmentId: enrollment.id,
+        campaignId: campaign.id,
+        contactId: contact.id,
+        toStatus: "PENDING",
+      },
+    });
+    const journey = await tx.journey.create({
+      data: { organizationId: orgId, name: "Fixture journey", trigger: "NEW_ENQUIRY" },
+    });
+    const version = await tx.journeyVersion.create({
+      data: {
+        organizationId: orgId,
+        journeyId: journey.id,
+        version: 1,
+        steps: [{ id: "w", type: "WAIT", minutes: 5 }],
+        exitRules: [],
+      },
+    });
+    const journeyEnrollment = await tx.journeyEnrollment.create({
+      data: {
+        organizationId: orgId,
+        journeyId: journey.id,
+        versionId: version.id,
+        contactId: contact.id,
+        triggerKey: `fixture-${randomUUID()}`,
+        status: "EXITED",
+      },
+    });
+    await tx.journeyStepRun.create({
+      data: {
+        organizationId: orgId,
+        enrollmentId: journeyEnrollment.id,
+        journeyId: journey.id,
+        versionId: version.id,
+        contactId: contact.id,
+        stepId: "w",
+        outcome: "DONE",
+      },
+    });
+    await tx.outboundTouch.create({
+      data: {
+        organizationId: orgId,
+        contactId: contact.id,
+        campaignId: campaign.id,
+        channel: "EMAIL",
+      },
+    });
     return {
       team,
       firm,
@@ -523,6 +607,10 @@ export async function seedCrmFixture(db: Db, orgId: string, userId: string) {
       stage,
       number,
       call,
+      booking,
+      audience,
+      campaign,
+      journey,
     };
   });
 }

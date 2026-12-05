@@ -102,7 +102,8 @@ export const sendMessageBodySchema = z.object({
   purpose: z.enum(["SERVICE", "MARKETING"]),
   variables: z.record(z.string(), z.string().max(500)).default({}),
   channels: z.array(channel).max(4).optional(),
-  priority: z.enum(MESSAGE_PRIORITIES).default("NORMAL"),
+  /** People send NORMAL or URGENT; BULK is only for campaigns and journeys. */
+  priority: z.enum(["NORMAL", "URGENT"]).default("NORMAL"),
   scheduledFor: iso.optional().nullable(),
   /** Set by the browser so a double click never sends twice. */
   idempotencyKey: z.string().min(8).max(100),

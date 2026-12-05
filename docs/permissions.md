@@ -57,6 +57,7 @@ prices.manage            | yes             | yes             | -               |
 units.hold               | yes             | yes             | yes             | yes             | -               | -
 bookings.create          | yes             | yes             | yes             | yes             | -               | -
 bookings.cancel          | yes             | yes             | yes             | -               | -               | -
+bookings.payments.record | yes             | yes             | yes             | -               | -               | -
 partners.view            | yes             | yes             | yes             | yes             | -               | yes
 partners.manage          | yes             | yes             | yes             | -               | -               | -
 leads.register           | yes             | yes             | yes             | -               | yes             | -
@@ -77,6 +78,14 @@ voice.manage             | yes             | yes             | -               |
 voice.calls.view         | yes             | yes             | yes             | yes             | -               | yes
 voice.call               | yes             | yes             | yes             | yes             | -               | -
 voice.test               | yes             | yes             | -               | -               | -               | -
+campaigns.view           | yes             | yes             | yes             | yes             | -               | yes
+campaigns.manage         | yes             | yes             | yes             | -               | -               | -
+campaigns.approve        | yes             | yes             | -               | -               | -               | -
+campaigns.export         | yes             | yes             | yes             | -               | -               | -
+audiences.manage         | yes             | yes             | yes             | yes             | -               | -
+journeys.manage          | yes             | yes             | yes             | -               | -               | -
+journeys.migrate         | yes             | yes             | -               | -               | -               | -
+outbound.settings        | yes             | yes             | -               | -               | -               | -
 ```
 
 ## Extra rules on top of the matrix
@@ -130,6 +139,19 @@ voice.test               | yes             | yes             | -               |
   calls with their own contacts). `voice.call` starts a single "Call with AI" to a contact
   (always checked against the contact's consent first). `voice.test` uses the "Talk to the
   advisor" test page.
+- **Campaigns and journeys.** `campaigns.view` opens campaigns, journeys and their results.
+  `audiences.manage` builds audiences; an audience only ever contains contacts its builder can
+  see (the database applies their record visibility). `campaigns.manage` builds, tests, pauses,
+  resumes and stops campaigns and uses the company's "stop all outbound" switch.
+  `campaigns.approve` approves a campaign before it can be launched (for MARKETING it checks the
+  audience and message; for SERVICE it confirms the service reason), and never one the same
+  person built (a second person must approve it). `campaigns.export` downloads results as CSV (phone numbers
+  partly hidden, audited). `journeys.manage` builds and turns on follow-up journeys; editing one makes a new version
+  and people already inside stay on their version. `journeys.migrate` moves them to the new
+  version.
+  `outbound.settings` changes the calling window, holidays, speed limits, retry rules, journey
+  limits and auto-pause thresholds. `bookings.payments.record` records a payment received
+  against a booking (this ends payment reminders).
 
 ## Platform staff (Eigen Estate team)
 

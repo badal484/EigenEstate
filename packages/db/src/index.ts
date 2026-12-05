@@ -24,3 +24,4 @@ export * from "./crm/index.ts";
 export * from "./crypto.ts";
 export * from "./notify/index.ts";
 export * from "./voice/index.ts";
+export * from "./campaigns/index.ts";

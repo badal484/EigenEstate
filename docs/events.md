@@ -216,19 +216,56 @@ event below is in the company's audit log even when no worker handler listens to
 
 ## Voice advisor (Prompt 6)
 
-| Event                    | Payload                                                     | Listeners                                                                        |
-| ------------------------ | ----------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `call.requested`         | `callId`, `requestedByUserId`                               | worker: checks canContact and the number series again, then dials (LiveKit SIP)  |
-| `call.started`           | `callId`, `direction`                                       | no listener yet                                                                  |
-| `call.ended`             | `callId`, `status`                                          | worker: after-call work (summary, requirements, next-step task, timeline, usage) |
-| `call.after_call_done`   | `callId`, `outcome`                                         | no listener yet (reports, Prompt 13)                                             |
-| `call.recording_deleted` | `callId`                                                    | no listener yet                                                                  |
-| `call.webhook_received`  | `webhookId`, `source` (PLIVO or LIVEKIT)                    | worker: applies the call status, duration and telephony cost                     |
-| `voice.settings_updated` | none                                                        | no listener yet                                                                  |
-| `voice.number_changed`   | `phoneNumberId`, `change`                                   | no listener yet                                                                  |
-| `usage.recorded`         | `kind` (VOICE_MINUTES), `sourceId`, `quantity`, `costMinor` | no listener yet (billing, Prompt 10)                                             |
+| Event                    | Payload                                                                                       | Listeners                                                                                                                                             |
+| ------------------------ | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `call.requested`         | `callId`, `requestedByUserId`                                                                 | worker: checks canContact and the number series again, then dials (LiveKit SIP)                                                                       |
+| `call.started`           | `callId`, `direction`                                                                         | no listener yet                                                                                                                                       |
+| `call.ended`             | `callId`, `status`                                                                            | worker: after-call work (summary, requirements, next-step task, timeline, usage); campaign enrollment and journey step continue (retry, done or stop) |
+| `call.after_call_done`   | `callId`, `outcome`                                                                           | worker: a campaign call marked wrong number suppresses that phone                                                                                     |
+| `call.recording_deleted` | `callId`                                                                                      | no listener yet                                                                                                                                       |
+| `call.webhook_received`  | `webhookId`, `source` (PLIVO or LIVEKIT)                                                      | worker: applies the call status, duration and telephony cost                                                                                          |
+| `voice.settings_updated` | none                                                                                          | no listener yet                                                                                                                                       |
+| `voice.number_changed`   | `phoneNumberId`, `change`                                                                     | no listener yet                                                                                                                                       |
+| `usage.recorded`         | `kind` (VOICE_MINUTES, CAMPAIGN_CONTACTS, JOURNEY_STEPS), `sourceId`, `quantity`, `costMinor` | no listener yet (billing, Prompt 10)                                                                                                                  |
 
 The advisor also listens to existing events: `message.received` (`advisor.inbound`: queues an
 AI turn for WhatsApp when the company turned the advisor on), and `project.created`,
 `project.updated`, `unit.created`, `unit.status_changed` (`advisor.project-knowledge`: refreshes
 the project's automatic knowledge source).
+
+## Campaigns and journeys (Prompt 7)
+
+Campaign and journey sends themselves are hub messages (`message.*`) and calls (`call.*`); a
+campaign message has priority BULK and emits no `message.queued` (the notify tick delivers it).
+
+| Event                       | Payload                                                                                                      | Listeners                                                                         |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| `audience.created`          | `audienceId`                                                                                                 | no listener yet                                                                   |
+| `audience.updated`          | `audienceId`                                                                                                 | no listener yet                                                                   |
+| `campaign.created`          | `campaignId`                                                                                                 | no listener yet                                                                   |
+| `campaign.updated`          | `campaignId`                                                                                                 | no listener yet                                                                   |
+| `campaign.submitted`        | `campaignId`                                                                                                 | no listener yet (people who can approve get a team alert in the same transaction) |
+| `campaign.approved`         | `campaignId`, `approvedByUserId`                                                                             | no listener yet                                                                   |
+| `campaign.launched`         | `campaignId`, `enrolled`                                                                                     | no listener yet                                                                   |
+| `campaign.paused`           | `campaignId`, `reason` (MANUAL, OPT_OUTS_HIGH, FAILURES_HIGH, QUALITY_DROPPED, BUDGET_REACHED, NO_CALLER_ID) | no listener yet (admins get a team alert for automatic pauses)                    |
+| `campaign.resumed`          | `campaignId`                                                                                                 | no listener yet                                                                   |
+| `campaign.stopped`          | `campaignId`, `cancelled`                                                                                    | no listener yet                                                                   |
+| `campaign.completed`        | `campaignId`                                                                                                 | no listener yet                                                                   |
+| `campaign.speed_changed`    | `campaignId`, `perMinute`                                                                                    | no listener yet                                                                   |
+| `campaign.test_sent`        | `campaignId`, `messageIds`                                                                                   | no listener yet                                                                   |
+| `campaign.results_exported` | `campaignId`                                                                                                 | no listener yet (the audit row is the record)                                     |
+| `journey.created`           | `journeyId`                                                                                                  | no listener yet                                                                   |
+| `journey.version_created`   | `journeyId`, `versionId`, `version`                                                                          | no listener yet                                                                   |
+| `journey.status_changed`    | `journeyId`, `status`, `reason`                                                                              | no listener yet                                                                   |
+| `journey.enrolled`          | `journeyId`, `enrollmentId`, `contactId`                                                                     | no listener yet                                                                   |
+| `journey.exited`            | `journeyId`, `enrollmentId`, `reason`                                                                        | no listener yet                                                                   |
+| `journey.enrollments_moved` | `journeyId`, `toVersionId`, `count`                                                                          | no listener yet                                                                   |
+| `outbound.settings_updated` | none                                                                                                         | no listener yet                                                                   |
+| `outbound.stop_all_changed` | `stopAll`                                                                                                    | no listener yet (checked before every send and dial)                              |
+| `booking.payment_recorded`  | `bookingPaymentId`, `bookingId`                                                                              | worker: wakes the contact's journeys so "payment recorded" ends the reminders     |
+
+Journey triggers listen to existing events: `organization.created` (installs the six starter
+journeys, OFF), `lead.captured`, `enquiry.created`, `site_visit.scheduled`,
+`site_visit.completed` (completed or no-show) and `booking.created`. Exits listen to
+`message.received`, `deal.stage_changed`, `contact.opted_out`, `consent.withdrawn` (a "don't
+call" stops every campaign and journey for that contact) and `booking.payment_recorded`.

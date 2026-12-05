@@ -20,3 +20,4 @@ export * from "./notify/index.ts";
 export * from "./advisor-api.ts";
 export * from "./speakable.ts";
 export * from "./voice-api.ts";
+export * from "./campaigns/index.ts";

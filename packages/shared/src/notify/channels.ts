@@ -14,7 +14,8 @@ export type ConnectableChannel = (typeof CONNECTABLE_CHANNELS)[number];
 export const MESSAGE_PURPOSES = ["SERVICE", "MARKETING", "ACCOUNT"] as const;
 export type MessagePurpose = (typeof MESSAGE_PURPOSES)[number];
 
-export const MESSAGE_PRIORITIES = ["NORMAL", "URGENT"] as const;
+/** BULK: campaign and journey sends (lowest; delivered after every other due message). */
+export const MESSAGE_PRIORITIES = ["NORMAL", "URGENT", "BULK"] as const;
 export type MessagePriority = (typeof MESSAGE_PRIORITIES)[number];
 
 export const MESSAGE_STATUSES = [

@@ -46,6 +46,7 @@ export const PERMISSIONS = [
   "units.hold",
   "bookings.create",
   "bookings.cancel",
+  "bookings.payments.record",
   // Channel partners
   "partners.view",
   "partners.manage",
@@ -70,6 +71,15 @@ export const PERMISSIONS = [
   "voice.calls.view",
   "voice.call",
   "voice.test",
+  // Campaigns and follow-up journeys
+  "campaigns.view",
+  "campaigns.manage",
+  "campaigns.approve",
+  "campaigns.export",
+  "audiences.manage",
+  "journeys.manage",
+  "journeys.migrate",
+  "outbound.settings",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -125,6 +135,12 @@ export const ROLE_PERMISSIONS: Record<MembershipRole, readonly Permission[]> = {
     "advisor.dashboard.view",
     "voice.calls.view",
     "voice.call",
+    "bookings.payments.record",
+    "campaigns.view",
+    "campaigns.manage",
+    "campaigns.export",
+    "audiences.manage",
+    "journeys.manage",
   ],
   AGENT: [
     "org.view",
@@ -146,6 +162,8 @@ export const ROLE_PERMISSIONS: Record<MembershipRole, readonly Permission[]> = {
     "advisor.review",
     "voice.calls.view",
     "voice.call",
+    "campaigns.view",
+    "audiences.manage",
   ],
   CHANNEL_PARTNER: [
     "org.view",
@@ -167,6 +185,7 @@ export const ROLE_PERMISSIONS: Record<MembershipRole, readonly Permission[]> = {
     "inbox.view",
     "advisor.dashboard.view",
     "voice.calls.view",
+    "campaigns.view",
   ],
 };
 

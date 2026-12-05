@@ -1,0 +1,156 @@
+import { todayIn } from "@eigen/shared";
+import type { Journey } from "@prisma/client";
+import type { Db, TenantTx } from "../client.ts";
+import { enterJourney, type EnterResult } from "./journeys.ts";
+
+/**
+ * Time-based journey triggers (Prompt 7), scanned by the worker every few minutes:
+ *  - PAYMENT_DUE: a line of a booking's frozen payment schedule falls due in N days (default 7)
+ *    and no payment was recorded against it. The starter journey then sends the 7-, 3-, 1-day
+ *    and due-day reminders and stops when the payment is recorded.
+ *  - NO_REPLY: our last message to a contact with an open enquiry is N days old and they have
+ *    not written since.
+ *  - DEAL_STUCK: an open deal has stayed in the same stage for N days.
+ * Each thing enters a journey once (the trigger key), so scanning again changes nothing.
+ */
+
+interface ScheduleLine {
+  position?: number;
+  name: Record<string, string>;
+  amountMinor: string;
+  dueDate: string | null;
+}
+
+const config = (j: Journey) => (j.triggerConfig ?? {}) as { days?: number; stageId?: string };
+const addDays = (ymd: string, days: number) =>
+  new Date(Date.parse(`${ymd}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+
+export async function scanTimeTriggers(
+  db: Db,
+  orgId: string,
+  journeyId: string,
+  now: Date,
+  limit = 500,
+): Promise<number> {
+  return db.withOrg(orgId, async (tx) => {
+    const journey = await tx.journey.findUnique({ where: { id: journeyId } });
+    if (!journey || journey.status !== "ON") return 0;
+    let results: EnterResult[] = [];
+    if (journey.trigger === "PAYMENT_DUE") results = await paymentDue(tx, journey, now, limit);
+    else if (journey.trigger === "NO_REPLY") results = await noReply(tx, journey, now, limit);
+    else if (journey.trigger === "DEAL_STUCK") results = await dealStuck(tx, journey, now, limit);
+    return results.filter((r) => r === "ENROLLED").length;
+  });
+}
+
+async function paymentDue(tx: TenantTx, journey: Journey, now: Date, limit: number) {
+  const days = config(journey).days ?? 7;
+  const today = todayIn("Asia/Kolkata", now);
+  const target = addDays(today, days);
+  const bookings = await tx.booking.findMany({
+    where: { status: "ACTIVE" },
+    include: { unit: { select: { unitNumber: true } } },
+    take: 2_000,
+  });
+  const out: EnterResult[] = [];
+  for (const b of bookings) {
+    const lines = (b.paymentSchedule ?? []) as unknown as ScheduleLine[];
+    for (const [i, line] of lines.entries()) {
+      // Due within the next N days (catches up if the worker was down on the exact day).
+      if (!line.dueDate || line.dueDate < today || line.dueDate > target) continue;
+      const index = line.position ?? i;
+      const paid = await tx.bookingPayment.count({
+        where: { bookingId: b.id, scheduleIndex: index },
+      });
+      if (paid) continue;
+      const contactId = b.applicantContactIds[0];
+      if (!contactId) continue;
+      out.push(
+        await enterJourney(tx, journey, {
+          contactId,
+          triggerKey: `payment:${b.id}:${index}`,
+          context: {
+            bookingId: b.id,
+            dealId: b.dealId,
+            scheduleIndex: index,
+            dueDate: line.dueDate,
+            values: {
+              // The template renders these in the customer's language (money in paise, date).
+              amount: line.amountMinor,
+              due_date: line.dueDate,
+              unit: b.unit.unitNumber,
+            },
+          },
+          now,
+        }),
+      );
+      if (out.length >= limit) return out;
+    }
+  }
+  return out;
+}
+
+async function noReply(tx: TenantTx, journey: Journey, now: Date, limit: number) {
+  const days = config(journey).days ?? 3;
+  const olderThan = new Date(now.getTime() - days * 86_400_000);
+  // Only messages that just crossed the line (one extra day), so old silences are not swept up.
+  const notBefore = new Date(olderThan.getTime() - 86_400_000);
+  const rows = await tx.$queryRaw<Array<{ contact_id: string; message_id: string }>>`
+    SELECT last.contact_id, last.id AS message_id FROM (
+      SELECT DISTINCT ON (m.contact_id) m.contact_id, m.id, m.created_at
+        FROM messages m
+       WHERE m.direction = 'OUTBOUND' AND m.recipient_type = 'CONTACT'
+         AND m.status IN ('SENT', 'DELIVERED', 'READ')
+       ORDER BY m.contact_id, m.created_at DESC
+    ) last
+    WHERE last.created_at < ${olderThan} AND last.created_at >= ${notBefore}
+      AND NOT EXISTS (SELECT 1 FROM messages i WHERE i.contact_id = last.contact_id
+                        AND i.direction = 'INBOUND' AND i.created_at > last.created_at)
+      AND EXISTS (SELECT 1 FROM enquiries q WHERE q.contact_id = last.contact_id
+                    AND q.status IN ('NEW', 'ACTIVE'))
+    LIMIT ${limit}`;
+  const out: EnterResult[] = [];
+  for (const r of rows) {
+    out.push(
+      await enterJourney(tx, journey, {
+        contactId: r.contact_id,
+        triggerKey: `noreply:${r.message_id}`,
+        context: {},
+        now,
+      }),
+    );
+  }
+  return out;
+}
+
+async function dealStuck(tx: TenantTx, journey: Journey, now: Date, limit: number) {
+  const cfg = config(journey);
+  const days = cfg.days ?? 14;
+  const olderThan = new Date(now.getTime() - days * 86_400_000);
+  const rows = await tx.$queryRaw<
+    Array<{ deal_id: string; stage_id: string; since: Date; contact_id: string | null }>
+  >`
+    SELECT d.id AS deal_id, d.stage_id,
+           COALESCE((SELECT max(a.created_at) FROM activities a
+                      WHERE a.deal_id = d.id AND a.type = 'STAGE_CHANGE'), d.created_at) AS since,
+           (SELECT dc.contact_id FROM deal_contacts dc WHERE dc.deal_id = d.id
+             ORDER BY dc.is_main DESC, dc.created_at LIMIT 1) AS contact_id
+      FROM deals d JOIN pipeline_stages s ON s.id = d.stage_id
+     WHERE s.type = 'OPEN'
+     LIMIT 5000`;
+  const out: EnterResult[] = [];
+  for (const r of rows) {
+    if (!r.contact_id || r.since >= olderThan) continue;
+    if (cfg.stageId && r.stage_id !== cfg.stageId) continue;
+    out.push(
+      await enterJourney(tx, journey, {
+        contactId: r.contact_id,
+        triggerKey: `stuck:${r.deal_id}:${r.stage_id}:${r.since.toISOString().slice(0, 10)}`,
+        context: { dealId: r.deal_id, stageId: r.stage_id },
+        now,
+      }),
+    );
+    if (out.length >= limit) break;
+  }
+  return out;
+}

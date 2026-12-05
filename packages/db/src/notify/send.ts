@@ -677,7 +677,13 @@ async function finish(
     },
   });
   if (saved.organizationId && saved.recipientType === "CONTACT") {
-    if (saved.status === "QUEUED" && (!saved.hasSecret || saved.sealedContent)) {
+    // Campaign and journey sends (BULK) are not pushed to the worker: the notify tick picks
+    // them up after every other due message (lowest priority, ADR 0040).
+    if (
+      saved.status === "QUEUED" &&
+      saved.priority !== "BULK" &&
+      (!saved.hasSecret || saved.sealedContent)
+    ) {
       await emitEvent(tx, {
         type: "message.queued",
         organizationId: saved.organizationId,

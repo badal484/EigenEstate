@@ -54,7 +54,8 @@ export interface RequirementChangeResult {
 /**
  * Applies a change to a requirement.
  * - A person (USER) or an IMPORT may set, change or clear any field.
- * - The AI advisor may only ADD: fill empty fields and add new items to lists. A value
+ * - The AI advisor and follow-up journeys (AUTOMATION) may only ADD: fill empty fields and
+ *   add new items to lists. A value
  *   that is already there is never replaced or erased; a different value becomes a
  *   conflict for the owner to decide (sync rule 4).
  */
@@ -71,12 +72,12 @@ export function applyRequirementChange(
     const proposed = change[field];
     const existing = current[field];
     if (sameValue(existing, proposed)) continue;
-    if (source !== "AI_ADVISOR") {
+    if (source === "USER" || source === "IMPORT") {
       (next as Record<string, unknown>)[field] = isEmptyValue(proposed) ? null : proposed;
       changedFields.push(field);
       continue;
     }
-    // AI advisor: never erases, never overwrites.
+    // AI advisor and journeys: never erase, never overwrite.
     if (isEmptyValue(proposed)) continue;
     if (isEmptyValue(existing)) {
       (next as Record<string, unknown>)[field] = proposed;

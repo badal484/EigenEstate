@@ -131,7 +131,7 @@ export const POSSESSION_TIMELINES = [
 ] as const;
 export type PossessionTimeline = (typeof POSSESSION_TIMELINES)[number];
 /** Who changed an enquiry's requirement. */
-export const REQUIREMENT_SOURCES = ["USER", "AI_ADVISOR", "IMPORT"] as const;
+export const REQUIREMENT_SOURCES = ["USER", "AI_ADVISOR", "IMPORT", "AUTOMATION"] as const;
 export type RequirementSource = (typeof REQUIREMENT_SOURCES)[number];
 
 export const STAGE_TYPES = ["OPEN", "WON", "LOST"] as const;

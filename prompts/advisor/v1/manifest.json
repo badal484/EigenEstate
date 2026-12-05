@@ -1,6 +1,6 @@
 {
   "version": "v1",
-  "description": "AI property advisor, first version (Prompt 5). Shared by chat (TypeScript) and voice (Python, Prompt 6: voice.md, after-call.md, voice/phrases and voice/fillers per language).",
+  "description": "AI property advisor, first version (Prompt 5). Shared by chat (TypeScript) and voice (Python, Prompt 6: voice.md, after-call.md, voice/phrases and voice/fillers per language). Prompt 7: campaign-goals/ (why an outgoing campaign or journey call is made; one block per goal inside _frame.md).",
   "files": {
     "system": "system.md",
     "persona": "persona.md",
@@ -9,5 +9,6 @@
     "voice": "voice.md",
     "afterCall": "after-call.md"
   },
-  "voiceDir": "voice"
+  "voiceDir": "voice",
+  "campaignGoalsDir": "campaign-goals"
 }

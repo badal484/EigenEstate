@@ -265,6 +265,42 @@ export const STARTER_TEMPLATES: readonly StarterTemplate[] = [
     },
   },
   {
+    key: "visit_missed",
+    purpose: "SERVICE",
+    defaultChannels: SERVICE_CHANNELS,
+    variables: [v("name"), v("company")],
+    texts: {
+      en: {
+        subject: "We missed you at the site visit",
+        body: "Hello {{name}},\n\nWe missed you at your site visit today. No problem: reply to this message with a day and time that suits you and we will book a new visit.\n\n{{company}}",
+        sms: "Dear {{name}}, we missed you at the site visit. Reply with a suitable day and time to book again. - {{company}}",
+      },
+      hi: {
+        subject: "साइट विज़िट पर हम आपसे नहीं मिल पाए",
+        body: "नमस्ते {{name}},\n\nआज आपकी साइट विज़िट पर हम आपसे नहीं मिल पाए। कोई बात नहीं: अपनी सुविधा का दिन और समय इस संदेश के जवाब में भेजें, हम नई विज़िट बुक कर देंगे।\n\n{{company}}",
+        sms: "प्रिय {{name}}, साइट विज़िट पर हम आपसे नहीं मिल पाए। नई विज़िट के लिए सुविधा का दिन और समय भेजें। - {{company}}",
+      },
+    },
+  },
+  {
+    key: "visit_feedback",
+    purpose: "SERVICE",
+    defaultChannels: SERVICE_CHANNELS,
+    variables: [v("name"), v("company")],
+    texts: {
+      en: {
+        subject: "How was your site visit?",
+        body: "Hello {{name}},\n\nThank you for visiting with {{company}}. How did you like the homes you saw? Reply to this message with your thoughts or any questions.",
+        sms: "Dear {{name}}, thank you for your site visit. How did you like it? Reply with your feedback. - {{company}}",
+      },
+      hi: {
+        subject: "आपकी साइट विज़िट कैसी रही?",
+        body: "नमस्ते {{name}},\n\n{{company}} के साथ विज़िट के लिए धन्यवाद। आपको देखे गए घर कैसे लगे? अपनी राय या सवाल इस संदेश के जवाब में भेजें।",
+        sms: "प्रिय {{name}}, साइट विज़िट के लिए धन्यवाद। आपको कैसी लगी? अपनी राय भेजें। - {{company}}",
+      },
+    },
+  },
+  {
     key: "opt_out_confirmed",
     purpose: "SERVICE",
     defaultChannels: ["WHATSAPP", "SMS"],

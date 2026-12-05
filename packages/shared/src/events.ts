@@ -228,7 +228,7 @@ export const EVENT_DEFINITIONS = {
     payload: z.object({
       enquiryId: id,
       version: z.number().int(),
-      source: z.enum(["USER", "AI_ADVISOR", "IMPORT"]),
+      source: z.enum(["USER", "AI_ADVISOR", "IMPORT", "AUTOMATION"]),
       changedFields: z.array(z.string()),
     }),
   },
@@ -482,7 +482,7 @@ export const EVENT_DEFINITIONS = {
   "usage.recorded": {
     scope: "organization",
     payload: z.object({
-      kind: z.enum(["VOICE_MINUTES"]),
+      kind: z.enum(["VOICE_MINUTES", "CAMPAIGN_CONTACTS", "JOURNEY_STEPS"]),
       sourceId: id,
       quantity: z.number().int().nonnegative(),
       costMinor: z.string().regex(/^\d+$/),
@@ -511,6 +511,73 @@ export const EVENT_DEFINITIONS = {
     payload: z.object({ sourceId: id, status: z.enum(["INDEXED", "FAILED"]) }),
   },
   "visit_slots.updated": { scope: "organization", payload: z.object({ projectId: id }) },
+  // --- campaigns and follow-up journeys (Prompt 7) ---
+  "audience.created": { scope: "organization", payload: z.object({ audienceId: id }) },
+  "audience.updated": { scope: "organization", payload: z.object({ audienceId: id }) },
+  "campaign.created": { scope: "organization", payload: z.object({ campaignId: id }) },
+  "campaign.updated": { scope: "organization", payload: z.object({ campaignId: id }) },
+  "campaign.submitted": { scope: "organization", payload: z.object({ campaignId: id }) },
+  "campaign.approved": {
+    scope: "organization",
+    payload: z.object({ campaignId: id, approvedByUserId: id }),
+  },
+  "campaign.launched": {
+    scope: "organization",
+    payload: z.object({ campaignId: id, enrolled: z.number().int().nonnegative() }),
+  },
+  "campaign.paused": {
+    scope: "organization",
+    payload: z.object({ campaignId: id, reason: z.string().max(60) }),
+  },
+  "campaign.resumed": { scope: "organization", payload: z.object({ campaignId: id }) },
+  "campaign.stopped": {
+    scope: "organization",
+    payload: z.object({ campaignId: id, cancelled: z.number().int().nonnegative() }),
+  },
+  "campaign.completed": { scope: "organization", payload: z.object({ campaignId: id }) },
+  "campaign.speed_changed": {
+    scope: "organization",
+    payload: z.object({ campaignId: id, perMinute: z.number().int().positive() }),
+  },
+  "campaign.test_sent": {
+    scope: "organization",
+    payload: z.object({ campaignId: id, messageIds: z.array(id) }),
+  },
+  "campaign.results_exported": { scope: "organization", payload: z.object({ campaignId: id }) },
+  "journey.created": { scope: "organization", payload: z.object({ journeyId: id }) },
+  "journey.version_created": {
+    scope: "organization",
+    payload: z.object({ journeyId: id, versionId: id, version: z.number().int().positive() }),
+  },
+  "journey.status_changed": {
+    scope: "organization",
+    payload: z.object({
+      journeyId: id,
+      status: z.enum(["ON", "OFF"]),
+      reason: z.string().nullable(),
+    }),
+  },
+  "journey.enrolled": {
+    scope: "organization",
+    payload: z.object({ journeyId: id, enrollmentId: id, contactId: id }),
+  },
+  "journey.exited": {
+    scope: "organization",
+    payload: z.object({ journeyId: id, enrollmentId: id, reason: z.string().max(60) }),
+  },
+  "journey.enrollments_moved": {
+    scope: "organization",
+    payload: z.object({ journeyId: id, toVersionId: id, count: z.number().int().nonnegative() }),
+  },
+  "outbound.settings_updated": { scope: "organization", payload: z.object({}) },
+  "outbound.stop_all_changed": {
+    scope: "organization",
+    payload: z.object({ stopAll: z.boolean() }),
+  },
+  "booking.payment_recorded": {
+    scope: "organization",
+    payload: z.object({ bookingPaymentId: id, bookingId: id }),
+  },
 } as const satisfies Record<string, { scope: "user" | "organization"; payload: z.ZodType }>;
 
 type Defs = typeof EVENT_DEFINITIONS;

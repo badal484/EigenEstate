@@ -607,6 +607,8 @@ enum RequirementSource {
   USER
   AI_ADVISOR
   IMPORT
+  /// A follow-up journey step (fill-empty only, like the AI advisor).
+  AUTOMATION
 }
 
 enum SuggestionStatus {
@@ -1005,6 +1007,7 @@ model Contact {
   enquiries Enquiry[]
   deals     DealContact[]
 
+  audienceMembers AudienceMember[]
   @@index([organizationId])
   @@index([organizationId, ownerUserId])
   @@index([organizationId, channelPartnerFirmId])
@@ -1609,6 +1612,8 @@ enum MessageStatus {
 enum MessagePriority {
   NORMAL
   URGENT
+  /// Campaign and journey sends: delivered after every other waiting message.
+  BULK
 }
 
 enum ConnectionProvider {
@@ -2645,4 +2650,369 @@ model CallWebhookEvent {
   @@unique([source, bodyHash])
   @@index([organizationId])
   @@map("call_webhook_events")
+}
+
+// =============================================================================
+// Campaigns and follow-up journeys (Prompt 7)
+// =============================================================================
+
+enum CampaignStatus {
+  DRAFT
+  PENDING_APPROVAL
+  SCHEDULED
+  RUNNING
+  PAUSED
+  STOPPED
+  COMPLETED
+}
+
+enum CampaignEnrollmentStatus {
+  PENDING
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  SKIPPED
+  FAILED
+  OPTED_OUT
+}
+
+enum AudienceKind {
+  FILTER
+  LIST
+}
+
+enum JourneyStatus {
+  OFF
+  ON
+}
+
+enum JourneyEnrollmentStatus {
+  ACTIVE
+  COMPLETED
+  EXITED
+  FAILED
+}
+
+/// Company rules for campaigns, journeys and campaign calls (defaults until saved).
+model OutboundSettings {
+  id                      String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId          String    @unique @map("organization_id") @db.Uuid
+  /// India time, minutes after midnight. Never wider than 09:00-21:00 (database check).
+  callStartMinute         Int       @default(600) @map("call_start_minute")
+  callEndMinute           Int       @default(1140) @map("call_end_minute")
+  /// 0 = Sunday ... 6 = Saturday.
+  callDays                Int[]     @default([1, 2, 3, 4, 5, 6]) @map("call_days")
+  maxConcurrentCalls      Int       @default(3) @map("max_concurrent_calls")
+  maxConcurrentPerNumber  Int       @default(1) @map("max_concurrent_per_number")
+  callsPerMinutePerNumber Int       @default(2) @map("calls_per_minute_per_number")
+  dailyCapPerNumber       Int       @default(150) @map("daily_cap_per_number")
+  retryGapMinutes         Int       @default(240) @map("retry_gap_minutes")
+  maxCallAttempts         Int       @default(3) @map("max_call_attempts")
+  maxJourneysPerContact   Int       @default(2) @map("max_journeys_per_contact")
+  /// Skip contacts any campaign reached in the last N days (0 = off).
+  recentContactDays       Int       @default(7) @map("recent_contact_days")
+  /// Contacts with an open deal in these stages are left out of campaigns.
+  excludedDealStageIds    String[]  @default([]) @map("excluded_deal_stage_ids") @db.Uuid
+  /// Auto-pause: opt-outs or failures above this share (basis points) of sends in the window.
+  pauseOptOutBp           Int       @default(300) @map("pause_opt_out_bp")
+  pauseFailureBp          Int       @default(2500) @map("pause_failure_bp")
+  /// Thresholds are judged once a campaign has this many sends in the last 24 hours.
+  pauseMinSends           Int       @default(50) @map("pause_min_sends")
+  attributionReplyDays    Int       @default(14) @map("attribution_reply_days")
+  attributionBookingDays  Int       @default(60) @map("attribution_booking_days")
+  /// The company's "stop all outbound" switch.
+  stopAll                 Boolean   @default(false) @map("stop_all")
+  stopAllChangedAt        DateTime? @map("stop_all_changed_at") @db.Timestamptz(3)
+  stopAllChangedByUserId  String?   @map("stop_all_changed_by_user_id") @db.Uuid
+  createdAt               DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@map("outbound_settings")
+}
+
+/// Days the company does not call or send campaigns (India dates).
+model CompanyHoliday {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  date           DateTime @db.Date
+  name           String
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([organizationId, date])
+  @@index([organizationId])
+  @@map("company_holidays")
+}
+
+/// Platform-wide controls (one row, id 1). Staff change it; everyone checks it.
+model PlatformControl {
+  id                 Int       @id @default(1)
+  emergencyStop      Boolean   @default(false) @map("emergency_stop")
+  reason             String?
+  changedAt          DateTime? @map("changed_at") @db.Timestamptz(3)
+  changedByUserId    String?   @map("changed_by_user_id") @db.Uuid
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("platform_controls")
+}
+
+model Audience {
+  id                 String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId     String       @map("organization_id") @db.Uuid
+  name               String
+  kind               AudienceKind
+  /// FILTER: the saved contact and enquiry filters (re-evaluated at launch and each step).
+  filter             Json         @default("{}")
+  excludeAudienceIds String[]     @default([]) @map("exclude_audience_ids") @db.Uuid
+  /// Whose record scope the audience uses (it never sees more than this person can).
+  createdByUserId    String       @map("created_by_user_id") @db.Uuid
+  importJobId        String?      @map("import_job_id") @db.Uuid
+  archivedAt         DateTime?    @map("archived_at") @db.Timestamptz(3)
+  createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@map("audiences")
+}
+
+/// The contacts of a LIST audience (from a CSV import).
+model AudienceMember {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  audienceId     String   @map("audience_id") @db.Uuid
+  contactId      String   @map("contact_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  contact Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@unique([audienceId, contactId])
+  @@index([organizationId])
+  @@map("audience_members")
+}
+
+model Campaign {
+  id                     String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId         String           @map("organization_id") @db.Uuid
+  name                   String
+  purpose                ContactPurpose
+  /// SERVICE campaigns: why the message is transactional (confirmed by a reviewer).
+  serviceReason          String?          @map("service_reason")
+  /// Channels in fallback order (VOICE = AI call).
+  channels               MessageChannel[]
+  /// [{ "key": "A", "templateKey": "...", "percent": 50 }]
+  variants               Json             @default("[]")
+  /// Fixed values for template variables other than name and company (e.g. project, locality).
+  templateValues         Json             @default("{}") @map("template_values")
+  voiceGoal              String?          @map("voice_goal")
+  voiceContext           String?          @map("voice_context")
+  audienceId             String           @map("audience_id") @db.Uuid
+  startAt                DateTime         @map("start_at") @db.Timestamptz(3)
+  endAt                  DateTime?        @map("end_at") @db.Timestamptz(3)
+  /// 0 = Sunday ... 6 = Saturday.
+  allowedDays            Int[]            @default([1, 2, 3, 4, 5, 6]) @map("allowed_days")
+  perMinute              Int              @default(20) @map("per_minute")
+  budgetMinor            BigInt?          @map("budget_minor")
+  spentMinor             BigInt           @default(0) @map("spent_minor")
+  currency               String           @default("INR") @db.Char(3)
+  status                 CampaignStatus   @default(DRAFT)
+  pausedReason           String?          @map("paused_reason")
+  createdByUserId        String           @map("created_by_user_id") @db.Uuid
+  submittedAt            DateTime?        @map("submitted_at") @db.Timestamptz(3)
+  approvedByUserId       String?          @map("approved_by_user_id") @db.Uuid
+  approvedAt             DateTime?        @map("approved_at") @db.Timestamptz(3)
+  /// What the approver saw (eligible counts, estimated cost).
+  approvalSnapshot       Json?            @map("approval_snapshot")
+  launchedAt             DateTime?        @map("launched_at") @db.Timestamptz(3)
+  finishedAt             DateTime?        @map("finished_at") @db.Timestamptz(3)
+  /// Counts at launch: audience size, eligible, blocked by reason.
+  launchStats            Json?            @map("launch_stats")
+  createdAt              DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([status])
+  @@map("campaigns")
+}
+
+model CampaignEnrollment {
+  id             String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String                   @map("organization_id") @db.Uuid
+  campaignId     String                   @map("campaign_id") @db.Uuid
+  contactId      String                   @map("contact_id") @db.Uuid
+  status         CampaignEnrollmentStatus @default(PENDING)
+  reason         String?
+  variant        String?
+  channel        MessageChannel?
+  locale         String?
+  attempts       Int                      @default(0)
+  /// Not before this time (within the window).
+  nextAttemptAt  DateTime?                @map("next_attempt_at") @db.Timestamptz(3)
+  /// When it went IN_PROGRESS (stuck-call release after 15 minutes).
+  startedAt      DateTime?                @map("started_at") @db.Timestamptz(3)
+  messageId      String?                  @map("message_id") @db.Uuid
+  callId         String?                  @map("call_id") @db.Uuid
+  costMinor      BigInt                   @default(0) @map("cost_minor")
+  finishedAt     DateTime?                @map("finished_at") @db.Timestamptz(3)
+  createdAt      DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([campaignId, contactId])
+  @@index([organizationId])
+  @@index([campaignId, status, nextAttemptAt])
+  @@map("campaign_enrollments")
+}
+
+/// Every status change of an enrollment (append-only).
+model CampaignEnrollmentEvent {
+  id             String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String                    @map("organization_id") @db.Uuid
+  enrollmentId   String                    @map("enrollment_id") @db.Uuid
+  campaignId     String                    @map("campaign_id") @db.Uuid
+  contactId      String                    @map("contact_id") @db.Uuid
+  fromStatus     CampaignEnrollmentStatus? @map("from_status")
+  toStatus       CampaignEnrollmentStatus  @map("to_status")
+  reason         String?
+  createdAt      DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime                  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([enrollmentId])
+  @@map("campaign_enrollment_events")
+}
+
+model Journey {
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String         @map("organization_id") @db.Uuid
+  name             String
+  trigger          String
+  /// Trigger details (days for NO_REPLY / DEAL_STUCK / PAYMENT_DUE, stage id).
+  triggerConfig    Json           @default("{}") @map("trigger_config")
+  purpose          ContactPurpose @default(SERVICE)
+  status           JourneyStatus  @default(OFF)
+  /// Higher wins when a contact may join only one more journey.
+  priority         Int            @default(50)
+  currentVersionId String?        @map("current_version_id") @db.Uuid
+  starterKey       String?        @map("starter_key")
+  pausedReason     String?        @map("paused_reason")
+  createdByUserId  String?        @map("created_by_user_id") @db.Uuid
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([organizationId, starterKey])
+  @@index([organizationId])
+  @@map("journeys")
+}
+
+model JourneyVersion {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String   @map("organization_id") @db.Uuid
+  journeyId       String   @map("journey_id") @db.Uuid
+  version         Int
+  steps           Json
+  exitRules       String[] @map("exit_rules")
+  createdByUserId String?  @map("created_by_user_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([journeyId, version])
+  @@index([organizationId])
+  @@map("journey_versions")
+}
+
+model JourneyEnrollment {
+  id             String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String                  @map("organization_id") @db.Uuid
+  journeyId      String                  @map("journey_id") @db.Uuid
+  versionId      String                  @map("version_id") @db.Uuid
+  contactId      String                  @map("contact_id") @db.Uuid
+  status         JourneyEnrollmentStatus @default(ACTIVE)
+  exitReason     String?                 @map("exit_reason")
+  /// The step to run next (null: finished).
+  stepId         String?                 @map("step_id")
+  /// Where a condition sends the contact after a running AI call or wait.
+  waitingFor     String?                 @map("waiting_for")
+  nextRunAt      DateTime?               @map("next_run_at") @db.Timestamptz(3)
+  lockedAt       DateTime?               @map("locked_at") @db.Timestamptz(3)
+  /// What started it (ids only): dealId, bookingId, siteVisitId, enquiryId, dueDate...
+  context        Json                    @default("{}")
+  /// For the trigger "once per thing": e.g. "booking:<id>:2026-12-20".
+  triggerKey     String                  @map("trigger_key")
+  callId         String?                 @map("call_id") @db.Uuid
+  enteredAt      DateTime                @default(now()) @map("entered_at") @db.Timestamptz(3)
+  finishedAt     DateTime?               @map("finished_at") @db.Timestamptz(3)
+  createdAt      DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([journeyId, triggerKey])
+  @@index([organizationId])
+  @@index([status, nextRunAt])
+  @@index([contactId, status])
+  @@map("journey_enrollments")
+}
+
+/// What happened at each step (per-step results).
+model JourneyStepRun {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  enrollmentId   String   @map("enrollment_id") @db.Uuid
+  journeyId      String   @map("journey_id") @db.Uuid
+  versionId      String   @map("version_id") @db.Uuid
+  contactId      String   @map("contact_id") @db.Uuid
+  stepId         String   @map("step_id")
+  /// CONTINUED, YES, NO, EXITED, SKIPPED, FAILED, WAITING
+  outcome        String
+  detail         String?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([journeyId, stepId])
+  @@map("journey_step_runs")
+}
+
+/// One row per campaign or journey send or call (last-touch attribution).
+model OutboundTouch {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String          @map("organization_id") @db.Uuid
+  contactId      String          @map("contact_id") @db.Uuid
+  campaignId     String?         @map("campaign_id") @db.Uuid
+  journeyId      String?         @map("journey_id") @db.Uuid
+  channel        MessageChannel
+  messageId      String?         @map("message_id") @db.Uuid
+  callId         String?         @map("call_id") @db.Uuid
+  variant        String?
+  locale         String?
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([contactId, createdAt])
+  @@index([campaignId])
+  @@map("outbound_touches")
+}
+
+
+/// A payment received against a booking (recorded by the team; ends payment reminders).
+model BookingPayment {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String   @map("organization_id") @db.Uuid
+  bookingId        String   @map("booking_id") @db.Uuid
+  /// Position of the line in the booking's frozen payment schedule (null: on account).
+  scheduleIndex    Int?     @map("schedule_index")
+  amountMinor      BigInt   @map("amount_minor")
+  currency         String   @default("INR") @db.Char(3)
+  /// India date the money was received.
+  paidOn           DateTime @map("paid_on") @db.Date
+  /// Receipt or bank reference.
+  reference        String?
+  recordedByUserId String?  @map("recorded_by_user_id") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([bookingId])
+  @@map("booking_payments")
 }

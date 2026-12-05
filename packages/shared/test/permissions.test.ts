@@ -58,6 +58,7 @@ describe("permission matrix", () => {
         "units.hold               | yes             | yes             | yes             | yes             | -               | -",
         "bookings.create          | yes             | yes             | yes             | yes             | -               | -",
         "bookings.cancel          | yes             | yes             | yes             | -               | -               | -",
+        "bookings.payments.record | yes             | yes             | yes             | -               | -               | -",
         "partners.view            | yes             | yes             | yes             | yes             | -               | yes",
         "partners.manage          | yes             | yes             | yes             | -               | -               | -",
         "leads.register           | yes             | yes             | yes             | -               | yes             | -",
@@ -78,6 +79,14 @@ describe("permission matrix", () => {
         "voice.calls.view         | yes             | yes             | yes             | yes             | -               | yes",
         "voice.call               | yes             | yes             | yes             | yes             | -               | -",
         "voice.test               | yes             | yes             | -               | -               | -               | -",
+        "campaigns.view           | yes             | yes             | yes             | yes             | -               | yes",
+        "campaigns.manage         | yes             | yes             | yes             | -               | -               | -",
+        "campaigns.approve        | yes             | yes             | -               | -               | -               | -",
+        "campaigns.export         | yes             | yes             | yes             | -               | -               | -",
+        "audiences.manage         | yes             | yes             | yes             | yes             | -               | -",
+        "journeys.manage          | yes             | yes             | yes             | -               | -               | -",
+        "journeys.migrate         | yes             | yes             | -               | -               | -               | -",
+        "outbound.settings        | yes             | yes             | -               | -               | -               | -",
       ].join("\n"),
     );
   });
