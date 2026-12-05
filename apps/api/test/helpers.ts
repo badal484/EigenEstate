@@ -1,3 +1,5 @@
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fakeVoiceRooms } from "@eigen/agent";
 import { MemoryRateLimiter } from "../src/lib/rate-limiter.ts";
 import { Writable } from "node:stream";
@@ -22,6 +24,7 @@ export function testEnv(overrides: Record<string, string> = {}): ApiEnv {
     ADVISOR_SECRET: "local-dev-only-advisor-secret-for-the-tests",
     EVIDENCE_SIGNING_KEY: "local-dev-only-evidence-signing-key-for-tests",
     DOCUMENT_LINK_SECRET: "local-dev-only-document-link-secret-for-tests",
+    DOCUMENT_STORAGE_DIR: join(tmpdir(), "eigen-api-test-documents"),
     ADVISOR_MODEL_PROVIDER: "fake",
     EMBEDDING_PROVIDER: "fake",
     ...overrides,

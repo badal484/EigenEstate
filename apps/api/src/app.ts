@@ -17,6 +17,7 @@ import type { Logger } from "@eigen/shared/node";
 import { type Db, encryptionFromEnv } from "@eigen/db";
 import { unsubscribeSigningKey } from "@eigen/shared/node";
 import { type AdvisorEngine, engineFromConfig, liveKitRooms, type VoiceRooms } from "@eigen/agent";
+import { type DocumentDeps, documentDepsFromEnv } from "@eigen/documents";
 import type { AppContext } from "./lib/context.ts";
 import { PostgresRateLimiter } from "./lib/rate-limiter.ts";
 import { createSecretBox } from "./lib/security/secret-box.ts";
@@ -62,6 +63,8 @@ import { audienceRoutes } from "./routes/campaigns/audiences.ts";
 import { campaignRoutes } from "./routes/campaigns/campaigns.ts";
 import { journeyRoutes } from "./routes/campaigns/journeys.ts";
 import { outboundRoutes } from "./routes/campaigns/outbound.ts";
+import { documentRoutes } from "./routes/documents/documents.ts";
+import { deadlineRoutes } from "./routes/documents/deadlines.ts";
 
 export interface AppDeps {
   env: ApiEnv;
@@ -77,6 +80,8 @@ export interface AppDeps {
   advisor?: AdvisorEngine;
   /** Override LiveKit (tests use the FAKE rooms). */
   voiceRooms?: VoiceRooms;
+  /** Override document pieces (tests: FAKE scanner, reader and model, a temporary folder). */
+  documents?: Partial<DocumentDeps>;
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -97,6 +102,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         encryption,
       }),
     voiceRooms: deps.voiceRooms ?? liveKitRooms(env),
+    documents: documentDepsFromEnv(env, deps.db, encryption, {
+      logger: deps.logger.child({ module: "documents" }),
+      ...deps.documents,
+    }),
     limiters: deps.limiters ?? {
       ip: new PostgresRateLimiter(deps.db, "ip", env.AUTH_RATE_LIMIT_PER_MINUTE, 60_000),
       email: new PostgresRateLimiter(deps.db, "who", env.AUTH_RATE_LIMIT_PER_MINUTE, 60_000),
@@ -210,6 +219,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     campaignRoutes,
     journeyRoutes,
     outboundRoutes,
+    documentRoutes,
+    deadlineRoutes,
   ]) {
     await app.register(routes(ctx), { prefix: API_PREFIX });
   }

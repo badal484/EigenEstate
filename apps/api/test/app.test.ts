@@ -185,6 +185,10 @@ describe("security", () => {
         ADVISOR_SECRET: "a-real-production-advisor-secret-0123456789",
         ANTHROPIC_API_KEY: "placeholder-not-a-real-key",
         ADVISOR_MODEL_PROVIDER: "auto",
+        DOCUMENT_STORAGE: "s3",
+        DOCUMENT_SCANNER: "clamav",
+        EVIDENCE_SIGNING_KEY: "a-real-production-evidence-key-0123456789",
+        DOCUMENT_LINK_SECRET: "a-real-production-link-secret-0123456789",
       },
     }));
     expect((await app.inject({ url: "/api/docs/json" })).statusCode).toBe(404);

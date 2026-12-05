@@ -18,6 +18,7 @@
     "@aws-sdk/client-s3": "^3.1184.0",
     "@eigen/agent": "workspace:*",
     "@eigen/db": "workspace:*",
+    "@eigen/documents": "workspace:*",
     "@eigen/shared": "workspace:*",
     "@fastify/cookie": "^11.1.5",
     "@fastify/cors": "^11.4.3",

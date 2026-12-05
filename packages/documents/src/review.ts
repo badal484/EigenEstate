@@ -1,5 +1,5 @@
 import { emitEvent, type TenantTx } from "@eigen/db";
-import { isCalendarDate } from "@eigen/shared";
+import { isCalendarDate, quoteOnPage } from "@eigen/shared";
 import type { ExtractedField, Prisma } from "@prisma/client";
 import { refreshBrokerage, setBrokerage } from "./brokerage.ts";
 import { consistencyChecks } from "./checks.ts";
@@ -13,7 +13,8 @@ export type ReviewAction =
 
 export class ReviewError extends Error {
   constructor(
-    public readonly code: "FIELD_NOT_FOUND" | "FIELD_ALREADY_REVIEWED" | "INVALID_VALUE",
+    public readonly code:
+      "FIELD_NOT_FOUND" | "FIELD_ALREADY_REVIEWED" | "INVALID_VALUE" | "QUOTE_NOT_FOUND",
   ) {
     super(code);
   }
@@ -94,6 +95,16 @@ export async function reviewField(
     });
   } else {
     const checked = checkEditedValue(field.valueType, review.value);
+    // The new value must match words on the page, or a note must say why it differs.
+    if (!review.note || review.note.trim().length < 3) {
+      const page = await tx.documentPage.findFirst({
+        where: { documentId: field.documentId, pageNumber: field.page },
+        select: { text: true },
+      });
+      const shown = [checked.display, String(review.value)];
+      if (!page || !shown.some((v) => quoteOnPage(v, page.text)))
+        throw new ReviewError("QUOTE_NOT_FOUND");
+    }
     updated = await tx.extractedField.update({
       where: { id: field.id },
       data: {

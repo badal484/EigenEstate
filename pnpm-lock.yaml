@@ -190,6 +190,9 @@ importers:
       '@eigen/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@eigen/documents':
+        specifier: workspace:*
+        version: link:../../packages/documents
       '@eigen/shared':
         specifier: workspace:*
         version: link:../../packages/shared

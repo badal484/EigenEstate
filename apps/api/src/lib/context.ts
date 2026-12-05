@@ -1,5 +1,6 @@
 import type { AdvisorEngine, VoiceRooms } from "@eigen/agent";
 import type { Db, EncryptionService } from "@eigen/db";
+import type { DocumentDeps } from "@eigen/documents";
 import type { ApiEnv } from "@eigen/shared";
 import type { NotificationBus } from "./notification-bus.ts";
 import type { AttemptLimiter } from "./rate-limiter.ts";
@@ -30,4 +31,6 @@ export interface AppContext {
   advisor: AdvisorEngine;
   /** LiveKit rooms for calls (FAKE in tests). */
   voiceRooms: VoiceRooms;
+  /** Document pipeline: file store, virus scanner, reader and model (FAKE outside production). */
+  documents: DocumentDeps;
 }

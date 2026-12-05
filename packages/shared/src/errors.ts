@@ -78,6 +78,10 @@ export const ErrorCode = {
   FIELD_ALREADY_REVIEWED: "FIELD_ALREADY_REVIEWED",
   DOWNLOAD_EXPIRED: "DOWNLOAD_EXPIRED",
   EVIDENCE_PACK_INVALID: "EVIDENCE_PACK_INVALID",
+  DOCUMENT_TOO_LARGE: "DOCUMENT_TOO_LARGE",
+  FIELD_VALUE_INVALID: "FIELD_VALUE_INVALID",
+  BROKERAGE_NEEDS_BOOKING: "BROKERAGE_NEEDS_BOOKING",
+  NOTE_REQUIRED: "NOTE_REQUIRED",
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -155,6 +159,10 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   FIELD_ALREADY_REVIEWED: 409,
   DOWNLOAD_EXPIRED: 410,
   EVIDENCE_PACK_INVALID: 400,
+  DOCUMENT_TOO_LARGE: 413,
+  FIELD_VALUE_INVALID: 400,
+  BROKERAGE_NEEDS_BOOKING: 409,
+  NOTE_REQUIRED: 400,
 };
 
 /** The one error shape every API error uses. */
@@ -270,6 +278,11 @@ const en: Messages = {
   FIELD_ALREADY_REVIEWED: "This value was already reviewed.",
   DOWNLOAD_EXPIRED: "This download link has expired. Open the document again for a new link.",
   EVIDENCE_PACK_INVALID: "This evidence pack does not verify: a file or the manifest was changed.",
+  DOCUMENT_TOO_LARGE: "This file is too large (50 MB at most).",
+  FIELD_VALUE_INVALID:
+    "This value does not fit the field (dates as YYYY-MM-DD, amounts in rupees).",
+  BROKERAGE_NEEDS_BOOKING: "Brokerage can be set once the deal has an active booking.",
+  NOTE_REQUIRED: "Add a short note saying why.",
 };
 
 const hi: Messages = {
@@ -351,6 +364,10 @@ const hi: Messages = {
   FIELD_ALREADY_REVIEWED: "इस मान की समीक्षा पहले ही हो चुकी है।",
   DOWNLOAD_EXPIRED: "यह डाउनलोड लिंक समाप्त हो गया है। नया लिंक पाने के लिए दस्तावेज़ फिर से खोलें।",
   EVIDENCE_PACK_INVALID: "यह साक्ष्य पैक सत्यापित नहीं होता: कोई फ़ाइल या सूची बदली गई है।",
+  DOCUMENT_TOO_LARGE: "यह फ़ाइल बहुत बड़ी है (अधिकतम 50 MB)।",
+  FIELD_VALUE_INVALID: "यह मान इस फ़ील्ड में सही नहीं है (तारीख YYYY-MM-DD, राशि रुपये में)।",
+  BROKERAGE_NEEDS_BOOKING: "डील की सक्रिय बुकिंग होने पर ही ब्रोकरेज तय की जा सकती है।",
+  NOTE_REQUIRED: "कारण बताने वाला छोटा नोट जोड़ें।",
 };
 
 /**
