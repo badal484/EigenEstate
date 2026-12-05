@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["vite/client", "node", "@testing-library/jest-dom/vitest"]
   },
-  "include": ["src", "scripts", "vite.config.ts", "vitest.config.ts"]
+  "include": ["src", "scripts", "widget", "vite.config.ts", "vitest.config.ts"]
 }

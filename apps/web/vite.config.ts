@@ -3,6 +3,7 @@ import { parseEnv } from "node:util";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { eigenWidget } from "./widget/plugin.ts";
 
 /**
  * Reads WEB_PORT and API_PROXY_TARGET for the dev server from the repository's .env.
@@ -23,7 +24,7 @@ function devServerSettings() {
 export default defineConfig(() => {
   const settings = devServerSettings();
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), eigenWidget()],
     server: {
       port: settings.port,
       strictPort: true,

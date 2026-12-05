@@ -1874,5 +1874,34 @@
       "intro": "Sends a template through every check: permission, quiet hours, language and approved texts.",
       "result": "Result:"
     }
+  },
+  "widget": {
+    "open": "Chat with us",
+    "close": "Close chat",
+    "title": "Chat with {{name}}",
+    "aiNotice": "You are chatting with an AI assistant. Prices are indicative. A person from our team can take over at any time.",
+    "language": "Language",
+    "consentDefault": "I agree that my messages are stored and used to answer my questions.",
+    "consentRequired": "Please tick the box to agree before you start.",
+    "privacy": "Privacy notice",
+    "start": "Start chat",
+    "placeholder": "Type your message",
+    "send": "Send",
+    "attach": "Send a photo or PDF",
+    "typing": "Typing…",
+    "ai": "AI assistant",
+    "team": "Our team",
+    "withTeam": "A person from our team is replying",
+    "whatsapp": "Continue on WhatsApp",
+    "offlineIntro": "We are offline right now. Leave your details and we will call you back.",
+    "name": "Your name",
+    "phone": "Mobile number",
+    "message": "Your message (optional)",
+    "submit": "Send details",
+    "offlineThanks": "Thank you. Our team will contact you soon.",
+    "error": "Something went wrong. Please try again.",
+    "rateLimited": "Too many messages. Please wait a moment.",
+    "uploadRejected": "Only JPG, PNG or PDF files up to 5 MB (5 per chat).",
+    "checkFields": "Please check your details."
   }
 }
