@@ -38,6 +38,7 @@ export const serverEnv: Record<string, string> = {
   API_HOST: "127.0.0.1",
   API_PORT: String(API_PORT),
   APP_BASE_URL: WEB_URL,
+  API_PUBLIC_URL: `http://127.0.0.1:${API_PORT}`,
   CORS_ORIGINS: WEB_URL,
   ENABLE_DEMO_LOGIN: "false",
   AUTH_RATE_LIMIT_PER_MINUTE: "500",
