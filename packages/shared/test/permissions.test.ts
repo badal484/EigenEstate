@@ -61,6 +61,14 @@ describe("permission matrix", () => {
         "partners.view            | yes             | yes             | yes             | yes             | -               | yes",
         "partners.manage          | yes             | yes             | yes             | -               | -               | -",
         "leads.register           | yes             | yes             | yes             | -               | yes             | -",
+        "messages.view            | yes             | yes             | yes             | yes             | -               | yes",
+        "messages.send            | yes             | yes             | yes             | yes             | -               | -",
+        "templates.manage         | yes             | yes             | yes             | -               | -               | -",
+        "templates.approve        | yes             | yes             | -               | -               | -               | -",
+        "channels.manage          | yes             | yes             | -               | -               | -               | -",
+        "inbox.view               | yes             | yes             | yes             | yes             | -               | yes",
+        "inbox.reply              | yes             | yes             | yes             | yes             | -               | -",
+        "inbox.assign             | yes             | yes             | yes             | -               | -               | -",
       ].join("\n"),
     );
   });

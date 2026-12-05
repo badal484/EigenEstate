@@ -707,3 +707,61 @@ describe("inbox visibility", () => {
     expect(ownerView).toHaveLength(2);
   });
 });
+
+describe("narrow cross-company functions (used by the worker and webhooks)", () => {
+  it("find connections, due messages and digest candidates without any company context", async () => {
+    const connection = await sys((tx) =>
+      tx.channelConnection.findFirstOrThrow({ where: { channel: "WHATSAPP" } }),
+    );
+    const lookup = await db.prisma.$queryRaw<Array<{ organization_id: string; channel: string }>>`
+      SELECT organization_id, channel::text AS channel FROM notify_connection_lookup(${connection.id}::uuid)`;
+    expect(lookup).toEqual([{ organization_id: O(), channel: "WHATSAPP" }]);
+
+    const active = await db.prisma.$queryRaw<Array<{ connection_id: string }>>`
+      SELECT connection_id FROM notify_active_connections('FAKE')`;
+    expect(active.map((r) => r.connection_id)).toContain(connection.id);
+
+    // A queued message created in the past is due now.
+    const c = await customer({ consent: [["WHATSAPP", "SERVICE"]] });
+    const result = await sys((tx) =>
+      sendNotification(tx, {
+        organizationId: O(),
+        recipient: { type: "CONTACT", contactId: c.id },
+        purpose: "SERVICE",
+        templateKey: "enquiry_received",
+        variables: { project_name: "Sunrise" },
+        channels: ["WHATSAPP"],
+        idempotencyKey: key(),
+        priority: "URGENT",
+        now: new Date(Date.now() - 60_000),
+      }),
+    );
+    if (result.message.status === "QUEUED") {
+      const due = await db.prisma.$queryRaw<Array<{ message_id: string }>>`
+        SELECT message_id FROM notify_due_messages(${10_000}::int)`;
+      expect(due.map((r) => r.message_id)).toContain(result.message.id);
+    }
+
+    const user = await createTestUser(db);
+    await addTestMember(db, O(), user.id, "AGENT");
+    await sys((tx) =>
+      tx.inAppNotification.create({
+        data: {
+          organizationId: O(),
+          userId: user.id,
+          kind: "TASK_DUE",
+          title: "t",
+          inApp: false,
+          digestPending: true,
+        },
+      }),
+    );
+    const digest = await db.prisma.$queryRaw<Array<{ user_id: string }>>`
+      SELECT user_id FROM notify_digest_candidates(${10_000}::int)`;
+    expect(digest.map((r) => r.user_id)).toContain(user.id);
+
+    // The app role still sees nothing outside a company context.
+    expect(await db.prisma.message.count()).toBe(0);
+    expect(await db.prisma.channelConnection.count()).toBe(0);
+  });
+});

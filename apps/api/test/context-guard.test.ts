@@ -25,7 +25,12 @@ function files(dir: string): string[] {
  */
 const ALLOWED: Record<string, string[]> = {
   ".withOrg(": [],
-  ".withContext(": ["routes/auth.ts", "routes/invitations.ts", "routes/crm/lead-capture.ts"],
+  ".withContext(": [
+    "routes/auth.ts",
+    "routes/invitations.ts",
+    "routes/crm/lead-capture.ts",
+    "routes/notify/public.ts",
+  ],
   ".withSupport(": ["routes/platform.ts"],
 };
 

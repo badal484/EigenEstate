@@ -60,6 +60,14 @@ bookings.cancel          | yes             | yes             | yes             |
 partners.view            | yes             | yes             | yes             | yes             | -               | yes
 partners.manage          | yes             | yes             | yes             | -               | -               | -
 leads.register           | yes             | yes             | yes             | -               | yes             | -
+messages.view            | yes             | yes             | yes             | yes             | -               | yes
+messages.send            | yes             | yes             | yes             | yes             | -               | -
+templates.manage         | yes             | yes             | yes             | -               | -               | -
+templates.approve        | yes             | yes             | -               | -               | -               | -
+channels.manage          | yes             | yes             | -               | -               | -               | -
+inbox.view               | yes             | yes             | yes             | yes             | -               | yes
+inbox.reply              | yes             | yes             | yes             | yes             | -               | -
+inbox.assign             | yes             | yes             | yes             | -               | -               | -
 ```
 
 ## Extra rules on top of the matrix
@@ -88,6 +96,11 @@ leads.register           | yes             | yes             | yes             |
 
 - **Exports** need `crm.export`; phone numbers are partly hidden unless the person also has
   `crm.export.full`. Every export is in the audit log.
+- **Messages, inbox and templates.** `messages.view` and `inbox.view` show only messages and
+  conversations of contacts the person can see (same database scope as the CRM). Changing a
+  template needs `templates.manage`; approving a version for sending needs `templates.approve`.
+  Connecting WhatsApp, SMS or email providers and the messaging settings need `channels.manage`.
+  Everyone sees and manages their own bell notifications and notification preferences.
 - **Contacting customers** is never decided by role: every call or message must pass
   `canContact()` (consent, do-not-contact list, quiet hours, weekly limit, DND).
 - **Suspended companies.** When the platform team suspends a company, every member loses access

@@ -8,3 +8,4 @@ export * from "./render.ts";
 export * from "./starter-templates.ts";
 export * from "./timing.ts";
 export * from "./connections.ts";
+export * from "./api.ts";

@@ -8,6 +8,8 @@ import pg from "pg";
 import { addTestMember, createTestDb, createUser, testDatabaseUrls } from "@eigen/db/testing";
 import type { Db } from "@eigen/db";
 import type { MembershipRole } from "@eigen/shared";
+import { createLogger } from "@eigen/shared/node";
+import { createNotificationBus } from "../src/lib/notification-bus.ts";
 import { MemoryRateLimiter } from "../src/lib/rate-limiter.ts";
 import { hashPassword } from "../src/lib/security/passwords.ts";
 import { createSecretBox } from "../src/lib/security/secret-box.ts";
@@ -52,7 +54,12 @@ export async function intApp(
     email: new MemoryRateLimiter(limit, 60_000),
     lead: new MemoryRateLimiter(options.leadLimit ?? limit, 60_000),
   };
-  const { app } = await testApp({ db, storage, env: options.env, limiters });
+  // The bell's live updates listen on the real test database.
+  const bus = createNotificationBus(
+    testDatabaseUrls().app,
+    createLogger({ name: "bus-test", level: "silent" }),
+  );
+  const { app } = await testApp({ db, storage, env: options.env, limiters, bus });
   return {
     app,
     db,

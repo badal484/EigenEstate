@@ -115,3 +115,41 @@ export async function newestVersions(
   for (const r of rows) if (!out.has(r.locale)) out.set(r.locale, r);
   return out;
 }
+
+/**
+ * Development only: marks the starter WhatsApp and SMS drafts approved with made-up provider
+ * ids, so the FAKE channels can send them. Never call this for a real provider.
+ */
+export async function approveStarterTemplatesForLocalUse(tx: TenantTx): Promise<number> {
+  const drafts = await tx.templateVersion.findMany({
+    where: {
+      status: "DRAFT",
+      version: 1,
+      channel: { in: ["WHATSAPP", "SMS"] },
+      template: { isStarter: true },
+    },
+    include: { template: { select: { key: true } } },
+    orderBy: { createdAt: "asc" },
+  });
+  let n = 0;
+  for (const v of drafts) {
+    await tx.templateVersion.update({
+      where: { id: v.id },
+      data:
+        v.channel === "WHATSAPP"
+          ? {
+              status: "APPROVED",
+              approvedAt: new Date(),
+              waTemplateId: `fake-wa-${v.template.key}-${v.locale}`,
+            }
+          : {
+              status: "APPROVED",
+              approvedAt: new Date(),
+              dltTemplateId: `1007${String(n).padStart(6, "0")}${v.locale === "en" ? "01" : "02"}`,
+              dltHeader: v.dltHeader ?? "EIGENX",
+            },
+    });
+    n++;
+  }
+  return n;
+}

@@ -1,5 +1,6 @@
-import type { Db } from "@eigen/db";
+import type { Db, EncryptionService } from "@eigen/db";
 import type { ApiEnv } from "@eigen/shared";
+import type { NotificationBus } from "./notification-bus.ts";
 import type { AttemptLimiter } from "./rate-limiter.ts";
 import type { SecretBox } from "./security/secret-box.ts";
 import type { Storage } from "./storage.ts";
@@ -11,6 +12,12 @@ export interface AppContext {
   storage: Storage;
   /** Encrypts two-step secrets. */
   box: SecretBox;
+  /** Encrypts company provider secrets (envelope encryption, per-company data keys). */
+  encryption: EncryptionService;
+  /** Signs email unsubscribe links (shared with the worker). */
+  unsubscribeKey: string;
+  /** Wakes open bell streams when a notification arrives. */
+  bus: NotificationBus;
   /** Sign-in/sign-up/reset attempts per IP address and per email (or person). */
   limiters: { ip: AttemptLimiter; email: AttemptLimiter; lead?: AttemptLimiter };
 }

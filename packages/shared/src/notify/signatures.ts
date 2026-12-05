@@ -94,3 +94,15 @@ export interface UnsubscribeToken {
   /** Channel (EMAIL). */
   ch: "EMAIL";
 }
+
+/**
+ * Key that signs webhooks for connections without a provider secret of their own: the FAKE
+ * provider (simulator, tests) and email bounce reports. Derived from the master key and the
+ * connection id, so it differs per connection and needs no extra secret.
+ */
+export function connectionWebhookKey(masterKey: string, connectionId: string): string {
+  return createHash("sha256").update(`eigen-webhook:${connectionId}:${masterKey}`).digest("hex");
+}
+
+/** Header carrying hmacHex(raw body, key) on our own webhook format. */
+export const EIGEN_SIGNATURE_HEADER = "x-eigen-signature";

@@ -45,6 +45,11 @@ export const ErrorCode = {
   SITE_KEY_INVALID: "SITE_KEY_INVALID",
   IMPORT_INVALID: "IMPORT_INVALID",
   VERSION_CONFLICT: "VERSION_CONFLICT",
+  PURPOSE_MISMATCH: "PURPOSE_MISMATCH",
+  TEMPLATE_INVALID: "TEMPLATE_INVALID",
+  CONNECTION_EXISTS: "CONNECTION_EXISTS",
+  WEBHOOK_SIGNATURE_INVALID: "WEBHOOK_SIGNATURE_INVALID",
+  LINK_INVALID: "LINK_INVALID",
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -89,6 +94,11 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   SITE_KEY_INVALID: 403,
   IMPORT_INVALID: 400,
   VERSION_CONFLICT: 409,
+  PURPOSE_MISMATCH: 400,
+  TEMPLATE_INVALID: 400,
+  CONNECTION_EXISTS: 409,
+  WEBHOOK_SIGNATURE_INVALID: 401,
+  LINK_INVALID: 400,
 };
 
 /** The one error shape every API error uses. */
@@ -161,6 +171,12 @@ const en: Messages = {
   SITE_KEY_INVALID: "This form is not set up correctly. Please contact the website owner.",
   IMPORT_INVALID: "The file could not be imported. Check the error report.",
   VERSION_CONFLICT: "Someone else changed this in the meantime. Reload and try again.",
+  PURPOSE_MISMATCH: "This template is for a different purpose (service or marketing).",
+  TEMPLATE_INVALID:
+    "The template text is not valid. Check the variables and, for SMS, the DLT registration.",
+  CONNECTION_EXISTS: "This channel is already connected. Disconnect the current connection first.",
+  WEBHOOK_SIGNATURE_INVALID: "The request signature is not valid.",
+  LINK_INVALID: "This link is not valid or has expired.",
 };
 
 const hi: Messages = {
@@ -204,6 +220,11 @@ const hi: Messages = {
   SITE_KEY_INVALID: "यह फ़ॉर्म सही तरह से सेट नहीं है। कृपया वेबसाइट के मालिक से संपर्क करें।",
   IMPORT_INVALID: "फ़ाइल आयात नहीं हो सकी। त्रुटि रिपोर्ट देखें।",
   VERSION_CONFLICT: "इस बीच किसी और ने इसे बदल दिया। रीलोड करके फिर से प्रयास करें।",
+  PURPOSE_MISMATCH: "यह टेम्पलेट किसी दूसरे उद्देश्य (सेवा या मार्केटिंग) के लिए है।",
+  TEMPLATE_INVALID: "टेम्पलेट का टेक्स्ट मान्य नहीं है। वेरिएबल और SMS के लिए DLT पंजीकरण जाँचें।",
+  CONNECTION_EXISTS: "यह चैनल पहले से जुड़ा है। पहले मौजूदा कनेक्शन हटाएँ।",
+  WEBHOOK_SIGNATURE_INVALID: "अनुरोध का हस्ताक्षर मान्य नहीं है।",
+  LINK_INVALID: "यह लिंक मान्य नहीं है या इसकी समय-सीमा समाप्त हो गई है।",
 };
 
 /**

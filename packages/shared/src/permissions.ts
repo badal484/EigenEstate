@@ -50,6 +50,15 @@ export const PERMISSIONS = [
   "partners.view",
   "partners.manage",
   "leads.register",
+  // Notification hub: messages, templates, channels and the shared inbox
+  "messages.view",
+  "messages.send",
+  "templates.manage",
+  "templates.approve",
+  "channels.manage",
+  "inbox.view",
+  "inbox.reply",
+  "inbox.assign",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -93,6 +102,12 @@ export const ROLE_PERMISSIONS: Record<MembershipRole, readonly Permission[]> = {
     "partners.view",
     "partners.manage",
     "leads.register",
+    "messages.view",
+    "messages.send",
+    "templates.manage",
+    "inbox.view",
+    "inbox.reply",
+    "inbox.assign",
   ],
   AGENT: [
     "org.view",
@@ -107,6 +122,10 @@ export const ROLE_PERMISSIONS: Record<MembershipRole, readonly Permission[]> = {
     "units.hold",
     "bookings.create",
     "partners.view",
+    "messages.view",
+    "messages.send",
+    "inbox.view",
+    "inbox.reply",
   ],
   CHANNEL_PARTNER: [
     "org.view",
@@ -124,6 +143,8 @@ export const ROLE_PERMISSIONS: Record<MembershipRole, readonly Permission[]> = {
     "crm.deals.view",
     "properties.view",
     "partners.view",
+    "messages.view",
+    "inbox.view",
   ],
 };
 

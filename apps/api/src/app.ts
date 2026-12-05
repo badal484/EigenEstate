@@ -14,7 +14,8 @@ import {
 } from "fastify-type-provider-zod";
 import { API_PREFIX, type ApiEnv } from "@eigen/shared";
 import type { Logger } from "@eigen/shared/node";
-import type { Db } from "@eigen/db";
+import { type Db, encryptionFromEnv } from "@eigen/db";
+import { unsubscribeSigningKey } from "@eigen/shared/node";
 import type { AppContext } from "./lib/context.ts";
 import { PostgresRateLimiter } from "./lib/rate-limiter.ts";
 import { createSecretBox } from "./lib/security/secret-box.ts";
@@ -40,6 +41,14 @@ import { leadCaptureRoutes } from "./routes/crm/lead-capture.ts";
 import { partnerRoutes } from "./routes/crm/partners.ts";
 import { propertyRoutes } from "./routes/crm/properties.ts";
 import { crmSettingsRoutes } from "./routes/crm/settings.ts";
+import { createNotificationBus, type NotificationBus } from "./lib/notification-bus.ts";
+import { channelRoutes } from "./routes/notify/channels.ts";
+import { inboxRoutes } from "./routes/notify/inbox.ts";
+import { messageRoutes } from "./routes/notify/messages.ts";
+import { notificationRoutes } from "./routes/notify/notifications.ts";
+import { publicNotifyRoutes } from "./routes/notify/public.ts";
+import { simulatorRoutes } from "./routes/notify/simulator.ts";
+import { templateRoutes } from "./routes/notify/templates.ts";
 
 export interface AppDeps {
   env: ApiEnv;
@@ -49,6 +58,8 @@ export interface AppDeps {
   version?: string;
   /** Override the sign-in rate limiters (tests). */
   limiters?: AppContext["limiters"];
+  /** Override the bell's live-update bus (tests). */
+  bus?: NotificationBus;
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -58,6 +69,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     db: deps.db,
     storage: deps.storage,
     box: createSecretBox(env.MFA_ENCRYPTION_KEY),
+    encryption: encryptionFromEnv(env),
+    unsubscribeKey: unsubscribeSigningKey(env.MASTER_ENCRYPTION_KEY),
+    bus: deps.bus ?? createNotificationBus(env.DATABASE_URL, deps.logger),
     limiters: deps.limiters ?? {
       ip: new PostgresRateLimiter(deps.db, "ip", env.AUTH_RATE_LIMIT_PER_MINUTE, 60_000),
       email: new PostgresRateLimiter(deps.db, "who", env.AUTH_RATE_LIMIT_PER_MINUTE, 60_000),
@@ -88,7 +102,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       // The public website form may be posted from customer websites (no cookies);
       // the allowed domains of each site key are checked by the route itself.
       if (req.url?.startsWith(publicPrefix)) {
-        return cb(null, { origin: true, credentials: false, methods: ["POST"] });
+        return cb(null, { origin: true, credentials: false, methods: ["GET", "POST"] });
       }
       cb(null, {
         origin: (origin, done) => {
@@ -151,9 +165,18 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     partnerRoutes,
     leadCaptureRoutes,
     dataRoutes,
+    messageRoutes,
+    templateRoutes,
+    channelRoutes,
+    inboxRoutes,
+    notificationRoutes,
+    publicNotifyRoutes,
+    simulatorRoutes,
   ]) {
     await app.register(routes(ctx), { prefix: API_PREFIX });
   }
+
+  app.addHook("onClose", async () => ctx.bus.close());
 
   // The typed instance (pino logger + Zod provider) is narrowed to the base type for callers.
   return app as unknown as FastifyInstance;

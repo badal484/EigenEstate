@@ -61,6 +61,7 @@ export async function testApp(
     storage?: Storage;
     logLevel?: string;
     limiters?: AppDeps["limiters"];
+    bus?: AppDeps["bus"];
   } = {},
 ) {
   const logs: string[] = [];
@@ -76,6 +77,7 @@ export async function testApp(
     db: options.db ?? fakeDb(),
     storage: options.storage ?? fakeStorage(),
     version: "test",
+    ...(options.bus ? { bus: options.bus } : {}),
     limiters: options.limiters ?? {
       ip: new MemoryRateLimiter(1000, 60_000),
       email: new MemoryRateLimiter(1000, 60_000),
