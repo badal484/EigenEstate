@@ -270,7 +270,31 @@ reminders (demo)") and the six starter journeys, all switched **off**, for both 
    limits, auto-pause thresholds and the **Stop everything now** switch. Staff have a platform
    emergency stop under `/platform`.
 
-### 14. Eigen Estate staff (platform admin)
+### 14. Try documents and deadlines (no OCR account or scanner needed)
+
+The seed books one deal per demo company and adds three SPECIMEN documents (an agreement for
+sale, a demand letter and a channel partner agreement) read with the fake reader; the demand
+letter's values are already confirmed. Locally the fake virus scanner and reader are used; the
+synthetic test files are in `fixtures/documents/`.
+
+1. Open **Documents**: the lists **To review**, **Unassigned** and **Needs attention**. Drag a
+   file from `fixtures/documents/` onto the page; it is scanned, read and shown as **Ready** in
+   a few seconds (the worker must be running).
+2. Open the agreement: click a value to see its quote highlighted on the page, then **Accept**,
+   **Correct** (the new value must be on the page, or add a note) or **Reject**. Keys J and K
+   move between values.
+3. Open **Deadlines**: instalments from the booking, the demand letter's due date and the
+   possession and registration dates once the agreement's values are accepted. Close one with
+   a note.
+4. On the deal page: the checklist (with the "not a legal opinion" notice), checks for a person,
+   brokerage with its calculation (GST and TDS as estimates), **Download evidence pack** and
+   **Ask the documents** ("When is possession promised?").
+5. **Document settings**: page allowance, how long documents are kept, which types buyers may
+   ask the AI about, and the legal rules (each "pending" a lawyer's review).
+
+For the real virus scanner run `docker compose up -d clamav` and set `DOCUMENT_SCANNER=clamav`.
+
+### 15. Eigen Estate staff (platform admin)
 
 Staff pages are at http://localhost:5173/platform. Nobody can become staff through the website;
 create the first staff account in the terminal:

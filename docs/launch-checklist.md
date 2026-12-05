@@ -133,7 +133,7 @@ repository. `.env.example` lists every setting with a safe placeholder.
 - [ ] **Demo login stays off** in production (`ENABLE_DEMO_LOGIN=false`; the apps refuse to
       start otherwise). → [.env.example](../.env.example)
 - [ ] **Create the first platform staff account** with `pnpm platform:create-admin` (there is no
-      way to do it from the website). → [README: staff](../README.md#14-eigen-estate-staff-platform-admin)
+      way to do it from the website). → [README: staff](../README.md#15-eigen-estate-staff-platform-admin)
 
 ## 7. Campaigns and follow-up journeys (Prompt 7)
 
@@ -159,11 +159,48 @@ repository. `.env.example` lists every setting with a safe placeholder.
       settings) for your company; our staff hold the platform emergency stop.
       → [ADR 0041](adr/0041-outbound-safety-switches.md)
 
+## 8. Documents and deadlines (Prompt 8)
+
+- [ ] **Virus scanner (ClamAV)**: production refuses to start without it. Run the `clamav`
+      container (in `docker-compose.yml`) next to the worker and set `DOCUMENT_SCANNER=clamav`,
+      `CLAMAV_HOST`, `CLAMAV_PORT`. If the scanner is down, documents wait; nothing is read.
+      → [Architecture: documents](architecture.md#documents-and-deadlines-prompt-8)
+- [ ] **Document storage in S3 (Mumbai)**: create a private bucket with encryption on, then set
+      `DOCUMENT_STORAGE=s3` and the `S3_*` keys. Production refuses local storage.
+      → [ADR 0046](adr/0046-document-pipeline-order-and-quote-rule.md)
+- [ ] **Signing keys**: set `EVIDENCE_SIGNING_KEY` (signs evidence packs) and
+      `DOCUMENT_LINK_SECRET` (5-minute download links) to two different long random values.
+      Keep `EVIDENCE_SIGNING_KEY` forever: old packs are checked with it.
+      → [ADR 0048](adr/0048-signed-evidence-packs.md)
+- [ ] **Sarvam Document AI** for scanned pages (`DOCUMENT_READER=sarvam`, uses `SARVAM_API_KEY`).
+      Read their data terms first: they keep files about 8 days and we found no "no training"
+      promise. → [Sarvam documents setup](setup/sarvam-documents.md)
+- [ ] ⚖️ **Lawyer: review every legal rule** (RERA s.13, s.18, s.19; Registration Act s.23;
+      TDS 194-IA / s.393 deposit and certificate; loan and rent dates). Each shows "pending legal
+      review" until a lawyer signs it off; staff then set "reviewed".
+      → [Legal rules](legal-rules.md)
+- [ ] ⚖️ **Lawyer: the due-diligence notice** ("This shows what the documents say. It is not a
+      legal opinion…") in English and Hindi, and the Aadhaar masking approach (first 8 digits
+      and the QR hidden; unmasked originals deleted). → [ADR 0046](adr/0046-document-pipeline-order-and-quote-rule.md)
+- [ ] ⚖️ **Lawyer: the OCR provider sees pages before masking**. Confirm this is acceptable
+      under the DPDP Act and say so in the privacy notice.
+      → [Architecture: documents](architecture.md#documents-and-deadlines-prompt-8)
+- [ ] **Chartered accountant: GST (18%) and TDS (2%) on brokerage** are shown as estimates only;
+      confirm the rates and the new Income-tax Act 2025 names. → [Legal rules](legal-rules.md)
+- [ ] **Decide document settings** (Document settings page): monthly page allowance, how long
+      deal documents and identity documents are kept, whether to keep unmasked originals (needs
+      a written reason), which document types buyers may ask the AI about, team reminder days.
+      → [ADR 0049](adr/0049-document-trade-offs.md)
+- [ ] **Turn on the "Payment reminders" journey** only after the lawyer check of Prompt 7: buyer
+      payment reminders now follow each instalment's deadline, so a buyer gets each reminder
+      once. → [ADR 0047](adr/0047-deadlines-are-the-one-home-for-due-dates.md)
+
 ## After launch (trimmed for the deadline)
 
 Not built now so the core can ship on time; the details are in [later.md](later.md).
 
-- [ ] Real SES inbound email adapter and the full 15-document synthetic test set (Prompt 8).
+- [ ] Real SES inbound email adapter, "request from customer" on checklists, the staff screen
+      for new legal rule versions, deal-document retention on close, page allowance alerts (Prompt 8).
 - [ ] ICS calendar feed, second-reviewer setting, editable checklist templates, brokerage
       dashboard export (Prompt 9).
 - [ ] Stripe, e-invoice (IRN) adapter, coupons, two-admin refund approval, advanced revenue

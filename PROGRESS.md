@@ -153,8 +153,30 @@ into `main` only when the owner says so.
     flows; demo audiences, a finished campaign and starters
   - Speed rules (owner, deadline): faster CI, `@smoke` browser set, slow tests behind
     `RUN_SLOW_TESTS`; trimmed scope listed in `docs/later.md`
-- [ ] Prompt 8: Advisor brain (matching and recommendations; more channels)
-- [ ] Prompt 9: Document Intelligence
+- [x] **Prompt 8: Document Intelligence** (branch `phase-8-documents`)
+  - Arrival: upload (drag and drop, several files, 50 MB), WhatsApp "save to documents", email
+    (adapter interface and a development simulator; unknown senders held); duplicates linked,
+    not read twice
+  - Pipeline, fail closed: ClamAV virus scan first, encryption with the company key, password
+    PDFs (asked once, never stored), blurry or dark copies, Aadhaar masking (Verhoeff check,
+    keywords, QR; first 8 digits hidden; unmasked original deleted), reading (text layer, Sarvam
+    Document AI or fake), 23 document types, combined scans split, linking within the uploader's
+    record scope, extraction where every value needs an exact quote from its page
+  - Review: accept, correct (must be on the page or explained) or reject; nothing becomes a
+    deadline before a person confirms it (database check)
+  - Deadlines, the one home for due dates: instalments, registration (4 months), possession with
+    grace, loan expiry, rent dates, demand letters, TDS deposit and certificate (rule by payment
+    date), RERA s.13 and missing-OC checks; versioned legal rules pending a lawyer's review; team
+    reminders and escalation; buyer payment reminders only through the Prompt 7 journey, keyed by
+    deadline (each reminder once)
+  - Checklists worked out from the documents, consistency checks for a person (nothing
+    overwritten), brokerage from confirmed partner terms or by hand (GST and TDS as estimates),
+    signed evidence packs with a verify check, retention of identity documents
+  - Ask: answers only from visible documents with exact quotes and pages (grounding check);
+    advisor tools for a verified buyer (`get_my_document_answer`, next payment from deadlines)
+  - Screens in English and Hindi: documents and inboxes, review, deadlines, deal documents,
+    settings with legal rules; "Upload documents" checklist item; demo seed; three browser flows
+- [ ] Prompt 9: Advisor brain (matching and recommendations; more channels)
 - [ ] Prompt 10: Site visits, follow-ups and tasks
 - [ ] Prompt 11: Deals, bookings and commissions
 - [ ] Prompt 12: Channel partner and developer portals

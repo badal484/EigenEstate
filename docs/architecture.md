@@ -373,6 +373,61 @@ flowchart LR
 - **Nightly reconciliation** adds campaign checks (stuck enrollments, campaigns running past
   their end, journeys stuck waiting).
 
+## Documents and deadlines (Prompt 8)
+
+Documents arrive (upload, WhatsApp, email), are checked and read in the worker, and a person
+confirms what was read before anything changes (ADR 0046 to 0049). Code: `packages/documents`,
+API routes in `apps/api/src/routes/documents/`, worker jobs in `apps/worker/src/documents.ts`.
+
+```mermaid
+flowchart LR
+  In["Upload, WhatsApp,<br/>email"] --> R[("documents<br/>(PENDING_SCAN)")]
+  R -->|worker tick, one copy claims it| Scan["ClamAV scan<br/>(down: wait)"]
+  Scan --> Enc["encrypt with<br/>company key"] --> Read["read pages<br/>(text layer, Sarvam, fake)"]
+  Read --> Mask["mask Aadhaar<br/>(text and image)"] --> Class["type, split,<br/>link (uploader scope)"]
+  Class --> Ext["extract values<br/>(exact quote or dropped)"]
+  Ext --> Rev{"person reviews"}
+  Rev -->|confirmed| D[("deadlines")]
+  Rev -->|confirmed| B[("brokerage_items")]
+  Rev -->|confirmed| K[("document_checks")]
+  D --> Team["team reminders<br/>(notifyUser)"]
+  D --> J["payment reminders journey<br/>(sendNotification)"]
+```
+
+| Area       | Tables (home of the fact)                                                  | Code                               |
+| ---------- | -------------------------------------------------------------------------- | ---------------------------------- |
+| Documents  | `documents`, `document_pages`, `document_chunks`, `document_activities`    | `documents/pipeline.ts`, `jobs.ts` |
+| Extraction | `extraction_runs`, `extracted_fields`                                      | `documents/model.ts`, `review.ts`  |
+| Deadlines  | `deadlines`, `legal_rules` (platform only)                                 | `documents/deadlines.ts`           |
+| Deal view  | `document_checklists`, `document_checks`, `brokerage_items`                | `checks.ts`, `brokerage.ts`        |
+| Evidence   | none: the pack is built on request; `evidence_pack.created` keeps its hash | `documents/evidence.ts`            |
+| Settings   | `document_settings`                                                        | `routes/documents/documents.ts`    |
+
+- **Fail closed**: nothing is shown or read before the virus scan passes; a scanner outage
+  makes documents wait. Production refuses the fake scanner, local storage and placeholder keys.
+- **Masking before the model**: only masked text reaches the extraction and Ask models (a test
+  spies on the model). Identity documents need `documents.view_identity`, even to be listed.
+- **The quote rule**: every value carries an exact quote from its page; a value whose quote is
+  not on the page is dropped. A correction must be on the page or come with a note.
+- **Deadlines are the one home for due dates** (ADR 0047). A database trigger refuses a
+  deadline from a document value that no person confirmed. Buyer reminders come only from the
+  Prompt 7 "payment reminders" journey, keyed `deadline:<id>`, so each reminder is sent once.
+- **Ask** searches masked chunks (vectors and full text, company and record scope in the
+  database) and shows an answer only when every quote is in its passage and every figure is in
+  the quotes (`checkGrounding`), otherwise "the documents do not say".
+- **Nightly reconciliation and the deadline job** (hourly, 08:05 to 20:05 India time) update
+  statuses, send team reminders, escalate to people with `deadlines.manage`, and delete identity
+  documents after their keep-until date.
+
+### OCR provider and personal data
+
+The OCR provider (Sarvam Document AI) **sees each page before masking**: masking needs the text
+it returns. Only scanned pages go there; digital PDFs are read from their text layer on our own
+servers. Sarvam keeps jobs and their files for about **8 days** and we found **no written "no training" promise** (checked 5 December 2026,
+[Sarvam Document AI docs](https://docs.sarvam.ai/)). Re-check their terms before go-live and
+every six months; the lawyer item in the launch checklist covers the privacy notice. Without a
+key, scanned pages are not read in production (`DOCUMENT_READER=none`).
+
 ## The five sync rules
 
 1. **One home per fact.** Every fact has exactly one home table. Other modules read it (via
@@ -435,8 +490,8 @@ This is the expected order; each prompt may refine it.
 | 5      | **AI property advisor** (done)              | WhatsApp and web chat advisor, tools, grounding check, knowledge base, handover, widget, costs, evaluations   |
 | 6      | **Voice AI agent** (done)                   | Python LiveKit agent in Indian languages, call records and transcripts, hand-off to people                    |
 | 7      | **Campaigns and journeys** (done)           | approved bulk WhatsApp/SMS/email/AI-call campaigns, follow-up journeys, safety switches, attribution          |
-| 8      | Advisor brain: matching and recommendations | buyer requirements, property matching with pgvector, explanations in the buyer's language                     |
-| 9      | Document Intelligence                       | upload, OCR, data extraction, document Q&A with pgvector, review queue for disagreements (sync rule 4)        |
+| 8      | **Document Intelligence** (done)            | upload, scan, OCR, masking, extraction with quotes, review, deadlines, checklists, brokerage, Ask             |
+| 9      | Advisor brain: matching and recommendations | buyer requirements, property matching with pgvector, explanations in the buyer's language                     |
 | 10     | Site visits, follow-ups and tasks           | customer reminders via the hub, follow-up automation (visits and tasks built in Prompt 3)                     |
 | 11     | Deals, bookings and commissions             | payment collection against milestones, commissions and payouts (bookings built in Prompt 3)                   |
 | 12     | Channel partner and developer portals       | fuller partner portal, lead sharing between companies with explicit consent, developer inventory feeds        |
