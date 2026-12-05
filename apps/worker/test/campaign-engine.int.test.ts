@@ -27,6 +27,7 @@ import {
 import { createTestDb, createTestOrganization, fakePhone } from "@eigen/db/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { EventHandler } from "../src/handlers/types.ts";
+import { runCampaignTick } from "../src/campaigns.ts";
 import { hubOptions } from "../src/notify/deliver.ts";
 import { createVoiceHandlers } from "../src/voice.ts";
 import { createAdvisorDeps } from "../src/worker.ts";
@@ -800,6 +801,39 @@ describe("journey limit and hub priority", () => {
     for (const b of bulk) {
       expect(mine.indexOf(b.id)).toBeGreaterThan(mine.indexOf(service.message.id));
     }
+  });
+});
+
+// ------------------------------------------------------------------ many campaigns
+
+describe("the worker visits every active campaign", () => {
+  it("more than one page of campaigns: all of them are processed in one pass", async () => {
+    const c = await company("Many campaigns");
+    const empty = await listOf(c, []);
+    await db.withOrg(c.orgId, (tx) =>
+      tx.campaign.createMany({
+        data: Array.from({ length: 55 }, (_, i) => ({
+          organizationId: c.orgId,
+          name: `Empty ${i}`,
+          purpose: "SERVICE" as const,
+          serviceReason: "Follow-up of the customer's own enquiry",
+          channels: ["EMAIL" as const],
+          variants: [{ key: "A", percent: 100, templateKey: "enquiry_received" }],
+          audienceId: empty.id,
+          startAt: new Date(Date.now() - 3_600_000),
+          allowedDays: [0, 1, 2, 3, 4, 5, 6],
+          createdByUserId: c.ownerId,
+          approvedByUserId: c.ownerId,
+          approvedAt: new Date(),
+          status: "RUNNING" as const,
+        })),
+      }),
+    );
+    await runCampaignTick({ db, hub, logger: testLogger().logger });
+    const left = await db.withOrg(c.orgId, (tx) =>
+      tx.campaign.count({ where: { status: { in: ["SCHEDULED", "RUNNING"] } } }),
+    );
+    expect(left).toBe(0);
   });
 });
 

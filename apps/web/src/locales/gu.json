@@ -2609,6 +2609,7 @@
       "VOICE": "AI call"
     },
     "goal": {
+      "FOLLOW_UP_ENQUIRY": "Follow up a new enquiry",
       "REENGAGE_ENQUIRY": "Re-engage an old enquiry",
       "NEW_LAUNCH": "Tell about a new launch",
       "CONFIRM_SITE_VISIT": "Confirm or rebook a site visit",

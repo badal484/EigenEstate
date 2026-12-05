@@ -43,7 +43,7 @@ export const STARTER_JOURNEYS: readonly StarterJourney[] = [
         value: null,
         yes: [],
         no: [
-          { id: "call", type: "AI_CALL", goal: "REENGAGE_ENQUIRY" },
+          { id: "call", type: "AI_CALL", goal: "FOLLOW_UP_ENQUIRY" },
           {
             id: "answered",
             type: "CONDITION",

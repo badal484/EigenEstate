@@ -39,6 +39,7 @@ export const CONDITION_CHECKS = [
 ] as const;
 
 export const VOICE_GOALS = [
+  "FOLLOW_UP_ENQUIRY",
   "REENGAGE_ENQUIRY",
   "NEW_LAUNCH",
   "CONFIRM_SITE_VISIT",
@@ -48,6 +49,8 @@ export const VOICE_GOALS = [
 export type VoiceGoal = (typeof VOICE_GOALS)[number];
 /** Marketing goals need marketing consent and a 140-series number. */
 export const VOICE_GOAL_PURPOSE: Record<VoiceGoal, "MARKETING" | "SERVICE"> = {
+  // The customer's own enquiry of the last few days: a service call about what they asked for.
+  FOLLOW_UP_ENQUIRY: "SERVICE",
   REENGAGE_ENQUIRY: "MARKETING",
   NEW_LAUNCH: "MARKETING",
   CONFIRM_SITE_VISIT: "SERVICE",
@@ -230,6 +233,7 @@ const W: Record<SummaryLocale, Record<string, string>> = {
     minute1: "1 minute",
     hour1: "1 hour",
     day1: "1 day",
+    FOLLOW_UP_ENQUIRY: "follow up the enquiry",
     REENGAGE_ENQUIRY: "re-engage",
     NEW_LAUNCH: "new launch",
     CONFIRM_SITE_VISIT: "confirm the visit",
@@ -275,6 +279,7 @@ const W: Record<SummaryLocale, Record<string, string>> = {
     minute1: "1 मिनट",
     hour1: "1 घंटा",
     day1: "1 दिन",
+    FOLLOW_UP_ENQUIRY: "पूछताछ का फ़ॉलो-अप",
     REENGAGE_ENQUIRY: "दोबारा जुड़ना",
     NEW_LAUNCH: "नया लॉन्च",
     CONFIRM_SITE_VISIT: "विज़िट की पुष्टि",

@@ -511,10 +511,13 @@ async function runStep(
     case "WAIT": {
       const mark = `WAIT:${step.id}`;
       if (e.waitingFor === mark) return { kind: "NEXT", outcome: "CONTINUED" };
+      // The wait counts from when the contact reached this step, not from when the worker got
+      // to it: a late worker never makes a wait longer.
+      const from = e.nextRunAt && e.nextRunAt < now ? e.nextRunAt : now;
       const until =
         step.minutes !== undefined
-          ? new Date(now.getTime() + step.minutes * 60_000)
-          : nextTimeOfDay(now, step.untilMinute ?? 600);
+          ? new Date(from.getTime() + step.minutes * 60_000)
+          : nextTimeOfDay(from, step.untilMinute ?? 600);
       return { kind: "WAIT", until, waitingFor: mark };
     }
     case "CONDITION": {

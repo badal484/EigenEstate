@@ -193,6 +193,54 @@ describe("journeys", () => {
     expect(now).toMatchObject({ versionId: v2.id, stepId: "wait" });
   });
 
+  it("a wait counts from when the contact reached the step, even if the worker is late", async () => {
+    const journey = await db.withOrg(orgId, async (tx) => {
+      const j = await tx.journey.create({
+        data: {
+          organizationId: orgId,
+          name: "Five minutes",
+          trigger: "LEAD_CAPTURED",
+          status: "ON",
+        },
+      });
+      await createJourneyVersion(
+        tx,
+        j,
+        [
+          { id: "wait", type: "WAIT", minutes: 5 },
+          { id: "tag", type: "TAG", add: "after-wait", remove: null },
+        ],
+        [],
+        ownerId,
+        SYSTEM_ACTOR,
+      );
+      return j;
+    });
+    const c = await contact("Late Worker");
+    const entered = new Date(Date.now() - 60 * 60_000);
+    await db.withOrg(orgId, (tx) =>
+      triggerJourneys(tx, "LEAD_CAPTURED", {
+        contactIds: [c.id],
+        triggerKey: `late-${c.id}`,
+        context: {},
+        now: entered,
+        match: (j) => j.id === journey.id,
+      }),
+    );
+    const e = await db.withOrg(orgId, (tx) =>
+      tx.journeyEnrollment.findFirstOrThrow({ where: { journeyId: journey.id } }),
+    );
+    // The worker reaches the contact 6 minutes after they entered.
+    await runJourneyEnrollment(db, orgId, e.id, {
+      hub,
+      base: new Date(entered.getTime() + 6 * 60_000),
+    });
+    const waiting = await db.withOrg(orgId, (tx) =>
+      tx.journeyEnrollment.findUniqueOrThrow({ where: { id: e.id } }),
+    );
+    expect(waiting.nextRunAt).toEqual(new Date(entered.getTime() + 5 * 60_000));
+  });
+
   it("an opt-out ends the contact's journeys (twice is harmless)", async () => {
     const journey = await db.withOrg(orgId, async (tx) => {
       const j = await tx.journey.create({

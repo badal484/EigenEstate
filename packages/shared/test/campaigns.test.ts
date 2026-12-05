@@ -12,6 +12,7 @@ import {
   journeyStepSchema,
   journeySummary,
   nextAllowedTime,
+  VOICE_GOAL_PURPOSE,
   nextStep,
   pickVariant,
   sendsThisTick,
@@ -285,6 +286,19 @@ describe("journeys", () => {
       expect(en.length).toBeGreaterThan(10);
       expect(hi).not.toBe(en);
       expect(hi).toMatch(/[ऀ-ॿ]/);
+      // A service journey never makes a marketing call (the API refuses to save it).
+      for (const step of allSteps(j.steps)) {
+        if (step.type === "AI_CALL" && j.purpose === "SERVICE") {
+          expect(VOICE_GOAL_PURPOSE[step.goal], `${j.key}:${step.id}`).toBe("SERVICE");
+        }
+      }
     }
+  });
+
+  it("the new-lead starter follows up the enquiry by a service call", () => {
+    const lead = STARTER_JOURNEYS.find((j) => j.key === "new_lead_follow_up")!;
+    expect(journeySummary(lead.trigger, lead.steps, "en")).toContain(
+      "AI call (follow up the enquiry)",
+    );
   });
 });

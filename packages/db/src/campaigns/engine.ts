@@ -1108,10 +1108,10 @@ export async function releaseStuckEnrollments(db: Db, limit = 200): Promise<numb
   return released;
 }
 
-/** Campaigns with work to do (the worker loops over them). */
-export function activeCampaigns(db: Db, limit = 50) {
+/** One page of the campaigns with work to do, by id after `after` (the worker visits all pages). */
+export function activeCampaigns(db: Db, after: string | null = null, limit = 50) {
   return db.prisma.$queryRaw<Array<{ organization_id: string; campaign_id: string }>>`
-    SELECT * FROM campaigns_active(${limit}::int)`;
+    SELECT * FROM campaigns_active(${after}::uuid, ${limit}::int)`;
 }
 
 /** Nightly reconciliation: stuck enrollments, campaigns past their end, late journeys (ids only). */

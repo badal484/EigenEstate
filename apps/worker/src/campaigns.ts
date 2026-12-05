@@ -29,6 +29,8 @@ export interface CampaignWorkerDeps {
   logger: Logger;
 }
 
+/** Active campaigns read per page. */
+const ACTIVE_PAGE = 50;
 /** Time-based journey triggers are scanned this often. */
 const SCAN_EVERY_MS = 5 * 60_000;
 
@@ -48,15 +50,21 @@ export async function runCampaignTick(
   options: { force?: boolean } = {},
 ) {
   const out = { campaigns: 0, sent: 0, called: 0, released: 0, journeySteps: 0, entered: 0 };
-  for (const c of await activeCampaigns(deps.db)) {
-    try {
-      const r = await tickCampaign(deps.db, c.organization_id, c.campaign_id, { hub: deps.hub });
-      out.campaigns++;
-      out.sent += r.sent;
-      out.called += r.called;
-    } catch (err) {
-      deps.logger.error({ err, campaignId: c.campaign_id }, "campaign tick failed");
+  // Every scheduled or running campaign, page by page, so none is ever left out.
+  for (let after: string | null = null; ;) {
+    const page = await activeCampaigns(deps.db, after, ACTIVE_PAGE);
+    for (const c of page) {
+      try {
+        const r = await tickCampaign(deps.db, c.organization_id, c.campaign_id, { hub: deps.hub });
+        out.campaigns++;
+        out.sent += r.sent;
+        out.called += r.called;
+      } catch (err) {
+        deps.logger.error({ err, campaignId: c.campaign_id }, "campaign tick failed");
+      }
     }
+    if (page.length < ACTIVE_PAGE) break;
+    after = page[page.length - 1]!.campaign_id;
   }
   out.released = await releaseStuckEnrollments(deps.db);
   for (const e of await dueJourneyEnrollments(deps.db)) {
