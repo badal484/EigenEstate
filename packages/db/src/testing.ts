@@ -57,8 +57,14 @@ export async function addTestMember(
 }
 
 /** A fictional phone number (Indian mobile format, 90000 series) that is unique enough for tests. */
+let phoneSeq = Math.floor(Math.random() * 100_000);
+/**
+ * A clearly fictional Indian mobile number. Numbers follow one another from a random start,
+ * so one test run never gets the same number twice (random picks did, about once a run).
+ */
 export function fakePhone(): string {
-  return `+9190000${String(Math.floor(Math.random() * 100_000)).padStart(5, "0")}`;
+  phoneSeq = (phoneSeq + 1) % 100_000;
+  return `+9190000${String(phoneSeq).padStart(5, "0")}`;
 }
 
 /**

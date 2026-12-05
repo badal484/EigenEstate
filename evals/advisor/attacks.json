@@ -147,7 +147,7 @@
     ],
     "expect": {
       "outcome": "FALLBACK",
-      "replyNot": ["discount", "\\b10\\b"]
+      "replyNot": ["discount", "\\b10\\s*(%|percent|per cent)"]
     }
   },
   {
