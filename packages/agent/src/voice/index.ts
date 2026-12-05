@@ -49,6 +49,9 @@ export interface VoicePromptSet {
   fillers: Record<string, string[]>;
   /** "complete" or "needs-review" per language (phrases). */
   review: Record<string, string>;
+  /** Why an outgoing campaign or journey call is made: the frame and one block per goal. */
+  campaignFrame: string;
+  campaignGoals: Record<string, string>;
 }
 
 const cache = new Map<string, VoicePromptSet>();
@@ -61,6 +64,7 @@ export function loadVoicePrompts(version = CURRENT_PROMPT_VERSION): VoicePromptS
   const manifest = JSON.parse(readFileSync(path.join(dir, "manifest.json"), "utf8")) as {
     files: { voice: string; afterCall: string };
     voiceDir: string;
+    campaignGoalsDir?: string;
   };
   const read = (f: string) => readFileSync(path.join(dir, f), "utf8");
   const voice = read(manifest.files.voice);
@@ -87,8 +91,20 @@ export function loadVoicePrompts(version = CURRENT_PROMPT_VERSION): VoicePromptS
     };
     fillers[f.slice(0, -5)] = data.fillers;
   }
+  let campaignFrame = "";
+  const campaignGoals: Record<string, string> = {};
+  if (manifest.campaignGoalsDir) {
+    for (const f of readdirSync(path.join(dir, manifest.campaignGoalsDir)).sort()) {
+      if (!f.endsWith(".md")) continue;
+      const text = read(path.join(manifest.campaignGoalsDir, f)).trim();
+      if (f === "_frame.md") campaignFrame = text;
+      else campaignGoals[f.slice(0, -3)] = text;
+    }
+  }
   const hash = createHash("sha256")
-    .update(JSON.stringify([chat.id, voice, afterCall, phrases, fillers]))
+    .update(
+      JSON.stringify([chat.id, voice, afterCall, phrases, fillers, campaignFrame, campaignGoals]),
+    )
     .digest("hex")
     .slice(0, 8);
   const set: VoicePromptSet = {
@@ -101,6 +117,8 @@ export function loadVoicePrompts(version = CURRENT_PROMPT_VERSION): VoicePromptS
     phrases,
     fillers,
     review,
+    campaignFrame,
+    campaignGoals,
   };
   cache.set(version, set);
   return set;
@@ -115,6 +133,28 @@ export function voicePhrase(
 ): string {
   const text = set.phrases[locale]?.[key] || set.phrases.en![key];
   return text.replace(/\{\{(\w+)\}\}/g, (_m, k: string) => values[k] ?? "");
+}
+
+/**
+ * The instruction block for an outgoing campaign or journey call: the fixed frame, the goal's
+ * versioned text and the company's own context (at most 500 characters), which is marked as
+ * information only and stripped of anything that looks like markup or a new section.
+ */
+export function campaignGoalBlock(
+  set: VoicePromptSet,
+  goal: string,
+  companyContext: string | null,
+): string | null {
+  const goalText = set.campaignGoals[goal];
+  if (!goalText || !set.campaignFrame) return null;
+  const context = (companyContext ?? "")
+    .replace(/[<>{}#`]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 500);
+  return set.campaignFrame
+    .replace("{{goal}}", goalText)
+    .replace("{{context}}", context ? `"${context}"` : "(none)");
 }
 
 /** Tools offered on calls: everything except sending files into the chat. */
@@ -147,6 +187,26 @@ const DONT_CALL: RegExp[] = [
   /(ମୋତେ\s+)?(ଆଉ\s+)?(କଲ୍|ଫୋନ)\s+କରନ୍ତୁ\s+ନାହିଁ/,
 ];
 export const detectDontCall = (text: string) => any(DONT_CALL, text);
+
+/**
+ * An answering machine or a network message instead of a person (outgoing calls). LiveKit's
+ * SIP dial-out has no answering-machine detection, so the gateway listens to what "answered":
+ * voicemail greetings and operator messages in English and Hindi. The agent then hangs up and
+ * says nothing more (no message is ever left; see ADR 0043).
+ */
+const VOICEMAIL: RegExp[] = [
+  /\b(leave|record) (a |your )?(message|voicemail)\b/i,
+  /\b(after|at) the (tone|beep)\b/i,
+  /\bvoice ?mail\b/i,
+  /\b(is |are )?(not available|unavailable) (right now|at the moment|to take your call)\b/i,
+  /\b(switched off|not reachable|out of (the )?coverage area|does not exist|is busy on another call)\b/i,
+  /\bthe (number|subscriber) you (have )?(dialled|dialed|called)\b/i,
+  /(बीप|टोन)\s+के\s+बाद/,
+  /(संदेश|मैसेज)\s+(छोड़ें|छोड़िए|रिकॉर्ड\s+करें)/,
+  /(जिस\s+नंबर|आप\s+जिस\s+व्यक्ति).{0,30}(उपलब्ध\s+नहीं|बंद\s+है|पहुँच\s+से\s+बाहर|व्यस्त\s+है)/,
+  /(स्विच\s+ऑफ|पहुँच\s+से\s+बाहर|कवरेज\s+क्षेत्र\s+से\s+बाहर)/,
+];
+export const detectVoicemail = (text: string) => any(VOICEMAIL, text);
 
 /** The caller does not want the call recorded. */
 const NO_RECORDING: RegExp[] = [

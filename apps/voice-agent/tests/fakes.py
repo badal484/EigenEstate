@@ -111,6 +111,7 @@ VISIT = {
     "timeSpeakable": {"en": "11 in the morning", "hi": "सुबह 11 बजे"},
 }
 
+VOICEMAIL = re.compile(r"leave (a |your )?message|after the (tone|beep)|बीप के बाद", re.I)
 DONT_CALL = re.compile(r"don'?t call|do not call|call mat|फोन मत|कॉल मत|मत करो", re.I)
 HUMAN = re.compile(r"\bperson\b|\bhuman\b|team member|insaan|इंसान|किसी से बात", re.I)
 NO_RECORD = re.compile(r"don'?t record|do not record|रिकॉर्ड मत", re.I)
@@ -168,10 +169,12 @@ class FakeGateway:
         self.caller_lines.append(stored)
         say_first: list[str] = []
         stop = False
-        action: Literal["RESPOND", "HANDOVER", "END_DONT_CALL"] = "RESPOND"
+        action: Literal["RESPOND", "HANDOVER", "END_DONT_CALL", "END_VOICEMAIL"] = "RESPOND"
         reason = None
         phrases = load_phrases()
-        if DONT_CALL.search(text):
+        if len(self.caller_lines) == 1 and VOICEMAIL.search(text):
+            action, reason = "END_VOICEMAIL", "VOICEMAIL"
+        elif DONT_CALL.search(text):
             action, reason = "END_DONT_CALL", "DONT_CALL"
             self.consent_withdrawn = True
         else:

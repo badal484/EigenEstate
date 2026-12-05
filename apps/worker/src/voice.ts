@@ -4,7 +4,10 @@ import {
   emitEvent,
   endCall,
   getVoiceSettings,
+  NOT_DIALLED,
   notifyUser,
+  outboundCallBrief,
+  outboundGate,
   type Db,
   voiceAfterCallDue,
   voiceRecordingsDue,
@@ -81,8 +84,17 @@ export function createVoiceHandlers(deps: VoiceWorkerDeps): EventHandler[] {
         }
       };
       if (!call.contactId) return fail("NO_CONTACT");
+      // Right before dialling (the THIRD window check for campaign and journey calls): the
+      // platform emergency stop, the company's "stop all outbound" switch and, for automated
+      // calls, the calling window on the server clock. Closed: not dialled, nothing is said.
+      const brief = await outboundCallBrief(tx, call.id);
+      const gate = await outboundGate(tx, orgId, {
+        window: Boolean(brief),
+        extraDays: brief?.allowedDays ?? undefined,
+      });
+      if (!gate.open) return fail(`${NOT_DIALLED}:${gate.reason}`);
       const purpose = call.purpose ?? "SERVICE";
-      const decision = await canContact(tx, call.contactId, "CALL", purpose, new Date());
+      const decision = await canContact(tx, call.contactId, "CALL", purpose, gate.now);
       if (!decision.allowed || !decision.address) return fail(`BLOCKED:${decision.reason}`);
       const number = call.phoneNumberId
         ? await tx.phoneNumber.findUnique({ where: { id: call.phoneNumberId } })

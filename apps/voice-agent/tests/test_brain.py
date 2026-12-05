@@ -260,3 +260,16 @@ async def test_finish_reports_once() -> None:
     gw.ended = None
     await brain.finish("FAILED")
     assert gw.ended is None
+
+
+async def test_voicemail_hangs_up_without_leaving_a_message() -> None:
+    brain, gw = make()
+    out = await said(
+        brain, "The person you are calling is not available. Please leave a message after the beep."
+    )
+    assert out == []
+    pending = brain.take_pending()
+    assert pending and pending.kind == "end"
+    assert (pending.status, pending.reason) == ("NO_ANSWER", "VOICEMAIL")
+    assert not gw.model_requests
+    assert gw.lines == []

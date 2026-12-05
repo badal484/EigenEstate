@@ -1,4 +1,5 @@
 import {
+  campaignReconciliationReport,
   crmReconciliationReport,
   type Db,
   outboxProblemReport,
@@ -71,6 +72,21 @@ export async function runReconciliation(deps: {
     );
   } else {
     deps.logger.info("reconciliation: voice healthy");
+  }
+  // Campaigns and journeys: stuck enrollments, campaigns past their end, late journey steps.
+  const campaigns = await campaignReconciliationReport(deps.db);
+  if (campaigns.length) {
+    const byProblem: Record<string, number> = {};
+    for (const c of campaigns) byProblem[c.problem] = (byProblem[c.problem] ?? 0) + 1;
+    deps.logger.warn(
+      {
+        byProblem,
+        samples: campaigns.slice(0, 20).map((c) => ({ id: c.item_id, problem: c.problem })),
+      },
+      "reconciliation: campaign problems found",
+    );
+  } else {
+    deps.logger.info("reconciliation: campaigns healthy");
   }
   // Housekeeping: rate-limit counters older than a day are no longer needed.
   const pruned = await rateLimitPrune(deps.db, 24 * 60);

@@ -229,6 +229,11 @@ class CallBrain:
         self, text: str, stt_final_ms: int | None, stt_locale: str | None
     ) -> AsyncIterator[Say]:
         res = await self.gateway.caller(text, stt_final_ms, stt_locale)
+        if res.action == "END_VOICEMAIL":
+            # An answering machine picked up: hang up and say nothing (never leave a message).
+            self.pending = Pending("end", "NO_ANSWER", "VOICEMAIL")
+            self.awaiting_callback = None
+            return
         self._set_locale(res.locale)
         sensitive_phrase = self.start.phrase("sensitiveStop", self.locale)
         for line in res.sayFirst:

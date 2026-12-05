@@ -1,6 +1,8 @@
 import {
   checkSpokenSentence,
+  campaignGoalBlock,
   detectDontCall,
+  detectVoicemail,
   detectLanguage,
   detectRecordingObjection,
   emptyEffects,
@@ -33,6 +35,7 @@ import {
   endCall,
   getVoiceSettings,
   notifyUser,
+  outboundCallBrief,
   pickAssignee,
   Prisma,
   recordConsent,
@@ -231,7 +234,14 @@ export const voiceInternalRoutes =
           topicsToAvoid: advisor.topicsToAvoid.map((t) => safeSetting(t, 60)).join("; ") || "none",
           greeting: "(already said at the start of the call)",
         }),
-      ].join("\n\n");
+        // Campaign and journey calls: why we are calling (versioned goal block).
+        await (async () => {
+          const brief = await outboundCallBrief(tx, call.id);
+          return brief ? (campaignGoalBlock(prompts, brief.goal, brief.context) ?? "") : "";
+        })(),
+      ]
+        .filter(Boolean)
+        .join("\n\n");
       const usingFake = ctx.advisor.model.name.startsWith("fake");
       const session = call.advisorSessionId
         ? await tx.advisorSession.findUnique({ where: { id: call.advisorSessionId } })
@@ -462,7 +472,7 @@ export const voiceInternalRoutes =
             200: z.object({
               seq: z.number().int(),
               locale: z.string(),
-              action: z.enum(["RESPOND", "HANDOVER", "END_DONT_CALL"]),
+              action: z.enum(["RESPOND", "HANDOVER", "END_DONT_CALL", "END_VOICEMAIL"]),
               reason: z.string().nullable(),
               /** Say this first (sensitive number warning, recording stopped). */
               sayFirst: z.array(z.string()),
@@ -512,10 +522,17 @@ export const voiceInternalRoutes =
           };
           const sayFirst: string[] = [];
           let stopRecording = false;
-          let action: "RESPOND" | "HANDOVER" | "END_DONT_CALL" = "RESPOND";
+          let action: "RESPOND" | "HANDOVER" | "END_DONT_CALL" | "END_VOICEMAIL" = "RESPOND";
           let reason: string | null = null;
+          // An answering machine picked up an outgoing call: hang up, leave nothing.
+          const firstWords =
+            call.direction === "OUTBOUND" &&
+            (await tx.callTurn.count({ where: { callId: call.id, speaker: "CALLER" } })) <= 1;
 
-          if (detectDontCall(text)) {
+          if (firstWords && detectVoicemail(text)) {
+            action = "END_VOICEMAIL";
+            reason = "VOICEMAIL";
+          } else if (detectDontCall(text)) {
             action = "END_DONT_CALL";
             reason = "DONT_CALL";
             if (call.contactId && !call.testMode) {

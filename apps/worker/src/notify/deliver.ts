@@ -1,6 +1,7 @@
 import type { ChannelConnection, Message, Prisma } from "@prisma/client";
 import {
   applyMessageStatus,
+  bulkSendVerdict,
   checkBeforeSend,
   claimMessage,
   companyNow,
@@ -206,6 +207,24 @@ async function prepare(deps: NotifyDeps, tx: TenantTx, messageId: string): Promi
         detail: "VISIT_CHANGED",
       });
       return { kind: "done", outcome: "cancelled" };
+    }
+  }
+
+  // Campaign and journey sends: the safety switches, a stopped or paused campaign and the
+  // campaign window are checked right before the provider is called.
+  if (message.priority === "BULK" && message.organizationId) {
+    const verdict = await bulkSendVerdict(tx, message.organizationId, message.id);
+    if (verdict.action === "CANCEL") {
+      await applyMessageStatus(tx, message, "CANCELLED", {
+        source: "worker",
+        detail: verdict.reason,
+      });
+      return { kind: "done", outcome: "cancelled" };
+    }
+    if (verdict.action === "RESCHEDULE") {
+      await reschedule(tx, message, verdict.at, verdict.reason);
+      await tx.message.update({ where: { id: message.id }, data: { attempts: { decrement: 1 } } });
+      return { kind: "done", outcome: "rescheduled" };
     }
   }
 

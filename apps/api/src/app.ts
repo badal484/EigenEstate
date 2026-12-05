@@ -58,6 +58,10 @@ import { advisorInternalRoutes } from "./routes/advisor/internal.ts";
 import { voiceInternalRoutes } from "./routes/voice/internal.ts";
 import { voiceManageRoutes } from "./routes/voice/manage.ts";
 import { voiceWebhookRoutes } from "./routes/voice/webhooks.ts";
+import { audienceRoutes } from "./routes/campaigns/audiences.ts";
+import { campaignRoutes } from "./routes/campaigns/campaigns.ts";
+import { journeyRoutes } from "./routes/campaigns/journeys.ts";
+import { outboundRoutes } from "./routes/campaigns/outbound.ts";
 
 export interface AppDeps {
   env: ApiEnv;
@@ -202,6 +206,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     voiceInternalRoutes,
     voiceManageRoutes,
     voiceWebhookRoutes,
+    audienceRoutes,
+    campaignRoutes,
+    journeyRoutes,
+    outboundRoutes,
   ]) {
     await app.register(routes(ctx), { prefix: API_PREFIX });
   }

@@ -136,7 +136,7 @@ export function createTextAgent(app: FastifyInstance, serviceToken: string, mode
       const checkMs: number[] = [];
       const caller = await call<{
         locale: string;
-        action: "RESPOND" | "HANDOVER" | "END_DONT_CALL";
+        action: "RESPOND" | "HANDOVER" | "END_DONT_CALL" | "END_VOICEMAIL";
         reason: string | null;
         sayFirst: string[];
         modelMessage: string;
@@ -157,6 +157,11 @@ export function createTextAgent(app: FastifyInstance, serviceToken: string, mode
         totalMs: Math.round(performance.now() - t0),
       });
 
+      if (caller.action === "END_VOICEMAIL") {
+        // An answering machine: hang up without a word (never leave a message).
+        await this.end(callId, "NO_ANSWER", "VOICEMAIL");
+        return result("NOT_NEEDED", true);
+      }
       if (caller.action === "END_DONT_CALL") {
         await say(s, phrase(s, "dontCallConfirm"), lines, "PHRASE");
         await this.end(callId);
@@ -324,11 +329,15 @@ export function createTextAgent(app: FastifyInstance, serviceToken: string, mode
       return reason;
     },
 
-    async end(callId: string) {
+    async end(
+      callId: string,
+      status: "COMPLETED" | "NO_ANSWER" = "COMPLETED",
+      reason: string | null = null,
+    ) {
       const s = states.get(callId);
       if (!s) return;
       states.delete(callId);
-      await call(`/calls/${callId}/end`, { status: "COMPLETED" }, s.start.callToken);
+      await call(`/calls/${callId}/end`, { status, reason }, s.start.callToken);
     },
   };
 }

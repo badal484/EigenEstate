@@ -5,6 +5,7 @@ import { createEmailHandlers, type EmailDeps } from "./emails.ts";
 import { auditOrganizationCreated } from "./organization-created.ts";
 import { type AdvisorWorkerDeps, createAdvisorHandlers } from "../advisor.ts";
 import { createVoiceHandlers, type VoiceWorkerDeps } from "../voice.ts";
+import { type CampaignWorkerDeps, createCampaignHandlers } from "../campaigns.ts";
 import { HandlerRegistry } from "./types.ts";
 
 export * from "./types.ts";
@@ -18,6 +19,7 @@ export function createHandlerRegistry(
     notify?: NotifyHandlerDeps;
     advisor?: AdvisorWorkerDeps;
     voice?: VoiceWorkerDeps;
+    campaigns?: CampaignWorkerDeps;
   } = {},
 ): HandlerRegistry {
   const registry = new HandlerRegistry().register(auditOrganizationCreated);
@@ -33,6 +35,9 @@ export function createHandlerRegistry(
   }
   if (deps.voice) {
     for (const handler of createVoiceHandlers(deps.voice)) registry.register(handler);
+  }
+  if (deps.campaigns) {
+    for (const handler of createCampaignHandlers(deps.campaigns)) registry.register(handler);
   }
   return registry;
 }

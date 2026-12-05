@@ -120,7 +120,7 @@ describe("worker end to end (pg-boss)", () => {
     const { logger, lines } = testLogger();
     const worker = await startWorker({ env: testWorkerEnv(), db, logger, pollOutbox: false });
     try {
-      const { orgId } = await orgWithEvent();
+      const { orgId, event } = await orgWithEvent();
       expect(await worker.relayNow()).toBeGreaterThan(0);
       const processed = () =>
         db.withOrg(orgId, (tx) => tx.outboxEvent.count({ where: { status: "PROCESSED" } }));
@@ -131,7 +131,12 @@ describe("worker end to end (pg-boss)", () => {
         await new Promise((r) => setTimeout(r, 200));
       }
       expect(await processed()).toBe(1);
-      expect(await auditCount(orgId)).toBe(1);
+      // One audit row for our event (other handlers, such as the starter journeys, add their own).
+      expect(
+        await db.withOrg(orgId, (tx) =>
+          tx.auditEvent.count({ where: { sourceEventId: event.id } }),
+        ),
+      ).toBe(1);
       const processedLine = lines.find((l) => l.includes("outbox event processed"));
       expect(processedLine).toMatch(/"jobId":"[0-9a-f-]{36}"/);
 

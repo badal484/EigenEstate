@@ -9,16 +9,18 @@ import { processOutboxEvent } from "./outbox/process-event.ts";
 import { type DispatchJobData, OUTBOX_QUEUE, relayOnce } from "./outbox/relay.ts";
 import { RECONCILE_QUEUE, runReconciliation } from "./reconcile.ts";
 import { CRM_TICK_CRON, CRM_TICK_QUEUE, runCrmTick } from "./crm-jobs.ts";
-import { encryptionFromEnv } from "@eigen/db";
+import { CAMPAIGN_TICK_MS, encryptionFromEnv } from "@eigen/db";
 import { unsubscribeSigningKey } from "@eigen/shared/node";
 import { createAdapterFactory } from "./notify/adapters/index.ts";
 import { createMediaStore } from "./notify/media.ts";
 import { createSendRateLimiter } from "./notify/rate-limit.ts";
 import { newTickState, runNotifyTick } from "./notify/tick.ts";
+import { hubOptions } from "./notify/deliver.ts";
 import type { NotifyHandlerDeps } from "./handlers/notify.ts";
 import { engineFromConfig, liveKitRooms, type ModelAdapter, type VoiceRooms } from "@eigen/agent";
 import { type AdvisorWorkerDeps, runAdvisorTick } from "./advisor.ts";
 import { runVoiceTick, type VoiceWorkerDeps } from "./voice.ts";
+import { type CampaignWorkerDeps, newCampaignTickState, runCampaignTick } from "./campaigns.ts";
 
 export interface Worker {
   boss: PgBoss;
@@ -30,6 +32,8 @@ export interface Worker {
   advisorNow(): Promise<{ turns: number; indexed: number }>;
   /** Ends dropped calls, runs after-call work and deletes expired recordings now. */
   voiceNow(): Promise<{ stale: number; afterCall: number; recordingsDeleted: number }>;
+  /** Runs campaigns, stuck-enrollment release, due journey steps and journey triggers now. */
+  campaignsNow(options?: { force?: boolean }): ReturnType<typeof runCampaignTick>;
   stop(): Promise<void>;
 }
 
@@ -55,6 +59,11 @@ export async function startWorker(deps: {
     removeFile: notify.media ? (key) => notify.media!.remove(key) : null,
     logger: logger.child({ module: "voice" }),
   };
+  const campaigns: CampaignWorkerDeps = {
+    db,
+    hub: hubOptions(notify),
+    logger: logger.child({ module: "campaigns" }),
+  };
   const registry =
     deps.registry ??
     createHandlerRegistry({
@@ -63,6 +72,7 @@ export async function startWorker(deps: {
       notify,
       advisor,
       voice,
+      campaigns,
     });
 
   if (await ensureJobSchema(env.DATABASE_URL)) logger.info("job queue tables installed");
@@ -144,6 +154,18 @@ export async function startWorker(deps: {
             .then(voiceNow)
             .catch((err) => logger.error({ err }, "voice tick failed"));
         }, env.ADVISOR_POLL_INTERVAL_MS);
+  let campaigning: Promise<unknown> = Promise.resolve();
+  const campaignState = newCampaignTickState();
+  const campaignsNow = (options: { force?: boolean } = {}) =>
+    runCampaignTick(campaigns, campaignState, options);
+  const campaignTimer =
+    deps.pollOutbox === false
+      ? undefined
+      : setInterval(() => {
+          campaigning = campaigning
+            .then(() => campaignsNow())
+            .catch((err) => logger.error({ err }, "campaign tick failed"));
+        }, CAMPAIGN_TICK_MS);
   let relaying: Promise<unknown> = Promise.resolve();
   const timer =
     deps.pollOutbox === false
@@ -165,15 +187,18 @@ export async function startWorker(deps: {
     notifyNow,
     advisorNow,
     voiceNow,
+    campaignsNow,
     async stop() {
       if (timer) clearInterval(timer);
       if (notifyTimer) clearInterval(notifyTimer);
       if (advisorTimer) clearInterval(advisorTimer);
       if (voiceTimer) clearInterval(voiceTimer);
+      if (campaignTimer) clearInterval(campaignTimer);
       await relaying;
       await ticking;
       await advising;
       await voicing;
+      await campaigning;
       // Lets running jobs finish (up to 30s) before closing.
       await boss.stop({ graceful: true, wait: true, timeout: 30_000 });
       logger.info("worker stopped");
