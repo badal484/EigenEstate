@@ -19,7 +19,7 @@ import { useDynamicT } from "../../lib/forms.ts";
 interface Entry {
   id: string;
   action: string;
-  actorType: "USER" | "PLATFORM_ADMIN" | "SYSTEM";
+  actorType: "USER" | "PLATFORM_ADMIN" | "SYSTEM" | "AI_ADVISOR";
   actorName: string | null;
   metadata: Record<string, unknown>;
   createdAt: string;
@@ -70,9 +70,11 @@ export function AuditLogPage() {
   const who = (e: Entry) =>
     e.actorType === "SYSTEM"
       ? t("audit.system")
-      : e.actorType === "PLATFORM_ADMIN"
-        ? t("audit.support", { name: e.actorName ?? "" })
-        : (e.actorName ?? "—");
+      : e.actorType === "AI_ADVISOR"
+        ? t("audit.aiAdvisor")
+        : e.actorType === "PLATFORM_ADMIN"
+          ? t("audit.support", { name: e.actorName ?? "" })
+          : (e.actorName ?? "—");
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
       <PageHeader title={t("audit.title")} intro={t("audit.intro")} />

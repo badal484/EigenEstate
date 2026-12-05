@@ -72,6 +72,7 @@ enum ActorType {
   USER
   PLATFORM_ADMIN
   SYSTEM
+  AI_ADVISOR
 }
 
 enum PrivacyRequestType {
@@ -958,6 +959,8 @@ model CrmFile {
   contentType      String    @map("content_type")
   sizeBytes        Int       @map("size_bytes")
   storageKey       String    @map("storage_key")
+  /// May be sent to customers (brochures, floor plans, photos). Off until a person marks it.
+  shareable        Boolean   @default(false)
   uploadedByUserId String?   @map("uploaded_by_user_id") @db.Uuid
   createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -968,31 +971,33 @@ model CrmFile {
 }
 
 model Contact {
-  id                   String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId       String     @map("organization_id") @db.Uuid
+  id                    String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId        String     @map("organization_id") @db.Uuid
   /// Exactly as typed, in any script.
-  name                 String
-  types                String[]   @default([])
-  tags                 String[]   @default([])
+  name                  String
+  types                 String[]   @default([])
+  tags                  String[]   @default([])
   /// The ONE place a customer's language lives.
-  preferredLocale      String     @default("en") @map("preferred_locale")
-  city                 String?
-  source               LeadSource @default(OTHER)
-  sourceDetail         String?    @map("source_detail")
-  ownerUserId          String?    @map("owner_user_id") @db.Uuid
+  preferredLocale       String     @default("en") @map("preferred_locale")
+  /// Who set the language: DEFAULT (never chosen), USER, IMPORT, AI_ADVISOR (from the first clear messages).
+  preferredLocaleSource String     @default("DEFAULT") @map("preferred_locale_source")
+  city                  String?
+  source                LeadSource @default(OTHER)
+  sourceDetail          String?    @map("source_detail")
+  ownerUserId           String?    @map("owner_user_id") @db.Uuid
   /// Partner firm that sourced this contact (they may see it).
-  channelPartnerFirmId String?    @map("channel_partner_firm_id") @db.Uuid
-  notes                String?
-  isNri                Boolean    @default(false) @map("is_nri")
-  country              String?    @db.Char(2)
-  optedOutAll          Boolean    @default(false) @map("opted_out_all")
-  optedOutAt           DateTime?  @map("opted_out_at") @db.Timestamptz(3)
+  channelPartnerFirmId  String?    @map("channel_partner_firm_id") @db.Uuid
+  notes                 String?
+  isNri                 Boolean    @default(false) @map("is_nri")
+  country               String?    @db.Char(2)
+  optedOutAll           Boolean    @default(false) @map("opted_out_all")
+  optedOutAt            DateTime?  @map("opted_out_at") @db.Timestamptz(3)
   /// Set when this contact was merged into another; the record is kept for tracing.
-  mergedIntoId         String?    @map("merged_into_id") @db.Uuid
-  mergedAt             DateTime?  @map("merged_at") @db.Timestamptz(3)
-  createdByUserId      String?    @map("created_by_user_id") @db.Uuid
-  createdAt            DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt            DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  mergedIntoId          String?    @map("merged_into_id") @db.Uuid
+  mergedAt              DateTime?  @map("merged_at") @db.Timestamptz(3)
+  createdByUserId       String?    @map("created_by_user_id") @db.Uuid
+  createdAt             DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   phones    ContactPhone[]
   emails    ContactEmail[]
@@ -1678,18 +1683,18 @@ enum NotificationDelivery {
 
 /// Company messaging settings (one row per company, created on first use).
 model MessagingSettings {
-  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId        String   @unique @map("organization_id") @db.Uuid
+  id                      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId          String   @unique @map("organization_id") @db.Uuid
   /// URGENT service messages may go out in quiet hours (where the law allows).
-  allowUrgentInQuietHours Boolean @default(false) @map("allow_urgent_in_quiet_hours")
+  allowUrgentInQuietHours Boolean  @default(false) @map("allow_urgent_in_quiet_hours")
   /// Days the rendered text of a message is kept; afterwards only the status record stays.
-  retentionDays         Int      @default(180) @map("retention_days")
+  retentionDays           Int      @default(180) @map("retention_days")
   /// When a channel fails, try the next allowed channel (if the template allows it).
-  fallbackEnabled       Boolean  @default(true) @map("fallback_enabled")
+  fallbackEnabled         Boolean  @default(true) @map("fallback_enabled")
   /// Development only: the message simulator moves this company's clock forward.
-  devClockOffsetMinutes Int      @default(0) @map("dev_clock_offset_minutes")
-  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt             DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  devClockOffsetMinutes   Int      @default(0) @map("dev_clock_offset_minutes")
+  createdAt               DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@index([organizationId])
   @@map("messaging_settings")
@@ -1752,34 +1757,34 @@ model MessageTemplate {
 /// One version of a template for one channel and language. Editing an approved version
 /// creates a new version; messages keep the version they used.
 model TemplateVersion {
-  id                String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId    String                 @map("organization_id") @db.Uuid
-  templateId        String                 @map("template_id") @db.Uuid
-  channel           MessageChannel
-  locale            String
-  version           Int
-  status            TemplateApprovalStatus @default(DRAFT)
+  id               String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String                 @map("organization_id") @db.Uuid
+  templateId       String                 @map("template_id") @db.Uuid
+  channel          MessageChannel
+  locale           String
+  version          Int
+  status           TemplateApprovalStatus @default(DRAFT)
   /// Email subject.
-  subject           String?
+  subject          String?
   /// Text with {{variables}} (email HTML is built from it).
-  body              String
+  body             String
   /// [{ "name": "amount", "type": "money" }]
-  variables         Json                   @default("[]")
-  waCategory        WhatsappCategory?      @map("wa_category")
-  waTemplateName    String?                @map("wa_template_name")
-  waTemplateId      String?                @map("wa_template_id")
-  dltTemplateId     String?                @map("dlt_template_id")
-  dltHeader         String?                @map("dlt_header")
-  dltContentType    DltContentType?        @map("dlt_content_type")
+  variables        Json                   @default("[]")
+  waCategory       WhatsappCategory?      @map("wa_category")
+  waTemplateName   String?                @map("wa_template_name")
+  waTemplateId     String?                @map("wa_template_id")
+  dltTemplateId    String?                @map("dlt_template_id")
+  dltHeader        String?                @map("dlt_header")
+  dltContentType   DltContentType?        @map("dlt_content_type")
   /// The text exactly as registered on the DLT portal, with {#var#} placeholders.
-  dltText           String?                @map("dlt_text")
-  rejectionReason   String?                @map("rejection_reason")
-  submittedAt       DateTime?              @map("submitted_at") @db.Timestamptz(3)
-  approvedAt        DateTime?              @map("approved_at") @db.Timestamptz(3)
-  approvedByUserId  String?                @map("approved_by_user_id") @db.Uuid
-  createdByUserId   String?                @map("created_by_user_id") @db.Uuid
-  createdAt         DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt         DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  dltText          String?                @map("dlt_text")
+  rejectionReason  String?                @map("rejection_reason")
+  submittedAt      DateTime?              @map("submitted_at") @db.Timestamptz(3)
+  approvedAt       DateTime?              @map("approved_at") @db.Timestamptz(3)
+  approvedByUserId String?                @map("approved_by_user_id") @db.Uuid
+  createdByUserId  String?                @map("created_by_user_id") @db.Uuid
+  createdAt        DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   template MessageTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
 
@@ -1790,22 +1795,22 @@ model TemplateVersion {
 
 /// One conversation per contact and channel (WhatsApp, SMS, email replies).
 model Conversation {
-  id              String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId  String             @map("organization_id") @db.Uuid
-  contactId       String             @map("contact_id") @db.Uuid
-  channel         MessageChannel
-  connectionId    String?            @map("connection_id") @db.Uuid
+  id             String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String             @map("organization_id") @db.Uuid
+  contactId      String             @map("contact_id") @db.Uuid
+  channel        MessageChannel
+  connectionId   String?            @map("connection_id") @db.Uuid
   /// The customer's phone or email on this conversation.
-  address         String
-  assignedUserId  String?            @map("assigned_user_id") @db.Uuid
-  status          ConversationStatus @default(OPEN)
-  unreadCount     Int                @default(0) @map("unread_count")
-  lastMessageAt   DateTime?          @map("last_message_at") @db.Timestamptz(3)
+  address        String
+  assignedUserId String?            @map("assigned_user_id") @db.Uuid
+  status         ConversationStatus @default(OPEN)
+  unreadCount    Int                @default(0) @map("unread_count")
+  lastMessageAt  DateTime?          @map("last_message_at") @db.Timestamptz(3)
   /// The customer's last message: WhatsApp free-form replies are allowed for 24 hours after it.
-  lastInboundAt   DateTime?          @map("last_inbound_at") @db.Timestamptz(3)
-  lastPreview     String?            @map("last_preview")
-  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  lastInboundAt  DateTime?          @map("last_inbound_at") @db.Timestamptz(3)
+  lastPreview    String?            @map("last_preview")
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@unique([organizationId, contactId, channel])
   @@index([organizationId])
@@ -1830,63 +1835,63 @@ model ConversationNote {
 /// Every message, outgoing or incoming. Account emails to people without a company have
 /// no organization_id (protected by the personal policy).
 model Message {
-  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId     String?              @map("organization_id") @db.Uuid
-  direction          MessageDirection     @default(OUTBOUND)
-  recipientType      MessageRecipientType @map("recipient_type")
-  contactId          String?              @map("contact_id") @db.Uuid
-  userId             String?              @map("user_id") @db.Uuid
-  purpose            MessagePurpose
-  priority           MessagePriority      @default(NORMAL)
-  templateKey        String?              @map("template_key")
-  templateVersionId  String?              @map("template_version_id") @db.Uuid
+  id                   String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId       String?              @map("organization_id") @db.Uuid
+  direction            MessageDirection     @default(OUTBOUND)
+  recipientType        MessageRecipientType @map("recipient_type")
+  contactId            String?              @map("contact_id") @db.Uuid
+  userId               String?              @map("user_id") @db.Uuid
+  purpose              MessagePurpose
+  priority             MessagePriority      @default(NORMAL)
+  templateKey          String?              @map("template_key")
+  templateVersionId    String?              @map("template_version_id") @db.Uuid
   /// Channels the sender asked for, in order.
-  requestedChannels  MessageChannel[]     @default([]) @map("requested_channels")
-  channel            MessageChannel?
-  locale             String?
+  requestedChannels    MessageChannel[]     @default([]) @map("requested_channels")
+  channel              MessageChannel?
+  locale               String?
   /// The language asked for when a fallback language was used.
-  languageFallbackFrom String?            @map("language_fallback_from")
-  status             MessageStatus
+  languageFallbackFrom String?              @map("language_fallback_from")
+  status               MessageStatus
   /// Why it was blocked, skipped or failed: [{ "channel": "SMS", "reason": "NO_CONSENT" }].
-  reasons            Json                 @default("[]")
-  idempotencyKey     String               @map("idempotency_key")
-  dedupeKey          String?              @map("dedupe_key")
-  scheduledFor       DateTime?            @map("scheduled_for") @db.Timestamptz(3)
-  nextAttemptAt      DateTime?            @map("next_attempt_at") @db.Timestamptz(3)
-  attempts           Int                  @default(0)
+  reasons              Json                 @default("[]")
+  idempotencyKey       String               @map("idempotency_key")
+  dedupeKey            String?              @map("dedupe_key")
+  scheduledFor         DateTime?            @map("scheduled_for") @db.Timestamptz(3)
+  nextAttemptAt        DateTime?            @map("next_attempt_at") @db.Timestamptz(3)
+  attempts             Int                  @default(0)
   /// Variables (no secrets), kept to re-render for a fallback channel.
-  variables          Json                 @default("{}")
+  variables            Json                 @default("{}")
   /// The message contains a one-time link: its text is never stored.
-  hasSecret          Boolean              @default(false) @map("has_secret")
-  toAddress          String?              @map("to_address")
-  subject            String?
-  bodyText           String?              @map("body_text")
-  bodyHtml           String?              @map("body_html")
-  contentDeletedAt   DateTime?            @map("content_deleted_at") @db.Timestamptz(3)
-  connectionId       String?              @map("connection_id") @db.Uuid
-  provider           ConnectionProvider?
-  providerMessageId  String?              @map("provider_message_id")
-  conversationId     String?              @map("conversation_id") @db.Uuid
-  waCategory         WhatsappCategory?    @map("wa_category")
-  costEstimateMinor  BigInt               @default(0) @map("cost_estimate_minor")
-  currency           String               @default("INR") @db.Char(3)
+  hasSecret            Boolean              @default(false) @map("has_secret")
+  toAddress            String?              @map("to_address")
+  subject              String?
+  bodyText             String?              @map("body_text")
+  bodyHtml             String?              @map("body_html")
+  contentDeletedAt     DateTime?            @map("content_deleted_at") @db.Timestamptz(3)
+  connectionId         String?              @map("connection_id") @db.Uuid
+  provider             ConnectionProvider?
+  providerMessageId    String?              @map("provider_message_id")
+  conversationId       String?              @map("conversation_id") @db.Uuid
+  waCategory           WhatsappCategory?    @map("wa_category")
+  costEstimateMinor    BigInt               @default(0) @map("cost_estimate_minor")
+  currency             String               @default("INR") @db.Char(3)
   /// Related records for the timeline.
-  dealId             String?              @map("deal_id") @db.Uuid
-  bookingId          String?              @map("booking_id") @db.Uuid
-  siteVisitId        String?              @map("site_visit_id") @db.Uuid
-  enquiryId          String?              @map("enquiry_id") @db.Uuid
-  documentRef        String?              @map("document_ref")
+  dealId               String?              @map("deal_id") @db.Uuid
+  bookingId            String?              @map("booking_id") @db.Uuid
+  siteVisitId          String?              @map("site_visit_id") @db.Uuid
+  enquiryId            String?              @map("enquiry_id") @db.Uuid
+  documentRef          String?              @map("document_ref")
   /// Incoming media stored in file storage.
-  mediaKey           String?              @map("media_key")
-  mediaType          String?              @map("media_type")
-  createdByUserId    String?              @map("created_by_user_id") @db.Uuid
-  queuedAt           DateTime?            @map("queued_at") @db.Timestamptz(3)
-  sentAt             DateTime?            @map("sent_at") @db.Timestamptz(3)
-  deliveredAt        DateTime?            @map("delivered_at") @db.Timestamptz(3)
-  readAt             DateTime?            @map("read_at") @db.Timestamptz(3)
-  failedAt           DateTime?            @map("failed_at") @db.Timestamptz(3)
-  createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt          DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  mediaKey             String?              @map("media_key")
+  mediaType            String?              @map("media_type")
+  createdByUserId      String?              @map("created_by_user_id") @db.Uuid
+  queuedAt             DateTime?            @map("queued_at") @db.Timestamptz(3)
+  sentAt               DateTime?            @map("sent_at") @db.Timestamptz(3)
+  deliveredAt          DateTime?            @map("delivered_at") @db.Timestamptz(3)
+  readAt               DateTime?            @map("read_at") @db.Timestamptz(3)
+  failedAt             DateTime?            @map("failed_at") @db.Timestamptz(3)
+  createdAt            DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   statusEvents MessageStatusEvent[]
 
@@ -2008,4 +2013,370 @@ model NotificationDigestSetting {
   @@unique([organizationId, userId])
   @@index([organizationId])
   @@map("notification_digest_settings")
+}
+
+// ============================================================================
+// AI property advisor (Prompt 5). The advisor acts as the database actor "advisor" with
+// its own scope (see migration 20261208000000_advisor and docs/architecture.md).
+// ============================================================================
+
+enum AdvisorChannel {
+  WHATSAPP
+  WEB_CHAT
+  PLAYGROUND
+  VOICE
+}
+
+enum AdvisorReplyMode {
+  AI_REPLIES
+  AI_DRAFTS
+  OFF
+}
+
+enum AdvisorTone {
+  FRIENDLY
+  FORMAL
+}
+
+enum AdvisorSessionStatus {
+  AI_ACTIVE
+  HUMAN
+  CLOSED
+}
+
+enum AdvisorRole {
+  CUSTOMER
+  ADVISOR
+  HUMAN
+  SYSTEM
+}
+
+enum AdvisorMessageStatus {
+  SENT
+  DRAFT
+  APPROVED
+  REJECTED
+  NOT_SENT
+}
+
+enum AdvisorTurnStatus {
+  PENDING
+  RUNNING
+  DONE
+  FAILED
+  SKIPPED
+}
+
+enum GroundingResult {
+  NOT_NEEDED
+  PASSED
+  PASSED_ON_RETRY
+  FAILED
+}
+
+enum KnowledgeSourceKind {
+  FAQ
+  FILE
+  PROJECT
+}
+
+enum KnowledgeStatus {
+  PENDING
+  INDEXED
+  FAILED
+}
+
+/// The company's advisor settings (one row per company). Only safe fields: the safety rules
+/// live in the versioned prompt files and cannot be changed here.
+model AdvisorSettings {
+  id                          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId              String           @unique @map("organization_id") @db.Uuid
+  advisorName                 String           @default("Asha") @map("advisor_name")
+  tone                        AdvisorTone      @default(FRIENDLY)
+  /// Greeting per language code; empty = the built-in greeting.
+  greeting                    Json             @default("{}")
+  /// Languages the advisor may reply in (codes from SUPPORTED_LOCALES).
+  languages                   String[]         @default(["en", "hi"])
+  /// 0 = Sunday ... 6 = Saturday; minutes after midnight, India time.
+  workingDays                 Int[]            @default([1, 2, 3, 4, 5, 6]) @map("working_days")
+  workStartMinute             Int              @default(600) @map("work_start_minute")
+  workEndMinute               Int              @default(1140) @map("work_end_minute")
+  /// What a person usually needs to reply in office hours (told to the customer on handover).
+  humanReplyMinutes           Int              @default(30) @map("human_reply_minutes")
+  whatsappMode                AdvisorReplyMode @default(OFF) @map("whatsapp_mode")
+  webChatMode                 AdvisorReplyMode @default(OFF) @map("web_chat_mode")
+  voiceMode                   AdvisorReplyMode @default(OFF) @map("voice_mode")
+  /// Hand over to a person when a deal or quote is above this value (paise). Null = never.
+  handoverValueMinor          BigInt?          @map("handover_value_minor")
+  /// Monthly AI budget (paise). 80%: admins alerted; 100%: collect details and hand over.
+  monthlyBudgetMinor          BigInt           @default(200000) @map("monthly_budget_minor")
+  maxTurnsPerHour             Int              @default(30) @map("max_turns_per_hour")
+  maxCostPerConversationMinor BigInt           @default(5000) @map("max_cost_per_conversation_minor")
+  topicsToAvoid               String[]         @default([]) @map("topics_to_avoid")
+  privacyUrl                  String?          @map("privacy_url")
+  /// Widget look.
+  widgetColor                 String           @default("#4f46e5") @map("widget_color")
+  widgetLogoUrl               String?          @map("widget_logo_url")
+  /// Lead-capture site key (Prompt 3) used by the web chat widget (allowed domains, consent text).
+  widgetSiteKeyId             String?          @map("widget_site_key_id") @db.Uuid
+  /// Months ("2026-12") for which the 80% and 100% budget alerts were sent.
+  budgetAlert80Month          String?          @map("budget_alert_80_month")
+  budgetAlert100Month         String?          @map("budget_alert_100_month")
+  createdAt                   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                   DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@map("advisor_settings")
+}
+
+/// Site visit slots per project: when visits can be booked and how many per slot.
+model ProjectVisitSlots {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  projectId      String   @unique @map("project_id") @db.Uuid
+  /// 0 = Sunday ... 6 = Saturday.
+  days           Int[]    @default([0, 1, 2, 3, 4, 5, 6])
+  /// Minutes after midnight, India time.
+  startMinute    Int      @default(600) @map("start_minute")
+  endMinute      Int      @default(1080) @map("end_minute")
+  slotMinutes    Int      @default(60) @map("slot_minutes")
+  maxPerSlot     Int      @default(2) @map("max_per_slot")
+  /// Team members who host visits (round-robin); empty = the contact's owner.
+  hostUserIds    String[] @default([]) @map("host_user_ids") @db.Uuid
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@map("project_visit_slots")
+}
+
+/// One AI conversation thread: a WhatsApp inbox conversation, a web chat visit, a playground
+/// test or a call.
+model AdvisorSession {
+  id              String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String               @map("organization_id") @db.Uuid
+  channel         AdvisorChannel
+  contactId       String?              @map("contact_id") @db.Uuid
+  /// The inbox conversation (WhatsApp).
+  conversationId  String?              @unique @map("conversation_id") @db.Uuid
+  widgetSessionId String?              @map("widget_session_id") @db.Uuid
+  /// Admin who runs a playground test.
+  testerUserId    String?              @map("tester_user_id") @db.Uuid
+  status          AdvisorSessionStatus @default(AI_ACTIVE)
+  humanUserId     String?              @map("human_user_id") @db.Uuid
+  handoverReason  String?              @map("handover_reason")
+  handoverSummary String?              @map("handover_summary")
+  handedOverAt    DateTime?            @map("handed_over_at") @db.Timestamptz(3)
+  /// The customer proved who they are in this conversation (number match or one-time code).
+  verifiedAt      DateTime?            @map("verified_at") @db.Timestamptz(3)
+  verifiedBy      String?              @map("verified_by")
+  /// Language and writing style the customer uses (e.g. "hi" + "latin" for Roman Hindi).
+  locale          String?
+  script          String?
+  introducedAt    DateTime?            @map("introduced_at") @db.Timestamptz(3)
+  unsureStreak    Int                  @default(0) @map("unsure_streak")
+  abuseWarnings   Int                  @default(0) @map("abuse_warnings")
+  turnCount       Int                  @default(0) @map("turn_count")
+  costMinor       BigInt               @default(0) @map("cost_minor")
+  lastCustomerAt  DateTime?            @map("last_customer_at") @db.Timestamptz(3)
+  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  messages AdvisorMessage[]
+  turns    AdvisorTurn[]
+
+  @@index([organizationId])
+  @@index([organizationId, createdAt])
+  @@index([contactId])
+  @@map("advisor_sessions")
+}
+
+/// The advisor's transcript. Customer text is stored with card numbers, Aadhaar numbers and
+/// codes masked.
+model AdvisorMessage {
+  id               String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String               @map("organization_id") @db.Uuid
+  sessionId        String               @map("session_id") @db.Uuid
+  role             AdvisorRole
+  text             String
+  status           AdvisorMessageStatus @default(SENT)
+  /// The inbound or outbound hub message (WhatsApp).
+  hubMessageId     String?              @map("hub_message_id") @db.Uuid
+  turnId           String?              @map("turn_id") @db.Uuid
+  promptVersion    String?              @map("prompt_version")
+  /// Quick-reply buttons offered with this reply (web chat).
+  quickReplies     Json                 @default("[]") @map("quick_replies")
+  /// An uploaded file (web chat) in storage.
+  mediaKey         String?              @map("media_key")
+  mediaType        String?              @map("media_type")
+  mediaName        String?              @map("media_name")
+  /// Team review: UP / DOWN and a correction note.
+  feedback         String?
+  feedbackNote     String?              @map("feedback_note")
+  feedbackByUserId String?              @map("feedback_by_user_id") @db.Uuid
+  /// Who approved, edited or rejected a draft.
+  reviewedByUserId String?              @map("reviewed_by_user_id") @db.Uuid
+  reviewedAt       DateTime?            @map("reviewed_at") @db.Timestamptz(3)
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  session AdvisorSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([sessionId, createdAt])
+  @@map("advisor_messages")
+}
+
+/// One AI turn: what the advisor did for one customer message (for costs, monitoring and
+/// review). Never holds full personal data.
+model AdvisorTurn {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String            @map("organization_id") @db.Uuid
+  sessionId         String            @map("session_id") @db.Uuid
+  /// The customer message this turn answers (a turn runs once per message).
+  customerMessageId String            @unique @map("customer_message_id") @db.Uuid
+  status            AdvisorTurnStatus @default(PENDING)
+  model             String?
+  promptVersion     String?           @map("prompt_version")
+  inputTokens       Int               @default(0) @map("input_tokens")
+  outputTokens      Int               @default(0) @map("output_tokens")
+  cacheReadTokens   Int               @default(0) @map("cache_read_tokens")
+  costMinor         BigInt            @default(0) @map("cost_minor")
+  durationMs        Int               @default(0) @map("duration_ms")
+  /// [{ "name": "search_properties", "ok": true, "ms": 40 }]
+  toolCalls         Json              @default("[]") @map("tool_calls")
+  toolRounds        Int               @default(0) @map("tool_rounds")
+  grounding         GroundingResult   @default(NOT_NEEDED)
+  /// The numbers and dates the check could not find in the facts (no personal data).
+  groundingMisses   Json              @default("[]") @map("grounding_misses")
+  handoverReason    String?           @map("handover_reason")
+  injectionDetected Boolean           @default(false) @map("injection_detected")
+  language          String?
+  error             String?
+  attempts          Int               @default(0)
+  startedAt         DateTime?         @map("started_at") @db.Timestamptz(3)
+  finishedAt        DateTime?         @map("finished_at") @db.Timestamptz(3)
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  session AdvisorSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([organizationId, createdAt])
+  @@index([status, createdAt])
+  @@map("advisor_turns")
+}
+
+/// A knowledge base source: an FAQ entry, an uploaded reference file, or a CRM project.
+model KnowledgeSource {
+  id              String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String              @map("organization_id") @db.Uuid
+  kind            KnowledgeSourceKind
+  title           String
+  locale          String              @default("en")
+  tags            String[]            @default([])
+  /// May be quoted to customers. Off: only for the team.
+  shareable       Boolean             @default(true)
+  status          KnowledgeStatus     @default(PENDING)
+  question        String?
+  answer          String?
+  fileName        String?             @map("file_name")
+  contentType     String?             @map("content_type")
+  sizeBytes       Int?                @map("size_bytes")
+  storageKey      String?             @map("storage_key")
+  projectId       String?             @unique @map("project_id") @db.Uuid
+  /// SHA-256 of the indexed text: unchanged sources are not embedded again.
+  contentHash     String?             @map("content_hash")
+  error           String?
+  indexedAt       DateTime?           @map("indexed_at") @db.Timestamptz(3)
+  createdByUserId String?             @map("created_by_user_id") @db.Uuid
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  chunks KnowledgeChunk[]
+
+  @@index([organizationId])
+  @@map("knowledge_sources")
+}
+
+/// A searchable piece of a knowledge source, with its vector (pgvector) and full-text index.
+model KnowledgeChunk {
+  id             String                                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String                                  @map("organization_id") @db.Uuid
+  sourceId       String                                  @map("source_id") @db.Uuid
+  locale         String
+  page           Int?
+  position       Int
+  content        String
+  embedding      Unsupported("extensions.vector(1024)")?
+  embeddingModel String?                                 @map("embedding_model")
+  createdAt      DateTime                                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime                                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  source KnowledgeSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([sourceId])
+  @@map("knowledge_chunks")
+}
+
+/// One-time codes that prove a customer's identity in a chat (6 digits, 5 minutes, 3 tries).
+model CustomerVerification {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  sessionId      String    @map("session_id") @db.Uuid
+  contactId      String?   @map("contact_id") @db.Uuid
+  /// E.164 phone the code was sent for.
+  phone          String
+  channel        String
+  codeHash       String    @map("code_hash")
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(3)
+  attempts       Int       @default(0)
+  verifiedAt     DateTime? @map("verified_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([sessionId])
+  @@map("customer_verifications")
+}
+
+/// An anonymous web chat visitor (the browser holds a signed token; only its hash is stored).
+model WidgetSession {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  siteKeyId      String    @map("site_key_id") @db.Uuid
+  tokenHash      String    @unique @map("token_hash")
+  contactId      String?   @map("contact_id") @db.Uuid
+  locale         String?
+  consentVersion String?   @map("consent_version")
+  consentAt      DateTime? @map("consent_at") @db.Timestamptz(3)
+  uploads        Int       @default(0)
+  lastSeenAt     DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@map("widget_sessions")
+}
+
+/// A contact field the advisor suggests (today: the customer's language). A person decides.
+model ContactSuggestion {
+  id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String            @map("organization_id") @db.Uuid
+  contactId        String            @map("contact_id") @db.Uuid
+  field            String
+  currentValue     Json?             @map("current_value")
+  suggestedValue   Json              @map("suggested_value")
+  source           RequirementSource
+  status           SuggestionStatus  @default(PENDING)
+  resolvedByUserId String?           @map("resolved_by_user_id") @db.Uuid
+  resolvedAt       DateTime?         @map("resolved_at") @db.Timestamptz(3)
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([contactId, status])
+  @@map("contact_suggestions")
 }

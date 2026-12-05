@@ -57,7 +57,8 @@ export async function recordConsent(
       recordedByUserId: actor.userId ?? null,
     },
   });
-  await tx.activity.create({
+  // createMany: no RETURNING (the advisor may write activities but never read them).
+  await tx.activity.createMany({
     data: {
       organizationId: orgId,
       type: "CONSENT",

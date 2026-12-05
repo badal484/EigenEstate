@@ -265,7 +265,7 @@ export const auditQuerySchema = z.object({
 export const auditEntrySchema = z.object({
   id: z.uuid(),
   action: z.string(),
-  actorType: z.enum(["USER", "PLATFORM_ADMIN", "SYSTEM"]),
+  actorType: z.enum(["USER", "PLATFORM_ADMIN", "SYSTEM", "AI_ADVISOR"]),
   actorName: z.string().nullable(),
   entityType: z.string(),
   entityId: z.string().nullable(),

@@ -444,6 +444,7 @@
     "who": "Who",
     "what": "What happened",
     "system": "Eigen Estate (automatic)",
+    "aiAdvisor": "AI advisor",
     "support": "Eigen Estate support: {{name}}",
     "pagination": "Pages",
     "previous": "Previous",

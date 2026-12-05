@@ -13,8 +13,11 @@ export type TenantTx = Prisma.TransactionClient & { readonly __tenant: unique sy
  *  - support: Eigen Estate staff; needs an active support-access grant from the company
  *  - user:    a person outside any company (own profile, sessions, two-step login)
  *  - system:  the worker and trusted internal steps (creating a company, accepting an invite)
+ *  - advisor: the AI property advisor's tools: one company, one contact (or none for an
+ *             anonymous visitor) and one advisor session; sees that contact's records and the
+ *             company's public catalogue only (enforced by RLS, see the advisor migration)
  */
-export type Actor = "member" | "support" | "user" | "system";
+export type Actor = "member" | "support" | "user" | "system" | "advisor";
 
 export interface TenantContext {
   actor: Actor;
@@ -22,6 +25,10 @@ export interface TenantContext {
   orgId?: string | null;
   /** Person acting (required for member, support and user). */
   userId?: string | null;
+  /** Advisor only: the contact the conversation is about (null: anonymous visitor). */
+  contactId?: string | null;
+  /** Advisor only: the advisor session (required). */
+  advisorSessionId?: string | null;
 }
 
 export interface Db {
@@ -44,6 +51,11 @@ export interface Db {
   ): Promise<T>;
   /** A person outside any company (their own sessions, profile, two-step settings). */
   withUser<T>(userId: string, fn: (tx: TenantTx) => Promise<T>): Promise<T>;
+  /** The AI advisor's tools: one company, one contact (or none) and one advisor session. */
+  withAdvisor<T>(
+    ctx: { orgId: string; contactId: string | null; sessionId: string },
+    fn: (tx: TenantTx) => Promise<T>,
+  ): Promise<T>;
   withContext<T>(context: TenantContext, fn: (tx: TenantTx) => Promise<T>): Promise<T>;
   disconnect(): Promise<void>;
 }
@@ -74,13 +86,24 @@ export function createDb(options: CreateDbOptions): Db {
     if (context.actor === "system" && !orgId && !userId) {
       throw new Error("system context needs orgId or userId");
     }
+    const contactId =
+      context.actor === "advisor" && context.contactId ? uuid.parse(context.contactId) : "";
+    const advisorSessionId =
+      context.actor === "advisor" && context.advisorSessionId
+        ? uuid.parse(context.advisorSessionId)
+        : "";
+    if (context.actor === "advisor" && (!orgId || !advisorSessionId || userId)) {
+      throw new Error("advisor context needs orgId and advisorSessionId, and no userId");
+    }
     return prisma.$transaction(
       async (tx) => {
         // set_config(..., true) == SET LOCAL: reset automatically when the transaction ends,
         // so a pooled connection never keeps another company's context.
         await tx.$queryRaw`SELECT set_config('app.org_id', ${orgId}, true),
                                   set_config('app.user_id', ${userId}, true),
-                                  set_config('app.actor', ${context.actor}, true)`;
+                                  set_config('app.actor', ${context.actor}, true),
+                                  set_config('app.contact_id', ${contactId}, true),
+                                  set_config('app.advisor_session_id', ${advisorSessionId}, true)`;
         if (orgId) {
           // The person's CRM visibility (ALL, TEAM, OWN, PARTNER), computed by the database
           // from their membership. Kept as a setting for logs and for crmScope(); the RLS
@@ -101,13 +124,17 @@ export function createDb(options: CreateDbOptions): Db {
     withSupport: ({ orgId, adminUserId }, fn) =>
       withContext({ actor: "support", orgId, userId: adminUserId }, fn),
     withUser: (userId, fn) => withContext({ actor: "user", userId }, fn),
+    withAdvisor: ({ orgId, contactId, sessionId }, fn) =>
+      withContext({ actor: "advisor", orgId, contactId, advisorSessionId: sessionId }, fn),
     disconnect: () => prisma.$disconnect(),
   };
 }
 
 /** The current person's CRM visibility in this transaction: ALL, TEAM, OWN, PARTNER or NONE. */
-export async function crmScope(tx: TenantTx): Promise<"ALL" | "TEAM" | "OWN" | "PARTNER" | "NONE"> {
+export async function crmScope(
+  tx: TenantTx,
+): Promise<"ALL" | "TEAM" | "OWN" | "PARTNER" | "ADVISOR" | "NONE"> {
   const rows = await tx.$queryRaw<Array<{ scope: string }>>`
     SELECT coalesce(nullif(current_setting('app.crm_scope', true), ''), 'NONE') AS scope`;
-  return (rows[0]?.scope ?? "NONE") as "ALL" | "TEAM" | "OWN" | "PARTNER" | "NONE";
+  return (rows[0]?.scope ?? "NONE") as "ALL" | "TEAM" | "OWN" | "PARTNER" | "ADVISOR" | "NONE";
 }

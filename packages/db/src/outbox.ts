@@ -4,7 +4,7 @@ import { type EventPayload, type EventType, eventScope, parseEventPayload } from
 import type { Db, TenantTx } from "./client.ts";
 
 export interface EventActor {
-  type: "USER" | "PLATFORM_ADMIN" | "SYSTEM";
+  type: "USER" | "PLATFORM_ADMIN" | "SYSTEM" | "AI_ADVISOR";
   userId?: string | null;
   /** Display name at the time of the action (kept in the audit log). */
   label?: string | null;
@@ -68,7 +68,8 @@ export async function emitEvent<T extends EventType>(
   const firstId = Object.entries(payload as Record<string, unknown>).find(
     ([k, v]) => k.endsWith("Id") && typeof v === "string",
   )?.[1] as string | undefined;
-  await tx.auditEvent.create({
+  // createMany: no RETURNING (the advisor may write audit rows but never read them).
+  await tx.auditEvent.createMany({
     data: {
       organizationId,
       subjectUserId: userId,

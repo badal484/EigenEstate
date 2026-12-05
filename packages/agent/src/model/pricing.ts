@@ -1,0 +1,34 @@
+import type { ModelUsage } from "./types.ts";
+
+/**
+ * Prices per million tokens in US dollars (Anthropic list prices, checked 2026-12). Used only
+ * for estimates and budgets; the provider's invoice is the truth. Unknown models are priced
+ * like the most expensive known model so that budgets err on the safe side.
+ */
+export interface ModelPrice {
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+}
+
+export const MODEL_PRICES: Record<string, ModelPrice> = {
+  "claude-opus-5-5": { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
+  "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
+  "claude-haiku-5-5": { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
+  "claude-fable-5-2": { input: 8, output: 40, cacheRead: 0.2, cacheWrite: 10 },
+};
+const FALLBACK_PRICE: ModelPrice = MODEL_PRICES["claude-fable-5-2"]!;
+
+/** Estimated cost in paise (rounded up), with the dollar rate from config. */
+export function estimateCostPaise(model: string, usage: ModelUsage, usdToInr: number): bigint {
+  if (model.startsWith("fake")) return 0n;
+  const price = MODEL_PRICES[model.replace(/^anthropic:/, "")] ?? FALLBACK_PRICE;
+  const dollars =
+    (usage.inputTokens * price.input +
+      usage.outputTokens * price.output +
+      usage.cacheReadTokens * price.cacheRead +
+      usage.cacheWriteTokens * price.cacheWrite) /
+    1_000_000;
+  return BigInt(Math.ceil(dollars * usdToInr * 100));
+}

@@ -293,7 +293,7 @@ export async function seedCrmFixture(db: Db, orgId: string, userId: string) {
         details: { note: "fixture" },
       },
     });
-    await tx.leadCaptureKey.create({
+    const siteKey = await tx.leadCaptureKey.create({
       data: {
         organizationId: orgId,
         siteKey: `sk_${randomUUID().replace(/-/g, "")}`,
@@ -395,6 +395,70 @@ export async function seedCrmFixture(db: Db, orgId: string, userId: string) {
       data: { organizationId: orgId, userId, kind: "TASK_DUE", delivery: "IN_APP" },
     });
     await tx.notificationDigestSetting.create({ data: { organizationId: orgId, userId } });
+
+    // AI advisor (Prompt 5).
+    await tx.advisorSettings.create({ data: { organizationId: orgId } });
+    await tx.projectVisitSlots.create({ data: { organizationId: orgId, projectId: project.id } });
+    const widget = await tx.widgetSession.create({
+      data: { organizationId: orgId, siteKeyId: siteKey.id, tokenHash: randomUUID() },
+    });
+    const advisorSession = await tx.advisorSession.create({
+      data: {
+        organizationId: orgId,
+        channel: "WEB_CHAT",
+        contactId: contact.id,
+        widgetSessionId: widget.id,
+      },
+    });
+    const customerMessage = await tx.advisorMessage.create({
+      data: { organizationId: orgId, sessionId: advisorSession.id, role: "CUSTOMER", text: "Hi" },
+    });
+    await tx.advisorTurn.create({
+      data: {
+        organizationId: orgId,
+        sessionId: advisorSession.id,
+        customerMessageId: customerMessage.id,
+      },
+    });
+    const knowledge = await tx.knowledgeSource.create({
+      data: {
+        organizationId: orgId,
+        kind: "FAQ",
+        title: "Parking",
+        question: "Is parking included?",
+        answer: "One covered parking space is included.",
+      },
+    });
+    await tx.knowledgeChunk.create({
+      data: {
+        organizationId: orgId,
+        sourceId: knowledge.id,
+        locale: "en",
+        position: 0,
+        content: "One covered parking space is included.",
+      },
+    });
+    await tx.customerVerification.create({
+      data: {
+        organizationId: orgId,
+        sessionId: advisorSession.id,
+        contactId: contact.id,
+        phone,
+        channel: "SMS",
+        codeHash: "fixture",
+        expiresAt: new Date(Date.now() + 5 * 60_000),
+      },
+    });
+    await tx.contactSuggestion.create({
+      data: {
+        organizationId: orgId,
+        contactId: contact.id,
+        field: "preferredLocale",
+        currentValue: "en",
+        suggestedValue: "hi",
+        source: "AI_ADVISOR",
+      },
+    });
     return { team, firm, project, tower, unit, plan, contact, phone, enquiry, deal, stage };
   });
 }

@@ -2,6 +2,7 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import {
   changeRequirement,
+  findMatches,
   createEnquiry,
   CrmError,
   emitEvent,
@@ -17,12 +18,10 @@ import {
   enquirySchema,
   ENQUIRY_STATUSES,
   idParamsSchema,
-  type MatchCandidate,
   matchSchema,
   okSchema,
   pagedSchema,
   pageQuerySchema,
-  rankMatches,
   type Requirement,
   requirementChangeBodySchema,
   requirementSchema,
@@ -31,9 +30,8 @@ import {
 } from "@eigen/shared";
 import { actorOf, requireMember } from "../../lib/auth.ts";
 import type { AppContext } from "../../lib/context.ts";
-import { assertActiveMember, assertNoAadhaar, bigOut, found, tags, userNames } from "./common.ts";
+import { assertActiveMember, assertNoAadhaar, found, tags, userNames } from "./common.ts";
 import { canAssign, chooseOwner, partnerFirmOf } from "./contacts.ts";
-import { unitCostSheet } from "./properties.ts";
 
 const enquiryInclude = {
   contact: { select: { name: true, city: true, preferredLocale: true } },
@@ -64,72 +62,7 @@ function enquiryView(e: EnquiryRow, names: Map<string, string>) {
   };
 }
 
-/** Units (priced) and listings that fit a requirement, closest first. */
-export async function findMatches(tx: TenantTx, requirement: Requirement, purpose: string) {
-  const candidates: Array<MatchCandidate & { title: string }> = [];
-  const rent = purpose === "RENT";
-  if (!rent) {
-    const units = await tx.unit.findMany({
-      where: { status: "AVAILABLE" },
-      include: { project: true, tower: true },
-      take: 2000,
-    });
-    for (const u of units) {
-      let price: bigint | null = null;
-      try {
-        price = (await unitCostSheet(tx, u)).sheet.totalMinor;
-      } catch {
-        price = null; // no price list yet: still listed, without a budget match
-      }
-      candidates.push({
-        kind: "UNIT",
-        id: u.id,
-        title: `${u.project.name} ${u.tower ? `${u.tower.name}-` : ""}${u.unitNumber}`,
-        priceMinor: price,
-        unitType: u.unitType,
-        areaHundredths: u.carpetAreaHundredths,
-        locality: u.project.locality,
-        city: u.project.city,
-      });
-    }
-  }
-  const listings = await tx.listing.findMany({
-    where: { status: "ACTIVE", kind: rent ? "RENT" : "RESALE" },
-    take: 2000,
-  });
-  for (const l of listings) {
-    candidates.push({
-      kind: "LISTING",
-      id: l.id,
-      title: l.title,
-      priceMinor: rent ? l.monthlyRentMinor : l.askingPriceMinor,
-      unitType: l.unitType,
-      areaHundredths: l.carpetAreaHundredths,
-      locality: l.locality,
-      city: l.city,
-    });
-  }
-  const req: Requirement = rent
-    ? {
-        ...requirement,
-        budgetMinMinor: requirement.rentMinMinor,
-        budgetMaxMinor: requirement.rentMaxMinor,
-      }
-    : requirement;
-  const byId = new Map(candidates.map((c) => [c.id, c]));
-  return rankMatches(req, candidates, 50).map((r) => ({
-    kind: r.candidate.kind,
-    id: r.candidate.id,
-    title: byId.get(r.candidate.id)!.title,
-    priceMinor: bigOut(r.candidate.priceMinor),
-    unitType: r.candidate.unitType,
-    areaHundredths: r.candidate.areaHundredths,
-    locality: r.candidate.locality,
-    city: r.candidate.city,
-    score: r.score,
-    reasons: r.reasons,
-  }));
-}
+export { findMatches } from "@eigen/db";
 
 const listQuery = pageQuerySchema.extend({
   status: z.enum(ENQUIRY_STATUSES).optional(),

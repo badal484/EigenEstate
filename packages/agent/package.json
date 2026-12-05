@@ -1,0 +1,29 @@
+{
+  "name": "@eigen/agent",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The AI property advisor: conversation loop, tools, guardrails, prompts and model adapters (shared by chat and voice)",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts --passWithNoTests"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@eigen/db": "workspace:*",
+    "@eigen/shared": "workspace:*",
+    "mammoth": "^1.13.0",
+    "unpdf": "^2.2.3",
+    "zod": "^4.1.13"
+  },
+  "devDependencies": {
+    "@eigen/config": "workspace:*",
+    "@types/node": "^22.19.1",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.7"
+  }
+}

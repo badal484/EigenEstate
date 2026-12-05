@@ -1,11 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
-import { emitEvent, setUnitStatus, type TenantTx } from "@eigen/db";
+import { emitEvent, setUnitStatus, type TenantTx, unitPrice } from "@eigen/db";
 import type { Prisma, PriceList, Unit } from "@prisma/client";
 import {
   AppError,
-  calculateCostSheet,
   checkPaymentPlan,
   costSheetToJson,
   crmFileSchema,
@@ -18,7 +17,6 @@ import {
   listingSchema,
   MEDIA_KINDS,
   LOCALE_CODES,
-  overriddenCostSheet,
   pagedSchema,
   pageQuerySchema,
   paymentPlanBodySchema,
@@ -154,42 +152,13 @@ function priceListView(p: PriceList) {
 }
 
 /** The price list in force on a date: the newest version whose effective date has come. */
-export async function currentPriceList(tx: TenantTx, projectId: string, on = new Date()) {
-  return tx.priceList.findFirst({
-    where: { projectId, effectiveFrom: { lte: on } },
-    orderBy: [{ effectiveFrom: "desc" }, { version: "desc" }],
-  });
-}
+export { currentPriceList } from "@eigen/db";
 
 /** Cost sheet of a unit: the override if set, else the current price list. */
 export async function unitCostSheet(tx: TenantTx, unit: Unit) {
-  const list = await currentPriceList(tx, unit.projectId);
-  const gstBps = list?.gstRateBps ?? 500;
-  if (unit.priceOverrideMinor !== null) {
-    return { list, overridden: true, sheet: overriddenCostSheet(unit.priceOverrideMinor, gstBps) };
-  }
-  if (!list) throw new AppError(ErrorCode.PRICE_LIST_MISSING);
-  const plc = Object.fromEntries(
-    Object.entries((list.plcMinorPerSqft ?? {}) as Record<string, string>).map(([k, v]) => [
-      k,
-      BigInt(v),
-    ]),
-  ) as Partial<Record<Facing, bigint>>;
-  const sheet = calculateCostSheet(
-    {
-      baseRateMinorPerSqft: list.baseRateMinorPerSqft,
-      floorRiseMinorPerSqftPerFloor: list.floorRiseMinorPerSqftPerFloor,
-      floorRiseFromFloor: list.floorRiseFromFloor,
-      plcMinorPerSqft: plc,
-      parkingMinorEach: list.parkingMinorEach,
-      otherCharges: (
-        (list.otherCharges ?? []) as Array<{ label: string; amountMinor: string }>
-      ).map((c) => ({ label: c.label, amountMinor: BigInt(c.amountMinor) })),
-      gstRateBps: list.gstRateBps,
-    },
-    unit,
-  );
-  return { list, overridden: false, sheet };
+  const price = await unitPrice(tx, unit);
+  if (!price) throw new AppError(ErrorCode.PRICE_LIST_MISSING);
+  return price;
 }
 
 type PlanRow = Prisma.PaymentPlanGetPayload<{ include: { milestones: true } }>;

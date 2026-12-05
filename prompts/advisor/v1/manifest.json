@@ -1,0 +1,10 @@
+{
+  "version": "v1",
+  "description": "AI property advisor, first version (Prompt 5). Shared by chat (TypeScript) and voice (Python, Prompt 6).",
+  "files": {
+    "system": "system.md",
+    "persona": "persona.md",
+    "context": "context.md",
+    "correction": "correction.md"
+  }
+}
