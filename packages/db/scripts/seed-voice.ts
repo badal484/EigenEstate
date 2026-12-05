@@ -84,6 +84,8 @@ export async function seedVoice(db: Db, company: DemoCompany, index: number): Pr
         purpose: "OUTBOUND_SERVICE",
         series: "MOBILE",
         provider: "FAKE",
+        // A real number must first be declared to the telecom provider for AI calls.
+        a2pDeclaredAt: new Date(),
       },
     });
 

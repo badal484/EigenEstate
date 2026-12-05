@@ -150,8 +150,24 @@ describe("Call with AI", () => {
     expect(errorCode(await owner.post(api("/voice/calls"), { contactId: c.id }))).toBe(
       "NO_CALLING_NUMBER",
     );
-    expectStatus(
+    const service = expectStatus(
       await addNumber(c3, { e164: fakePhone(), purpose: "OUTBOUND_SERVICE", series: "MOBILE" }),
+      200,
+    );
+    // Not yet declared to the telecom provider for automated calls (TCCCPR 2026): refused.
+    expect(service.a2pDeclared).toBe(false);
+    expect(errorCode(await owner.post(api("/voice/calls"), { contactId: c.id }))).toBe(
+      "A2P_NOT_DECLARED",
+    );
+    expectStatus(
+      await owner.put(api(`/voice/numbers/${service.id}`), {
+        e164: service.e164,
+        label: service.label,
+        purpose: "OUTBOUND_SERVICE",
+        series: "MOBILE",
+        provider: "FAKE",
+        a2pDeclared: true,
+      }),
       200,
     );
     const call = expectStatus(await owner.post(api("/voice/calls"), { contactId: c.id }), 200);

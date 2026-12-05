@@ -19,6 +19,7 @@ import {
   Alert,
   Button,
   Card,
+  Checkbox,
   ConfirmButton,
   ErrorState,
   Input,
@@ -48,6 +49,7 @@ interface Draft {
   status: (typeof PHONE_NUMBER_STATUSES)[number];
   greeting: Record<string, string>;
   connectionId: string;
+  a2pDeclared: boolean;
 }
 
 const blank = (): Draft => ({
@@ -60,6 +62,7 @@ const blank = (): Draft => ({
   status: "ACTIVE",
   greeting: {},
   connectionId: "",
+  a2pDeclared: false,
 });
 
 /**
@@ -95,6 +98,7 @@ export function PhoneNumbersPage() {
       status: draft.status,
       greeting: Object.fromEntries(Object.entries(draft.greeting).filter(([, v]) => v.trim())),
       workingHours: null,
+      a2pDeclared: draft.a2pDeclared,
       connectionId: draft.provider === "PLIVO_COMPANY" ? draft.connectionId || null : null,
     };
     if (draft.id) await api.put(`/voice/numbers/${draft.id}`, body);
@@ -185,6 +189,16 @@ export function PhoneNumbersPage() {
               options={enumOptions("phoneStatus", PHONE_NUMBER_STATUSES)}
             />
           </div>
+          {draft.purpose !== "INBOUND_ADVISOR" && (
+            <div className="mt-4 flex flex-col gap-1">
+              <Checkbox
+                label={t("voice.numbers.a2pDeclared")}
+                checked={draft.a2pDeclared}
+                onChange={(e) => setDraft({ ...draft, a2pDeclared: e.target.checked })}
+              />
+              <p className="text-xs text-slate-500">{t("voice.numbers.a2pHint")}</p>
+            </div>
+          )}
           {draft.purpose === "INBOUND_ADVISOR" && (
             <fieldset className="mt-4 flex flex-col gap-2">
               <legend className="text-sm font-medium">{t("voice.numbers.greeting")}</legend>
@@ -263,9 +277,16 @@ export function PhoneNumbersPage() {
                 key: "status",
                 header: t("voice.numbers.status"),
                 cell: (n) => (
-                  <Badge tone={n.status === "ACTIVE" ? "green" : "slate"}>
-                    {enumT("phoneStatus", n.status)}
-                  </Badge>
+                  <span className="flex flex-wrap gap-1">
+                    <Badge tone={n.status === "ACTIVE" ? "green" : "slate"}>
+                      {enumT("phoneStatus", n.status)}
+                    </Badge>
+                    {n.purpose !== "INBOUND_ADVISOR" && (
+                      <Badge tone={n.a2pDeclared ? "blue" : "amber"}>
+                        {n.a2pDeclared ? t("voice.numbers.a2pYes") : t("voice.numbers.a2pNo")}
+                      </Badge>
+                    )}
+                  </span>
                 ),
               },
               {
@@ -306,6 +327,7 @@ export function PhoneNumbersPage() {
                           status: n.status,
                           greeting: n.greeting as Record<string, string>,
                           connectionId: "",
+                          a2pDeclared: n.a2pDeclared,
                         })
                       }
                     >

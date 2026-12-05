@@ -44,6 +44,8 @@ const numberBody = z.object({
   series: z.enum(NUMBER_SERIES),
   provider: z.enum(PHONE_NUMBER_PROVIDERS),
   status: z.enum(PHONE_NUMBER_STATUSES).default("ACTIVE"),
+  /** Declared to the telecom provider for automated (AI) calls (TCCCPR 2026). */
+  a2pDeclared: z.boolean().default(false),
   greeting: z.partialRecord(z.enum(LOCALE_CODES), z.string().trim().max(300)).default({}),
   workingHours: workingHoursSchema.nullable().default(null),
   /** For PLIVO_COMPANY: the company's own Plivo connection (Settings > Channels). */
@@ -208,6 +210,7 @@ export const voiceManageRoutes =
         status: n.status,
         greeting: (n.greeting ?? {}) as Record<string, string>,
         workingHours: workingHoursSchema.nullable().catch(null).parse(n.workingHours),
+        a2pDeclared: n.a2pDeclaredAt !== null,
         health: { calls, failed, lastCallAt: last?.createdAt.toISOString() ?? null },
         createdAt: n.createdAt.toISOString(),
       };
@@ -282,6 +285,7 @@ export const voiceManageRoutes =
                 greeting: json(b.greeting),
                 workingHours: b.workingHours ? json(b.workingHours) : Prisma.JsonNull,
                 connectionId: b.connectionId,
+                a2pDeclaredAt: b.a2pDeclared ? new Date() : null,
               },
             });
             await emitEvent(tx, {
@@ -312,7 +316,7 @@ export const voiceManageRoutes =
         const b = req.body;
         return db
           .withMember(m, async (tx) => {
-            found(await tx.phoneNumber.findUnique({ where: { id: req.params.id } }));
+            const before = found(await tx.phoneNumber.findUnique({ where: { id: req.params.id } }));
             await checkNumber(tx, b);
             const n = await tx.phoneNumber.update({
               where: { id: req.params.id },
@@ -326,6 +330,8 @@ export const voiceManageRoutes =
                 greeting: json(b.greeting),
                 workingHours: b.workingHours ? json(b.workingHours) : Prisma.JsonNull,
                 connectionId: b.connectionId,
+                // Keeps the first declaration date while it stays declared.
+                a2pDeclaredAt: b.a2pDeclared ? (before.a2pDeclaredAt ?? new Date()) : null,
               },
             });
             await emitEvent(tx, {
@@ -599,6 +605,17 @@ export const voiceManageRoutes =
           number,
         };
       }
+      // TCCCPR Third Amendment (2026): AI calls only from numbers declared to the provider.
+      if (!number.a2pDeclaredAt) {
+        return {
+          allowed: false,
+          reason: "A2P_NOT_DECLARED",
+          purpose,
+          callingNumber: number.e164,
+          decision,
+          number,
+        };
+      }
       return {
         allowed: true,
         reason: decision.reason,
@@ -660,7 +677,9 @@ export const voiceManageRoutes =
                 ? ErrorCode.NO_CALLING_NUMBER
                 : r.reason === "NUMBER_SERIES_MISMATCH"
                   ? ErrorCode.NUMBER_SERIES_MISMATCH
-                  : ErrorCode.CALL_BLOCKED;
+                  : r.reason === "A2P_NOT_DECLARED"
+                    ? ErrorCode.A2P_NOT_DECLARED
+                    : ErrorCode.CALL_BLOCKED;
             throw new AppError(code, { details: { reason: r.reason } });
           }
           // One AI call at a time per contact: never a dialling campaign.

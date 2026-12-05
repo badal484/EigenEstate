@@ -11,6 +11,8 @@ describe("calling number series", () => {
     expect(seriesFits("OUTBOUND_SERVICE", "SERIES_140")).toBe(false);
     expect(seriesFits("OUTBOUND_SERVICE", "TOLL_FREE")).toBe(false);
     expect(seriesFits("OUTBOUND_SERVICE", "SERIES_1600")).toBe(true);
+    expect(seriesFits("OUTBOUND_SERVICE", "SERIES_1601")).toBe(true);
+    expect(seriesFits("OUTBOUND_PROMOTIONAL", "SERIES_1601")).toBe(false);
     expect(seriesFits("OUTBOUND_SERVICE", "MOBILE")).toBe(true);
   });
   it("140 numbers cannot receive the advisor's calls", () => {
@@ -19,6 +21,7 @@ describe("calling number series", () => {
   it("guesses the series from the number", () => {
     expect(guessSeries("+911401234567")).toBe("SERIES_140");
     expect(guessSeries("+91160012345")).toBe("SERIES_1600");
+    expect(guessSeries("+91160112345")).toBe("SERIES_1601");
     expect(guessSeries("+9118001234567")).toBe("TOLL_FREE");
     expect(guessSeries("+919000000001")).toBe("MOBILE");
     expect(guessSeries("+912212345678")).toBe("LANDLINE");

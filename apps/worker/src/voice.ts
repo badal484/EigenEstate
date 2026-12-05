@@ -92,6 +92,7 @@ export function createVoiceHandlers(deps: VoiceWorkerDeps): EventHandler[] {
         return fail("NO_CALLING_NUMBER");
       }
       if (!seriesFits(numberPurpose, number.series)) return fail("NUMBER_SERIES_MISMATCH");
+      if (!number.a2pDeclaredAt) return fail("A2P_NOT_DECLARED");
       if (!deps.rooms.configured) return fail("VOICE_NOT_CONFIGURED");
       const settings = await getVoiceSettings(tx, orgId);
       try {

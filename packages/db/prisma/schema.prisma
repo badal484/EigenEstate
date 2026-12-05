@@ -2396,6 +2396,7 @@ enum PhoneNumberPurpose {
 enum NumberSeries {
   SERIES_140
   SERIES_1600
+  SERIES_1601
   MOBILE
   LANDLINE
   TOLL_FREE
@@ -2482,6 +2483,9 @@ model PhoneNumber {
   greeting       Json                @default("{}")
   /// { days, startMinute, endMinute } India time; null = the advisor settings' hours.
   workingHours   Json?               @map("working_hours")
+  /// When the company declared this number to its telecom provider for automated (AI) calls
+  /// (TCCCPR Third Amendment, 2026); outgoing AI calls need it.
+  a2pDeclaredAt  DateTime?           @map("a2p_declared_at") @db.Timestamptz(3)
   createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 

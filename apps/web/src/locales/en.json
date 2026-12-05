@@ -1539,7 +1539,8 @@
         "CONNECTION_PAUSED": "Channel paused",
         "STALE": "No longer needed",
         "NO_CALLING_NUMBER": "No calling number set up for this purpose",
-        "NUMBER_SERIES_MISMATCH": "The calling number's series does not fit this purpose"
+        "NUMBER_SERIES_MISMATCH": "The calling number's series does not fit this purpose",
+        "A2P_NOT_DECLARED": "This calling number is not declared for automated (AI) calls"
       },
       "costLine": {
         "BASIC": "Basic price",
@@ -1755,10 +1756,11 @@
       },
       "numberSeries": {
         "SERIES_140": "140 series (promotional)",
-        "SERIES_1600": "1600 series (service)",
+        "SERIES_1600": "1600 series (banks, insurers, government)",
         "MOBILE": "Mobile number",
         "LANDLINE": "Landline",
-        "TOLL_FREE": "Toll-free (1800)"
+        "TOLL_FREE": "Toll-free (1800)",
+        "SERIES_1601": "1601 series (service)"
       },
       "phoneProvider": {
         "PLIVO_PLATFORM": "Eigen Estate (Plivo)",
@@ -2434,7 +2436,7 @@
       "settingsLink": "Voice settings",
       "add": "Add a number",
       "edit": "Edit",
-      "seriesRule": "Promotional calls may only come from a 140-series number. Service calls use a 1600-series or an ordinary number. The app refuses a number whose series does not fit its purpose.",
+      "seriesRule": "Promotional calls may only come from a 140-series number. Service calls use a 1601-series number (1600 for banks, insurers and government) or an ordinary number while your sector has not moved to 1601. The app refuses a number whose series does not fit its purpose.",
       "lawyerNote": "Check the current TRAI rules with your lawyer (see the setup guide).",
       "number": "Number",
       "numberHint": "International format, for example +91…",
@@ -2459,7 +2461,11 @@
       "noCalls": "No calls yet",
       "actions": "Actions",
       "remove": "Remove",
-      "confirmRemove": "Remove this number? Its past calls stay."
+      "confirmRemove": "Remove this number? Its past calls stay.",
+      "a2pDeclared": "Declared to our telecom provider for automated (AI) calls",
+      "a2pHint": "TRAI requires automated calls to be declared to the telecom provider in advance, with the calling numbers. The AI does not call from an undeclared number.",
+      "a2pYes": "AI calls declared",
+      "a2pNo": "AI calls not declared"
     },
     "talk": {
       "title": "Talk to the advisor",

@@ -13,14 +13,16 @@ export type PhoneNumberPurpose = (typeof PHONE_NUMBER_PURPOSES)[number];
 /**
  * Number series (see docs/setup/calling-rules-india.md):
  *  - SERIES_140: TRAI's series for promotional (telemarketing) calls; outbound only.
- *  - SERIES_1600: TRAI's series for service and transactional calls (mandatory for banks,
- *    insurers and other regulated finance firms; allowed for others).
+ *  - SERIES_1601: TRAI's series for service and transactional calls from entities outside
+ *    banking, finance and government (allocated in phases by sector, 2026).
+ *  - SERIES_1600: the same for banks, insurers, other regulated finance firms and government.
  *  - MOBILE / LANDLINE: ordinary 10-digit numbers; never for promotional calls.
  *  - TOLL_FREE: 1800 numbers; inbound only.
  */
 export const NUMBER_SERIES = [
   "SERIES_140",
   "SERIES_1600",
+  "SERIES_1601",
   "MOBILE",
   "LANDLINE",
   "TOLL_FREE",
@@ -32,8 +34,8 @@ export const PHONE_NUMBER_STATUSES = ["ACTIVE", "PENDING", "DISABLED"] as const;
 
 /** Which series each purpose may use. The code refuses anything else. */
 export const ALLOWED_SERIES: Record<PhoneNumberPurpose, readonly NumberSeries[]> = {
-  INBOUND_ADVISOR: ["MOBILE", "LANDLINE", "TOLL_FREE", "SERIES_1600"],
-  OUTBOUND_SERVICE: ["SERIES_1600", "MOBILE", "LANDLINE"],
+  INBOUND_ADVISOR: ["MOBILE", "LANDLINE", "TOLL_FREE", "SERIES_1601", "SERIES_1600"],
+  OUTBOUND_SERVICE: ["SERIES_1601", "SERIES_1600", "MOBILE", "LANDLINE"],
   OUTBOUND_PROMOTIONAL: ["SERIES_140"],
 };
 
@@ -47,7 +49,7 @@ export function purposeForCall(contactPurpose: "SERVICE" | "MARKETING"): PhoneNu
 }
 
 /**
- * Guesses the series from an Indian number (+91...). 140xxxxxxx is promotional, 1600xxxxxx
+ * Guesses the series from an Indian number (+91...). 140xxxxxxx is promotional, 1600/1601xxxxxx
  * service, 1800 toll free; 10 digits starting 6-9 mobile; other 10 digits landline. The
  * company confirms it when adding the number.
  */
@@ -56,6 +58,7 @@ export function guessSeries(e164: string): NumberSeries | null {
   const n = e164.slice(3);
   if (n.startsWith("140")) return "SERIES_140";
   if (n.startsWith("1600")) return "SERIES_1600";
+  if (n.startsWith("1601")) return "SERIES_1601";
   if (n.startsWith("1800")) return "TOLL_FREE";
   if (/^[6-9]\d{9}$/.test(n)) return "MOBILE";
   if (/^[1-5]\d{9}$/.test(n)) return "LANDLINE";
@@ -119,6 +122,8 @@ export const phoneNumberSchema = z.object({
   status: z.enum(PHONE_NUMBER_STATUSES),
   greeting: z.partialRecord(z.enum(LOCALE_CODES), z.string()),
   workingHours: workingHoursSchema.nullable(),
+  /** Declared to the telecom provider for automated (AI) calls; outgoing AI calls need it. */
+  a2pDeclared: z.boolean(),
   /** Last 7 days. */
   health: z.object({
     calls: z.number().int(),
@@ -139,6 +144,7 @@ export const phoneNumberBodySchema = z
     status: z.enum(PHONE_NUMBER_STATUSES).default("ACTIVE"),
     greeting: z.partialRecord(z.enum(LOCALE_CODES), z.string().trim().max(300)).default({}),
     workingHours: workingHoursSchema.nullable().default(null),
+    a2pDeclared: z.boolean().default(false),
   })
   .refine((b) => seriesFits(b.purpose, b.series), {
     message: "NUMBER_SERIES_MISMATCH",

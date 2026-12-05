@@ -60,6 +60,7 @@ export const ErrorCode = {
   CALL_BLOCKED: "CALL_BLOCKED",
   NUMBER_SERIES_MISMATCH: "NUMBER_SERIES_MISMATCH",
   NO_CALLING_NUMBER: "NO_CALLING_NUMBER",
+  A2P_NOT_DECLARED: "A2P_NOT_DECLARED",
   VOICE_NOT_CONFIGURED: "VOICE_NOT_CONFIGURED",
   NUMBER_IN_USE: "NUMBER_IN_USE",
   RECORDING_UNAVAILABLE: "RECORDING_UNAVAILABLE",
@@ -122,6 +123,7 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   CALL_BLOCKED: 409,
   NUMBER_SERIES_MISMATCH: 409,
   NO_CALLING_NUMBER: 409,
+  A2P_NOT_DECLARED: 409,
   VOICE_NOT_CONFIGURED: 503,
   NUMBER_IN_USE: 409,
   RECORDING_UNAVAILABLE: 404,
@@ -217,6 +219,8 @@ const en: Messages = {
     "This phone number cannot be used for this kind of call. Promotional calls need a 140-series number.",
   NO_CALLING_NUMBER:
     "No active calling number is set up for this kind of call. Add one under Phone numbers.",
+  A2P_NOT_DECLARED:
+    "This calling number is not marked as declared to your telecom provider for automated (AI) calls.",
   VOICE_NOT_CONFIGURED: "Voice calls are not set up yet (LiveKit is not connected).",
   NUMBER_IN_USE: "This phone number is already in use.",
   RECORDING_UNAVAILABLE:
@@ -280,6 +284,8 @@ const hi: Messages = {
   NUMBER_SERIES_MISMATCH:
     "इस फ़ोन नंबर से इस तरह की कॉल नहीं की जा सकती। प्रचार कॉल के लिए 140-सीरीज़ नंबर चाहिए।",
   NO_CALLING_NUMBER: "इस तरह की कॉल के लिए कोई सक्रिय कॉलिंग नंबर नहीं है। फ़ोन नंबर में एक जोड़ें।",
+  A2P_NOT_DECLARED:
+    "यह कॉलिंग नंबर आपके टेलीकॉम प्रदाता को स्वचालित (AI) कॉल के लिए घोषित के रूप में चिह्नित नहीं है।",
   VOICE_NOT_CONFIGURED: "वॉइस कॉल अभी सेट नहीं हैं (LiveKit जुड़ा नहीं है)।",
   NUMBER_IN_USE: "यह फ़ोन नंबर पहले से उपयोग में है।",
   RECORDING_UNAVAILABLE:
