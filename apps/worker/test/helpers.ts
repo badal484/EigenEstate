@@ -35,6 +35,8 @@ export function testWorkerEnv(overrides: Record<string, string> = {}) {
     // Tests never send real email: messages are written to a temporary folder.
     EMAIL_TRANSPORT: "file",
     EMAIL_FILE_DIR: join(tmpdir(), "eigen-worker-test-emails"),
+    MESSAGE_FILE_DIR: join(tmpdir(), "eigen-worker-test-messages"),
+    MASTER_ENCRYPTION_KEY: "local-dev-only-master-key-for-tests",
     ...overrides,
   });
 }

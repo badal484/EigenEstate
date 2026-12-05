@@ -19,7 +19,13 @@ const GLOBAL_TABLES = new Set([
   "platform_audit_events",
 ]);
 /** Tables whose rows belong to a company OR to one person (organization_id may be null). */
-const MIXED_TABLES = new Set(["audit_events", "outbox_events", "email_deliveries"]);
+const MIXED_TABLES = new Set([
+  "audit_events",
+  "outbox_events",
+  "email_deliveries",
+  "messages",
+  "message_status_events",
+]);
 
 let owner: pg.Client;
 beforeAll(async () => {

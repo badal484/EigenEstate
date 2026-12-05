@@ -19,7 +19,8 @@
     "reset": "tsx scripts/reset.ts",
     "seed": "tsx scripts/seed.ts",
     "test:prepare": "tsx scripts/reset.ts --test",
-    "migration:sql": "prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script"
+    "migration:sql": "prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script",
+    "keys:rotate": "tsx scripts/rotate-keys.ts"
   },
   "dependencies": {
     "@eigen/shared": "workspace:*",

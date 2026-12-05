@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
 
 export { createLogger, type Logger } from "./logger.ts";
+export * from "./notify/signatures.ts";
 
 /**
  * Loads the repository's .env file (if present) into process.env.

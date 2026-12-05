@@ -180,6 +180,7 @@ describe("security", () => {
         ENABLE_API_DOCS: "true",
         SESSION_SECRET: "a-real-production-session-secret-0123456789",
         MFA_ENCRYPTION_KEY: "a-real-production-encryption-key-0123456789",
+        MASTER_ENCRYPTION_KEY: "a-real-production-master-key-0123456789abc",
       },
     }));
     expect((await app.inject({ url: "/api/docs/json" })).statusCode).toBe(404);

@@ -46,4 +46,7 @@ export const serverEnv: Record<string, string> = {
   EMAIL_TRANSPORT: MAILPIT_URL ? "smtp" : "file",
   EMAIL_FILE_DIR: EMAIL_DIR,
   OUTBOX_POLL_INTERVAL_MS: "250",
+  NOTIFY_POLL_INTERVAL_MS: "1000",
+  MASTER_ENCRYPTION_KEY: "local-dev-only-master-key-for-e2e-tests",
+  MESSAGE_FILE_DIR: join(REPO_ROOT, ".data", "e2e-messages"),
 };

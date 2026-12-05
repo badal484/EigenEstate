@@ -312,6 +312,89 @@ export async function seedCrmFixture(db: Db, orgId: string, userId: string) {
         storageKey: "x",
       },
     });
+    // Notification hub rows (so the isolation test covers every hub table).
+    await tx.organizationDataKey.create({
+      data: { organizationId: orgId, version: 1, wrappedKey: "fixture", masterKeyVersion: 1 },
+    });
+    await tx.messagingSettings.create({ data: { organizationId: orgId } });
+    const connection = await tx.channelConnection.create({
+      data: {
+        organizationId: orgId,
+        channel: "WHATSAPP",
+        provider: "FAKE",
+        name: "Fixture WhatsApp",
+        settings: { phoneNumber: phone },
+      },
+    });
+    const template = await tx.messageTemplate.create({
+      data: { organizationId: orgId, key: "fixture", name: "Fixture", purpose: "SERVICE" },
+    });
+    await tx.templateVersion.create({
+      data: {
+        organizationId: orgId,
+        templateId: template.id,
+        channel: "WHATSAPP",
+        locale: "en",
+        version: 1,
+        body: "Hello {{name}}",
+      },
+    });
+    const conversation = await tx.conversation.create({
+      data: {
+        organizationId: orgId,
+        contactId: contact.id,
+        channel: "WHATSAPP",
+        connectionId: connection.id,
+        address: phone,
+      },
+    });
+    await tx.conversationNote.create({
+      data: {
+        organizationId: orgId,
+        conversationId: conversation.id,
+        authorUserId: userId,
+        body: "n",
+      },
+    });
+    const message = await tx.message.create({
+      data: {
+        organizationId: orgId,
+        recipientType: "CONTACT",
+        contactId: contact.id,
+        purpose: "SERVICE",
+        status: "QUEUED",
+        idempotencyKey: `fixture-${randomUUID()}`,
+        conversationId: conversation.id,
+      },
+    });
+    await tx.messageStatusEvent.create({
+      data: { organizationId: orgId, messageId: message.id, status: "QUEUED", source: "fixture" },
+    });
+    await tx.webhookEvent.create({
+      data: {
+        organizationId: orgId,
+        connectionId: connection.id,
+        provider: "FAKE",
+        bodyHash: randomUUID(),
+        payload: {},
+      },
+    });
+    await tx.fakeProviderMessage.create({
+      data: {
+        organizationId: orgId,
+        channel: "WHATSAPP",
+        toAddress: phone,
+        providerMessageId: randomUUID(),
+        payload: {},
+      },
+    });
+    await tx.inAppNotification.create({
+      data: { organizationId: orgId, userId, kind: "SYSTEM_ALERT", title: "Fixture" },
+    });
+    await tx.notificationPreference.create({
+      data: { organizationId: orgId, userId, kind: "TASK_DUE", delivery: "IN_APP" },
+    });
+    await tx.notificationDigestSetting.create({ data: { organizationId: orgId, userId } });
     return { team, firm, project, tower, unit, plan, contact, phone, enquiry, deal, stage };
   });
 }

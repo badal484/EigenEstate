@@ -34,10 +34,12 @@ const base = {
   S3_SECRET_ACCESS_KEY: "secret",
   SESSION_SECRET: "local-dev-only-session-secret-change-me",
   MFA_ENCRYPTION_KEY: "local-dev-only-two-step-key-change-me",
+  MASTER_ENCRYPTION_KEY: "local-dev-only-master-key-change-me",
 };
 const prodSecrets = {
   SESSION_SECRET: "a-real-production-session-secret-0123456789",
   MFA_ENCRYPTION_KEY: "a-real-production-encryption-key-0123456789",
+  MASTER_ENCRYPTION_KEY: "a-real-production-master-key-0123456789abc",
 };
 
 describe(".env.example", () => {

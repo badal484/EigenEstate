@@ -16,6 +16,7 @@ export function testEnv(overrides: Record<string, string> = {}): ApiEnv {
     CORS_ORIGINS: "http://localhost:5173",
     SESSION_SECRET: "local-dev-only-session-secret-for-tests",
     MFA_ENCRYPTION_KEY: "local-dev-only-two-step-key-for-tests",
+    MASTER_ENCRYPTION_KEY: "local-dev-only-master-key-for-tests",
     ...overrides,
   });
 }

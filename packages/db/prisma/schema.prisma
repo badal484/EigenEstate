@@ -1530,3 +1530,482 @@ model ImportJob {
   @@index([organizationId])
   @@map("import_jobs")
 }
+
+// ============================================================================
+// Encryption of secrets (Prompt 4). Envelope encryption: each company has its own
+// data key, stored only in wrapped (encrypted) form by the master key.
+// ============================================================================
+
+enum DataKeyStatus {
+  ACTIVE
+  RETIRED
+}
+
+/// A company's data keys. `wrappedKey` is the AES-256 data key encrypted by the master key
+/// version `masterKeyVersion`; without the master key it is useless.
+model OrganizationDataKey {
+  id               String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String        @map("organization_id") @db.Uuid
+  version          Int
+  wrappedKey       String        @map("wrapped_key")
+  masterKeyVersion Int           @map("master_key_version")
+  status           DataKeyStatus @default(ACTIVE)
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([organizationId, version])
+  @@index([organizationId])
+  @@map("organization_data_keys")
+}
+
+// ============================================================================
+// Notification hub (Prompt 4): every message that leaves Eigen Estate.
+// ============================================================================
+
+enum MessageChannel {
+  EMAIL
+  WHATSAPP
+  SMS
+  IN_APP
+  VOICE
+}
+
+enum MessagePurpose {
+  SERVICE
+  MARKETING
+  ACCOUNT
+}
+
+enum MessageDirection {
+  OUTBOUND
+  INBOUND
+}
+
+enum MessageRecipientType {
+  CONTACT
+  USER
+  EMAIL_ADDRESS
+}
+
+enum MessageStatus {
+  SCHEDULED
+  QUEUED
+  SENDING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  BLOCKED
+  SKIPPED
+  CANCELLED
+  RECEIVED
+}
+
+enum MessagePriority {
+  NORMAL
+  URGENT
+}
+
+enum ConnectionProvider {
+  FAKE
+  SMTP
+  SES
+  META
+  PLIVO
+}
+
+enum ConnectionStatus {
+  ACTIVE
+  PAUSED
+  DISCONNECTED
+}
+
+enum CircuitState {
+  CLOSED
+  OPEN
+  HALF_OPEN
+}
+
+enum TemplateApprovalStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  PAUSED
+}
+
+enum WhatsappCategory {
+  UTILITY
+  MARKETING
+  AUTHENTICATION
+}
+
+enum DltContentType {
+  TRANSACTIONAL
+  SERVICE_IMPLICIT
+  SERVICE_EXPLICIT
+  PROMOTIONAL
+}
+
+enum ConversationStatus {
+  OPEN
+  PENDING
+  CLOSED
+}
+
+enum WebhookEventStatus {
+  RECEIVED
+  PROCESSED
+  IGNORED
+  FAILED
+}
+
+enum NotificationKind {
+  LEAD_ASSIGNED
+  SITE_VISIT_SOON
+  TASK_DUE
+  CUSTOMER_MESSAGE
+  MESSAGE_FAILED
+  SYSTEM_ALERT
+}
+
+enum NotificationDelivery {
+  IN_APP
+  EMAIL
+  BOTH
+  DIGEST
+}
+
+/// Company messaging settings (one row per company, created on first use).
+model MessagingSettings {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId        String   @unique @map("organization_id") @db.Uuid
+  /// URGENT service messages may go out in quiet hours (where the law allows).
+  allowUrgentInQuietHours Boolean @default(false) @map("allow_urgent_in_quiet_hours")
+  /// Days the rendered text of a message is kept; afterwards only the status record stays.
+  retentionDays         Int      @default(180) @map("retention_days")
+  /// When a channel fails, try the next allowed channel (if the template allows it).
+  fallbackEnabled       Boolean  @default(true) @map("fallback_enabled")
+  /// Development only: the message simulator moves this company's clock forward.
+  devClockOffsetMinutes Int      @default(0) @map("dev_clock_offset_minutes")
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@map("messaging_settings")
+}
+
+/// A company's connection to a message provider (its own WhatsApp number, SMS sender,
+/// email sender). Secrets are encrypted with the company's data key.
+model ChannelConnection {
+  id                  String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId      String             @map("organization_id") @db.Uuid
+  channel             MessageChannel
+  provider            ConnectionProvider
+  name                String
+  status              ConnectionStatus   @default(ACTIVE)
+  /// Non-secret settings (from address, WhatsApp ids, DLT entity id and headers, limits).
+  settings            Json               @default("{}")
+  /// { "<name>": "enc:v1:..." } encrypted with the company's data key.
+  encryptedSecrets    Json               @default("{}") @map("encrypted_secrets")
+  /// { "<name>": "1234" } last 4 characters, safe to show.
+  secretHints         Json               @default("{}") @map("secret_hints")
+  /// Circuit breaker.
+  circuitState        CircuitState       @default(CLOSED) @map("circuit_state")
+  consecutiveFailures Int                @default(0) @map("consecutive_failures")
+  pausedUntil         DateTime?          @map("paused_until") @db.Timestamptz(3)
+  lastError           String?            @map("last_error")
+  lastErrorAt         DateTime?          @map("last_error_at") @db.Timestamptz(3)
+  /// WhatsApp number health (synced from Meta).
+  qualityRating       String?            @map("quality_rating")
+  healthCheckedAt     DateTime?          @map("health_checked_at") @db.Timestamptz(3)
+  createdByUserId     String?            @map("created_by_user_id") @db.Uuid
+  createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@map("channel_connections")
+}
+
+model MessageTemplate {
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String           @map("organization_id") @db.Uuid
+  key             String
+  name            String
+  purpose         ContactPurpose
+  /// Channels in the order to try when the sender says "use template default".
+  defaultChannels MessageChannel[] @default([]) @map("default_channels")
+  /// If a channel fails, the next allowed channel may be used.
+  allowFallback   Boolean          @default(true) @map("allow_fallback")
+  isStarter       Boolean          @default(false) @map("is_starter")
+  archivedAt      DateTime?        @map("archived_at") @db.Timestamptz(3)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  versions TemplateVersion[]
+
+  @@unique([organizationId, key])
+  @@index([organizationId])
+  @@map("message_templates")
+}
+
+/// One version of a template for one channel and language. Editing an approved version
+/// creates a new version; messages keep the version they used.
+model TemplateVersion {
+  id                String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String                 @map("organization_id") @db.Uuid
+  templateId        String                 @map("template_id") @db.Uuid
+  channel           MessageChannel
+  locale            String
+  version           Int
+  status            TemplateApprovalStatus @default(DRAFT)
+  /// Email subject.
+  subject           String?
+  /// Text with {{variables}} (email HTML is built from it).
+  body              String
+  /// [{ "name": "amount", "type": "money" }]
+  variables         Json                   @default("[]")
+  waCategory        WhatsappCategory?      @map("wa_category")
+  waTemplateName    String?                @map("wa_template_name")
+  waTemplateId      String?                @map("wa_template_id")
+  dltTemplateId     String?                @map("dlt_template_id")
+  dltHeader         String?                @map("dlt_header")
+  dltContentType    DltContentType?        @map("dlt_content_type")
+  /// The text exactly as registered on the DLT portal, with {#var#} placeholders.
+  dltText           String?                @map("dlt_text")
+  rejectionReason   String?                @map("rejection_reason")
+  submittedAt       DateTime?              @map("submitted_at") @db.Timestamptz(3)
+  approvedAt        DateTime?              @map("approved_at") @db.Timestamptz(3)
+  approvedByUserId  String?                @map("approved_by_user_id") @db.Uuid
+  createdByUserId   String?                @map("created_by_user_id") @db.Uuid
+  createdAt         DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  template MessageTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@unique([templateId, channel, locale, version])
+  @@index([organizationId])
+  @@map("template_versions")
+}
+
+/// One conversation per contact and channel (WhatsApp, SMS, email replies).
+model Conversation {
+  id              String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String             @map("organization_id") @db.Uuid
+  contactId       String             @map("contact_id") @db.Uuid
+  channel         MessageChannel
+  connectionId    String?            @map("connection_id") @db.Uuid
+  /// The customer's phone or email on this conversation.
+  address         String
+  assignedUserId  String?            @map("assigned_user_id") @db.Uuid
+  status          ConversationStatus @default(OPEN)
+  unreadCount     Int                @default(0) @map("unread_count")
+  lastMessageAt   DateTime?          @map("last_message_at") @db.Timestamptz(3)
+  /// The customer's last message: WhatsApp free-form replies are allowed for 24 hours after it.
+  lastInboundAt   DateTime?          @map("last_inbound_at") @db.Timestamptz(3)
+  lastPreview     String?            @map("last_preview")
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([organizationId, contactId, channel])
+  @@index([organizationId])
+  @@map("conversations")
+}
+
+/// Internal notes on a conversation. Never sent to the customer.
+model ConversationNote {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  conversationId String   @map("conversation_id") @db.Uuid
+  authorUserId   String?  @map("author_user_id") @db.Uuid
+  body           String
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([conversationId])
+  @@map("conversation_notes")
+}
+
+/// Every message, outgoing or incoming. Account emails to people without a company have
+/// no organization_id (protected by the personal policy).
+model Message {
+  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId     String?              @map("organization_id") @db.Uuid
+  direction          MessageDirection     @default(OUTBOUND)
+  recipientType      MessageRecipientType @map("recipient_type")
+  contactId          String?              @map("contact_id") @db.Uuid
+  userId             String?              @map("user_id") @db.Uuid
+  purpose            MessagePurpose
+  priority           MessagePriority      @default(NORMAL)
+  templateKey        String?              @map("template_key")
+  templateVersionId  String?              @map("template_version_id") @db.Uuid
+  /// Channels the sender asked for, in order.
+  requestedChannels  MessageChannel[]     @default([]) @map("requested_channels")
+  channel            MessageChannel?
+  locale             String?
+  /// The language asked for when a fallback language was used.
+  languageFallbackFrom String?            @map("language_fallback_from")
+  status             MessageStatus
+  /// Why it was blocked, skipped or failed: [{ "channel": "SMS", "reason": "NO_CONSENT" }].
+  reasons            Json                 @default("[]")
+  idempotencyKey     String               @map("idempotency_key")
+  dedupeKey          String?              @map("dedupe_key")
+  scheduledFor       DateTime?            @map("scheduled_for") @db.Timestamptz(3)
+  nextAttemptAt      DateTime?            @map("next_attempt_at") @db.Timestamptz(3)
+  attempts           Int                  @default(0)
+  /// Variables (no secrets), kept to re-render for a fallback channel.
+  variables          Json                 @default("{}")
+  /// The message contains a one-time link: its text is never stored.
+  hasSecret          Boolean              @default(false) @map("has_secret")
+  toAddress          String?              @map("to_address")
+  subject            String?
+  bodyText           String?              @map("body_text")
+  bodyHtml           String?              @map("body_html")
+  contentDeletedAt   DateTime?            @map("content_deleted_at") @db.Timestamptz(3)
+  connectionId       String?              @map("connection_id") @db.Uuid
+  provider           ConnectionProvider?
+  providerMessageId  String?              @map("provider_message_id")
+  conversationId     String?              @map("conversation_id") @db.Uuid
+  waCategory         WhatsappCategory?    @map("wa_category")
+  costEstimateMinor  BigInt               @default(0) @map("cost_estimate_minor")
+  currency           String               @default("INR") @db.Char(3)
+  /// Related records for the timeline.
+  dealId             String?              @map("deal_id") @db.Uuid
+  bookingId          String?              @map("booking_id") @db.Uuid
+  siteVisitId        String?              @map("site_visit_id") @db.Uuid
+  enquiryId          String?              @map("enquiry_id") @db.Uuid
+  documentRef        String?              @map("document_ref")
+  /// Incoming media stored in file storage.
+  mediaKey           String?              @map("media_key")
+  mediaType          String?              @map("media_type")
+  createdByUserId    String?              @map("created_by_user_id") @db.Uuid
+  queuedAt           DateTime?            @map("queued_at") @db.Timestamptz(3)
+  sentAt             DateTime?            @map("sent_at") @db.Timestamptz(3)
+  deliveredAt        DateTime?            @map("delivered_at") @db.Timestamptz(3)
+  readAt             DateTime?            @map("read_at") @db.Timestamptz(3)
+  failedAt           DateTime?            @map("failed_at") @db.Timestamptz(3)
+  createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  statusEvents MessageStatusEvent[]
+
+  @@index([organizationId])
+  @@index([contactId, createdAt])
+  @@index([conversationId, createdAt])
+  @@index([status, scheduledFor])
+  @@index([providerMessageId])
+  @@map("messages")
+}
+
+/// Every status change of a message, in arrival order. `applied` is false when a late
+/// update was not applied because the message had already moved further.
+model MessageStatusEvent {
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String?       @map("organization_id") @db.Uuid
+  messageId      String        @map("message_id") @db.Uuid
+  status         MessageStatus
+  detail         String?
+  source         String
+  applied        Boolean       @default(true)
+  occurredAt     DateTime      @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([messageId, occurredAt])
+  @@map("message_status_events")
+}
+
+/// Raw incoming webhook calls, kept for audit and processed once.
+model WebhookEvent {
+  id             String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String             @map("organization_id") @db.Uuid
+  connectionId   String             @map("connection_id") @db.Uuid
+  provider       ConnectionProvider
+  /// SHA-256 of the raw body: a replayed call is stored and processed only once.
+  bodyHash       String             @map("body_hash")
+  payload        Json
+  status         WebhookEventStatus @default(RECEIVED)
+  error          String?
+  processedAt    DateTime?          @map("processed_at") @db.Timestamptz(3)
+  receivedAt     DateTime           @default(now()) @map("received_at") @db.Timestamptz(3)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([connectionId, bodyHash])
+  @@index([organizationId])
+  @@map("webhook_events")
+}
+
+/// What reached a FAKE provider (local use and tests): the provider's view of a send.
+model FakeProviderMessage {
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String         @map("organization_id") @db.Uuid
+  channel           MessageChannel
+  toAddress         String         @map("to_address")
+  providerMessageId String         @map("provider_message_id")
+  payload           Json
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@map("fake_provider_messages")
+}
+
+/// In-app notifications for team members (the bell).
+model InAppNotification {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  userId         String           @map("user_id") @db.Uuid
+  kind           NotificationKind
+  title          String
+  body           String?
+  link           String?
+  /// Shown in the bell (false when the person chose "daily summary" only).
+  inApp          Boolean          @default(true) @map("in_app")
+  /// Waiting for the person's daily summary email.
+  digestPending  Boolean          @default(false) @map("digest_pending")
+  readAt         DateTime?        @map("read_at") @db.Timestamptz(3)
+  dedupeKey      String?          @map("dedupe_key")
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([organizationId, userId, dedupeKey])
+  @@index([organizationId])
+  @@index([userId, createdAt])
+  @@map("in_app_notifications")
+}
+
+/// How a person wants each kind of notification (missing row = the default for the kind).
+model NotificationPreference {
+  id             String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String               @map("organization_id") @db.Uuid
+  userId         String               @map("user_id") @db.Uuid
+  kind           NotificationKind
+  delivery       NotificationDelivery
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([organizationId, userId, kind])
+  @@index([organizationId])
+  @@map("notification_preferences")
+}
+
+/// A person's daily summary email time (India time) and when it was last sent.
+model NotificationDigestSetting {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  /// Minutes after midnight, India time.
+  digestMinute   Int       @default(1080) @map("digest_minute")
+  lastSentOn     DateTime? @map("last_sent_on") @db.Date
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([organizationId, userId])
+  @@index([organizationId])
+  @@map("notification_digest_settings")
+}

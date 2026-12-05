@@ -59,6 +59,34 @@ const email = {
   MAIL_FROM: z.string().default("Eigen Estate (local) <no-reply@eigen.local>"),
 };
 
+/**
+ * Envelope encryption of company secrets (provider tokens and keys). The master key
+ * wraps each company's data key; a KMS adapter replaces it in production (Prompt 14).
+ */
+const masterKey = {
+  MASTER_ENCRYPTION_KEY: secret,
+  /** Version number of MASTER_ENCRYPTION_KEY; raise it when the master key changes. */
+  MASTER_ENCRYPTION_KEY_VERSION: z.coerce.number().int().min(1).default(1),
+  /** Older master keys still needed until `pnpm keys:rotate --master`: "1:old,2:older". */
+  MASTER_ENCRYPTION_KEYS_PREVIOUS: z.string().optional(),
+};
+
+/** Notification hub settings shared by the API and the worker. */
+const messaging = {
+  /** Fake message providers write every message here as JSON (local use and tests). */
+  MESSAGE_FILE_DIR: z.string().default(".data/messages"),
+  /** Meta WhatsApp Cloud API base address (with version). */
+  WHATSAPP_GRAPH_URL: z
+    .url()
+    .default("https://graph.facebook.com/v21.0")
+    .transform((v) => v.replace(/\/+$/, "")),
+  /** Plivo REST API base address. */
+  PLIVO_API_URL: z
+    .url()
+    .default("https://api.plivo.com")
+    .transform((v) => v.replace(/\/+$/, "")),
+};
+
 const withLogLevel = <T extends { NODE_ENV: z.infer<typeof nodeEnvSchema>; LOG_LEVEL?: string }>(
   env: T,
 ) => ({ ...env, LOG_LEVEL: env.LOG_LEVEL ?? defaultLogLevel(env.NODE_ENV) });
@@ -102,6 +130,13 @@ export const apiEnvSchema = z
     AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(10),
     /** Google sign-in arrives in a later prompt; it must stay false until then. */
     GOOGLE_SIGNIN_ENABLED: booleanFlag(false),
+    ...masterKey,
+    ...messaging,
+    /** WhatsApp Embedded Signup: keep false until Eigen Estate is an approved Meta Tech Provider. */
+    WHATSAPP_EMBEDDED_SIGNUP_ENABLED: booleanFlag(false),
+    /** Meta app id and Embedded Signup configuration id (only with Embedded Signup). */
+    META_APP_ID: z.string().optional(),
+    META_SIGNUP_CONFIG_ID: z.string().optional(),
   })
   .superRefine((env, ctx) => {
     refineDemoLogin(env, ctx);
@@ -119,7 +154,11 @@ export const apiEnvSchema = z
       if (env.CORS_ORIGINS.includes("*")) {
         ctx.addIssue({ code: "custom", path: ["CORS_ORIGINS"], message: '"*" is not allowed' });
       }
-      for (const key of ["SESSION_SECRET", "MFA_ENCRYPTION_KEY"] as const) {
+      for (const key of [
+        "SESSION_SECRET",
+        "MFA_ENCRYPTION_KEY",
+        "MASTER_ENCRYPTION_KEY",
+      ] as const) {
         if (env[key].includes(LOCAL_SECRET_MARKER)) {
           ctx.addIssue({
             code: "custom",
@@ -157,9 +196,29 @@ export const workerEnvSchema = z
     /** Nightly reconciliation: cron expression and time zone. */
     RECONCILE_CRON: z.string().default("30 2 * * *"),
     RECONCILE_TZ: z.string().default("Asia/Kolkata"),
+    /** How often (ms) the worker sends scheduled messages and retries. */
+    NOTIFY_POLL_INTERVAL_MS: z.coerce.number().int().min(250).default(15_000),
+    /** File storage for incoming WhatsApp media (optional locally; media is skipped without it). */
+    S3_ENDPOINT: z.url().optional(),
+    S3_REGION: z.string().min(1).default("ap-south-1"),
+    S3_BUCKET: z.string().min(3).optional(),
+    S3_ACCESS_KEY_ID: z.string().min(1).optional(),
+    S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+    S3_FORCE_PATH_STYLE: booleanFlag(false),
     ...email,
+    ...masterKey,
+    ...messaging,
   })
-  .superRefine(refineDemoLogin)
+  .superRefine((env, ctx) => {
+    refineDemoLogin(env, ctx);
+    if (env.NODE_ENV === "production" && env.MASTER_ENCRYPTION_KEY.includes(LOCAL_SECRET_MARKER)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["MASTER_ENCRYPTION_KEY"],
+        message: "Replace the local placeholder value",
+      });
+    }
+  })
   .transform(withLogLevel);
 export type WorkerEnv = z.infer<typeof workerEnvSchema>;
 
@@ -173,6 +232,10 @@ export const dbScriptsEnvSchema = z.object({
   ADMIN_DATABASE_URL: postgresUrl.optional(),
   TEST_DATABASE_URL: postgresUrl.optional(),
   TEST_MIGRATION_DATABASE_URL: postgresUrl.optional(),
+  /** Needed by the seed (fake provider connections) and `pnpm keys:rotate`. */
+  MASTER_ENCRYPTION_KEY: z.string().optional(),
+  MASTER_ENCRYPTION_KEY_VERSION: z.coerce.number().int().min(1).default(1),
+  MASTER_ENCRYPTION_KEYS_PREVIOUS: z.string().optional(),
 });
 export type DbScriptsEnv = z.infer<typeof dbScriptsEnvSchema>;
 
