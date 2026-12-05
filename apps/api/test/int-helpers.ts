@@ -36,6 +36,8 @@ export interface IntApp {
   db: Db;
   storage: ReturnType<typeof fakeStorage>;
   voiceRooms: FakeVoiceRooms;
+  /** Everything the app logged (to explain a 500 in a test). */
+  logs: string[];
   limiters: {
     ip: MemoryRateLimiter;
     email: MemoryRateLimiter;
@@ -68,12 +70,13 @@ export async function intApp(
     createLogger({ name: "bus-test", level: "silent" }),
   );
   const voiceRooms = fakeVoiceRooms();
-  const { app } = await testApp({ db, storage, env: options.env, limiters, bus, voiceRooms });
+  const { app, logs } = await testApp({ db, storage, env: options.env, limiters, bus, voiceRooms });
   return {
     app,
     db,
     storage,
     voiceRooms,
+    logs,
     limiters,
     async close() {
       await app.close();

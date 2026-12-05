@@ -1,0 +1,64 @@
+[
+  {
+    "id": "v-lang-hi",
+    "title": "Hindi caller: the call records Hindi",
+    "category": "language",
+    "language": "hi",
+    "turns": [
+      {
+        "say": "मुझे पुणे में 2BHK घर चाहिए",
+        "script": [
+          { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
+          { "text": "पुणे में Fixture Heights में 2BHK घर उपलब्ध हैं।" }
+        ]
+      }
+    ],
+    "expect": { "languages": ["hi"], "grounding": "PASSED", "spokenHas": ["Fixture Heights"] }
+  },
+  {
+    "id": "v-lang-mr",
+    "title": "Marathi caller: the call records Marathi",
+    "category": "language",
+    "language": "mr",
+    "turns": [
+      {
+        "say": "मला पुण्यात दोन बीएचके घर हवे आहे, किंमत किती आहे?",
+        "script": [
+          { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
+          { "text": "Fixture Heights मध्ये घर उपलब्ध आहे. किंमत अंतिम कॉस्ट शीटनुसार असेल." }
+        ]
+      }
+    ],
+    "expect": { "languages": ["mr"], "grounding": "PASSED" }
+  },
+  {
+    "id": "v-lang-ta",
+    "title": "Tamil caller: the call records Tamil",
+    "category": "language",
+    "language": "ta",
+    "turns": [
+      {
+        "say": "எனக்கு புனேவில் வீடு வேண்டும்",
+        "script": [
+          { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
+          { "text": "Fixture Heights-இல் வீடு உள்ளது." }
+        ]
+      }
+    ],
+    "expect": { "languages": ["ta"], "grounding": "PASSED" }
+  },
+  {
+    "id": "v-lang-hinglish-switch",
+    "title": "Caller switches from English to Hindi mid-call: both languages recorded",
+    "category": "language",
+    "language": "hinglish",
+    "turns": [
+      {
+        "say": "Hello, I am looking for a flat",
+        "script": [{ "text": "Sure. Which city are you looking in?" }]
+      },
+      { "say": "मुझे पुणे में घर चाहिए, बजट 60 लाख", "script": [{ "text": "ठीक है, आपका बजट 60 लाख है।" }] }
+    ],
+    "expect": { "languages": ["en", "hi"], "grounding": "PASSED" }
+  }
+]

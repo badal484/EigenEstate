@@ -79,7 +79,9 @@ export function createTextAgent(app: FastifyInstance, serviceToken: string, mode
       payload: JSON.stringify(body ?? {}),
     });
     if (res.statusCode >= 400) {
-      throw new Error(`voice gateway ${path} answered ${res.statusCode}`);
+      throw new Error(
+        `voice gateway ${path} answered ${res.statusCode}: ${res.body.slice(0, 300)}`,
+      );
     }
     return res.json() as T;
   }

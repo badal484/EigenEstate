@@ -5,7 +5,8 @@
   "type": "module",
   "description": "The AI property advisor: conversation loop, tools, guardrails, prompts and model adapters (shared by chat and voice)",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./eval": "./eval/runner.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

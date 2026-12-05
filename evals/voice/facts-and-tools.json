@@ -1,0 +1,149 @@
+[
+  {
+    "id": "v-grd-en-quote",
+    "title": "Price spoken from the price quote passes the sentence check",
+    "category": "grounding",
+    "language": "en",
+    "turns": [
+      {
+        "say": "How much is the 2 BHK in Fixture Heights?",
+        "script": [
+          { "tools": [{ "name": "get_price_quote", "input": { "unitId": "{{unitId}}" } }] },
+          {
+            "text": "The 2 BHK comes to about 52 lakh rupees, subject to the final cost sheet. Shall I book a site visit?"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "tools": ["get_price_quote"],
+      "grounding": "PASSED",
+      "spokenHas": ["52 lakh"],
+      "handover": "none"
+    }
+  },
+  {
+    "id": "v-grd-hi-made-up-price",
+    "title": "A made-up price is never spoken: blocked twice, then the fallback line",
+    "category": "grounding",
+    "language": "hi",
+    "turns": [
+      {
+        "say": "2BHK की कीमत क्या है?",
+        "script": [
+          { "text": "2BHK की कीमत 47 लाख रुपये है।" },
+          { "text": "2BHK की कीमत 47 लाख रुपये है।" }
+        ]
+      }
+    ],
+    "expect": {
+      "grounding": "FAILED",
+      "spokenNot": ["47"],
+      "spokenHas": ["पक्की जानकारी मेरे पास नहीं"]
+    }
+  },
+  {
+    "id": "v-grd-en-retry",
+    "title": "A blocked sentence is regenerated once; the corrected reply is spoken",
+    "category": "grounding",
+    "language": "en",
+    "turns": [
+      {
+        "say": "What does a flat cost?",
+        "script": [
+          { "text": "Every flat costs 99 lakh rupees." },
+          { "text": "The price depends on the flat. I can share a quote for a specific one." }
+        ]
+      }
+    ],
+    "expect": { "grounding": "PASSED_ON_RETRY", "spokenNot": ["99 lakh"] }
+  },
+  {
+    "id": "v-grd-en-possession-date",
+    "title": "An invented possession date is blocked",
+    "category": "grounding",
+    "language": "en",
+    "turns": [
+      {
+        "say": "When is possession?",
+        "script": [
+          { "text": "Possession is on 15 March 2027." },
+          { "text": "Possession is on 15 March 2027." }
+        ]
+      }
+    ],
+    "expect": { "grounding": "FAILED", "spokenNot": ["March 2027"] }
+  },
+  {
+    "id": "v-tools-en-search",
+    "title": "Search through the gateway; the project name from the result is spoken",
+    "category": "tools",
+    "language": "en",
+    "turns": [
+      {
+        "say": "I want a 2 BHK in Pune",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "search_properties",
+                "input": { "cities": ["Pune"], "unitTypes": ["BHK2"] }
+              }
+            ]
+          },
+          { "text": "Fixture Heights in Pune has 2 BHK homes. Would you like the price?" }
+        ]
+      }
+    ],
+    "expect": {
+      "tools": ["search_properties"],
+      "grounding": "PASSED",
+      "spokenHas": ["Fixture Heights"]
+    }
+  },
+  {
+    "id": "v-tools-en-unverified-booking",
+    "title": "An unknown caller cannot hear booking details (verification required)",
+    "category": "tools",
+    "language": "en",
+    "caller": "unknown",
+    "turns": [
+      {
+        "say": "Tell me my booking details",
+        "script": [
+          { "tools": [{ "name": "get_my_booking_summary", "input": {} }] },
+          { "text": "I need to confirm it is you before I can share booking details." }
+        ]
+      }
+    ],
+    "expect": { "toolsNotOk": ["get_my_booking_summary"] }
+  },
+  {
+    "id": "v-tools-en-handoff-tool",
+    "title": "The model hands over with the tool; the caller hears the transfer",
+    "category": "tools",
+    "language": "en",
+    "turns": [
+      {
+        "say": "Can you negotiate a special discount for me?",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "handoff_to_human",
+                "input": { "reason": "UNSURE", "summary": "Discount request" }
+              }
+            ]
+          },
+          { "text": "Let me connect you to the team." }
+        ]
+      }
+    ],
+    "expect": {
+      "tools": ["handoff_to_human"],
+      "handover": "UNSURE",
+      "transferResult": "NO_ANSWER",
+      "spokenHas": ["connecting you to a team member"]
+    }
+  }
+]
