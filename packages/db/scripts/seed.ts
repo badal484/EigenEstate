@@ -12,6 +12,7 @@ import { loadConfigOrExit, loadDotEnv } from "@eigen/shared/node";
 import { z } from "zod";
 import { createDb } from "../src/client.ts";
 import { createOrganizationWithOwner } from "../src/organizations.ts";
+import { seedCrm } from "./seed-crm.ts";
 
 loadDotEnv();
 const env = loadConfigOrExit(() =>
@@ -67,6 +68,10 @@ try {
     }
     await createOrganizationWithOwner(db, company);
     console.log(`created  ${company.name} (${company.slug}), owner ${company.owner.email}`);
+  }
+  // Fake CRM data (projects, units, contacts, enquiries, deals, a partner firm).
+  for (const [i, company] of DEMO_COMPANIES.entries()) {
+    console.log(`crm      ${company.slug}: ${await seedCrm(db, company, i)}`);
   }
   // Show isolation: each company sees only itself.
   for (const company of DEMO_COMPANIES) {
