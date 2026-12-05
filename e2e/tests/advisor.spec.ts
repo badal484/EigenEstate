@@ -66,12 +66,17 @@ async function turnOnAdvisor(
   }
 }
 
+/** Sends as the customer; the simulator empties the message box once the company received it. */
 async function customerSays(page: Page, phone: string, name: string, text: string) {
   await page.goto("/dev/simulator");
-  await page.getByLabel("Customer phone").fill(phone);
-  await page.getByLabel("Customer name (WhatsApp profile)").fill(name);
-  await page.getByLabel("Message", { exact: true }).fill(text);
-  await page.getByRole("button", { name: "Send to the company" }).click();
+  const message = page.getByLabel("Message", { exact: true });
+  await expect(async () => {
+    await page.getByLabel("Customer phone").fill(phone);
+    await page.getByLabel("Customer name (WhatsApp profile)").fill(name);
+    await message.fill(text);
+    await page.getByRole("button", { name: "Send to the company" }).click();
+    await expect(message).toHaveValue("", { timeout: 5_000 });
+  }).toPass({ timeout: 30_000 });
 }
 
 /** Waits until the simulator's outbox shows a message with this text. */
