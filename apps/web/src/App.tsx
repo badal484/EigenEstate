@@ -47,6 +47,13 @@ import { ProjectsPage } from "./pages/crm/ProjectsPage.tsx";
 import { SiteVisitsPage } from "./pages/crm/SiteVisitsPage.tsx";
 import { TasksPage } from "./pages/crm/TasksPage.tsx";
 import { UnitDetailPage } from "./pages/crm/UnitDetailPage.tsx";
+import { UnsubscribePage } from "./pages/auth/UnsubscribePage.tsx";
+import { ChannelsPage } from "./pages/notify/ChannelsPage.tsx";
+import { InboxPage } from "./pages/notify/InboxPage.tsx";
+import { MessageDetailPage, MessagesPage } from "./pages/notify/MessagesPage.tsx";
+import { NotificationsPage } from "./pages/notify/NotificationsPage.tsx";
+import { SimulatorPage } from "./pages/notify/SimulatorPage.tsx";
+import { TemplateDetailPage, TemplatesPage } from "./pages/notify/TemplatesPage.tsx";
 
 const guarded = (permission: Permission, element: ReactElement) => (
   <RequireCompany permission={permission}>{element}</RequireCompany>
@@ -73,6 +80,20 @@ const crmRoutes = [
   { path: "settings/crm", element: <CrmSettingsPage /> },
 ];
 
+/** Notification hub screens. The simulator exists only in development builds. */
+const notifyRoutes = [
+  { path: "notifications", element: <NotificationsPage /> },
+  { path: "inbox", element: guarded("inbox.view", <InboxPage />) },
+  { path: "messages", element: guarded("messages.view", <MessagesPage />) },
+  { path: "messages/:id", element: guarded("messages.view", <MessageDetailPage />) },
+  { path: "settings/templates", element: guarded("messages.view", <TemplatesPage />) },
+  { path: "settings/templates/:id", element: guarded("messages.view", <TemplateDetailPage />) },
+  { path: "settings/channels", element: guarded("channels.manage", <ChannelsPage />) },
+  ...(import.meta.env.DEV
+    ? [{ path: "dev/simulator", element: guarded("channels.manage", <SimulatorPage />) }]
+    : []),
+];
+
 export const routes = [
   {
     element: <AuthLayout />,
@@ -90,6 +111,7 @@ export const routes = [
       { path: "/reset-password", element: <ResetPasswordPage /> },
       { path: "/verify-email", element: <VerifyEmailPage /> },
       { path: "/invite", element: <InvitePage /> },
+      { path: "/unsubscribe", element: <UnsubscribePage /> },
     ],
   },
   {
@@ -116,6 +138,7 @@ export const routes = [
                 ),
               },
               ...crmRoutes,
+              ...notifyRoutes,
               { path: "settings/company", element: <CompanySettingsPage /> },
               {
                 path: "settings/security",

@@ -106,7 +106,7 @@ describe("home page", () => {
       "TODO",
     );
     expect(before.checklist.find((i: { key: string }) => i.key === "connect_whatsapp").status).toBe(
-      "COMING_SOON",
+      "TODO",
     );
     await createProject(c.owner.browser);
     const contact = await createContact(c.agent1.browser);
@@ -115,6 +115,12 @@ describe("home page", () => {
     expect(after.checklist.find((i: { key: string }) => i.key === "add_project").status).toBe(
       "DONE",
     );
+    // Connecting WhatsApp (here the simulated provider) completes "Connect WhatsApp".
+    expectStatus(await c.owner.browser.post(api("/simulator/connect")), 200);
+    const connected = expectStatus(await c.owner.browser.get(api("/organization")), 200);
+    expect(
+      connected.checklist.find((i: { key: string }) => i.key === "connect_whatsapp").status,
+    ).toBe("DONE");
 
     const owner = expectStatus(await c.owner.browser.get(api("/crm/home")), 200);
     expect(owner.projects).toBe(1);

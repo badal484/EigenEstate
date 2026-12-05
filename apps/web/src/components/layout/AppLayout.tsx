@@ -11,6 +11,7 @@ import { LanguageSwitcher } from "./LanguageSwitcher.tsx";
 import { Sidebar } from "./Sidebar.tsx";
 import { ThemeToggle } from "./ThemeToggle.tsx";
 import { UserMenu } from "./UserMenu.tsx";
+import { NotificationBell } from "../../notify/NotificationBell.tsx";
 
 /** Shown to everyone in a company while Eigen Estate support may view its data. */
 function SupportBanner() {
@@ -71,6 +72,7 @@ export function AppLayout() {
           <CompanySwitcher />
         </div>
         <div className="flex items-center gap-2">
+          <NotificationBell />
           <LanguageSwitcher />
           <ThemeToggle />
           <UserMenu />

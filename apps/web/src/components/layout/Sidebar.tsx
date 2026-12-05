@@ -19,6 +19,8 @@ interface Item {
   /** Shown only without this permission (the partner portal is for partners, not managers). */
   notWith?: Permission;
   platform?: boolean;
+  /** Development builds only (the message simulator). */
+  devOnly?: boolean;
 }
 
 /** Modules from later prompts are listed as "coming soon". */
@@ -45,6 +47,16 @@ const GROUPS: Array<{ heading?: NavKey; items: Item[] }> = [
       { key: "visits", to: "/visits", permission: "crm.contacts.view" },
       { key: "partners", to: "/partners", permission: "partners.view" },
       { key: "data", to: "/data", anyOf: ["crm.import", "crm.export"] },
+    ],
+  },
+  {
+    heading: "messaging",
+    items: [
+      { key: "inbox", to: "/inbox", permission: "inbox.view" },
+      { key: "messages", to: "/messages", permission: "messages.view" },
+      { key: "templates", to: "/settings/templates", permission: "messages.view" },
+      { key: "channels", to: "/settings/channels", permission: "channels.manage" },
+      { key: "simulator", to: "/dev/simulator", permission: "channels.manage", devOnly: true },
     ],
   },
   {
@@ -85,11 +97,12 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useTranslation();
   const { session, can } = useSession();
   const visible = (i: Item) =>
-    i.platform
+    (!i.devOnly || import.meta.env.DEV) &&
+    (i.platform
       ? !!session?.user.isPlatformAdmin
       : (!i.permission || can(i.permission)) &&
         (!i.anyOf || i.anyOf.some((p) => can(p))) &&
-        (!i.notWith || !can(i.notWith));
+        (!i.notWith || !can(i.notWith)));
   return (
     <nav aria-label={t("nav.label")} className="flex flex-col gap-4 p-3">
       {GROUPS.map((group, gi) => {

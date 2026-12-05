@@ -43,8 +43,14 @@ interface ChecklistState {
 
 /** Checklist items the company has already completed (read inside its own context). */
 async function checklistDone(tx: TenantTx): Promise<ChecklistKey[]> {
-  const projects = await tx.project.count();
-  return projects > 0 ? ["add_project"] : [];
+  const [projects, whatsapp] = await Promise.all([
+    tx.project.count(),
+    tx.channelConnection.count({ where: { channel: "WHATSAPP", status: { not: "DISCONNECTED" } } }),
+  ]);
+  const done: ChecklistKey[] = [];
+  if (projects > 0) done.push("add_project");
+  if (whatsapp > 0) done.push("connect_whatsapp");
+  return done;
 }
 
 export function organizationView(
