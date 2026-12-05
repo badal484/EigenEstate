@@ -19,6 +19,7 @@ const CHECKLIST_LINKS: Partial<Record<string, string>> = {
   add_project: "/projects",
   connect_whatsapp: "/settings/channels",
   setup_ai_advisor: "/settings/advisor",
+  setup_voice_advisor: "/settings/voice",
 };
 
 /** Simple counts for the CRM (only what the person may see). */

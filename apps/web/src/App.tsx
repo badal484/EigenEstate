@@ -59,6 +59,12 @@ import { AdvisorSessionPage } from "./pages/advisor/AdvisorSessionPage.tsx";
 import { AdvisorSettingsPage } from "./pages/advisor/AdvisorSettingsPage.tsx";
 import { KnowledgePage } from "./pages/advisor/KnowledgePage.tsx";
 import { PlaygroundPage } from "./pages/advisor/PlaygroundPage.tsx";
+import { CallDetailPage } from "./pages/voice/CallDetailPage.tsx";
+import { CallsPage } from "./pages/voice/CallsPage.tsx";
+import { PhoneNumbersPage } from "./pages/voice/PhoneNumbersPage.tsx";
+import { TalkPage } from "./pages/voice/TalkPage.tsx";
+import { VoiceHealthPage } from "./pages/voice/VoiceHealthPage.tsx";
+import { VoiceSettingsPage } from "./pages/voice/VoiceSettingsPage.tsx";
 
 const guarded = (permission: Permission, element: ReactElement) => (
   <RequireCompany permission={permission}>{element}</RequireCompany>
@@ -108,6 +114,16 @@ const advisorRoutes = [
   { path: "settings/advisor", element: guarded("advisor.dashboard.view", <AdvisorSettingsPage />) },
 ];
 
+/** Voice advisor screens (Prompt 6). */
+const voiceRoutes = [
+  { path: "voice/calls", element: guarded("voice.calls.view", <CallsPage />) },
+  { path: "voice/calls/:id", element: guarded("voice.calls.view", <CallDetailPage />) },
+  { path: "voice/talk", element: guarded("voice.test", <TalkPage />) },
+  { path: "voice/health", element: guarded("voice.calls.view", <VoiceHealthPage />) },
+  { path: "settings/voice", element: guarded("voice.manage", <VoiceSettingsPage />) },
+  { path: "settings/voice/numbers", element: guarded("voice.manage", <PhoneNumbersPage />) },
+];
+
 export const routes = [
   {
     element: <AuthLayout />,
@@ -154,6 +170,7 @@ export const routes = [
               ...crmRoutes,
               ...notifyRoutes,
               ...advisorRoutes,
+              ...voiceRoutes,
               { path: "settings/company", element: <CompanySettingsPage /> },
               {
                 path: "settings/security",

@@ -1,3 +1,4 @@
+import { loadVoicePrompts, speechSample, voicePhrase } from "@eigen/agent";
 import { emitEvent, getVoiceSettings, canContact, type TenantTx } from "@eigen/db";
 import { Prisma, type Call, type PhoneNumber } from "@prisma/client";
 import {
@@ -90,6 +91,7 @@ export const voiceManageRoutes =
         silenceMaxPrompts: v.silenceMaxPrompts,
         pronunciations: (v.pronunciations ?? []) as Array<{ term: string; say: string }>,
         transferList: z.array(z.any()).catch([]).parse(v.transferList),
+        fillers: loadVoicePrompts(ctx.advisor.promptVersion).fillers,
         usingFakeSpeech: usingFakeSpeech(),
         liveKitConfigured: ctx.voiceRooms.configured,
       };
@@ -103,6 +105,45 @@ export const voiceManageRoutes =
       async (req) => {
         const m = requireMember(req, "voice.manage");
         return db.withMember(m, (tx) => settingsView(tx, m.orgId));
+      },
+    );
+
+    app.get(
+      "/voice/settings/sample",
+      {
+        schema: {
+          tags,
+          summary:
+            "Play sample: the opening line in one language and voice (Sarvam when a key is set, otherwise a placeholder tone)",
+          querystring: z.object({
+            locale: z.enum(LOCALE_CODES),
+            voice: z.string().trim().min(1).max(60),
+          }),
+        },
+      },
+      async (req, reply) => {
+        const m = requireMember(req, "voice.manage");
+        const prompts = loadVoicePrompts(ctx.advisor.promptVersion);
+        const text = voicePhrase(prompts, "openingNoRecording", req.query.locale, {
+          name: "Asha",
+          company: m.organization.name,
+        });
+        try {
+          const sample = await speechSample({
+            text,
+            locale: req.query.locale,
+            voice: req.query.voice,
+            sarvamApiKey: env.SARVAM_API_KEY ?? "",
+          });
+          return reply
+            .header("content-type", "audio/wav")
+            .header("cache-control", "private, max-age=600")
+            .header("x-speech-provider", sample.provider)
+            .send(sample.wav);
+        } catch {
+          req.log.warn("voice sample failed");
+          throw new AppError(ErrorCode.VOICE_NOT_CONFIGURED);
+        }
       },
     );
 
@@ -688,6 +729,8 @@ export const voiceManageRoutes =
             "Talk to the advisor: a test call from the browser (microphone, or text with fake speech). Nothing is sent to customers or saved to the CRM.",
           body: z.object({
             mode: z.enum(["BROWSER_AUDIO", "BROWSER_TEXT"]).default("BROWSER_TEXT"),
+            /** Talk as this contact (tools read their data; nothing is saved or sent). */
+            contactId: z.uuid().nullable().default(null),
           }),
           response: { 200: testCallOut },
         },
@@ -701,6 +744,10 @@ export const voiceManageRoutes =
         const id = crypto.randomUUID();
         const room = `call-${id}`;
         const locale = await db.withMember(m, async (tx) => {
+          // The tester must be able to see the contact (record visibility applies).
+          const contact = req.body.contactId
+            ? found(await tx.contact.findUnique({ where: { id: req.body.contactId } }))
+            : null;
           await tx.call.create({
             data: {
               id,
@@ -711,6 +758,7 @@ export const voiceManageRoutes =
               testMode: true,
               requestedByUserId: m.userId,
               roomName: room,
+              contactId: contact?.id ?? null,
             },
           });
           return m.auth.user.locale ?? m.organization.defaultLocale;

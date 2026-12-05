@@ -69,6 +69,16 @@ const GROUPS: Array<{ heading?: NavKey; items: Item[] }> = [
     ],
   },
   {
+    heading: "voice",
+    items: [
+      { key: "calls", to: "/voice/calls", permission: "voice.calls.view" },
+      { key: "talk", to: "/voice/talk", permission: "voice.test" },
+      { key: "voiceHealth", to: "/voice/health", permission: "voice.calls.view" },
+      { key: "voiceSettings", to: "/settings/voice", permission: "voice.manage" },
+      { key: "phoneNumbers", to: "/settings/voice/numbers", permission: "voice.manage" },
+    ],
+  },
+  {
     heading: "properties",
     items: [
       { key: "projects", to: "/projects", permission: "properties.view" },

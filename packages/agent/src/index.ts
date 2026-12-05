@@ -19,3 +19,4 @@ export * from "./setup.ts";
 export * from "./voice/index.ts";
 export * from "./voice/rooms.ts";
 export * from "./voice/after-call.ts";
+export * from "./voice/sample.ts";

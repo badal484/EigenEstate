@@ -41,6 +41,7 @@ import {
 import {
   addSpeakable,
   AppError,
+  DEFAULT_VOICES,
   ErrorCode,
   isSupportedLocale,
   normalizePhone,
@@ -110,21 +111,6 @@ const startSchema = z.object({
   callerVerified: z.boolean(),
 });
 type StartPayload = z.infer<typeof startSchema>;
-
-/** Default Sarvam Bulbul voices per language (companies can change them in settings). */
-export const DEFAULT_VOICES: Record<string, string> = {
-  en: "priya",
-  hi: "priya",
-  mr: "shreya",
-  gu: "kavya",
-  ta: "kavitha",
-  te: "kavya",
-  kn: "shreya",
-  bn: "ritu",
-  ml: "kavitha",
-  pa: "simran",
-  or: "ishita",
-};
 
 function sealVault(vault: MaskVault): string {
   return JSON.stringify({ values: [...vault.values.entries()], counters: vault.counters });

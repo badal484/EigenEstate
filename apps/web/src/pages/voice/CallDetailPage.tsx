@@ -1,0 +1,188 @@
+import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { useParams } from "react-router";
+import type { CallDetail } from "@eigen/shared";
+import { Alert, Card, ErrorState, PageHeader, Spinner } from "../../components/ui/index.ts";
+import { useEnumT, useFmt } from "../../crm/format.ts";
+import { Badge, Facts, TextLink } from "../../crm/ui.tsx";
+import { api } from "../../lib/api.ts";
+import {
+  CallStatusBadge,
+  METRIC_KEYS,
+  OutcomeBadge,
+  recordingUrl,
+  Transcript,
+  useDuration,
+  useMs,
+  VOICE_KEY,
+} from "../../voice/common.tsx";
+
+/** One call: recording, transcript, summary, tools, handover, cost and speed per turn. */
+export function CallDetailPage() {
+  const { id = "" } = useParams();
+  const { t } = useTranslation();
+  const enumT = useEnumT();
+  const fmt = useFmt();
+  const ms = useMs();
+  const duration = useDuration();
+  const call = useQuery({
+    queryKey: [...VOICE_KEY, "call", id],
+    queryFn: () => api.get<CallDetail>(`/voice/calls/${id}`),
+    // A live call keeps updating; a finished one waits for its after-call summary.
+    refetchInterval: (q) => {
+      const d = q.state.data;
+      return d && (!d.endedAt || !d.afterCallDone) ? 3000 : false;
+    },
+  });
+  if (call.isPending) return <Spinner />;
+  if (call.isError) return <ErrorState error={call.error} onRetry={() => void call.refetch()} />;
+  const c = call.data;
+  const agentTurns = c.transcript.filter((turn) => turn.speaker === "AGENT" && turn.metrics);
+  const tools = c.transcript.flatMap((turn) => turn.tools);
+  return (
+    <div className="mx-auto flex max-w-6xl flex-col gap-6">
+      <PageHeader
+        title={t("voice.detail.title", { when: fmt.dateTime(c.startedAt) })}
+        intro={t("voice.detail.intro")}
+        actions={<TextLink to="/voice/calls">{t("voice.detail.back")}</TextLink>}
+      />
+      {c.testMode && <Alert tone="info">{t("voice.detail.testCall")}</Alert>}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="flex flex-col gap-6 lg:col-span-2">
+          <Card title={t("voice.detail.recording")}>
+            {c.hasRecording ? (
+              <audio controls preload="none" src={recordingUrl(c.id)} className="w-full">
+                {t("voice.detail.noAudioSupport")}
+              </audio>
+            ) : (
+              <p className="text-sm text-slate-500">{enumT("recordingState", c.recordingState)}</p>
+            )}
+          </Card>
+          <Card title={t("voice.detail.summary")}>
+            {c.summary ? (
+              <div className="flex flex-col gap-2" data-testid="call-summary">
+                <p className="whitespace-pre-wrap text-sm">{c.summary}</p>
+                {c.nextStep && (
+                  <p className="text-sm">
+                    <span className="font-medium">{t("voice.detail.nextStep")}</span> {c.nextStep}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className="text-sm text-slate-500">
+                {c.endedAt ? t("voice.detail.summaryPending") : t("voice.detail.inProgress")}
+              </p>
+            )}
+          </Card>
+          <Card title={t("voice.detail.transcript")}>
+            <Transcript turns={c.transcript} />
+          </Card>
+        </div>
+        <div className="flex flex-col gap-6">
+          <Card title={t("voice.detail.facts")}>
+            <div className="mb-3 flex flex-wrap gap-1">
+              <CallStatusBadge status={c.status} />
+              <OutcomeBadge outcome={c.outcome} />
+            </div>
+            <Facts
+              items={[
+                [t("voice.calls.direction"), enumT("callDirection", c.direction)],
+                [t("voice.detail.mode"), enumT("callMode", c.mode)],
+                [
+                  t("voice.calls.contact"),
+                  c.contact ? (
+                    <TextLink to={`/contacts/${c.contact.id}`}>{c.contact.name}</TextLink>
+                  ) : (
+                    "—"
+                  ),
+                ],
+                [t("voice.detail.from"), c.fromNumber ?? "—"],
+                [t("voice.detail.to"), c.toNumber ?? "—"],
+                [t("voice.calls.duration"), duration(c.durationSeconds)],
+                [t("voice.calls.languages"), c.languages.join(", ") || "—"],
+                [t("voice.detail.ended"), fmt.dateTime(c.endedAt)],
+                ...(c.failureReason
+                  ? ([[t("voice.detail.failure"), c.failureReason]] as Array<[string, string]>)
+                  : []),
+              ]}
+            />
+          </Card>
+          <Card title={t("voice.detail.handover")}>
+            {c.handover ? (
+              <Facts
+                items={[
+                  [t("voice.detail.reason"), enumT("handoverReason", c.handover.reason)],
+                  [t("voice.detail.target"), c.handover.target ?? "—"],
+                  [t("voice.detail.result"), enumT("transferResult", c.handover.result)],
+                ]}
+              />
+            ) : (
+              <p className="text-sm text-slate-500">{t("voice.detail.noHandover")}</p>
+            )}
+          </Card>
+          <Card title={t("voice.detail.tools")}>
+            {tools.length ? (
+              <ul className="flex flex-wrap gap-1">
+                {tools.map((tool, i) => (
+                  <li key={`${tool.name}-${i}`}>
+                    <Badge tone={tool.ok ? "blue" : "red"}>
+                      <code>{tool.name}</code> · {ms(tool.ms)}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-slate-500">{t("voice.detail.noTools")}</p>
+            )}
+          </Card>
+          <Card title={t("voice.detail.cost")}>
+            <Facts
+              items={[
+                [t("voice.cost.telephony"), fmt.money(c.cost.telephonyMinor)],
+                [t("voice.cost.stt"), fmt.money(c.cost.sttMinor)],
+                [t("voice.cost.tts"), fmt.money(c.cost.ttsMinor)],
+                [t("voice.cost.model"), fmt.money(c.cost.modelMinor)],
+                [t("voice.cost.total"), fmt.money(c.cost.totalMinor)],
+              ]}
+            />
+          </Card>
+        </div>
+      </div>
+      <Card title={t("voice.detail.speed")}>
+        {agentTurns.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <caption className="sr-only">{t("voice.detail.speed")}</caption>
+              <thead>
+                <tr className="border-b border-slate-200 dark:border-slate-800">
+                  <th scope="col" className="py-2 pr-4 text-left font-medium">
+                    {t("voice.detail.turn")}
+                  </th>
+                  {METRIC_KEYS.map((k) => (
+                    <th key={k} scope="col" className="py-2 pr-4 text-right font-medium">
+                      {enumT("voiceMetric", k)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {agentTurns.map((turn) => (
+                  <tr key={turn.seq} className="border-b border-slate-100 dark:border-slate-800">
+                    <td className="max-w-xs truncate py-2 pr-4">{turn.text}</td>
+                    {METRIC_KEYS.map((k) => (
+                      <td key={k} className="py-2 pr-4 text-right tabular-nums">
+                        {ms(turn.metrics?.[k])}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-sm text-slate-500">{t("voice.detail.noSpeed")}</p>
+        )}
+      </Card>
+    </div>
+  );
+}

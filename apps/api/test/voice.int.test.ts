@@ -474,6 +474,36 @@ describe("Talk to the advisor (text mode)", () => {
     ).toBe("FORBIDDEN");
   });
 
+  it("a test call may act as a contact of this company only", async () => {
+    const mine = await createContact(a.owner.browser);
+    const theirs = await createContact(b.owner.browser);
+    expectStatus(
+      await a.owner.browser.post(api("/voice/test-calls"), {
+        mode: "BROWSER_TEXT",
+        contactId: mine.id,
+      }),
+      200,
+    );
+    expect(
+      errorCode(
+        await a.owner.browser.post(api("/voice/test-calls"), {
+          mode: "BROWSER_TEXT",
+          contactId: theirs.id,
+        }),
+      ),
+    ).toBe("NOT_FOUND");
+  });
+
+  it("plays a voice sample (a test tone without a Sarvam key) to people who manage voice", async () => {
+    const res = await a.owner.browser.get(api("/voice/settings/sample?locale=hi&voice=priya"));
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["content-type"]).toMatch(/audio\/wav/);
+    expect(res.rawPayload.subarray(0, 4).toString("ascii")).toBe("RIFF");
+    expect(
+      errorCode(await a.agent1.browser.get(api("/voice/settings/sample?locale=hi&voice=priya"))),
+    ).toBe("FORBIDDEN");
+  });
+
   it("voice health reports percentiles", async () => {
     const h = expectStatus(await a.viewer.browser.get(api("/voice/health")), 200);
     expect(h.targets).toEqual({ p50Ms: 1500, p95Ms: 2500 });

@@ -61,7 +61,7 @@ describe("company wizard", () => {
       { key: "add_project", status: "TODO" },
       { key: "connect_whatsapp", status: "DISMISSED" },
       { key: "setup_ai_advisor", status: "TODO" },
-      { key: "setup_voice_advisor", status: "COMING_SOON" },
+      { key: "setup_voice_advisor", status: "TODO" },
       { key: "upload_documents", status: "COMING_SOON" },
     ]);
   });

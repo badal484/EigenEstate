@@ -31,7 +31,7 @@ export const PRIVACY_REQUEST_STATUSES = [
 ] as const;
 
 /** The last build step that is finished; checklist items from later steps show "coming soon". */
-export const BUILT_UP_TO_PROMPT = 5;
+export const BUILT_UP_TO_PROMPT = 6;
 
 /** Items on the home-page checklist. Each becomes available when its module is built. */
 export const ONBOARDING_CHECKLIST = [

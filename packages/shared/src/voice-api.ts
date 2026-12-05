@@ -163,6 +163,45 @@ export const transferTargetSchema = z.object({
 });
 export type TransferTarget = z.infer<typeof transferTargetSchema>;
 
+/** Sarvam Bulbul v3 voices offered in settings (re-check the list in docs/setup/sarvam.md). */
+export const SARVAM_VOICES = [
+  "priya",
+  "ritu",
+  "pooja",
+  "simran",
+  "kavya",
+  "ishita",
+  "shreya",
+  "neha",
+  "roopa",
+  "kavitha",
+  "shubh",
+  "rahul",
+  "amit",
+  "rohan",
+  "dev",
+  "manan",
+  "sumit",
+  "aditya",
+  "kabir",
+  "varun",
+] as const;
+
+/** The voice used per language until a company picks its own. */
+export const DEFAULT_VOICES: Record<string, string> = {
+  en: "priya",
+  hi: "priya",
+  mr: "shreya",
+  gu: "kavya",
+  ta: "kavitha",
+  te: "kavya",
+  kn: "shreya",
+  bn: "ritu",
+  ml: "kavitha",
+  pa: "simran",
+  or: "ishita",
+};
+
 export const voiceSettingsSchema = z.object({
   /** Voice name per language (Sarvam Bulbul speakers). */
   voices: z.partialRecord(z.enum(LOCALE_CODES), z.string()),
@@ -175,6 +214,8 @@ export const voiceSettingsSchema = z.object({
   silenceMaxPrompts: z.number().int(),
   pronunciations: z.array(pronunciationSchema),
   transferList: z.array(transferTargetSchema),
+  /** Read-only: the fillers per language (prompts/advisor/<version>/voice/fillers). */
+  fillers: z.record(z.string(), z.array(z.string())),
   /** Read-only: what the voice agent uses. */
   usingFakeSpeech: z.boolean(),
   liveKitConfigured: z.boolean(),
