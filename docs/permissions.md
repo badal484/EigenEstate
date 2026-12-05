@@ -68,6 +68,11 @@ channels.manage          | yes             | yes             | -               |
 inbox.view               | yes             | yes             | yes             | yes             | -               | yes
 inbox.reply              | yes             | yes             | yes             | yes             | -               | -
 inbox.assign             | yes             | yes             | yes             | -               | -               | -
+advisor.manage           | yes             | yes             | -               | -               | -               | -
+advisor.knowledge.manage | yes             | yes             | yes             | -               | -               | -
+advisor.playground       | yes             | yes             | yes             | -               | -               | -
+advisor.review           | yes             | yes             | yes             | yes             | -               | -
+advisor.dashboard.view   | yes             | yes             | yes             | -               | -               | yes
 ```
 
 ## Extra rules on top of the matrix
@@ -101,6 +106,14 @@ inbox.assign             | yes             | yes             | yes             |
   template needs `templates.manage`; approving a version for sending needs `templates.approve`.
   Connecting WhatsApp, SMS or email providers and the messaging settings need `channels.manage`.
   Everyone sees and manages their own bell notifications and notification preferences.
+- **AI advisor.** `advisor.manage` changes the advisor settings (mode per channel, budget,
+  working hours, handover rules), the web chat widget and the visit slots of projects.
+  `advisor.knowledge.manage` edits the knowledge base (FAQs, files, re-indexing).
+  `advisor.playground` tests the advisor without sending anything to customers.
+  `advisor.review` approves, edits or rejects AI drafts, takes over or gives a conversation
+  back to the AI and rates replies (only in conversations the person can see).
+  `advisor.dashboard.view` shows the advisor's costs and results. The advisor itself is not a
+  member: it has its own, smaller database scope (only the customer it is talking to; see ADR 0020).
 - **Contacting customers** is never decided by role: every call or message must pass
   `canContact()` (consent, do-not-contact list, quiet hours, weekly limit, DND).
 - **Suspended companies.** When the platform team suspends a company, every member loses access

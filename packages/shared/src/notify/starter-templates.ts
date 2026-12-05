@@ -300,6 +300,25 @@ export const STARTER_TEMPLATES: readonly StarterTemplate[] = [
       },
     },
   },
+  {
+    // Sent by the AI advisor when a web chat visitor proves their number (hasSecret: never stored).
+    key: "verification_code",
+    purpose: "SERVICE",
+    defaultChannels: ["WHATSAPP", "SMS"],
+    variables: [v("code"), v("minutes"), v("company")],
+    texts: {
+      en: {
+        subject: "Your verification code",
+        body: "{{code}} is your {{company}} verification code. It is valid for {{minutes}} minutes. Do not share it with anyone.",
+        sms: "{{code}} is your verification code for {{company}}. Valid {{minutes}} min. Do not share it. - {{company}}",
+      },
+      hi: {
+        subject: "आपका सत्यापन कोड",
+        body: "{{code}} आपका {{company}} सत्यापन कोड है। यह {{minutes}} मिनट तक मान्य है। इसे किसी के साथ साझा न करें।",
+        sms: "{{code}} {{company}} के लिए आपका सत्यापन कोड है। {{minutes}} मिनट तक मान्य। किसी को न बताएं। - {{company}}",
+      },
+    },
+  },
 ];
 
 export const STARTER_TEMPLATE_KEYS = STARTER_TEMPLATES.map((t) => t.key);

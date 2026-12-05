@@ -35,11 +35,15 @@ const base = {
   SESSION_SECRET: "local-dev-only-session-secret-change-me",
   MFA_ENCRYPTION_KEY: "local-dev-only-two-step-key-change-me",
   MASTER_ENCRYPTION_KEY: "local-dev-only-master-key-change-me",
+  ADVISOR_SERVICE_TOKEN: "local-dev-only-advisor-service-token-change-me",
+  ADVISOR_SECRET: "local-dev-only-advisor-secret-change-me-please",
 };
 const prodSecrets = {
   SESSION_SECRET: "a-real-production-session-secret-0123456789",
   MFA_ENCRYPTION_KEY: "a-real-production-encryption-key-0123456789",
   MASTER_ENCRYPTION_KEY: "a-real-production-master-key-0123456789abc",
+  ADVISOR_SERVICE_TOKEN: "a-real-production-advisor-token-0123456789",
+  ADVISOR_SECRET: "a-real-production-advisor-secret-0123456789",
 };
 
 describe(".env.example", () => {

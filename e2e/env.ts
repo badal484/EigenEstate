@@ -49,5 +49,9 @@ export const serverEnv: Record<string, string> = {
   OUTBOX_POLL_INTERVAL_MS: "250",
   NOTIFY_POLL_INTERVAL_MS: "1000",
   MASTER_ENCRYPTION_KEY: "local-dev-only-master-key-for-e2e-tests",
+  ADVISOR_SERVICE_TOKEN: "local-dev-only-advisor-service-token-e2e",
+  ADVISOR_SECRET: "local-dev-only-advisor-secret-for-e2e-tests",
+  ADVISOR_MODEL_PROVIDER: "fake",
+  EMBEDDING_PROVIDER: "fake",
   MESSAGE_FILE_DIR: join(REPO_ROOT, ".data", "e2e-messages"),
 };

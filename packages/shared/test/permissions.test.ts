@@ -69,6 +69,11 @@ describe("permission matrix", () => {
         "inbox.view               | yes             | yes             | yes             | yes             | -               | yes",
         "inbox.reply              | yes             | yes             | yes             | yes             | -               | -",
         "inbox.assign             | yes             | yes             | yes             | -               | -               | -",
+        "advisor.manage           | yes             | yes             | -               | -               | -               | -",
+        "advisor.knowledge.manage | yes             | yes             | yes             | -               | -               | -",
+        "advisor.playground       | yes             | yes             | yes             | -               | -               | -",
+        "advisor.review           | yes             | yes             | yes             | yes             | -               | -",
+        "advisor.dashboard.view   | yes             | yes             | yes             | -               | -               | yes",
       ].join("\n"),
     );
   });

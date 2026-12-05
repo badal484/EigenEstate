@@ -138,3 +138,23 @@ export async function crmScope(
     SELECT coalesce(nullif(current_setting('app.crm_scope', true), ''), 'NONE') AS scope`;
   return (rows[0]?.scope ?? "NONE") as "ALL" | "TEAM" | "OWN" | "PARTNER" | "ADVISOR" | "NONE";
 }
+
+/**
+ * Inside an advisor transaction, runs ONE trusted step with system rights (same company,
+ * same transaction), then returns to the advisor's limited scope. Used only for steps the
+ * advisor's own view must not decide: the notification hub (canContact must see
+ * suppressions and quiet-hour settings), team alerts and outbox events. The tool code
+ * chooses these steps; the model never does. A guard test lists the files allowed to call it.
+ */
+export async function asSystemStep<T>(tx: TenantTx, fn: () => Promise<T>): Promise<T> {
+  const rows = await tx.$queryRaw<Array<{ actor: string }>>`
+    SELECT current_setting('app.actor', true) AS actor`;
+  if (rows[0]?.actor !== "advisor")
+    throw new Error("asSystemStep is only for advisor transactions");
+  await tx.$queryRaw`SELECT set_config('app.actor', 'system', true)`;
+  try {
+    return await fn();
+  } finally {
+    await tx.$queryRaw`SELECT set_config('app.actor', 'advisor', true)`;
+  }
+}

@@ -19,6 +19,7 @@ import { MEMBERSHIP_ROLES } from "./roles.ts";
  *  - "user" events belong to one person and no company (login, password, two-step).
  */
 const id = z.uuid();
+const ADVISOR_EVENT_CHANNELS = ["WHATSAPP", "WEB_CHAT", "PLAYGROUND", "VOICE"] as const;
 const role = z.enum(MEMBERSHIP_ROLES);
 
 export const EVENT_DEFINITIONS = {
@@ -410,6 +411,69 @@ export const EVENT_DEFINITIONS = {
     payload: z.object({ notificationId: id, userId: id, kind: z.enum(NOTIFICATION_KINDS) }),
   },
   "messaging_settings.updated": { scope: "organization", payload: z.object({}) },
+
+  // AI advisor (Prompt 5).
+  "advisor.session_started": {
+    scope: "organization",
+    payload: z.object({ sessionId: id, channel: z.enum(ADVISOR_EVENT_CHANNELS) }),
+  },
+  "advisor.turn_completed": {
+    scope: "organization",
+    payload: z.object({
+      sessionId: id,
+      turnId: id,
+      outcome: z.enum(["REPLIED", "DRAFTED", "SILENT", "HANDED_OVER", "FALLBACK", "LIMITED"]),
+      grounding: z.enum(["NOT_NEEDED", "PASSED", "PASSED_ON_RETRY", "FAILED"]),
+    }),
+  },
+  "advisor.handover": {
+    scope: "organization",
+    payload: z.object({ sessionId: id, toUserId: id.nullable(), reason: z.string().max(40) }),
+  },
+  "advisor.handed_back": {
+    scope: "organization",
+    payload: z.object({ sessionId: id, byUserId: id }),
+  },
+  "advisor.draft_reviewed": {
+    scope: "organization",
+    payload: z.object({
+      sessionId: id,
+      messageId: id,
+      decision: z.enum(["APPROVED", "EDITED", "REJECTED"]),
+    }),
+  },
+  "advisor.feedback_given": {
+    scope: "organization",
+    payload: z.object({ messageId: id, feedback: z.enum(["UP", "DOWN"]) }),
+  },
+  "advisor.settings_updated": { scope: "organization", payload: z.object({}) },
+  "advisor.budget_alert": {
+    scope: "organization",
+    payload: z.object({ month: z.string().regex(/^\d{4}-\d{2}$/), level: z.enum(["80", "100"]) }),
+  },
+  "usage.ai_turn": {
+    scope: "organization",
+    payload: z.object({
+      turnId: id,
+      model: z.string().max(80),
+      inputTokens: z.number().int().min(0),
+      outputTokens: z.number().int().min(0),
+      costMinor: z.string().regex(/^\d+$/),
+      currency: z.string().length(3),
+      month: z.string().regex(/^\d{4}-\d{2}$/),
+    }),
+  },
+  "knowledge.source_created": {
+    scope: "organization",
+    payload: z.object({ sourceId: id, kind: z.enum(["FAQ", "FILE", "PROJECT"]) }),
+  },
+  "knowledge.source_updated": { scope: "organization", payload: z.object({ sourceId: id }) },
+  "knowledge.source_deleted": { scope: "organization", payload: z.object({ sourceId: id }) },
+  "knowledge.source_indexed": {
+    scope: "organization",
+    payload: z.object({ sourceId: id, status: z.enum(["INDEXED", "FAILED"]) }),
+  },
+  "visit_slots.updated": { scope: "organization", payload: z.object({ projectId: id }) },
 } as const satisfies Record<string, { scope: "user" | "organization"; payload: z.ZodType }>;
 
 type Defs = typeof EVENT_DEFINITIONS;

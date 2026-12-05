@@ -59,6 +59,12 @@ export const PERMISSIONS = [
   "inbox.view",
   "inbox.reply",
   "inbox.assign",
+  // AI advisor
+  "advisor.manage",
+  "advisor.knowledge.manage",
+  "advisor.playground",
+  "advisor.review",
+  "advisor.dashboard.view",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -108,6 +114,10 @@ export const ROLE_PERMISSIONS: Record<MembershipRole, readonly Permission[]> = {
     "inbox.view",
     "inbox.reply",
     "inbox.assign",
+    "advisor.knowledge.manage",
+    "advisor.playground",
+    "advisor.review",
+    "advisor.dashboard.view",
   ],
   AGENT: [
     "org.view",
@@ -126,6 +136,7 @@ export const ROLE_PERMISSIONS: Record<MembershipRole, readonly Permission[]> = {
     "messages.send",
     "inbox.view",
     "inbox.reply",
+    "advisor.review",
   ],
   CHANNEL_PARTNER: [
     "org.view",
@@ -145,6 +156,7 @@ export const ROLE_PERMISSIONS: Record<MembershipRole, readonly Permission[]> = {
     "partners.view",
     "messages.view",
     "inbox.view",
+    "advisor.dashboard.view",
   ],
 };
 

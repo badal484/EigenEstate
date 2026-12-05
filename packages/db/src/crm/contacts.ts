@@ -16,6 +16,9 @@ export interface ContactInput {
   types?: string[];
   tags?: string[];
   preferredLocale?: string;
+  /** Who chose the language: a person (USER, default when a language is given), an import,
+   *  the company default (DEFAULT) or the AI advisor. */
+  preferredLocaleSource?: "USER" | "IMPORT" | "DEFAULT" | "AI_ADVISOR";
   city?: string | null;
   source?: LeadSource;
   sourceDetail?: string | null;
@@ -73,6 +76,8 @@ export async function createContact(
       types: input.types ?? [],
       tags: input.tags ?? [],
       preferredLocale: input.preferredLocale ?? "en",
+      preferredLocaleSource:
+        input.preferredLocaleSource ?? (input.preferredLocale ? "USER" : "DEFAULT"),
       city: input.city ?? null,
       source: input.source ?? "OTHER",
       sourceDetail: input.sourceDetail ?? null,

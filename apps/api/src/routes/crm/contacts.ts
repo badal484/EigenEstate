@@ -301,7 +301,12 @@ export const contactRoutes =
               JSON.stringify((before as Record<string, unknown>)[k]),
           );
           if (Object.keys(fields).length) {
-            const updated = await tx.contact.updateMany({ where: { id: before.id }, data: fields });
+            // A language chosen by a person is never changed by the advisor (only suggested).
+            const data =
+              fields.preferredLocale !== undefined
+                ? { ...fields, preferredLocaleSource: "USER" }
+                : fields;
+            const updated = await tx.contact.updateMany({ where: { id: before.id }, data });
             if (updated.count !== 1) throw new AppError(ErrorCode.NOT_FOUND);
           }
           if (phones) {

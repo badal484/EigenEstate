@@ -93,6 +93,30 @@ const messaging = {
     .transform((v) => v.replace(/\/+$/, "")),
 };
 
+/**
+ * AI advisor (Prompt 5). Without ANTHROPIC_API_KEY the advisor runs on the FAKE rule-based
+ * model (demos, tests); without VOYAGE_API_KEY knowledge search uses FAKE embeddings.
+ */
+const advisor = {
+  ANTHROPIC_API_KEY: z.string().optional(),
+  /** "anthropic" when a key is set, otherwise "fake". Force "fake" in tests. */
+  ADVISOR_MODEL_PROVIDER: z.enum(["auto", "anthropic", "fake"]).default("auto"),
+  ADVISOR_MODEL: z.string().default("claude-opus-5-5"),
+  /** low | medium | high: how much the model thinks before replying (chat: low). */
+  ADVISOR_EFFORT: z.enum(["low", "medium", "high"]).default("low"),
+  ADVISOR_MAX_TOKENS: z.coerce.number().int().min(256).max(64000).default(4096),
+  /** Dollar rate for cost estimates (paise). */
+  ADVISOR_USD_INR_RATE: z.coerce.number().positive().default(85),
+  VOYAGE_API_KEY: z.string().optional(),
+  EMBEDDING_PROVIDER: z.enum(["auto", "voyage", "fake"]).default("auto"),
+  /** Secret the Python voice agent sends to the internal tool gateway. */
+  ADVISOR_SERVICE_TOKEN: secret,
+  /** Pepper for web chat one-time code hashes and signed widget tokens. */
+  ADVISOR_SECRET: secret,
+  /** Folder with prompts/advisor/<version>; found automatically when empty. */
+  ADVISOR_PROMPTS_DIR: z.string().optional(),
+};
+
 const withLogLevel = <T extends { NODE_ENV: z.infer<typeof nodeEnvSchema>; LOG_LEVEL?: string }>(
   env: T,
 ) => ({ ...env, LOG_LEVEL: env.LOG_LEVEL ?? defaultLogLevel(env.NODE_ENV) });
@@ -135,6 +159,7 @@ export const apiEnvSchema = z
     GOOGLE_SIGNIN_ENABLED: booleanFlag(false),
     ...masterKey,
     ...messaging,
+    ...advisor,
     /** WhatsApp Embedded Signup: keep false until Eigen Estate is an approved Meta Tech Provider. */
     WHATSAPP_EMBEDDED_SIGNUP_ENABLED: booleanFlag(false),
     /** Meta app id and Embedded Signup configuration id (only with Embedded Signup). */
@@ -161,6 +186,8 @@ export const apiEnvSchema = z
         "SESSION_SECRET",
         "MFA_ENCRYPTION_KEY",
         "MASTER_ENCRYPTION_KEY",
+        "ADVISOR_SERVICE_TOKEN",
+        "ADVISOR_SECRET",
       ] as const) {
         if (env[key].includes(LOCAL_SECRET_MARKER)) {
           ctx.addIssue({
@@ -213,15 +240,24 @@ export const workerEnvSchema = z
     ...email,
     ...masterKey,
     ...messaging,
+    ...advisor,
+    /** How often (ms) the worker runs queued AI turns (WhatsApp). */
+    ADVISOR_POLL_INTERVAL_MS: z.coerce.number().int().min(250).default(2000),
   })
   .superRefine((env, ctx) => {
     refineDemoLogin(env, ctx);
-    if (env.NODE_ENV === "production" && env.MASTER_ENCRYPTION_KEY.includes(LOCAL_SECRET_MARKER)) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["MASTER_ENCRYPTION_KEY"],
-        message: "Replace the local placeholder value",
-      });
+    for (const key of [
+      "MASTER_ENCRYPTION_KEY",
+      "ADVISOR_SERVICE_TOKEN",
+      "ADVISOR_SECRET",
+    ] as const) {
+      if (env.NODE_ENV === "production" && env[key].includes(LOCAL_SECRET_MARKER)) {
+        ctx.addIssue({
+          code: "custom",
+          path: [key],
+          message: "Replace the local placeholder value",
+        });
+      }
     }
   })
   .transform(withLogLevel);

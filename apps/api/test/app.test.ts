@@ -181,6 +181,8 @@ describe("security", () => {
         SESSION_SECRET: "a-real-production-session-secret-0123456789",
         MFA_ENCRYPTION_KEY: "a-real-production-encryption-key-0123456789",
         MASTER_ENCRYPTION_KEY: "a-real-production-master-key-0123456789abc",
+        ADVISOR_SERVICE_TOKEN: "a-real-production-advisor-token-0123456789",
+        ADVISOR_SECRET: "a-real-production-advisor-secret-0123456789",
       },
     }));
     expect((await app.inject({ url: "/api/docs/json" })).statusCode).toBe(404);

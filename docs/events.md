@@ -193,3 +193,27 @@ event below is in the company's audit log even when no worker handler listens to
 | ------------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `crm-tick`               | every minute     | ends holds whose time is up (writes `hold.expired`, unit back to AVAILABLE) and writes `site_visit.reminder_due` for visits whose reminder time has come           |
 | `nightly-reconciliation` | 02:30 India time | reports failed and stuck outbox events, and CRM records that disagree (unit status against holds and bookings, imports stuck while running) for a person to decide |
+
+## AI advisor (Prompt 5)
+
+| Event                      | Payload                                                                            | Worker handlers                                                                    |
+| -------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `advisor.session_started`  | `sessionId`, `channel`                                                             | no listener yet                                                                    |
+| `advisor.turn_completed`   | `sessionId`, `turnId`, `outcome`, `grounding`                                      | no listener yet (reports, Prompt 13)                                               |
+| `advisor.handover`         | `sessionId`, `toUserId`, `reason`                                                  | no listener yet (the person is alerted in the same transaction)                    |
+| `advisor.handed_back`      | `sessionId`, `byUserId`                                                            | no listener yet                                                                    |
+| `advisor.draft_reviewed`   | `sessionId`, `messageId`, `decision`                                               | no listener yet                                                                    |
+| `advisor.feedback_given`   | `messageId`, `feedback`                                                            | no listener yet                                                                    |
+| `advisor.settings_updated` | none                                                                               | no listener yet                                                                    |
+| `advisor.budget_alert`     | `month`, `level` (80 or 100)                                                       | no listener yet (admins are alerted in the same transaction)                       |
+| `usage.ai_turn`            | `turnId`, `model`, `inputTokens`, `outputTokens`, `costMinor`, `currency`, `month` | no listener yet (billing, Prompt 10)                                               |
+| `knowledge.source_created` | `sourceId`, `kind`                                                                 | `advisor.knowledge-index`: indexes the source (text, chunks, vectors)              |
+| `knowledge.source_updated` | `sourceId`                                                                         | `advisor.knowledge-index`: indexes it again (unchanged text is not embedded again) |
+| `knowledge.source_deleted` | `sourceId`                                                                         | no listener yet (chunks are deleted with the source)                               |
+| `knowledge.source_indexed` | `sourceId`, `status`                                                               | no listener yet                                                                    |
+| `visit_slots.updated`      | `projectId`                                                                        | no listener yet                                                                    |
+
+The advisor also listens to existing events: `message.received` (`advisor.inbound`: queues an
+AI turn for WhatsApp when the company turned the advisor on), and `project.created`,
+`project.updated`, `unit.created`, `unit.status_changed` (`advisor.project-knowledge`: refreshes
+the project's automatic knowledge source).

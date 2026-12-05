@@ -253,6 +253,7 @@ async function processRow(
         types,
         tags,
         preferredLocale: localeCell || "en",
+        preferredLocaleSource: localeCell ? "IMPORT" : "DEFAULT",
         city: v("city") || null,
         source: "IMPORT",
         notes: v("notes") || null,

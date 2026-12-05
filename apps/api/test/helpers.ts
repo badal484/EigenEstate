@@ -17,6 +17,10 @@ export function testEnv(overrides: Record<string, string> = {}): ApiEnv {
     SESSION_SECRET: "local-dev-only-session-secret-for-tests",
     MFA_ENCRYPTION_KEY: "local-dev-only-two-step-key-for-tests",
     MASTER_ENCRYPTION_KEY: "local-dev-only-master-key-for-tests",
+    ADVISOR_SERVICE_TOKEN: "local-dev-only-advisor-service-token-tests",
+    ADVISOR_SECRET: "local-dev-only-advisor-secret-for-the-tests",
+    ADVISOR_MODEL_PROVIDER: "fake",
+    EMBEDDING_PROVIDER: "fake",
     ...overrides,
   });
 }

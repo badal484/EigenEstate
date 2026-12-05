@@ -86,6 +86,7 @@ export async function recordInbound(
         name: input.profileName?.trim() || input.from,
         phones: [{ e164: input.from, isPrimary: true }],
         preferredLocale: organization.defaultLocale,
+        preferredLocaleSource: "DEFAULT",
         source,
         sourceDetail: input.channel === "SMS" ? "SMS" : null,
         ownerUserId: owner,

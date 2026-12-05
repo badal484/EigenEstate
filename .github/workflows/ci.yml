@@ -38,6 +38,10 @@ jobs:
       TEST_DATABASE_URL: postgresql://eigen_app:app_ci_only@localhost:5432/eigen_test
       TEST_MIGRATION_DATABASE_URL: postgresql://eigen_owner:owner_ci_only@localhost:5432/eigen_test
       MASTER_ENCRYPTION_KEY: local-dev-only-ci-master-key-placeholder
+      ADVISOR_SERVICE_TOKEN: local-dev-only-ci-advisor-service-token
+      ADVISOR_SECRET: local-dev-only-ci-advisor-secret-placeholder
+      ADVISOR_MODEL_PROVIDER: fake
+      EMBEDDING_PROVIDER: fake
     steps:
       - uses: actions/checkout@v4
 
@@ -111,6 +115,10 @@ jobs:
       SESSION_SECRET: local-dev-only-ci-session-secret-placeholder
       MFA_ENCRYPTION_KEY: local-dev-only-ci-two-step-key-placeholder
       MASTER_ENCRYPTION_KEY: local-dev-only-ci-master-key-placeholder
+      ADVISOR_SERVICE_TOKEN: local-dev-only-ci-advisor-service-token
+      ADVISOR_SECRET: local-dev-only-ci-advisor-secret-placeholder
+      ADVISOR_MODEL_PROVIDER: fake
+      EMBEDDING_PROVIDER: fake
       S3_ENDPOINT: http://localhost:9000
       S3_BUCKET: eigen-ci
       S3_ACCESS_KEY_ID: ci_placeholder
