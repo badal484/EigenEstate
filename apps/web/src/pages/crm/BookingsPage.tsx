@@ -1,3 +1,4 @@
+import { BookingPayments } from "../../campaigns/BookingPayments.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
@@ -178,6 +179,7 @@ export function BookingView({
           />
         </div>
       )}
+      {booking.paymentSchedule.length > 0 && <BookingPayments booking={booking} />}
       {booking.status === "CANCELLED" ? (
         <Alert tone="warning">
           {t("crm.bookings.cancelledInfo", {

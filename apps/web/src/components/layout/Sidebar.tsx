@@ -79,6 +79,15 @@ const GROUPS: Array<{ heading?: NavKey; items: Item[] }> = [
     ],
   },
   {
+    heading: "campaignsGroup",
+    items: [
+      { key: "campaigns", to: "/campaigns", permission: "campaigns.view" },
+      { key: "audiences", to: "/campaigns/audiences", permission: "campaigns.view" },
+      { key: "journeys", to: "/journeys", permission: "campaigns.view" },
+      { key: "outbound", to: "/settings/outbound", permission: "campaigns.view" },
+    ],
+  },
+  {
     heading: "properties",
     items: [
       { key: "projects", to: "/projects", permission: "properties.view" },

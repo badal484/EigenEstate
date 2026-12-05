@@ -60,6 +60,13 @@ import { AdvisorSettingsPage } from "./pages/advisor/AdvisorSettingsPage.tsx";
 import { KnowledgePage } from "./pages/advisor/KnowledgePage.tsx";
 import { PlaygroundPage } from "./pages/advisor/PlaygroundPage.tsx";
 import { CallDetailPage } from "./pages/voice/CallDetailPage.tsx";
+import { AudiencesPage } from "./pages/campaigns/AudiencesPage.tsx";
+import { CampaignDetailPage } from "./pages/campaigns/CampaignDetailPage.tsx";
+import { CampaignEditPage } from "./pages/campaigns/CampaignEditPage.tsx";
+import { CampaignsPage } from "./pages/campaigns/CampaignsPage.tsx";
+import { JourneyEditPage } from "./pages/campaigns/JourneyEditPage.tsx";
+import { JourneysPage } from "./pages/campaigns/JourneysPage.tsx";
+import { OutboundSettingsPage } from "./pages/campaigns/OutboundSettingsPage.tsx";
 import { CallsPage } from "./pages/voice/CallsPage.tsx";
 import { PhoneNumbersPage } from "./pages/voice/PhoneNumbersPage.tsx";
 import { TalkPage } from "./pages/voice/TalkPage.tsx";
@@ -124,6 +131,19 @@ const voiceRoutes = [
   { path: "settings/voice/numbers", element: guarded("voice.manage", <PhoneNumbersPage />) },
 ];
 
+/** Campaigns, audiences, journeys and outbound settings (Prompt 7). */
+const campaignRoutes = [
+  { path: "campaigns", element: guarded("campaigns.view", <CampaignsPage />) },
+  { path: "campaigns/new", element: guarded("campaigns.manage", <CampaignEditPage />) },
+  { path: "campaigns/audiences", element: guarded("campaigns.view", <AudiencesPage />) },
+  { path: "campaigns/:id", element: guarded("campaigns.view", <CampaignDetailPage />) },
+  { path: "campaigns/:id/edit", element: guarded("campaigns.manage", <CampaignEditPage />) },
+  { path: "journeys", element: guarded("campaigns.view", <JourneysPage />) },
+  { path: "journeys/new", element: guarded("journeys.manage", <JourneyEditPage />) },
+  { path: "journeys/:id", element: guarded("campaigns.view", <JourneyEditPage />) },
+  { path: "settings/outbound", element: guarded("campaigns.view", <OutboundSettingsPage />) },
+];
+
 export const routes = [
   {
     element: <AuthLayout />,
@@ -171,6 +191,7 @@ export const routes = [
               ...notifyRoutes,
               ...advisorRoutes,
               ...voiceRoutes,
+              ...campaignRoutes,
               { path: "settings/company", element: <CompanySettingsPage /> },
               {
                 path: "settings/security",

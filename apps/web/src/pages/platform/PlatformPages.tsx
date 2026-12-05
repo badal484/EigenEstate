@@ -1,3 +1,4 @@
+import { EmergencyStopCard } from "../../campaigns/EmergencyStopCard.tsx";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { Link, useParams } from "react-router";
@@ -72,6 +73,7 @@ export function PlatformHomePage() {
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
       <PageHeader title={t("platform.title")} intro={t("platform.intro")} />
+      <EmergencyStopCard />
       <Card title={t("platform.companies.title")}>
         <form onSubmit={submit} role="search" className="mb-4 flex items-end gap-2">
           <div className="flex-1">
