@@ -62,7 +62,9 @@ describe("what the caller says", () => {
     expect(detectRecordingObjection("I want a 2 BHK")).toBe(false);
   });
   it("redacts Aadhaar, cards and codes from the transcript, keeps the phone", () => {
-    const r = redactForTranscript("my aadhaar is 2345 6789 0123 and phone +919000000001, otp 482913");
+    const r = redactForTranscript(
+      "my aadhaar is 2345 6789 0123 and phone +919000000001, otp 482913",
+    );
     expect(r.text).not.toContain("2345 6789 0123");
     expect(r.text).not.toContain("482913");
     expect(r.text).toContain("+919000000001");
@@ -97,14 +99,13 @@ describe("grounding of spoken sentences", () => {
   });
   it("passes a price said in words that matches the quote", () => {
     expect(
-      checkSpokenSentence(
-        "The indicative price is one crore twenty-five lakh rupees.",
-        sources,
-      ).ok,
+      checkSpokenSentence("The indicative price is one crore twenty-five lakh rupees.", sources).ok,
     ).toBe(true);
     expect(
-      checkSpokenSentence("The visit is on Saturday the 12th of December at 11 in the morning.", sources)
-        .ok,
+      checkSpokenSentence(
+        "The visit is on Saturday the 12th of December at 11 in the morning.",
+        sources,
+      ).ok,
     ).toBe(true);
   });
   it("blocks a made-up price, in words or digits", () => {
@@ -120,8 +121,22 @@ describe("grounding of spoken sentences", () => {
 describe("transfer target", () => {
   const hours = { days: [1, 2, 3, 4, 5, 6], startMinute: 600, endMinute: 1140 };
   const list = [
-    { name: "Ravi", phone: "+919000000101", userId: null, teamId: null, locales: ["en" as const], hours: null },
-    { name: "Meera", phone: "+919000000102", userId: null, teamId: null, locales: ["hi" as const], hours: null },
+    {
+      name: "Ravi",
+      phone: "+919000000101",
+      userId: null,
+      teamId: null,
+      locales: ["en" as const],
+      hours: null,
+    },
+    {
+      name: "Meera",
+      phone: "+919000000102",
+      userId: null,
+      teamId: null,
+      locales: ["hi" as const],
+      hours: null,
+    },
   ];
   it("prefers someone who speaks the caller's language, in working hours", () => {
     // Saturday 15:30 IST.

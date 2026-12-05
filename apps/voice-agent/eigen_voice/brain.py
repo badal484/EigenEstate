@@ -1,0 +1,538 @@
+"""One call's turn engine, independent of LiveKit (so it is easy to test).
+
+It holds no business rules. For every caller line it asks the voice gateway what to do; it
+streams the model, sends every finished sentence to the gateway's grounding check BEFORE it is
+spoken, runs tools only through the gateway and reports what was said. The rules themselves
+(redaction, language, consent, handover reasons, tools, grounding) live in the API, shared with
+WhatsApp and web chat.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import json
+import random
+import time
+from collections.abc import AsyncIterator, Callable
+from dataclasses import dataclass, field
+from typing import Any, Literal
+
+from .fillers import FILLER_AFTER_S, FillerPicker
+from .gateway import (
+    EndStatus,
+    EventKind,
+    Gateway,
+    Grounding,
+    Metrics,
+    StartInfo,
+    TransferPlan,
+    Usage,
+)
+from .model import (
+    Finished,
+    Message,
+    ModelClient,
+    ModelEvent,
+    TextDelta,
+    ToolCall,
+    assistant_message,
+)
+from .sentences import SentenceBuffer
+
+MAX_TOOL_ROUNDS = 6
+
+SayKind = Literal["speech", "filler", "phrase"]
+
+
+@dataclass(frozen=True)
+class Say:
+    """Something to speak, in order."""
+
+    text: str
+    kind: SayKind
+
+
+@dataclass
+class Pending:
+    """What the call does once the current speech has played out."""
+
+    kind: Literal["end", "transfer"]
+    status: EndStatus = "COMPLETED"
+    reason: str | None = None
+    plan: TransferPlan | None = None
+
+
+@dataclass
+class TurnReport:
+    """For tests and the evaluation: what happened in the last turn."""
+
+    tools: list[tuple[str, bool]] = field(default_factory=list)
+    grounding: Grounding = "NOT_NEEDED"
+    check_ms: list[float] = field(default_factory=list)
+    misses: list[str] = field(default_factory=list)
+    handover: str | None = None
+    llm_first_token_ms: int | None = None
+    total_ms: int | None = None
+
+
+class _ModelTimeout(Exception):
+    pass
+
+
+class CallBrain:
+    def __init__(
+        self,
+        start: StartInfo,
+        gateway: Gateway,
+        model: ModelClient,
+        *,
+        model_timeout_s: float = 6.0,
+        filler_after_s: float = FILLER_AFTER_S,
+        can_dial: bool = False,
+        clock: Callable[[], float] = time.perf_counter,
+        rand: Callable[[], float] = random.random,
+    ) -> None:
+        self.start = start
+        self.gateway = gateway
+        self.model = model
+        self.locale = start.locale
+        self.messages: list[Message] = []
+        self.fillers = FillerPicker(start.fillers, rand)
+        self.model_timeout_s = model_timeout_s
+        self.filler_after_s = filler_after_s
+        #: True only on a real phone call with a SIP trunk: test and browser calls never ring a
+        #: real person.
+        self.can_dial = can_dial and not start.testMode and start.mode == "PHONE"
+        self.clock = clock
+        self.pending: Pending | None = None
+        self.recording_allowed = start.recording
+        self.awaiting_callback: str | None = None
+        self.callback_done = False
+        self.ended = False
+        self.report = TurnReport()
+        self.locales_used: list[str] = [start.locale]
+        # Transcript lines are posted in order; the first line of a turn waits for its first
+        # audio so it carries the full speed measurements.
+        self._queue: list[dict[str, Any]] = []
+        self._released = True
+        self._turn_started = clock()
+        self._first_meta: dict[str, Any] | None = None
+        self._post_lock = asyncio.Lock()
+        self._sensitive_warned = False
+
+    # ------------------------------------------------------------------ transcript lines
+
+    def _begin_turn(self, turn_started: float | None) -> None:
+        self._turn_started = turn_started if turn_started is not None else self.clock()
+        self._released = False
+        self._first_meta = None
+        self.report = TurnReport()
+
+    async def _line(self, text: str, **kw: Any) -> None:
+        item = {"text": text, **kw}
+        async with self._post_lock:
+            if self._released:
+                await self._post(item)
+            else:
+                self._queue.append(item)
+
+    async def _post(self, item: dict[str, Any]) -> None:
+        text = item.pop("text")
+        await self.gateway.agent_line(text, locale=self.locale, **item)
+
+    async def first_audio(self) -> None:
+        """The caller hears the first audio of this reply: release the transcript lines."""
+        await self._release(self.clock())
+
+    async def end_turn(self) -> None:
+        await self._release(None)
+
+    async def _release(self, audio_at: float | None) -> None:
+        async with self._post_lock:
+            if self._released:
+                return
+            self._released = True
+            for i, item in enumerate(self._queue):
+                if i == 0:
+                    m: Metrics = item.get("metrics") or Metrics()
+                    approved = (self._first_meta or {}).get("approved_at")
+                    if audio_at is not None:
+                        m.totalMs = int((audio_at - self._turn_started) * 1000)
+                        if approved is not None:
+                            m.ttsFirstAudioMs = int((audio_at - approved) * 1000)
+                    elif approved is not None:
+                        m.totalMs = int((approved - self._turn_started) * 1000)
+                    item["metrics"] = m
+                    self.report.total_ms = m.totalMs
+                await self._post(item)
+            self._queue.clear()
+
+    async def _phrase(self, key: str) -> Say:
+        text = self.start.phrase(key, self.locale)
+        await self._spoken_line(text)
+        return Say(text, "phrase")
+
+    def _add_usage(self, f: Finished) -> None:
+        if self._usage is None:
+            self._usage = Usage(model=f.model, inputTokens=0, outputTokens=0)
+        self._usage.inputTokens += f.input_tokens
+        self._usage.outputTokens += f.output_tokens
+
+    async def _spoken_line(self, text: str, **kw: Any) -> None:
+        # Model usage rides on the next line (the API adds its cost to the call).
+        if self._usage is not None:
+            kw.setdefault("usage", self._usage)
+            self._usage = None
+        if self._first_meta is None:
+            self._first_meta = {"approved_at": self.clock()}
+            kw.setdefault("metrics", Metrics(sttFinalMs=self._stt_ms))
+        await self._line(text, **kw)
+
+    _stt_ms: int | None = None
+    _usage: Usage | None = None
+
+    # ------------------------------------------------------------------ call lifecycle
+
+    async def opening(self) -> Say:
+        """The first thing every call says: company, AI assistant, recording notice."""
+        text = self.start.opening
+        await self.gateway.agent_line(text, locale=self.locale)
+        return Say(text, "phrase")
+
+    async def event(self, kind: EventKind) -> None:
+        await self.gateway.event(kind)
+
+    def take_pending(self) -> Pending | None:
+        p, self.pending = self.pending, None
+        return p
+
+    async def turn(
+        self,
+        text: str,
+        *,
+        stt_final_ms: int | None = None,
+        stt_locale: str | None = None,
+        turn_started: float | None = None,
+    ) -> AsyncIterator[Say]:
+        """One caller line, start to finish. Yields what to speak, already checked."""
+        self._begin_turn(turn_started)
+        self._stt_ms = stt_final_ms
+        try:
+            async for say in self._turn(text, stt_final_ms, stt_locale):
+                yield say
+        finally:
+            self._sensitive_warned = False
+            await self.end_turn()
+
+    async def _turn(
+        self, text: str, stt_final_ms: int | None, stt_locale: str | None
+    ) -> AsyncIterator[Say]:
+        res = await self.gateway.caller(text, stt_final_ms, stt_locale)
+        self._set_locale(res.locale)
+        sensitive_phrase = self.start.phrase("sensitiveStop", self.locale)
+        for line in res.sayFirst:
+            if self._sensitive_warned and line == sensitive_phrase:
+                continue  # already said while the caller was speaking
+            await self._spoken_line(line)
+            yield Say(line, "phrase")
+        if res.stopRecording:
+            self.recording_allowed = False
+
+        if res.action == "END_DONT_CALL":
+            yield await self._phrase("dontCallConfirm")
+            self.pending = Pending("end", "COMPLETED", "DONT_CALL")
+            self.awaiting_callback = None
+            return
+        if self.awaiting_callback:
+            # The caller just told us when to call back.
+            reason = self.awaiting_callback
+            self.awaiting_callback = None
+            await self.gateway.callback(text, reason)
+            self.callback_done = True
+            yield await self._phrase("callbackNoted")
+            yield await self._phrase("goodbye")
+            self.pending = Pending("end", "COMPLETED", "CALLBACK")
+            return
+        if res.action == "HANDOVER":
+            async for say in self.handover(res.reason or "CUSTOMER_ASKED"):
+                yield say
+            return
+
+        self.messages.append(
+            {"role": "user", "content": [{"type": "text", "text": res.modelMessage}]}
+        )
+        async for say in self._respond():
+            yield say
+
+    def _set_locale(self, locale: str) -> None:
+        self.locale = locale
+        if locale not in self.locales_used:
+            self.locales_used.append(locale)
+
+    # ------------------------------------------------------------------ the model loop
+
+    async def _respond(self) -> AsyncIterator[Say]:
+        retried = False
+        timeouts = 0
+        rounds = 0
+        while rounds < MAX_TOOL_ROUNDS:
+            rounds += 1
+            text_all = ""
+            calls: list[ToolCall] = []
+            failed: list[str] | None = None
+            started = self.clock()
+            first_token_ms: int | None = None
+            buffer = SentenceBuffer()
+            stream = self.model.stream(
+                self.start.system, self.messages, self.start.tools, self.start.model.maxTokens
+            )
+            try:
+                first = True
+                while True:
+                    try:
+                        ev = await self._next(stream, first)
+                    except StopAsyncIteration:
+                        break
+                    first = False
+                    if isinstance(ev, TextDelta):
+                        if first_token_ms is None:
+                            first_token_ms = int((self.clock() - started) * 1000)
+                            self.report.llm_first_token_ms = first_token_ms
+                        text_all += ev.text
+                        for sentence in buffer.push(ev.text):
+                            said = await self._checked(sentence, retried, first_token_ms)
+                            if isinstance(said, list):
+                                failed = said
+                                break
+                            if said:
+                                yield said
+                        if failed:
+                            break
+                    elif isinstance(ev, ToolCall):
+                        calls.append(ev)
+                    else:
+                        self._add_usage(ev)
+            except _ModelTimeout:
+                timeouts += 1
+                await self.gateway.event("MODEL_TIMEOUT" if timeouts == 1 else "MODEL_FAILED")
+                if timeouts == 1:
+                    filler = self.fillers.pick(self.locale)
+                    if filler:
+                        await self._spoken_line(filler)
+                        yield Say(filler, "filler")
+                    rounds -= 1
+                    continue
+                async for say in self.handover("MODEL_FAILED"):
+                    yield say
+                return
+            finally:
+                await _aclose(stream)
+
+            if not failed:
+                for sentence in buffer.flush():
+                    said = await self._checked(sentence, retried, first_token_ms)
+                    if isinstance(said, list):
+                        failed = said
+                        break
+                    if said:
+                        yield said
+
+            if failed:
+                self.report.misses = failed
+                if not retried:
+                    # Regenerate once with the correction note; what was said stays said.
+                    retried = True
+                    self.messages.append(assistant_message(text_all, calls))
+                    blocks: list[dict[str, Any]] = [
+                        {"type": "tool_result", "toolUseId": c.id, "content": '{"skipped":true}'}
+                        for c in calls
+                    ]
+                    blocks.append(
+                        {
+                            "type": "text",
+                            "text": self.start.correction.replace("{{misses}}", ", ".join(failed)),
+                        }
+                    )
+                    self.messages.append({"role": "user", "content": blocks})
+                    rounds -= 1
+                    continue
+                self.report.grounding = "FAILED"
+                fallback = self.start.phrase("fallback", self.locale)
+                await self._spoken_line(fallback, grounding="FAILED", misses=failed)
+                self.messages.append(assistant_message(fallback, []))
+                yield Say(fallback, "phrase")
+                return
+
+            self.messages.append(assistant_message(text_all, calls))
+            if not calls:
+                return
+
+            results: list[dict[str, Any]] = []
+            handover: str | None = None
+            for call in calls:
+                async for item in self._run_tool(call):
+                    if isinstance(item, Say):
+                        yield item
+                    else:
+                        results.append(item[0])
+                        handover = handover or item[1]
+            self.messages.append({"role": "user", "content": results})
+            if handover:
+                async for say in self.handover(handover):
+                    yield say
+                return
+
+    async def _next(self, stream: AsyncIterator[ModelEvent], first: bool) -> ModelEvent:
+        if not first:
+            return await anext(stream)
+        try:
+            return await asyncio.wait_for(anext(stream), timeout=self.model_timeout_s)
+        except TimeoutError as exc:
+            raise _ModelTimeout() from exc
+
+    async def _checked(
+        self,
+        sentence: str,
+        retried: bool,
+        first_token_ms: int | None,
+    ) -> Say | list[str] | None:
+        """Checks one sentence; returns it to speak, the misses, or None for an empty one."""
+        clean = sentence.replace("[UNSURE]", "").strip()
+        if not clean:
+            return None
+        report = await self.gateway.check(clean)
+        self.report.check_ms.append(report.ms)
+        if not report.ok:
+            return [m.text for m in report.misses] or ["?"]
+        grounding: Grounding = "PASSED_ON_RETRY" if retried else "PASSED"
+        self.report.grounding = grounding
+        is_first = self._first_meta is None
+        metrics = Metrics(
+            sttFinalMs=self._stt_ms if is_first else None,
+            llmFirstTokenMs=first_token_ms,
+            groundingMs=int(round(report.ms)),
+        )
+        await self._spoken_line(clean, grounding=grounding, metrics=metrics)
+        return Say(clean, "speech")
+
+    async def _run_tool(
+        self, call: ToolCall
+    ) -> AsyncIterator[Say | tuple[dict[str, Any], str | None]]:
+        task = asyncio.ensure_future(self.gateway.tool(call.name, call.input, self.locale))
+        done, _ = await asyncio.wait({task}, timeout=self.filler_after_s)
+        if not done:
+            filler = self.fillers.pick(self.locale)
+            if filler:
+                await self._spoken_line(filler)
+                yield Say(filler, "filler")
+        out = await task
+        self.report.tools.append((call.name, out.ok))
+        block: dict[str, Any] = {
+            "type": "tool_result",
+            "toolUseId": call.id,
+            "content": json.dumps(out.result, ensure_ascii=False),
+        }
+        if not out.ok:
+            block["isError"] = True
+        yield (block, out.handover.reason if out.handover else None)
+
+    # ------------------------------------------------------------------ handing over
+
+    async def handover(self, reason: str, needs: str | None = None) -> AsyncIterator[Say]:
+        self.report.handover = reason
+        plan = await self.gateway.transfer(reason, needs, self.locale)
+        if plan.target and self.can_dial:
+            yield await self._phrase("transferring")
+            self.pending = Pending("transfer", reason=reason, plan=plan)
+            return
+        if plan.target:
+            # Test and browser calls: the transfer is shown, never dialled.
+            yield await self._phrase("transferring")
+            await self.gateway.transfer_result(False)
+            yield await self._phrase("transferFailed")
+        else:
+            yield await self._phrase("outsideHours" if plan.outsideHours else "transferFailed")
+        self.awaiting_callback = reason
+
+    async def transfer_finished(self, answered: bool, reason: str) -> AsyncIterator[Say]:
+        """After a real warm transfer attempt (25 seconds at most)."""
+        await self.gateway.transfer_result(answered)
+        if answered:
+            return
+        self._begin_turn(None)
+        try:
+            yield await self._phrase("transferFailed")
+            self.awaiting_callback = reason
+        finally:
+            await self.end_turn()
+
+    async def keypad_zero(self) -> AsyncIterator[Say]:
+        await self.gateway.event("KEYPAD_0")
+        self._begin_turn(None)
+        try:
+            async for say in self.handover("CUSTOMER_ASKED"):
+                yield say
+        finally:
+            await self.end_turn()
+
+    # ------------------------------------------------------------------ timers and guards
+
+    async def silence_prompt(self) -> Say:
+        await self.gateway.event("SILENCE_PROMPT")
+        return await self._phrase("silencePrompt")
+
+    async def silence_end(self) -> Say:
+        await self.gateway.event("SILENCE_END")
+        self.pending = Pending("end", "COMPLETED", "SILENCE")
+        return await self._phrase("silenceGoodbye")
+
+    async def length_warning(self) -> Say:
+        await self.gateway.event("MAX_LENGTH_WARNING")
+        return await self._phrase("maxLengthWarning")
+
+    async def length_end(self) -> Say:
+        await self.gateway.event("MAX_LENGTH_END")
+        self.pending = Pending("end", "COMPLETED", "MAX_LENGTH")
+        return await self._phrase("maxLengthGoodbye")
+
+    async def sensitive_interrupt(self) -> Say | None:
+        """The caller is saying an Aadhaar/card number: stop them gently (once per line)."""
+        if self._sensitive_warned:
+            return None
+        self._sensitive_warned = True
+        await self.gateway.event("SENSITIVE_INTERRUPTED")
+        text = self.start.phrase("sensitiveStop", self.locale)
+        await self.gateway.agent_line(text, locale=self.locale)
+        return Say(text, "phrase")
+
+    async def finish(
+        self,
+        status: EndStatus = "COMPLETED",
+        reason: str | None = None,
+        *,
+        stt_seconds: float = 0.0,
+        tts_characters: int = 0,
+    ) -> None:
+        """Ends the call once (after-call work then runs in the API's worker)."""
+        if self.ended:
+            return
+        self.ended = True
+        if self.awaiting_callback and not self.callback_done:
+            # The caller left before giving a time: still create the callback task.
+            await self.gateway.callback(None, self.awaiting_callback)
+        await self.gateway.end(
+            status,
+            reason,
+            stt_seconds=stt_seconds,
+            tts_characters=tts_characters,
+            speech_provider=self.start.speech.provider,
+        )
+
+
+async def _aclose(stream: AsyncIterator[ModelEvent]) -> None:
+    close = getattr(stream, "aclose", None)
+    if close:
+        # Closing a broken stream must not hide the turn.
+        with contextlib.suppress(Exception):
+            await close()

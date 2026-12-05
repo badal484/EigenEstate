@@ -46,7 +46,10 @@ export function createS3Storage(env: ApiEnv): Storage {
       );
     },
     async deleteObject(key) {
-      await client.send(new DeleteObjectCommand({ Bucket: env.S3_BUCKET, Key: key }), timeout(10_000));
+      await client.send(
+        new DeleteObjectCommand({ Bucket: env.S3_BUCKET, Key: key }),
+        timeout(10_000),
+      );
     },
     async getObject(key) {
       try {

@@ -1,0 +1,41 @@
+"""Settings from the environment. Only the service token is a secret held by this worker."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Settings:
+    api_url: str
+    service_token: str
+    livekit_url: str
+    livekit_api_key: str
+    livekit_api_secret: str
+    sip_outbound_trunk_id: str
+    agent_name: str
+    sarvam_api_key: str
+    anthropic_api_key: str
+    #: Seconds before a model request counts as timed out (filler, then one retry).
+    model_timeout_s: float = 6.0
+
+    @property
+    def livekit_http_url(self) -> str:
+        return self.livekit_url.replace("ws://", "http://").replace("wss://", "https://")
+
+
+def load_settings(env: dict[str, str] | None = None) -> Settings:
+    e = dict(os.environ) if env is None else env
+    return Settings(
+        api_url=e.get("VOICE_API_URL", "http://localhost:4000/api/v1").rstrip("/"),
+        service_token=e.get("ADVISOR_SERVICE_TOKEN", ""),
+        livekit_url=e.get("LIVEKIT_URL", "ws://localhost:7880"),
+        livekit_api_key=e.get("LIVEKIT_API_KEY", ""),
+        livekit_api_secret=e.get("LIVEKIT_API_SECRET", ""),
+        sip_outbound_trunk_id=e.get("LIVEKIT_SIP_OUTBOUND_TRUNK_ID", ""),
+        agent_name=e.get("LIVEKIT_AGENT_NAME", "eigen-voice"),
+        sarvam_api_key=e.get("SARVAM_API_KEY", ""),
+        anthropic_api_key=e.get("ANTHROPIC_API_KEY", ""),
+        model_timeout_s=float(e.get("VOICE_MODEL_TIMEOUT_S", "6")),
+    )

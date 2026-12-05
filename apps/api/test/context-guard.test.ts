@@ -20,7 +20,8 @@ function files(dir: string): string[] {
  *  - withContext (system): sign-up, email links and invitation acceptance, where the
  *    person is not yet a member or not yet signed in; the public website form, where the
  *    visitor is nobody's member (the company comes from the site key); the web chat widget
- *    (signed widget token) and the voice gateway (service token + signed call token);
+ *    (signed widget token), the voice gateway (service token + signed call token) and the
+ *    signed LiveKit and Plivo webhooks (the company comes from the call, never from the body);
  *  - withSupport: the platform support view;
  *  - withOrg: nowhere in the API.
  */
@@ -33,6 +34,8 @@ const ALLOWED: Record<string, string[]> = {
     "routes/notify/public.ts",
     "routes/advisor/public.ts",
     "routes/advisor/internal.ts",
+    "routes/voice/internal.ts",
+    "routes/voice/webhooks.ts",
   ],
   ".withSupport(": ["routes/platform.ts"],
 };

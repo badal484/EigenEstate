@@ -1,0 +1,426 @@
+"""The LiveKit side of a call: hearing, speaking, timers, keypad, recording and hang-up.
+
+The turn engine (`CallBrain`) decides nothing by itself either: it asks the voice gateway. This
+module only connects it to LiveKit's AgentSession (speech-to-text, voice activity detection,
+the multilingual turn detector, barge-in and text-to-speech).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import logging
+import time
+from collections.abc import AsyncIterable, AsyncIterator
+from typing import Any
+
+from livekit import rtc
+from livekit.agents import Agent, AgentSession, FlushSentinel, ModelSettings, llm, stt
+
+from .apology import apology_frames
+from .brain import CallBrain, Say
+from .gateway import Gateway
+from .recorder import CallRecorder
+from .redaction import looks_like_sensitive_number, redact_live
+from .silence import CallClock, LengthAction, SilenceAction, SilenceTracker
+from .speech import (
+    Pronouncer,
+    Pronunciation,
+    for_speech,
+    from_stt_language,
+    to_sarvam,
+    voice_for,
+)
+from .transfer import Transferer
+
+log = logging.getLogger("eigen_voice.agent")
+
+
+class CallRuntime:
+    """Everything one call needs at runtime, shared by the agent and the session hooks."""
+
+    def __init__(
+        self,
+        brain: CallBrain,
+        gateway: Gateway,
+        *,
+        text_mode: bool,
+        transferer: Transferer | None,
+        hang_up: Any,
+        recorder: CallRecorder | None,
+    ) -> None:
+        self.brain = brain
+        self.gateway = gateway
+        self.text_mode = text_mode
+        self.transferer = transferer
+        self._hang_up = hang_up
+        self.recorder = recorder
+        start = brain.start
+        self.pronouncer = Pronouncer(
+            [Pronunciation(p["term"], p["say"]) for p in start.pronunciations if "term" in p]
+        )
+        self.silence = SilenceTracker(
+            start.limits.silencePromptSeconds, start.limits.silenceMaxPrompts
+        )
+        self.clock = CallClock(time.monotonic(), start.limits.maxCallMinutes)
+        self.session: AgentSession | None = None
+        self.voice_locale: str | None = None
+        self.tts_characters = 0
+        self.stt_seconds = 0.0
+        self._user_speaking_since: float | None = None
+        self.agent_cursor = 0.0
+        self.last_stt_language: str | None = None
+        self.transferred = False
+        self.closing = False
+        self._tasks: set[asyncio.Task[Any]] = set()
+
+    # -------------------------------------------------------------- helpers
+
+    def spawn(self, coro: Any) -> None:
+        task = asyncio.ensure_future(coro)
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+
+    def sync_voice(self) -> None:
+        """Speak in the caller's current language with that language's voice."""
+        session = self.session
+        locale = self.brain.locale
+        if session is None or locale == self.voice_locale:
+            return
+        self.voice_locale = locale
+        tts = session.tts
+        update = getattr(tts, "update_options", None)
+        if update is None or self.brain.start.speech.provider != "sarvam":
+            return
+        with contextlib.suppress(Exception):
+            update(
+                target_language_code=to_sarvam(locale),
+                speaker=voice_for(locale, self.brain.start.speech.voices),
+            )
+
+    def interrupt(self) -> None:
+        """Stops the agent's current speech, except the AI disclosure (it is never cut off)."""
+        if self.session is not None:
+            with contextlib.suppress(RuntimeError):
+                self.session.interrupt()
+
+    async def speak(self, says: AsyncIterator[Say] | list[Say], interruptible: bool = True) -> None:
+        if self.session is None or self.closing:
+            return
+        items = [s async for s in says] if not isinstance(says, list) else says
+        text = " ".join(s.text for s in items if s.text).strip()
+        if text:
+            self.session.say(text, allow_interruptions=interruptible)
+
+    # -------------------------------------------------------------- after speech
+
+    async def on_agent_listening(self) -> None:
+        pending = self.brain.take_pending()
+        if pending is None:
+            return
+        if pending.kind == "transfer" and pending.plan and self.transferer:
+            answered = await self.transferer.run(pending.plan)
+            if answered:
+                self.transferred = True
+                async for _ in self.brain.transfer_finished(
+                    True, pending.reason or "CUSTOMER_ASKED"
+                ):
+                    pass
+                await self.close(status="TRANSFERRED", reason=None, leave_only=True)
+                return
+            await self.speak(
+                self.brain.transfer_finished(False, pending.reason or "CUSTOMER_ASKED")
+            )
+            return
+        if pending.kind == "transfer":
+            await self.speak(
+                self.brain.transfer_finished(False, pending.reason or "CUSTOMER_ASKED")
+            )
+            return
+        await self.close(status=pending.status, reason=pending.reason)
+
+    async def close(
+        self, *, status: Any = "COMPLETED", reason: str | None = None, leave_only: bool = False
+    ) -> None:
+        """Ends the call once: recording upload, end report, hang up."""
+        if self.closing:
+            return
+        self.closing = True
+        await self.upload_recording()
+        if not leave_only:
+            with contextlib.suppress(Exception):
+                await self.brain.finish(
+                    status,
+                    reason,
+                    stt_seconds=self.stt_seconds,
+                    tts_characters=self.tts_characters,
+                )
+        await self._hang_up(leave_only)
+
+    async def upload_recording(self) -> None:
+        rec = self.recorder
+        if rec is None or rec.stopped:
+            return
+        rec.stopped = True
+        if not self.brain.recording_allowed or not rec.has_audio():
+            return
+        try:
+            await self.gateway.recording(rec.wav())
+        except Exception:
+            log.warning("recording upload failed for this call")
+
+    def stop_recording_if_objected(self) -> None:
+        if self.recorder and not self.brain.recording_allowed and not self.recorder.stopped:
+            self.recorder.stop_and_discard()
+
+    # -------------------------------------------------------------- timers
+
+    async def watch_timers(self) -> None:
+        while not self.closing:
+            await asyncio.sleep(0.25)
+            now = time.monotonic()
+            length = self.clock.poll(now)
+            if length is LengthAction.WARN:
+                await self.speak([await self.brain.length_warning()])
+            elif length is LengthAction.END:
+                self.interrupt()
+                await self.speak([await self.brain.length_end()], interruptible=False)
+                continue
+            if self.text_mode:
+                continue  # typing takes longer than speaking: no silence prompts
+            action = self.silence.poll(now)
+            if action is SilenceAction.PROMPT:
+                await self.speak([await self.brain.silence_prompt()])
+            elif action is SilenceAction.END:
+                await self.speak([await self.brain.silence_end()], interruptible=False)
+
+    # -------------------------------------------------------------- session events
+
+    def attach(self, session: AgentSession, room: rtc.Room | None) -> None:
+        self.session = session
+
+        @session.on("agent_state_changed")
+        def _agent_state(ev: Any) -> None:
+            if ev.new_state == "listening":
+                self.silence.agent_listening(time.monotonic())
+                if ev.old_state == "speaking":
+                    self.spawn(self.on_agent_listening())
+            else:
+                self.silence.busy()
+
+        @session.on("user_state_changed")
+        def _user_state(ev: Any) -> None:
+            now = time.monotonic()
+            if ev.new_state == "speaking":
+                self.silence.caller_spoke()
+                self._user_speaking_since = now
+            elif self._user_speaking_since is not None:
+                self.stt_seconds += now - self._user_speaking_since
+                self._user_speaking_since = None
+
+        @session.on("user_input_transcribed")
+        def _transcribed(ev: Any) -> None:
+            # The caller is still talking and has started saying an Aadhaar or card number.
+            if ev.is_final:
+                self.last_stt_language = from_stt_language(getattr(ev, "language", None))
+            elif looks_like_sensitive_number(ev.transcript):
+                self.spawn(self.sensitive_interrupt())
+
+        @session.on("conversation_item_added")
+        def _item(ev: Any) -> None:
+            item = ev.item
+            if getattr(item, "role", None) == "assistant" and getattr(item, "interrupted", False):
+                self.spawn(
+                    self.gateway.agent_line(
+                        "The caller interrupted; the agent stopped speaking.",
+                        locale=self.brain.locale,
+                        speaker="SYSTEM",
+                    )
+                )
+
+        @session.on("error")
+        def _error(ev: Any) -> None:
+            err = ev.error
+            if getattr(err, "recoverable", True):
+                return
+            kind = str(getattr(err, "type", ""))
+            if "tts" in kind:
+                self.spawn(self.speech_failed("TTS_FAILED"))
+            elif "stt" in kind:
+                self.spawn(self.speech_failed("STT_FAILED"))
+
+        if room is not None:
+
+            @room.on("sip_dtmf_received")
+            def _dtmf(ev: Any) -> None:
+                if str(getattr(ev, "digit", "")) == "0":
+                    self.spawn(self.keypad_zero())
+
+    async def sensitive_interrupt(self) -> None:
+        say = await self.brain.sensitive_interrupt()
+        if say and self.session:
+            self.interrupt()
+            self.session.say(say.text, allow_interruptions=False, add_to_chat_ctx=False)
+
+    async def keypad_zero(self) -> None:
+        self.interrupt()
+        await self.speak(self.brain.keypad_zero(), interruptible=False)
+
+    async def speech_failed(self, kind: Any) -> None:
+        """Speech broke: the recorded apology (no speech engine needed), a callback, hang up."""
+        if self.closing or self.session is None:
+            return
+        await self.brain.event(kind)
+        text = self.brain.start.phrase("apology", self.brain.locale)
+        with contextlib.suppress(Exception):
+            handle = self.session.say(
+                text,
+                audio=apology_frames(self.brain.locale),
+                allow_interruptions=False,
+                add_to_chat_ctx=False,
+            )
+            await asyncio.wait_for(handle.wait_for_playout(), timeout=15)
+        await self.close(status="FAILED", reason=kind)
+
+
+class AdvisorAgent(Agent):
+    """The advisor on a call. Its replies come only from the turn engine (see llm_node)."""
+
+    def __init__(self, rt: CallRuntime) -> None:
+        # The real instructions are the versioned voice prompt held by the API; the session's
+        # own model is never used.
+        super().__init__(instructions="Replies come from the Eigen voice gateway.")
+        self.rt = rt
+
+    async def on_enter(self) -> None:
+        # The AI disclosure (and recording notice) always comes first and cannot be cut off.
+        opening = await self.rt.brain.opening()
+        self.session.say(opening.text, allow_interruptions=False)
+
+    def stt_node(
+        self, audio: AsyncIterable[rtc.AudioFrame], model_settings: ModelSettings
+    ) -> AsyncIterable[stt.SpeechEvent | str]:
+        return self._stt(audio, model_settings)
+
+    async def _stt(
+        self, audio: AsyncIterable[rtc.AudioFrame], model_settings: ModelSettings
+    ) -> AsyncIterator[stt.SpeechEvent | str]:
+        rec = self.rt.recorder
+
+        async def tapped() -> AsyncIterator[rtc.AudioFrame]:
+            resampler: rtc.AudioResampler | None = None
+            async for frame in audio:
+                if rec and not rec.stopped and self.rt.brain.recording_allowed:
+                    if frame.sample_rate != 16000 or frame.num_channels != 1:
+                        resampler = resampler or rtc.AudioResampler(
+                            frame.sample_rate, 16000, num_channels=frame.num_channels
+                        )
+                        for f in resampler.push(frame):
+                            rec.add("caller", _mono(f), time.time())
+                    else:
+                        rec.add("caller", bytes(frame.data), time.time())
+                yield frame
+
+        events = Agent.default.stt_node(self, tapped(), model_settings)
+        async for ev in events:
+            if isinstance(ev, stt.SpeechEvent):
+                # Sensitive numbers never reach the live transcript or the chat history.
+                found_any = False
+                for alt in ev.alternatives:
+                    clean, found = redact_live(alt.text)
+                    if found:
+                        alt.text = clean
+                        found_any = True
+                if found_any and ev.type == stt.SpeechEventType.FINAL_TRANSCRIPT:
+                    self.rt.spawn(self.rt.sensitive_interrupt())
+            yield ev
+
+    async def llm_node(
+        self,
+        chat_ctx: llm.ChatContext,
+        tools: list[Any],
+        model_settings: ModelSettings,
+    ) -> AsyncIterator[str | FlushSentinel]:
+        rt = self.rt
+        last = next(
+            (
+                i
+                for i in reversed(chat_ctx.items)
+                if getattr(i, "type", "") == "message" and getattr(i, "role", "") == "user"
+            ),
+            None,
+        )
+        text = (getattr(last, "text_content", None) or "").strip() if last else ""
+        if not text or rt.closing:
+            return
+        metrics: dict[str, Any] = dict(getattr(last, "metrics", {}) or {})
+        stt_ms = (
+            int(metrics["transcription_delay"] * 1000) if "transcription_delay" in metrics else None
+        )
+        # "Caller stops talking" on our clock (the metrics give unix time).
+        stopped = metrics.get("stopped_speaking_at")
+        turn_started = (
+            time.perf_counter() - max(0.0, time.time() - float(stopped)) if stopped else None
+        )
+        locale = rt.last_stt_language
+        async for say in rt.brain.turn(
+            text, stt_final_ms=stt_ms, stt_locale=locale, turn_started=turn_started
+        ):
+            rt.stop_recording_if_objected()
+            yield say.text + " "
+            yield FlushSentinel()
+        rt.stop_recording_if_objected()
+
+    def tts_node(
+        self, text: AsyncIterable[str], model_settings: ModelSettings
+    ) -> AsyncIterable[rtc.AudioFrame]:
+        return self._tts(text, model_settings)
+
+    async def _tts(
+        self, text: AsyncIterable[str], model_settings: ModelSettings
+    ) -> AsyncIterator[rtc.AudioFrame]:
+        rt = self.rt
+        it = aiter(text)
+        try:
+            first = await anext(it)
+        except StopAsyncIteration:
+            return
+        rt.sync_voice()  # the caller's language is known by now
+
+        async def spoken() -> AsyncIterator[str]:
+            for chunk in (first,):
+                rt.tts_characters += len(chunk)
+                yield for_speech(chunk, rt.pronouncer) + " "
+            async for chunk in it:
+                rt.tts_characters += len(chunk)
+                yield for_speech(chunk, rt.pronouncer) + " "
+
+        heard = False
+        resampler: rtc.AudioResampler | None = None
+        async for frame in Agent.default.tts_node(self, spoken(), model_settings):
+            if not heard:
+                heard = True
+                rt.spawn(rt.brain.first_audio())
+            rec = rt.recorder
+            if rec and not rec.stopped and rt.brain.recording_allowed:
+                at = max(time.time(), rt.agent_cursor)
+                if frame.sample_rate != 16000 or frame.num_channels != 1:
+                    resampler = resampler or rtc.AudioResampler(
+                        frame.sample_rate, 16000, num_channels=frame.num_channels
+                    )
+                    for f in resampler.push(frame):
+                        rec.add("agent", _mono(f), at)
+                else:
+                    rec.add("agent", bytes(frame.data), at)
+                rt.agent_cursor = at + frame.duration
+            yield frame
+
+
+def _mono(frame: rtc.AudioFrame) -> bytes:
+    if frame.num_channels == 1:
+        return bytes(frame.data)
+    data = frame.data
+    return b"".join(
+        int(data[i]).to_bytes(2, "little", signed=True)
+        for i in range(0, len(data), frame.num_channels)
+    )

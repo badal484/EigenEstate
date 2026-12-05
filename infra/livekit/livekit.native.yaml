@@ -1,0 +1,18 @@
+# LOCAL DEVELOPMENT ONLY (native). Never use these keys anywhere else.
+# The key pair matches LIVEKIT_API_KEY / LIVEKIT_API_SECRET in .env.example.
+port: 7880
+bind_addresses: ["0.0.0.0"]
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  use_external_ip: false
+  node_ip: 127.0.0.1
+keys:
+  devkey: local-dev-only-livekit-secret-0123456789
+logging:
+  level: info
+# LiveKit signs these with the key above; the API checks the signature (ADR 0036).
+webhook:
+  api_key: devkey
+  urls:
+    - http://localhost:4000/api/v1/public/voice/webhooks/livekit

@@ -278,38 +278,214 @@ export function speakMoney(minor: bigint | string, locale: string): string {
   return `${main}${and}${speakNumber(paise, locale)} ${w.paise}`;
 }
 
-const intl = (locale: string) => `${locale}-IN`;
-
 function ordinalEn(day: number): string {
   const rem100 = day % 100;
   if (rem100 >= 11 && rem100 <= 13) return `${day}th`;
   return `${day}${["th", "st", "nd", "rd"][day % 10] ?? "th"}`;
 }
 
+/**
+ * Weekday (Sunday first) and month names per language, fixed here rather than taken from
+ * the runtime's ICU data, which differs between Node versions. English and Hindi are
+ * checked; the others are marked for review by a native speaker.
+ */
+const WEEKDAYS: Record<string, readonly string[]> = {
+  en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+  hi: ["रविवार", "सोमवार", "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार"],
+  mr: ["रविवार", "सोमवार", "मंगळवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार"],
+  gu: ["રવિવાર", "સોમવાર", "મંગળવાર", "બુધવાર", "ગુરુવાર", "શુક્રવાર", "શનિવાર"],
+  ta: [
+    "ஞாயிற்றுக்கிழமை",
+    "திங்கட்கிழமை",
+    "செவ்வாய்க்கிழமை",
+    "புதன்கிழமை",
+    "வியாழக்கிழமை",
+    "வெள்ளிக்கிழமை",
+    "சனிக்கிழமை",
+  ],
+  te: ["ఆదివారం", "సోమవారం", "మంగళవారం", "బుధవారం", "గురువారం", "శుక్రవారం", "శనివారం"],
+  kn: ["ಭಾನುವಾರ", "ಸೋಮವಾರ", "ಮಂಗಳವಾರ", "ಬುಧವಾರ", "ಗುರುವಾರ", "ಶುಕ್ರವಾರ", "ಶನಿವಾರ"],
+  bn: ["রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার"],
+  ml: ["ഞായറാഴ്ച", "തിങ്കളാഴ്ച", "ചൊവ്വാഴ്ച", "ബുധനാഴ്ച", "വ്യാഴാഴ്ച", "വെള്ളിയാഴ്ച", "ശനിയാഴ്ച"],
+  pa: ["ਐਤਵਾਰ", "ਸੋਮਵਾਰ", "ਮੰਗਲਵਾਰ", "ਬੁੱਧਵਾਰ", "ਵੀਰਵਾਰ", "ਸ਼ੁੱਕਰਵਾਰ", "ਸ਼ਨੀਵਾਰ"],
+  or: ["ରବିବାର", "ସୋମବାର", "ମଙ୍ଗଳବାର", "ବୁଧବାର", "ଗୁରୁବାର", "ଶୁକ୍ରବାର", "ଶନିବାର"],
+};
+const MONTHS: Record<string, readonly string[]> = {
+  en: [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+  ],
+  hi: [
+    "जनवरी",
+    "फ़रवरी",
+    "मार्च",
+    "अप्रैल",
+    "मई",
+    "जून",
+    "जुलाई",
+    "अगस्त",
+    "सितंबर",
+    "अक्टूबर",
+    "नवंबर",
+    "दिसंबर",
+  ],
+  mr: [
+    "जानेवारी",
+    "फेब्रुवारी",
+    "मार्च",
+    "एप्रिल",
+    "मे",
+    "जून",
+    "जुलै",
+    "ऑगस्ट",
+    "सप्टेंबर",
+    "ऑक्टोबर",
+    "नोव्हेंबर",
+    "डिसेंबर",
+  ],
+  gu: [
+    "જાન્યુઆરી",
+    "ફેબ્રુઆરી",
+    "માર્ચ",
+    "એપ્રિલ",
+    "મે",
+    "જૂન",
+    "જુલાઈ",
+    "ઑગસ્ટ",
+    "સપ્ટેમ્બર",
+    "ઑક્ટોબર",
+    "નવેમ્બર",
+    "ડિસેમ્બર",
+  ],
+  ta: [
+    "ஜனவரி",
+    "பிப்ரவரி",
+    "மார்ச்",
+    "ஏப்ரல்",
+    "மே",
+    "ஜூன்",
+    "ஜூலை",
+    "ஆகஸ்ட்",
+    "செப்டம்பர்",
+    "அக்டோபர்",
+    "நவம்பர்",
+    "டிசம்பர்",
+  ],
+  te: [
+    "జనవరి",
+    "ఫిబ్రవరి",
+    "మార్చి",
+    "ఏప్రిల్",
+    "మే",
+    "జూన్",
+    "జులై",
+    "ఆగస్టు",
+    "సెప్టెంబర్",
+    "అక్టోబర్",
+    "నవంబర్",
+    "డిసెంబర్",
+  ],
+  kn: [
+    "ಜನವರಿ",
+    "ಫೆಬ್ರವರಿ",
+    "ಮಾರ್ಚ್",
+    "ಏಪ್ರಿಲ್",
+    "ಮೇ",
+    "ಜೂನ್",
+    "ಜುಲೈ",
+    "ಆಗಸ್ಟ್",
+    "ಸೆಪ್ಟೆಂಬರ್",
+    "ಅಕ್ಟೋಬರ್",
+    "ನವೆಂಬರ್",
+    "ಡಿಸೆಂಬರ್",
+  ],
+  bn: [
+    "জানুয়ারি",
+    "ফেব্রুয়ারি",
+    "মার্চ",
+    "এপ্রিল",
+    "মে",
+    "জুন",
+    "জুলাই",
+    "আগস্ট",
+    "সেপ্টেম্বর",
+    "অক্টোবর",
+    "নভেম্বর",
+    "ডিসেম্বর",
+  ],
+  ml: [
+    "ജനുവരി",
+    "ഫെബ്രുവരി",
+    "മാർച്ച്",
+    "ഏപ്രിൽ",
+    "മേയ്",
+    "ജൂൺ",
+    "ജൂലൈ",
+    "ഓഗസ്റ്റ്",
+    "സെപ്റ്റംബർ",
+    "ഒക്ടോബർ",
+    "നവംബർ",
+    "ഡിസംബർ",
+  ],
+  pa: [
+    "ਜਨਵਰੀ",
+    "ਫ਼ਰਵਰੀ",
+    "ਮਾਰਚ",
+    "ਅਪ੍ਰੈਲ",
+    "ਮਈ",
+    "ਜੂਨ",
+    "ਜੁਲਾਈ",
+    "ਅਗਸਤ",
+    "ਸਤੰਬਰ",
+    "ਅਕਤੂਬਰ",
+    "ਨਵੰਬਰ",
+    "ਦਸੰਬਰ",
+  ],
+  or: [
+    "ଜାନୁଆରୀ",
+    "ଫେବୃଆରୀ",
+    "ମାର୍ଚ୍ଚ",
+    "ଅପ୍ରେଲ",
+    "ମଇ",
+    "ଜୁନ",
+    "ଜୁଲାଇ",
+    "ଅଗଷ୍ଟ",
+    "ସେପ୍ଟେମ୍ବର",
+    "ଅକ୍ଟୋବର",
+    "ନଭେମ୍ବର",
+    "ଡିସେମ୍ବର",
+  ],
+};
+
 /** A calendar date (YYYY-MM-DD). The year is said only when it is not this year. */
 export function speakDate(ymd: string, locale: string, now: Date = new Date()): string {
   const [y, m, d] = ymd.split("-").map(Number) as [number, number, number];
   const date = new Date(Date.UTC(y, m - 1, d, 12));
-  const fmt = (o: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat(intl(locale), { timeZone: "UTC", ...o }).format(date);
-  const weekday = fmt({ weekday: "long" });
-  const month = fmt({ month: "long" });
+  const lang = WEEKDAYS[locale] ? locale : "en";
+  const weekday = WEEKDAYS[lang]![date.getUTCDay()]!;
+  const month = MONTHS[lang]![m - 1]!;
   const thisYear = Number(
     new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", year: "numeric" }).format(now),
   );
   const withYear = y !== thisYear;
-  if (locale === "en") {
+  if (lang === "en") {
     return `${weekday} the ${ordinalEn(d)} of ${month}${withYear ? ` ${y}` : ""}`;
   }
-  if (locale === "hi") {
+  if (lang === "hi") {
     return `${weekday}, ${HI_0_99[d]} ${month}${withYear ? ` ${speakNumber(y, "hi")}` : ""}`;
   }
-  return fmt({
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    ...(withYear ? { year: "numeric" } : {}),
-  });
+  // Needs review: "weekday, day month [year]" with digits, which the speech engine reads.
+  return `${weekday}, ${d} ${month}${withYear ? ` ${y}` : ""}`;
 }
 
 function hindiHour(h12: number): string {

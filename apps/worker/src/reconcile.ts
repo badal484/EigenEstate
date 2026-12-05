@@ -63,7 +63,10 @@ export async function runReconciliation(deps: {
     const byProblem: Record<string, number> = {};
     for (const v of voice) byProblem[v.problem] = (byProblem[v.problem] ?? 0) + 1;
     deps.logger.warn(
-      { byProblem, samples: voice.slice(0, 20).map((v) => ({ callId: v.call_id, problem: v.problem })) },
+      {
+        byProblem,
+        samples: voice.slice(0, 20).map((v) => ({ callId: v.call_id, problem: v.problem })),
+      },
       "reconciliation: voice problems found",
     );
   } else {

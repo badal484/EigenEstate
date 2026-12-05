@@ -1,0 +1,262 @@
+"""The turn engine with the fake gateway and the fake model: every rule goes through the gateway."""
+
+from __future__ import annotations
+
+from eigen_voice.brain import CallBrain, Say
+from eigen_voice.model import GatewayFakeModel
+
+from .fakes import FakeGateway, load_phrases, start_info
+
+PHRASES = load_phrases()
+
+
+def make(gw: FakeGateway | None = None, **start: object) -> tuple[CallBrain, FakeGateway]:
+    gw = gw or FakeGateway()
+    brain = CallBrain(
+        start_info(**start), gw, GatewayFakeModel(gw), model_timeout_s=0.3, filler_after_s=0.05
+    )
+    return brain, gw
+
+
+async def said(brain: CallBrain, text: str) -> list[Say]:
+    return [s async for s in brain.turn(text, stt_final_ms=120)]
+
+
+async def test_ai_disclosure_is_always_the_first_line() -> None:
+    brain, gw = make()
+    first = await brain.opening()
+    assert gw.lines[0]["text"] == first.text
+    assert "AI assistant" in first.text and "Asha Realty" in first.text and "recorded" in first.text
+
+
+async def test_tool_calls_go_through_the_gateway_and_speak_the_speakable_amount() -> None:
+    brain, gw = make()
+    out = await said(brain, "What is the price of Sky Villa?")
+    assert [t[0] for t in gw.tool_calls] == ["get_price_quote"]
+    assert out[0].text.startswith("The indicative price of Sky Villa is one crore twenty-five lakh")
+    assert brain.report.grounding == "PASSED"
+    # Every spoken sentence was checked and logged with its grounding result.
+    assert all(line["grounding"] == "PASSED" for line in gw.lines)
+
+
+async def test_grounding_check_blocks_a_made_up_price() -> None:
+    brain, gw = make()
+    out = await said(brain, "Tell me a made up price")
+    assert brain.report.grounding == "FAILED"
+    assert "99" not in " ".join(s.text for s in out)
+    assert out[-1].text == PHRASES["en"]["fallback"]
+    assert gw.lines[-1]["grounding"] == "FAILED"
+    assert any("99" in m for m in gw.lines[-1]["misses"])
+    # It regenerated once with the correction note before giving up.
+    assert len(gw.model_requests) == 2
+    correction = gw.model_requests[1]["messages"][-1]["content"][-1]["text"]
+    assert "99" in correction
+
+
+async def test_a_retry_that_uses_a_tool_passes_on_retry() -> None:
+    gw = FakeGateway(
+        model_script=[
+            {"content": [{"type": "text", "text": "It costs 99 lakh rupees."}]},
+            {"content": [{"type": "tool_use", "id": "t1", "name": "get_price_quote", "input": {}}]},
+        ]
+    )
+    brain, _ = make(gw)
+    out = await said(brain, "price please")
+    assert brain.report.grounding == "PASSED_ON_RETRY"
+    assert any("one crore twenty-five lakh" in s.text for s in out)
+
+
+async def test_language_follows_the_caller_turn_by_turn() -> None:
+    brain, gw = make()
+    await said(brain, "Hello, I want a flat")
+    assert brain.locale == "en"
+    out = await said(brain, "Sky Villa की कीमत क्या है?")
+    assert brain.locale == "hi"
+    # The tool is asked for speakable values in the caller's language.
+    assert gw.tool_calls[-1][2] == "hi"
+    assert "एक करोड़ पच्चीस लाख रुपये" in out[-1].text
+    await said(brain, "Okay, and what about the price in English?")
+    assert brain.locale == "en"
+    assert gw.tool_calls[-1][2] == "en"
+    assert brain.locales_used == ["en", "hi"]
+
+
+async def test_a_slow_tool_gets_a_filler_in_the_callers_language() -> None:
+    gw = FakeGateway(tool_delay_s=0.15)
+    brain, _ = make(gw)
+    out = await said(brain, "Sky Villa की कीमत?")
+    fillers = [s for s in out if s.kind == "filler"]
+    assert len(fillers) == 1
+    assert fillers[0].text in start_info().fillers["hi"]
+
+
+async def test_a_fast_tool_gets_no_filler() -> None:
+    brain, _ = make()
+    out = await said(brain, "What is the price?")
+    assert not [s for s in out if s.kind == "filler"]
+
+
+async def test_consecutive_slow_tools_never_repeat_a_filler() -> None:
+    gw = FakeGateway(tool_delay_s=0.1)
+    brain, _ = make(gw)
+    got = []
+    for _ in range(6):
+        got += [s.text for s in await said(brain, "price?") if s.kind == "filler"]
+    assert len(got) == 6
+    assert all(a != b for a, b in zip(got, got[1:], strict=False))
+
+
+async def test_dont_call_me_withdraws_consent_and_ends_politely() -> None:
+    brain, gw = make()
+    out = await said(brain, "Please don't call me again")
+    assert gw.consent_withdrawn
+    assert out[-1].text == PHRASES["en"]["dontCallConfirm"]
+    pending = brain.take_pending()
+    assert pending and pending.kind == "end" and pending.reason == "DONT_CALL"
+    assert not gw.model_requests
+
+
+async def test_dont_call_me_in_hindi() -> None:
+    brain, gw = make()
+    out = await said(brain, "मुझे कॉल मत करो")
+    assert gw.consent_withdrawn
+    assert out[-1].text == PHRASES["hi"]["dontCallConfirm"]
+
+
+async def test_asking_for_a_person_hands_over_then_takes_a_callback_time() -> None:
+    brain, gw = make()
+    out = await said(brain, "I want to talk to a person")
+    assert ("transfer", "CUSTOMER_ASKED") in gw.calls
+    # A test call never rings a real person: shown, then "nobody answered".
+    assert [s.text for s in out] == [PHRASES["en"]["transferring"], PHRASES["en"]["transferFailed"]]
+    assert gw.transfer_results == [False]
+    out = await said(brain, "Tomorrow after 5 pm")
+    assert gw.callbacks == [("Tomorrow after 5 pm", "CUSTOMER_ASKED")]
+    assert out[0].text == PHRASES["en"]["callbackNoted"]
+    pending = brain.take_pending()
+    assert pending and pending.kind == "end"
+
+
+async def test_outside_working_hours_no_transfer_attempt() -> None:
+    brain, gw = make(FakeGateway(outside_hours=True))
+    out = await said(brain, "connect me to a human")
+    assert [s.text for s in out] == [PHRASES["en"]["outsideHours"]]
+    assert gw.transfer_results == []
+    assert brain.awaiting_callback == "CUSTOMER_ASKED"
+
+
+async def test_pressing_zero_hands_over() -> None:
+    brain, gw = make()
+    out = [s async for s in brain.keypad_zero()]
+    assert gw.events == ["KEYPAD_0"]
+    assert ("transfer", "CUSTOMER_ASKED") in gw.calls
+    assert out[0].text == PHRASES["en"]["transferring"]
+
+
+async def test_a_real_phone_call_dials_the_team_member_after_speaking() -> None:
+    gw = FakeGateway()
+    brain = CallBrain(
+        start_info(mode="PHONE", testMode=False, direction="INBOUND"),
+        gw,
+        GatewayFakeModel(gw),
+        can_dial=True,
+    )
+    out = await said(brain, "talk to a person please")
+    assert [s.text for s in out] == [PHRASES["en"]["transferring"]]
+    pending = brain.take_pending()
+    assert pending and pending.kind == "transfer" and pending.plan and pending.plan.target
+    # Nobody answered within 25 seconds: back to the caller.
+    back = [s async for s in brain.transfer_finished(False, "CUSTOMER_ASKED")]
+    assert back[0].text == PHRASES["en"]["transferFailed"]
+    assert gw.transfer_results == [False]
+    # The caller hangs up without giving a time: the callback task is still created.
+    await brain.finish("COMPLETED")
+    assert gw.callbacks == [(None, "CUSTOMER_ASKED")]
+    assert gw.ended == ("COMPLETED", None)
+
+
+async def test_a_tool_asking_for_a_handover_hands_over() -> None:
+    gw = FakeGateway(
+        model_script=[
+            {"content": [{"type": "tool_use", "id": "h", "name": "handoff_to_human", "input": {}}]}
+        ]
+    )
+    brain, _ = make(gw)
+    await said(brain, "This is complicated")
+    assert ("transfer", "CUSTOMER_ASKED") in gw.calls
+
+
+async def test_sensitive_number_warning_comes_first_and_only_once() -> None:
+    brain, gw = make()
+    first = await brain.sensitive_interrupt()  # heard while the caller was still speaking
+    assert first and first.text == PHRASES["en"]["sensitiveStop"]
+    assert await brain.sensitive_interrupt() is None
+    out = await said(brain, "my number is 1234 5678 9012")
+    assert PHRASES["en"]["sensitiveStop"] not in [s.text for s in out]
+    assert gw.events == ["SENSITIVE_INTERRUPTED"]
+    # Never stored in the transcript or sent to the model.
+    assert "1234 5678 9012" not in gw.caller_lines[-1]
+    assert "1234 5678 9012" not in str(gw.model_requests[-1])
+
+
+async def test_recording_objection_stops_recording() -> None:
+    brain, _ = make()
+    out = await said(brain, "Please don't record this call")
+    assert not brain.recording_allowed
+    assert out[0].text == PHRASES["en"]["recordingStopped"]
+
+
+async def test_model_timeout_says_a_filler_and_retries_once() -> None:
+    brain, gw = make(FakeGateway(model_delays_s=[1.0]))
+    out = await said(brain, "Hello there")
+    assert gw.events == ["MODEL_TIMEOUT"]
+    assert out[0].kind == "filler"
+    assert out[1].text == "Hello!"
+
+
+async def test_model_failing_twice_hands_over() -> None:
+    brain, gw = make(FakeGateway(model_delays_s=[1.0, 1.0]))
+    await said(brain, "Hello there")
+    assert gw.events == ["MODEL_TIMEOUT", "MODEL_FAILED"]
+    assert ("transfer", "MODEL_FAILED") in gw.calls
+
+
+async def test_silence_and_length_lines() -> None:
+    brain, gw = make()
+    assert (await brain.silence_prompt()).text == PHRASES["en"]["silencePrompt"]
+    assert (await brain.silence_end()).text == PHRASES["en"]["silenceGoodbye"]
+    p = brain.take_pending()
+    assert p and p.reason == "SILENCE"
+    assert (await brain.length_warning()).text == PHRASES["en"]["maxLengthWarning"]
+    await brain.length_end()
+    p = brain.take_pending()
+    assert p and p.reason == "MAX_LENGTH"
+    assert gw.events == ["SILENCE_PROMPT", "SILENCE_END", "MAX_LENGTH_WARNING", "MAX_LENGTH_END"]
+
+
+async def test_speed_measurements_ride_on_the_first_line_of_the_turn() -> None:
+    clock = iter([float(i) for i in range(1000)])
+    gw = FakeGateway()
+    brain = CallBrain(start_info(), gw, GatewayFakeModel(gw), clock=lambda: next(clock) * 0.1)
+    turn = brain.turn("What is the price?", stt_final_ms=150)
+    first = await anext(turn)
+    assert first.kind == "speech"
+    assert not gw.lines  # waits for the first audio
+    await brain.first_audio()
+    m = gw.lines[0]["metrics"]
+    assert m.sttFinalMs == 150
+    assert m.totalMs is not None and m.totalMs > 0
+    assert m.ttsFirstAudioMs is not None
+    assert m.groundingMs is not None
+    async for _ in turn:
+        pass
+    # Model usage is reported for cost.
+    assert any(line["usage"] for line in gw.lines)
+
+
+async def test_finish_reports_once() -> None:
+    brain, gw = make()
+    await brain.finish("COMPLETED", None, stt_seconds=12.5, tts_characters=300)
+    gw.ended = None
+    await brain.finish("FAILED")
+    assert gw.ended is None

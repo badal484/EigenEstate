@@ -140,8 +140,11 @@ export function createVoiceHandlers(deps: VoiceWorkerDeps): EventHandler[] {
             kind === "SIP" ||
             String(body.participantIdentity ?? "").startsWith("caller-"));
         if ((callerLeft || body.event === "room_finished") && !call.endedAt) {
-          // The caller hung up or the room closed before the agent reported the end.
-          await endCall(tx, call.id, call.answeredAt ? "COMPLETED" : "NO_ANSWER", {
+          // The caller hung up or the room closed before the agent reported the end. After a
+          // warm transfer the agent leaves without reporting: the call ends as TRANSFERRED.
+          const connected = (call.handover as { result?: string } | null)?.result === "CONNECTED";
+          const status = connected ? "TRANSFERRED" : call.answeredAt ? "COMPLETED" : "NO_ANSWER";
+          await endCall(tx, call.id, status, {
             failureReason: call.answeredAt ? null : "NOT_ANSWERED",
             actor: SYSTEM,
           });

@@ -159,6 +159,34 @@ jobs:
             e2e/test-results
           retention-days: 7
 
+  voice-agent:
+    name: Voice agent (Python - ruff, pyright, pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/voice-agent
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.13"
+          enable-cache: true
+          cache-dependency-glob: apps/voice-agent/uv.lock
+
+      - name: Install (pinned lockfile)
+        run: uv sync --locked --python 3.12
+
+      - name: Lint (ruff)
+        run: uv run ruff check . && uv run ruff format --check .
+
+      - name: Typecheck (pyright)
+        run: uv run pyright
+
+      - name: Tests (fake gateway, fake model, LiveKit text mode; no Sarvam, Anthropic or Plivo)
+        run: uv run pytest -q
+
   secret-scan:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-latest
