@@ -412,6 +412,15 @@ describe("conversation turns", () => {
   });
 
   it("replies on WhatsApp through the hub, and respects the 24-hour window", async () => {
+    // The hub holds customer messages in quiet hours (21:00 to 09:00 India time): the
+    // advisor's clock is pinned to the India midday nearest to now, so the test does not
+    // depend on when it runs.
+    const ist = new Date(Date.now() + 330 * 60_000);
+    const minutesNow = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+    let shift = 12 * 60 - minutesNow;
+    if (shift > 12 * 60) shift -= 24 * 60;
+    const noon = new Date(Date.now() + shift * 60_000);
+    const atNoon = (model: ModelAdapter): AdvisorEngine => ({ ...engine(model), now: () => noon });
     const c = await newCustomer(["WHATSAPP"]);
     const { conversation, message } = await sys(async (tx) => {
       const connection = await tx.channelConnection.findFirstOrThrow({
@@ -424,7 +433,7 @@ describe("conversation turns", () => {
           channel: "WHATSAPP",
           connectionId: connection.id,
           address: "+919000000001",
-          lastInboundAt: new Date(),
+          lastInboundAt: new Date(noon.getTime() - 60_000),
         },
       });
       const message = await tx.message.create({
@@ -468,7 +477,7 @@ describe("conversation turns", () => {
     const advisorMessage = await sys((tx) =>
       tx.advisorMessage.findUniqueOrThrow({ where: { id: turn.customerMessageId } }),
     );
-    const r = await runTurn(engine(createRuleBasedModel()), {
+    const r = await runTurn(atNoon(createRuleBasedModel()), {
       orgId: O(),
       sessionId: turn.sessionId,
       customerMessageId: advisorMessage.id,
@@ -484,10 +493,18 @@ describe("conversation turns", () => {
     await sys((tx) =>
       tx.conversation.update({
         where: { id: conversation.id },
-        data: { lastInboundAt: new Date(Date.now() - 25 * 3600_000) },
+        data: { lastInboundAt: new Date(noon.getTime() - 25 * 3600_000) },
       }),
     );
-    const late = await say(turn.sessionId, "and 3 bhk?", createRuleBasedModel());
+    const lateMessage = await sys((tx) =>
+      recordCustomerMessage(tx, { orgId: O(), sessionId: turn.sessionId, text: "and 3 bhk?" }),
+    );
+    const late = await runTurn(atNoon(createRuleBasedModel()), {
+      orgId: O(),
+      sessionId: turn.sessionId,
+      customerMessageId: lateMessage.id,
+      rawText: "and 3 bhk?",
+    });
     expect(late.reply?.status).toBe("NOT_SENT");
   });
 
