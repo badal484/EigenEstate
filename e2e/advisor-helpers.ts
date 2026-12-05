@@ -48,6 +48,13 @@ export async function turnOnAdvisor(
   for (const [label, mode] of Object.entries(modes)) {
     await page.getByLabel(label, { exact: true }).selectOption({ label: mode });
   }
+  // Open all day, every day, so the tests do not depend on the time they run at (after
+  // office hours the website chat shows the offline form instead).
+  for (const day of ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]) {
+    await page.getByLabel(day, { exact: true }).check();
+  }
+  await page.getByLabel("From", { exact: true }).fill("00:00");
+  await page.getByLabel("Until", { exact: true }).fill("23:59");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Saved.").first()).toBeVisible();
   if (slots) {
