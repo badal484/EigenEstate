@@ -5,6 +5,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { signToken } from "@eigen/agent";
+import { endCall } from "@eigen/db";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createContact, crmCompany, expectStatus, fakePhone } from "./crm-helpers.ts";
 import { api, errorCode, type IntApp, intApp } from "./int-helpers.ts";
@@ -316,6 +317,42 @@ describe("voice gateway", () => {
       200,
     );
     expect(detail.transcript.length).toBeGreaterThan(0);
+  });
+
+  it("an end report that arrives after the stuck-call sweep finished the call changes nothing", async () => {
+    const number = expectStatus(
+      await addNumber(a, { e164: fakePhone(), purpose: "INBOUND_ADVISOR", series: "MOBILE" }),
+      200,
+    );
+    const start = expectStatus(await inbound(number.e164), 200);
+    const token = { "x-call-token": start.callToken };
+    expectStatus(await internal(`/calls/${start.callId}/caller`, { text: "Hello" }, token), 200);
+    // The agent stopped without reporting; the worker's sweep ended the call (see
+    // apps/worker/test/voice.int.test.ts for the sweep and the after-call job).
+    await t.db.withOrg(a.orgId, (tx) =>
+      endCall(tx, start.callId, "COMPLETED", { failureReason: "STALE" }),
+    );
+    const swept = await t.db.withOrg(a.orgId, (tx) =>
+      tx.call.findUniqueOrThrow({ where: { id: start.callId } }),
+    );
+
+    // The agent's report arrives late: accepted (the agent must not retry), nothing changes.
+    expectStatus(
+      await internal(`/calls/${start.callId}/end`, { status: "FAILED", reason: "LATE" }, token),
+      200,
+    );
+    const after = await t.db.withOrg(a.orgId, (tx) =>
+      tx.call.findUniqueOrThrow({ where: { id: start.callId } }),
+    );
+    expect(after.status).toBe("COMPLETED");
+    expect(after.failureReason).toBe("STALE");
+    expect(after.endedAt).toEqual(swept.endedAt);
+    const ended = await t.db.withOrg(a.orgId, (tx) =>
+      tx.outboxEvent.findMany({ where: { type: "call.ended" } }),
+    );
+    expect(
+      ended.filter((e) => (e.payload as { callId: string }).callId === start.callId),
+    ).toHaveLength(1);
   });
 
   it("'don't call me' withdraws call consent and ends the call", async () => {
