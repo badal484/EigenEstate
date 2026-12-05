@@ -305,7 +305,7 @@ importers:
         version: 4.3.5(vite@7.3.8(@types/node@22.20.7)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.15)(yaml@2.9.1))
       '@testing-library/jest-dom':
         specifier: ^8.0.0
-        version: 8.0.0(@testing-library/dom@10.4.2)(vitest@3.2.7(@types/node@22.20.7)(jiti@2.7.0)(jsdom@31.0.1)(lightningcss@1.33.0)(supports-color@7.2.0)(tsx@4.23.15)(yaml@2.9.1))
+        version: 8.0.0(@testing-library/dom@10.4.2)(vitest@3.2.7(@types/node@22.20.7)(jiti@2.7.0)(jsdom@31.0.1(@napi-rs/canvas@1.2.1))(lightningcss@1.33.0)(supports-color@7.2.0)(tsx@4.23.15)(yaml@2.9.1))
       '@testing-library/react':
         specifier: ^16.3.3
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -326,7 +326,7 @@ importers:
         version: 5.2.0(supports-color@7.2.0)(vite@7.3.8(@types/node@22.20.7)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.15)(yaml@2.9.1))
       jsdom:
         specifier: ^31.0.1
-        version: 31.0.1
+        version: 31.0.1(@napi-rs/canvas@1.2.1)
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
@@ -354,6 +354,9 @@ importers:
       '@eigen/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@eigen/documents':
+        specifier: workspace:*
+        version: link:../../packages/documents
       '@eigen/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -429,7 +432,7 @@ importers:
         version: 1.13.0
       unpdf:
         specifier: ^2.2.3
-        version: 2.2.3
+        version: 2.2.3(@napi-rs/canvas@1.2.1)
       zod:
         specifier: ^4.1.13
         version: 4.6.7
@@ -4964,7 +4967,7 @@ snapshots:
       picocolors: 1.1.1
       pretty-format: 27.5.1
 
-  '@testing-library/jest-dom@8.0.0(@testing-library/dom@10.4.2)(vitest@3.2.7(@types/node@22.20.7)(jiti@2.7.0)(jsdom@31.0.1)(lightningcss@1.33.0)(supports-color@7.2.0)(tsx@4.23.15)(yaml@2.9.1))':
+  '@testing-library/jest-dom@8.0.0(@testing-library/dom@10.4.2)(vitest@3.2.7(@types/node@22.20.7)(jiti@2.7.0)(jsdom@31.0.1(@napi-rs/canvas@1.2.1))(lightningcss@1.33.0)(supports-color@7.2.0)(tsx@4.23.15)(yaml@2.9.1))':
     dependencies:
       '@adobe/css-tools': 4.5.0
       '@testing-library/dom': 10.4.2
@@ -5870,29 +5873,6 @@ snapshots:
     dependencies:
       argparse: 2.0.1
 
-  jsdom@31.0.1:
-    dependencies:
-      '@exodus/bytes': 1.16.0
-      bcp-47: 2.1.2
-      bcp-47-match: 2.0.3
-      data-urls: 8.0.0
-      decimal.js: 10.6.0
-      html-encoding-sniffer: 7.0.0
-      is-potential-custom-element-name: 1.0.1
-      lru-cache: 11.5.4
-      parse5: 8.1.1
-      parse5-parser-stream: 8.1.1
-      saxes: 6.0.0
-      tough-cookie: 6.1.0
-      undici: 8.14.0
-      w3c-xmlserializer: 6.0.0
-      webidl-conversions: 8.0.1
-      whatwg-mimetype: 5.0.0
-      whatwg-url: 17.3.0
-      xml-name-validator: 5.0.0
-    transitivePeerDependencies:
-      - '@noble/hashes'
-
   jsdom@31.0.1(@napi-rs/canvas@1.2.1):
     dependencies:
       '@exodus/bytes': 1.16.0
@@ -5917,7 +5897,6 @@ snapshots:
       '@napi-rs/canvas': 1.2.1
     transitivePeerDependencies:
       - '@noble/hashes'
-    optional: true
 
   jsesc@3.1.0: {}
 
@@ -6758,8 +6737,6 @@ snapshots:
   undici-types@6.21.0: {}
 
   undici@8.14.0: {}
-
-  unpdf@2.2.3: {}
 
   unpdf@2.2.3(@napi-rs/canvas@1.2.1):
     optionalDependencies:

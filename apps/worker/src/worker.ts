@@ -27,6 +27,10 @@ import {
 import { type AdvisorWorkerDeps, runAdvisorTick } from "./advisor.ts";
 import { runVoiceTick, type VoiceWorkerDeps } from "./voice.ts";
 import { type CampaignWorkerDeps, newCampaignTickState, runCampaignTick } from "./campaigns.ts";
+import { type DocumentDeps, documentDepsFromEnv, runDocumentTick } from "@eigen/documents";
+
+/** New uploads are picked up within a few seconds. */
+const DOCUMENT_TICK_MS = 3000;
 
 export interface Worker {
   boss: PgBoss;
@@ -40,6 +44,8 @@ export interface Worker {
   voiceNow(): Promise<{ stale: number; afterCall: number; recordingsDeleted: number }>;
   /** Runs campaigns, stuck-enrollment release, due journey steps and journey triggers now. */
   campaignsNow(options?: { force?: boolean }): ReturnType<typeof runCampaignTick>;
+  /** Scans, reads and extracts uploaded documents now (and retries waiting ones). */
+  documentsNow(): ReturnType<typeof runDocumentTick>;
   stop(): Promise<void>;
 }
 
@@ -55,6 +61,8 @@ export async function startWorker(deps: {
   advisorModel?: ModelAdapter;
   /** Tests: FAKE LiveKit rooms. */
   voiceRooms?: VoiceRooms;
+  /** Tests: FAKE scanner, reader, model or a temporary folder. */
+  documents?: Partial<DocumentDeps>;
 }): Promise<Worker> {
   const { env, db, logger } = deps;
   const notify = createNotifyDeps(env, db, logger);
@@ -71,6 +79,10 @@ export async function startWorker(deps: {
     hub: hubOptions(notify),
     logger: logger.child({ module: "campaigns" }),
   };
+  const documents = documentDepsFromEnv(env, db, notify.encryption, {
+    logger: logger.child({ module: "documents" }),
+    ...deps.documents,
+  });
   const registry =
     deps.registry ??
     createHandlerRegistry({
@@ -173,6 +185,16 @@ export async function startWorker(deps: {
             .then(() => campaignsNow())
             .catch((err) => logger.error({ err }, "campaign tick failed"));
         }, CAMPAIGN_TICK_MS);
+  let documenting: Promise<unknown> = Promise.resolve();
+  const documentsNow = () => runDocumentTick(documents);
+  const documentTimer =
+    deps.pollOutbox === false
+      ? undefined
+      : setInterval(() => {
+          documenting = documenting
+            .then(documentsNow)
+            .catch((err) => logger.error({ err }, "document tick failed"));
+        }, DOCUMENT_TICK_MS);
   let relaying: Promise<unknown> = Promise.resolve();
   const timer =
     deps.pollOutbox === false
@@ -195,17 +217,20 @@ export async function startWorker(deps: {
     advisorNow,
     voiceNow,
     campaignsNow,
+    documentsNow,
     async stop() {
       if (timer) clearInterval(timer);
       if (notifyTimer) clearInterval(notifyTimer);
       if (advisorTimer) clearInterval(advisorTimer);
       if (voiceTimer) clearInterval(voiceTimer);
       if (campaignTimer) clearInterval(campaignTimer);
+      if (documentTimer) clearInterval(documentTimer);
       await relaying;
       await ticking;
       await advising;
       await voicing;
       await campaigning;
+      await documenting;
       // Lets running jobs finish (up to 30s) before closing.
       await boss.stop({ graceful: true, wait: true, timeout: 30_000 });
       logger.info("worker stopped");

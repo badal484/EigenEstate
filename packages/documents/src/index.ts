@@ -9,3 +9,5 @@ export * from "./pipeline.ts";
 export * from "./reader.ts";
 export * from "./scanner.ts";
 export * from "./storage.ts";
+export * from "./setup.ts";
+export * from "./jobs.ts";
