@@ -1135,7 +1135,8 @@
       "another": "Import another file",
       "recent": "My recent imports",
       "none": "No imports yet.",
-      "result": "Result"
+      "result": "Result",
+      "intoAudience": "Every contact this file creates or matches is also added to the campaign list. Consent is recorded the same way as in any import."
     },
     "export": {
       "title": "Download a list",
@@ -2828,7 +2829,8 @@
       "caption": "Audiences",
       "check": "Who can be reached?",
       "createdBy": "Built by",
-      "close": "Close"
+      "close": "Close",
+      "importNew": "Import new contacts (with consent evidence) into this list"
     },
     "journeys": {
       "title": "Journeys",

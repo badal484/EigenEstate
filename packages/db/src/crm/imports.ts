@@ -38,6 +38,8 @@ export interface ImportOptions {
   duplicateMode: DuplicateMode;
   consentEvidence: string | null;
   projectId: string | null;
+  /** Campaign list audience to add every created or matched contact to (Prompt 7). */
+  audienceId?: string | null;
   /** Check only: nothing is written. */
   dryRun: boolean;
   actor: EventActor;
@@ -219,7 +221,12 @@ async function processRow(
   let outcome: "created" | "updated" | "skipped" = "created";
 
   if (contactId) {
-    if (opts.duplicateMode === "SKIP") return "skipped";
+    if (opts.duplicateMode === "SKIP") {
+      // Not changed, but still part of the list (if the importer may see the contact).
+      if (!opts.dryRun && (!dupByPhone || dupByPhone.visible))
+        await addToAudience(tx, orgId, opts, contactId);
+      return "skipped";
+    }
     if (dupByPhone && !dupByPhone.visible) throw new RowError("DUPLICATE_NOT_VISIBLE", "phone");
     if (opts.duplicateMode === "FILL_EMPTY") {
       if (!opts.dryRun)
@@ -284,6 +291,7 @@ async function processRow(
       }
     }
   }
+  await addToAudience(tx, orgId, opts, contactId);
   if (opts.kind === "ENQUIRIES") {
     await createEnquiry(
       tx,
@@ -304,6 +312,19 @@ async function processRow(
     if (outcome === "updated") return "updated";
   }
   return outcome;
+}
+
+async function addToAudience(
+  tx: TenantTx,
+  orgId: string,
+  opts: ImportOptions,
+  contactId: string,
+): Promise<void> {
+  if (!opts.audienceId) return;
+  await tx.audienceMember.createMany({
+    data: [{ organizationId: orgId, audienceId: opts.audienceId, contactId }],
+    skipDuplicates: true,
+  });
 }
 
 async function fillEmpty(
@@ -502,6 +523,7 @@ export async function processImportJob(db: Db, orgId: string, jobId: string): Pr
     duplicateMode: job.duplicateMode,
     consentEvidence: job.consentEvidence,
     projectId: job.projectId,
+    audienceId: job.audienceId,
     dryRun: false,
     actor,
     userId: job.userId,

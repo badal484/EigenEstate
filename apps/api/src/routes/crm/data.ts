@@ -41,6 +41,7 @@ const jobView = (j: JobRow) => ({
   mapping: (j.mapping ?? {}) as Record<string, string>,
   duplicateMode: j.duplicateMode,
   projectId: j.projectId,
+  audienceId: j.audienceId,
   totalRows: j.totalRows,
   processedRows: j.processedRows,
   createdCount: j.createdCount,
@@ -79,6 +80,9 @@ export const dataRoutes =
           querystring: z.object({
             kind: z.enum(IMPORT_KINDS),
             projectId: z.uuid().optional(),
+            /** Contacts and enquiries only: also add every imported or matched contact to
+             * this campaign list audience (needs audiences.manage). */
+            audienceId: z.uuid().optional(),
           }),
           response: { 201: importPreviewSchema },
         },
@@ -89,6 +93,14 @@ export const dataRoutes =
           throw new AppError(ErrorCode.VALIDATION_FAILED, {
             details: [{ path: "projectId", message: "REQUIRED" }],
           });
+        }
+        if (req.query.audienceId) {
+          if (req.query.kind === "UNITS") {
+            throw new AppError(ErrorCode.VALIDATION_FAILED, {
+              details: [{ path: "audienceId", message: "NOT_ALLOWED" }],
+            });
+          }
+          requireMember(req, "audiences.manage");
         }
         const file = await req.file({ limits: { fileSize: IMPORT_MAX_BYTES, files: 1 } });
         if (!file) throw new AppError(ErrorCode.VALIDATION_FAILED);
@@ -113,7 +125,13 @@ export const dataRoutes =
         const job = await db.withMember(m, async (tx) => {
           if (req.query.projectId)
             found(await tx.project.findUnique({ where: { id: req.query.projectId } }));
-          return tx.importJob.create({
+          if (req.query.audienceId) {
+            const audience = found(
+              await tx.audience.findUnique({ where: { id: req.query.audienceId } }),
+            );
+            if (audience.kind !== "LIST") throw new AppError(ErrorCode.CONFLICT);
+          }
+          const created = await tx.importJob.create({
             data: {
               organizationId: m.orgId,
               userId: m.userId,
@@ -122,9 +140,17 @@ export const dataRoutes =
               content: text,
               mapping: suggested,
               projectId: req.query.projectId ?? null,
+              audienceId: req.query.audienceId ?? null,
               totalRows: rows.length,
             },
           });
+          if (req.query.audienceId) {
+            await tx.audience.update({
+              where: { id: req.query.audienceId },
+              data: { importJobId: created.id },
+            });
+          }
+          return created;
         });
         return reply.status(201).send({
           job: jobView(job),

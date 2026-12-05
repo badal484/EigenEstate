@@ -878,6 +878,7 @@ export const importJobSchema = z.object({
   mapping: z.record(z.string(), z.string()),
   duplicateMode: z.enum(DUPLICATE_MODES),
   projectId: z.uuid().nullable(),
+  audienceId: z.uuid().nullable(),
   totalRows: z.number().int(),
   processedRows: z.number().int(),
   createdCount: z.number().int(),

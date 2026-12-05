@@ -78,6 +78,8 @@ function ImportWizard() {
   const [kind, setKind] = useState<ImportKind>((params.get("kind") as ImportKind) || "CONTACTS");
   const [chosenProject, setProjectId] = useState(params.get("projectId") ?? "");
   const projectId = chosenProject || projects.data?.[0]?.id || "";
+  // Opened from a campaign list audience: imported and matched contacts join that list.
+  const audienceId = params.get("audienceId");
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<ImportPreviewDto | null>(null);
   const [mapping, setMapping] = useState<Record<string, string>>({});
@@ -91,6 +93,7 @@ function ImportWizard() {
     form.append("file", file);
     const qs = new URLSearchParams({ kind });
     if (kind === "UNITS") qs.set("projectId", projectId);
+    else if (audienceId) qs.set("audienceId", audienceId);
     const p = await api.upload<ImportPreviewDto>(`/crm/imports?${qs}`, form);
     setPreview(p);
     setMapping(p.suggestedMapping);
@@ -140,6 +143,11 @@ function ImportWizard() {
         <p className="text-sm text-slate-600 md:col-span-4 dark:text-slate-400">
           {t("crm.import.intro")}
         </p>
+        {audienceId && kind !== "UNITS" && (
+          <div className="md:col-span-4">
+            <Alert tone="info">{t("crm.import.intoAudience")}</Alert>
+          </div>
+        )}
         {upload.error && (
           <div className="md:col-span-4">
             <Alert tone="error">{upload.error}</Alert>

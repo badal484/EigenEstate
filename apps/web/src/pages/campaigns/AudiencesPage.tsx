@@ -26,7 +26,7 @@ import {
 import { AUDIENCES_KEY, useAudiences, useCampaignT } from "../../campaigns/common.tsx";
 import { EligibilityCard } from "../../campaigns/EligibilityCard.tsx";
 import { useEnumOptions, useFmt } from "../../crm/format.ts";
-import { useMemberOptions, useRun } from "../../crm/ui.tsx";
+import { TextLink, useMemberOptions, useRun } from "../../crm/ui.tsx";
 import { api } from "../../lib/api.ts";
 import { useAction } from "../../lib/forms.ts";
 import { useSession } from "../../lib/session.tsx";
@@ -221,6 +221,11 @@ function UploadList({ audience }: { audience: AudienceView }) {
       />
       <p className="text-xs text-slate-600 dark:text-slate-300">
         {t("campaigns.audiences.uploadHint")}
+      </p>
+      <p className="text-xs">
+        <TextLink to={`/data?kind=CONTACTS&audienceId=${audience.id}`}>
+          {t("campaigns.audiences.importNew")}
+        </TextLink>
       </p>
       {upload.error && <Alert tone="error">{upload.error}</Alert>}
       {result && <Alert tone="success">{t("campaigns.audiences.uploaded", { ...result })}</Alert>}

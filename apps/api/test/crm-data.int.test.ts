@@ -126,6 +126,70 @@ describe("contact and enquiry import", () => {
     expect(consents[0].evidence).toBe("Expo 2026 sign-up sheet, page 3");
   });
 
+  it("a contact import can fill a campaign list audience, with consent evidence (Prompt 7)", async () => {
+    const audience = expectStatus(
+      await a.manager.browser.post(api("/audiences"), { name: "Expo visitors", kind: "LIST" }),
+      201,
+    );
+    const existing = await createContact(a.manager.browser, { name: "Already Known" });
+    const phone = fakePhone();
+    const csv = [
+      "Name,Mobile,Consent",
+      `Already Known,${existing.primaryPhone},marketing`,
+      `Expo Visitor,${phone},marketing`,
+    ].join("\n");
+    const file = { name: "expo.csv", type: "text/csv", content: csv };
+    // Another company's audience is never found; units cannot go into an audience.
+    const other = expectStatus(
+      await b.manager.browser.post(api("/audiences"), { name: "Theirs", kind: "LIST" }),
+      201,
+    );
+    expect(
+      (
+        await upload(
+          a.manager.browser,
+          api(`/crm/imports?kind=CONTACTS&audienceId=${other.id}`),
+          file,
+        )
+      ).statusCode,
+    ).toBe(404);
+    const preview = expectStatus(
+      await upload(
+        a.manager.browser,
+        api(`/crm/imports?kind=CONTACTS&audienceId=${audience.id}`),
+        file,
+      ),
+      201,
+    );
+    expect(preview.job.audienceId).toBe(audience.id);
+    const job = expectStatus(
+      await a.manager.browser.post(api(`/crm/imports/${preview.job.id}/confirm`), {
+        mapping: preview.suggestedMapping,
+        duplicateMode: "SKIP",
+        consentEvidence: "Expo 2026 stall form, signed",
+      }),
+      200,
+    );
+    await processImportJob(t.db, a.orgId, job.id);
+    const done = expectStatus(await a.manager.browser.get(api(`/crm/imports/${job.id}`)), 200);
+    expect(done).toMatchObject({ status: "DONE", createdCount: 1, skippedCount: 1 });
+    // Both people are in the list: the new one and the one that already existed.
+    const listed = expectStatus(await a.manager.browser.get(api("/audiences")), 200).find(
+      (x: { id: string }) => x.id === audience.id,
+    );
+    expect(listed.members).toBe(2);
+    // The new contact's consent carries the evidence, exactly as in any import.
+    const c = expectStatus(
+      await a.manager.browser.get(api(`/crm/contacts?q=${encodeURIComponent(phone)}`)),
+      200,
+    ).items[0];
+    const consents = expectStatus(
+      await a.manager.browser.get(api(`/crm/contacts/${c.id}/consents`)),
+      200,
+    );
+    expect(consents[0].evidence).toBe("Expo 2026 stall form, signed");
+  });
+
   it("imports enquiries with requirements in Indian amounts", async () => {
     const phone = fakePhone();
     const csv = [

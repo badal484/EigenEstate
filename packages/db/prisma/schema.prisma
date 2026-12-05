@@ -1524,6 +1524,8 @@ model ImportJob {
   /// For consent columns: source and evidence text to store.
   consentEvidence String?       @map("consent_evidence")
   projectId       String?       @map("project_id") @db.Uuid
+  /// A campaign list audience the imported or matched contacts are added to (Prompt 7).
+  audienceId      String?       @map("audience_id") @db.Uuid
   totalRows       Int           @default(0) @map("total_rows")
   processedRows   Int           @default(0) @map("processed_rows")
   createdCount    Int           @default(0) @map("created_count")

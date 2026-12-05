@@ -12,8 +12,10 @@
 - **Costs are estimates** from the usage log (messages and calls); the provider's invoice is
   the truth. The budget pause uses the estimate.
 - **No send-time optimisation and no multi-touch attribution** for now.
-- **CSV lists match existing contacts only**; uploading a list never creates contacts or
-  consent (consent must come from the customer; imports follow ADR 0018).
+- **CSV lists, two ways**: a quick upload matches rows to existing contacts the builder can
+  see (never creates anyone); or "Import new contacts into this list" runs the normal Prompt 3
+  contact importer (checks, duplicates, consent column with written evidence, ADR 0018) and adds
+  every contact it creates or matches to the list. Consent only ever comes from that evidence.
 
 ## Consequences
 
