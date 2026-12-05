@@ -80,6 +80,14 @@ export const PERMISSIONS = [
   "journeys.manage",
   "journeys.migrate",
   "outbound.settings",
+  // Documents, deadlines and brokerage (Prompt 8)
+  "documents.view",
+  "documents.upload",
+  "documents.review",
+  "documents.view_identity",
+  "deadlines.manage",
+  "brokerage.view",
+  "brokerage.manage",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -141,6 +149,12 @@ export const ROLE_PERMISSIONS: Record<MembershipRole, readonly Permission[]> = {
     "campaigns.export",
     "audiences.manage",
     "journeys.manage",
+    "documents.view",
+    "documents.upload",
+    "documents.review",
+    "deadlines.manage",
+    "brokerage.view",
+    "brokerage.manage",
   ],
   AGENT: [
     "org.view",
@@ -164,6 +178,10 @@ export const ROLE_PERMISSIONS: Record<MembershipRole, readonly Permission[]> = {
     "voice.call",
     "campaigns.view",
     "audiences.manage",
+    "documents.view",
+    "documents.upload",
+    "documents.review",
+    "deadlines.manage",
   ],
   CHANNEL_PARTNER: [
     "org.view",
@@ -172,6 +190,9 @@ export const ROLE_PERMISSIONS: Record<MembershipRole, readonly Permission[]> = {
     "crm.deals.view",
     "properties.view",
     "leads.register",
+    "documents.view",
+    "documents.upload",
+    "brokerage.view",
   ],
   VIEWER: [
     "org.view",
@@ -186,6 +207,8 @@ export const ROLE_PERMISSIONS: Record<MembershipRole, readonly Permission[]> = {
     "advisor.dashboard.view",
     "voice.calls.view",
     "campaigns.view",
+    "documents.view",
+    "brokerage.view",
   ],
 };
 

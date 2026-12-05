@@ -1481,7 +1481,8 @@
       },
       "bookingStatus": {
         "ACTIVE": "सक्रिय",
-        "CANCELLED": "रद्द"
+        "CANCELLED": "रद्द",
+        "REGISTERED": "पंजीकृत"
       },
       "firmStatus": {
         "APPLIED": "आवेदन किया",

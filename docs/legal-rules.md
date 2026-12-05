@@ -1,0 +1,139 @@
+# Legal rules used for deadlines (pending legal review)
+
+Eigen Estate turns confirmed document facts into **deadlines and internal alerts**. It never gives
+legal advice, never says a title is clear or a property is safe to buy, and never calculates
+interest or penalties. Each rule below is stored in the `legal_rules` table (platform staff only)
+with its source, version, effective dates and a **"pending legal review"** badge until a lawyer
+signs it off.
+
+**Researched on 5 December 2026** from public sources (links below). Several tax points come
+from secondary tax websites only, not from the official notification; they are marked ⚠️ and must
+be checked by a chartered accountant and a lawyer before go-live.
+
+## Income-tax Act, 2025: new names from 1 April 2026
+
+The Income-tax Act, 2025 replaced the Income-tax Act, 1961 from **1 April 2026**. Payments made
+up to 31 March 2026 stay under the old names; payments from 1 April 2026 use the new ones. The
+app stores both and shows the name in force on the payment date.
+
+| What                                   | Old name (up to 31 March 2026) | New name (from 1 April 2026)                                | Confidence                                                 |
+| -------------------------------------- | ------------------------------ | ----------------------------------------------------------- | ---------------------------------------------------------- |
+| TDS on buying property (₹50 lakh+, 1%) | Section 194-IA (1961 Act)      | Section 393(1), Table serial 3(i) (2025 Act)                | ⚠️ several secondary sources agree; check the Act          |
+| Buyer's challan-cum-statement          | Form 26QB                      | Form 141 (unified challan-cum-statement, property schedule) | ⚠️ several secondary sources agree; schedule letter varies |
+| TDS certificate to the seller          | Form 16B                       | Form 132                                                    | ⚠️ one or two secondary sources; link to 16B inferred      |
+| TDS on commission or brokerage (2%)    | Section 194H                   | Section 393(1), Table serial 1(ii)                          | ⚠️ secondary sources                                       |
+
+Sources: [TaxGuru: Income Tax Act 2025, Form 141](https://taxguru.in/income-tax/major-update-income-tax-act-2025-introduction-form-141.html),
+[TDSMan: section 393(1) / 194-IA](https://blog.tdsman.com/2026/05/tds-on-purchase-of-immovable-property-section-3931-194ia/),
+[CAclubindia: Form 141 replaces 26QB](https://www.caclubindia.com/articles/tds-on-property-from-1st-april-2026-form-141-replaces-26qb-complete-guide-55023.asp),
+[TaxCorp: from 26QB to Form 141](https://thetaxcorp.in/article/property-transaction-tds-compliance-from-form-26qb-to-form-141-under-section),
+[Olambit: 194-IA now section 393](https://www.olambit.com/blog/tds-property-purchase-194ia-new-act-2025/),
+[Shriya Properties: Form 141 due dates](https://shriyaproperties.com/blog/tds-on-property-purchase),
+[Sunil K. Khanna and Co.: Fifth Amendment Rules 2026](https://caskk.com/income-tax-fifth-amendment-rules-2026-new-property-tds-rules/),
+[Wikipedia: Income-tax Act, 2025](https://en.wikipedia.org/wiki/Income-tax_Act,_2025),
+[TaxGarden: 194H / 393 guide](https://taxgarden.in/blog/tds-on-commission-brokerage-section-194h-393-guide-india).
+
+## The rules
+
+Each rule has a code, a version, the law and section (old and new names where they changed),
+the states it applies to (all India unless listed), its parameters and its source.
+
+### 1. `RERA_S13_ADVANCE_10PCT`: more than 10% paid without an agreement
+
+- **Law:** Real Estate (Regulation and Development) Act, 2016, section 13(1).
+- **What it says:** a promoter shall not accept more than **10% of the cost** of the apartment,
+  plot or building as an advance or application fee without first entering into a written
+  agreement for sale. Some sources add "and registered"; the Haryana RERA copy says "written".
+  ⚖️ The lawyer should confirm whether registration is required in each state we sell in.
+- **What the app does:** when recorded payments for a booking pass 10% of the price and there is
+  no **confirmed** agreement for sale (and, if the company sets it, no registration), an
+  **internal alert** and a task for the deal owner. Nothing is sent to the customer.
+- **Parameter:** `thresholdPercent = 10`.
+- **Sources:** [India Code: RERA Act PDF](https://www.indiacode.nic.in/bitstream/123456789/19012/1/reraact.pdf),
+  [Haryana RERA: Act text](https://haryanarera.gov.in/admincontrol/acts),
+  [Legislative Department: Act 16 of 2016](https://lddashboard.legislative.gov.in/sites/default/files/A2016-16_0.pdf).
+
+### 2. `RERA_S19_INSTALMENTS`: each instalment is a deadline
+
+- **Law:** RERA 2016, section 19(6) and 19(7) (the allottee pays as per the agreement; interest
+  for delay at the prescribed rate).
+- **What the app does:** each **confirmed** payment plan row becomes a deadline (audience
+  BUYER, shown to the team; buyer reminders only if the company turns them on). A row tied to a
+  stage ("on completion of the 5th slab") waits for that trigger and is never guessed. When a
+  payment is overdue, the deadline shows the **agreement's own interest clause, quoted**. The
+  app **never calculates interest**.
+- **Source:** [India Code: RERA Act PDF](https://www.indiacode.nic.in/bitstream/123456789/19012/1/reraact.pdf).
+
+### 3. `RERA_S18_POSSESSION`: possession date passed
+
+- **Law:** RERA 2016, section 18 (return of amount and compensation if the promoter fails to give
+  possession by the date in the agreement).
+- **What the app does:** confirmed possession date **plus the confirmed grace period** passed and
+  no possession recorded → an **internal flag** on the deal. It does not tell anyone what remedy
+  applies.
+- **Source:** [India Code: RERA Act PDF](https://www.indiacode.nic.in/bitstream/123456789/19012/1/reraact.pdf).
+
+### 4. `REGISTRATION_S23_FOUR_MONTHS`: register within 4 months of execution
+
+- **Law:** Registration Act, 1908, section 23 (a document other than a will must be presented
+  for registration within **four months from the date of execution**); section 25 lets the
+  Registrar accept a further delay of up to four months with a fine in limited cases.
+- **What the app does:** a confirmed execution date → a registration deadline on the same day
+  four calendar months later (31 October → 28 or 29 February: the last day of the month when the
+  day does not exist). The section 25 extension is not used to move the deadline.
+- **Parameter:** `months = 4`. ⚖️ States can amend the Registration Act; the lawyer should check
+  each state.
+- **Sources:** [FAO Faolex: Registration Act 1908](https://faolex.fao.org/docs/pdf/ind213460.pdf),
+  judgments summarised on [Indian Kanoon](https://future.indiankanoon.org/doc/1236516/).
+
+### 5. `TDS_PROPERTY_1PCT`: TDS on buying property of ₹50 lakh or more
+
+- **Law:** Income-tax Act 1961 section 194-IA (payments up to 31 March 2026); Income-tax Act 2025
+  section 393(1), Table serial 3(i) (payments from 1 April 2026). ⚠️
+- **What it says:** when the consideration is ₹50 lakh or more, the buyer deducts **1%** from each
+  payment and deposits it with the challan-cum-statement (Form 26QB, now Form 141) **within 30
+  days from the end of the month** of the deduction; the TDS certificate to the seller (Form 16B,
+  now Form 132) is due **15 days after** that due date.
+- **What the app does:** for each recorded payment on a booking at or above the threshold, a
+  deposit deadline (last day of the payment month + 30 days) and a certificate follow-up (+15
+  days). A confirmed TDS challan closes the deposit deadline; a confirmed TDS certificate closes
+  the follow-up. The rule version effective on the **payment date** decides the form names shown.
+- **Parameters:** `thresholdMinor = 5000000_00` paise (₹50,00,000), `ratePercent = 1`,
+  `depositDaysAfterMonthEnd = 30`, `certificateDaysAfterDue = 15`.
+- **Sources:** see the Income-tax Act 2025 table above, and
+  [Tax2win: Form 26QB due dates](https://tax2win.in/guide/form-26qb).
+
+### 6. `LOAN_SANCTION_VALIDITY`: loan sanction expiry
+
+- **Source of the date:** the confirmed validity date in a loan sanction letter (a contract term,
+  not a law). Deadline on the validity end; a check warns when the next demand falls after it.
+
+### 7. `RENT_TERMS`: rent lock-in, notice and renewal
+
+- **Source of the dates:** confirmed fields of a rent agreement (contract terms, not a law):
+  lock-in end, the last day to give notice (end date minus notice period), and the renewal or
+  expiry date. ⚖️ State rent laws (for example the Model Tenancy Act where adopted) are not
+  applied.
+
+## GST and TDS on commission (brokerage tracker, shown as estimates)
+
+- **GST on brokerage:** 18% (CGST 9% + SGST 9% within a state, IGST 18% between states), SAC 9972
+  (real estate services on a fee or contract basis). The September 2025 GST changes left
+  brokerage at 18%. ⚠️ Secondary sources:
+  [ClearTax](https://cleartax.in/s/real-estate-services-gst-rates-sac-code-9972),
+  [IndiaFilings](https://www.indiafilings.com/learn/gst-rate-real-estate-agents-real-estate-services),
+  [Disytax (post GST 2.0)](https://disytax.com/gst-for-real-estate-agents/).
+- **TDS on commission:** 2% (20% without PAN), above ₹20,000 a year per payee; section 194H up to
+  31 March 2026, section 393(1) Table serial 1(ii) from 1 April 2026. ⚠️ Secondary sources:
+  [Tax2win: 194H](https://tax2win.in/guide/section-194h-tds-on-commission-brokerage),
+  [TaxGarden](https://taxgarden.in/blog/tds-on-commission-brokerage-section-194h-393-guide-india).
+- The tracker shows them as **estimates**; the invoice and the accountant decide.
+
+## Before go-live ⚖️
+
+- A lawyer reviews every rule, its wording in English and Hindi, and the states it applies to,
+  then platform staff tick "reviewed by a lawyer" (the badge disappears).
+- A chartered accountant confirms the Income-tax Act 2025 names, forms and due dates, and the
+  GST and TDS rates on commission.
+- Re-check this page whenever the law changes: update the rule as a **new version** with its
+  effective date (old events keep the old version).

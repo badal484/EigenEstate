@@ -664,6 +664,8 @@ enum HoldStatus {
 enum BookingStatus {
   ACTIVE
   CANCELLED
+  /// The sale deed was registered (set after a person confirms the registered deed, Prompt 8).
+  REGISTERED
 }
 
 enum FirmStatus {
@@ -1008,6 +1010,7 @@ model Contact {
   deals     DealContact[]
 
   audienceMembers AudienceMember[]
+
   @@index([organizationId])
   @@index([organizationId, ownerUserId])
   @@index([organizationId, channelPartnerFirmId])
@@ -1438,6 +1441,11 @@ model Booking {
   refundMinor          BigInt?       @map("refund_minor")
   cancelledOn          DateTime?     @map("cancelled_on") @db.Date
   cancelledByUserId    String?       @map("cancelled_by_user_id") @db.Uuid
+  /// Registration of the sale deed (home of this fact; set from a confirmed sale deed).
+  registeredOn         DateTime?     @map("registered_on") @db.Date
+  registrationNumber   String?       @map("registration_number")
+  /// The day possession was handed over (recorded by the team).
+  possessionOn         DateTime?     @map("possession_on") @db.Date
   createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -2749,13 +2757,13 @@ model CompanyHoliday {
 
 /// Platform-wide controls (one row, id 1). Staff change it; everyone checks it.
 model PlatformControl {
-  id                 Int       @id @default(1)
-  emergencyStop      Boolean   @default(false) @map("emergency_stop")
-  reason             String?
-  changedAt          DateTime? @map("changed_at") @db.Timestamptz(3)
-  changedByUserId    String?   @map("changed_by_user_id") @db.Uuid
-  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id              Int       @id @default(1)
+  emergencyStop   Boolean   @default(false) @map("emergency_stop")
+  reason          String?
+  changedAt       DateTime? @map("changed_at") @db.Timestamptz(3)
+  changedByUserId String?   @map("changed_by_user_id") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("platform_controls")
 }
@@ -2796,43 +2804,43 @@ model AudienceMember {
 }
 
 model Campaign {
-  id                     String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId         String           @map("organization_id") @db.Uuid
-  name                   String
-  purpose                ContactPurpose
+  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String           @map("organization_id") @db.Uuid
+  name             String
+  purpose          ContactPurpose
   /// SERVICE campaigns: why the message is transactional (confirmed by a reviewer).
-  serviceReason          String?          @map("service_reason")
+  serviceReason    String?          @map("service_reason")
   /// Channels in fallback order (VOICE = AI call).
-  channels               MessageChannel[]
+  channels         MessageChannel[]
   /// [{ "key": "A", "templateKey": "...", "percent": 50 }]
-  variants               Json             @default("[]")
+  variants         Json             @default("[]")
   /// Fixed values for template variables other than name and company (e.g. project, locality).
-  templateValues         Json             @default("{}") @map("template_values")
-  voiceGoal              String?          @map("voice_goal")
-  voiceContext           String?          @map("voice_context")
-  audienceId             String           @map("audience_id") @db.Uuid
-  startAt                DateTime         @map("start_at") @db.Timestamptz(3)
-  endAt                  DateTime?        @map("end_at") @db.Timestamptz(3)
+  templateValues   Json             @default("{}") @map("template_values")
+  voiceGoal        String?          @map("voice_goal")
+  voiceContext     String?          @map("voice_context")
+  audienceId       String           @map("audience_id") @db.Uuid
+  startAt          DateTime         @map("start_at") @db.Timestamptz(3)
+  endAt            DateTime?        @map("end_at") @db.Timestamptz(3)
   /// 0 = Sunday ... 6 = Saturday.
-  allowedDays            Int[]            @default([1, 2, 3, 4, 5, 6]) @map("allowed_days")
-  perMinute              Int              @default(20) @map("per_minute")
-  budgetMinor            BigInt?          @map("budget_minor")
-  spentMinor             BigInt           @default(0) @map("spent_minor")
-  currency               String           @default("INR") @db.Char(3)
-  status                 CampaignStatus   @default(DRAFT)
-  pausedReason           String?          @map("paused_reason")
-  createdByUserId        String           @map("created_by_user_id") @db.Uuid
-  submittedAt            DateTime?        @map("submitted_at") @db.Timestamptz(3)
-  approvedByUserId       String?          @map("approved_by_user_id") @db.Uuid
-  approvedAt             DateTime?        @map("approved_at") @db.Timestamptz(3)
+  allowedDays      Int[]            @default([1, 2, 3, 4, 5, 6]) @map("allowed_days")
+  perMinute        Int              @default(20) @map("per_minute")
+  budgetMinor      BigInt?          @map("budget_minor")
+  spentMinor       BigInt           @default(0) @map("spent_minor")
+  currency         String           @default("INR") @db.Char(3)
+  status           CampaignStatus   @default(DRAFT)
+  pausedReason     String?          @map("paused_reason")
+  createdByUserId  String           @map("created_by_user_id") @db.Uuid
+  submittedAt      DateTime?        @map("submitted_at") @db.Timestamptz(3)
+  approvedByUserId String?          @map("approved_by_user_id") @db.Uuid
+  approvedAt       DateTime?        @map("approved_at") @db.Timestamptz(3)
   /// What the approver saw (eligible counts, estimated cost).
-  approvalSnapshot       Json?            @map("approval_snapshot")
-  launchedAt             DateTime?        @map("launched_at") @db.Timestamptz(3)
-  finishedAt             DateTime?        @map("finished_at") @db.Timestamptz(3)
+  approvalSnapshot Json?            @map("approval_snapshot")
+  launchedAt       DateTime?        @map("launched_at") @db.Timestamptz(3)
+  finishedAt       DateTime?        @map("finished_at") @db.Timestamptz(3)
   /// Counts at launch: audience size, eligible, blocked by reason.
-  launchStats            Json?            @map("launch_stats")
-  createdAt              DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt              DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  launchStats      Json?            @map("launch_stats")
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@index([organizationId])
   @@index([status])
@@ -2977,25 +2985,24 @@ model JourneyStepRun {
 
 /// One row per campaign or journey send or call (last-touch attribution).
 model OutboundTouch {
-  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String          @map("organization_id") @db.Uuid
-  contactId      String          @map("contact_id") @db.Uuid
-  campaignId     String?         @map("campaign_id") @db.Uuid
-  journeyId      String?         @map("journey_id") @db.Uuid
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  contactId      String         @map("contact_id") @db.Uuid
+  campaignId     String?        @map("campaign_id") @db.Uuid
+  journeyId      String?        @map("journey_id") @db.Uuid
   channel        MessageChannel
-  messageId      String?         @map("message_id") @db.Uuid
-  callId         String?         @map("call_id") @db.Uuid
+  messageId      String?        @map("message_id") @db.Uuid
+  callId         String?        @map("call_id") @db.Uuid
   variant        String?
   locale         String?
-  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@index([organizationId])
   @@index([contactId, createdAt])
   @@index([campaignId])
   @@map("outbound_touches")
 }
-
 
 /// A payment received against a booking (recorded by the team; ends payment reminders).
 model BookingPayment {
@@ -3017,4 +3024,456 @@ model BookingPayment {
   @@index([organizationId])
   @@index([bookingId])
   @@map("booking_payments")
+}
+
+// ===========================================================================
+// Document intelligence (Prompt 8)
+// ===========================================================================
+
+enum DocumentType {
+  BOOKING_FORM
+  ALLOTMENT_LETTER
+  AGREEMENT_FOR_SALE
+  ADDENDUM
+  DEMAND_LETTER
+  PAYMENT_RECEIPT
+  LOAN_SANCTION_LETTER
+  TDS_CHALLAN
+  TDS_CERTIFICATE
+  SALE_DEED
+  RERA_CERTIFICATE
+  OCCUPANCY_CERTIFICATE
+  COMPLETION_CERTIFICATE
+  ENCUMBRANCE_CERTIFICATE
+  TITLE_DEED
+  KHATA_OR_PROPERTY_CARD
+  PROPERTY_TAX_RECEIPT
+  RENT_AGREEMENT
+  CHANNEL_PARTNER_AGREEMENT
+  BROKERAGE_MANDATE
+  BROCHURE_OR_PRICE_SHEET
+  ID_DOCUMENT
+  OTHER
+}
+
+enum DocumentStatus {
+  /// Stored encrypted, waiting for the virus scan (nothing is read or shown before it passes).
+  PENDING_SCAN
+  /// The scanner found something: kept encrypted, never read, shown or downloaded.
+  INFECTED
+  NEEDS_PASSWORD
+  PROCESSING
+  NEEDS_BETTER_COPY
+  /// Arrived by email from someone who is not a team member or a known contact of the deal.
+  HELD
+  /// The company's monthly page allowance is used up.
+  WAITING_ALLOWANCE
+  FAILED
+  READY
+  /// Same fingerprint as an earlier document: linked to it, never processed or billed twice.
+  DUPLICATE
+}
+
+enum DocumentSource {
+  UPLOAD
+  WHATSAPP
+  EMAIL
+  WIDGET
+  SEED
+}
+
+enum DocumentSensitivity {
+  NORMAL
+  PERSONAL
+  IDENTITY
+}
+
+enum DocumentReadMethod {
+  TEXT_LAYER
+  SARVAM
+  FAKE
+}
+
+enum ExtractedFieldStatus {
+  PROPOSED
+  CONFIRMED
+  EDITED
+  REJECTED
+}
+
+enum DeadlineKind {
+  INSTALMENT
+  TDS_DEPOSIT
+  TDS_CERTIFICATE
+  REGISTRATION
+  POSSESSION
+  LOAN_SANCTION_EXPIRY
+  RENT_LOCK_IN_END
+  RENT_NOTICE
+  RENT_RENEWAL
+  OTHER
+}
+
+enum DeadlineSource {
+  DOCUMENT_FIELD
+  LEGAL_RULE
+  PAYMENT_SCHEDULE
+  MANUAL
+}
+
+enum DeadlineAudience {
+  INTERNAL
+  BUYER
+}
+
+enum DeadlineStatus {
+  UPCOMING
+  DUE_SOON
+  OVERDUE
+  DONE
+  CANCELLED
+  WAIVED
+}
+
+enum BrokerageStatus {
+  NOT_YET_DUE
+  INVOICEABLE
+  INVOICED
+  PAID
+  PART_PAID
+  DISPUTED
+  CANCELLED
+}
+
+/// A property document (one home for the file and its status). Bytes live encrypted in storage.
+model Document {
+  id                   String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId       String              @map("organization_id") @db.Uuid
+  type                 DocumentType        @default(OTHER)
+  typeConfidence       Int                 @default(0) @map("type_confidence")
+  status               DocumentStatus      @default(PENDING_SCAN)
+  /// Live progress: SCANNING, READING, MASKING, CLASSIFYING, LINKING, EXTRACTING, DONE.
+  stage                String              @default("RECEIVED")
+  pagesDone            Int                 @default(0) @map("pages_done")
+  source               DocumentSource
+  fileName             String              @map("file_name")
+  contentType          String              @map("content_type")
+  sizeBytes            Int                 @map("size_bytes")
+  sha256               String
+  /// Encrypted original (deleted after Aadhaar masking unless "keep originals" is on).
+  originalKey          String?             @map("original_key")
+  /// Encrypted masked copy (what people download and view).
+  maskedKey            String?             @map("masked_key")
+  pageCount            Int                 @default(0) @map("page_count")
+  languages            String[]            @default([])
+  sensitivity          DocumentSensitivity @default(NORMAL)
+  /// Problems found while reading: PASSWORD, BLURRY, DARK, AADHAAR_MASKED, SPLIT, ...
+  flags                String[]            @default([])
+  failureReason        String?             @map("failure_reason")
+  contactId            String?             @map("contact_id") @db.Uuid
+  dealId               String?             @map("deal_id") @db.Uuid
+  bookingId            String?             @map("booking_id") @db.Uuid
+  unitId               String?             @map("unit_id") @db.Uuid
+  projectId            String?             @map("project_id") @db.Uuid
+  listingId            String?             @map("listing_id") @db.Uuid
+  channelPartnerFirmId String?             @map("channel_partner_firm_id") @db.Uuid
+  /// Suggested links when the arrival context did not agree (Unassigned inbox).
+  linkSuggestions      Json                @default("[]") @map("link_suggestions")
+  linkedAt             DateTime?           @map("linked_at") @db.Timestamptz(3)
+  /// Split scans: the combined file this part came from.
+  parentId             String?             @map("parent_id") @db.Uuid
+  /// DUPLICATE: the first document with the same fingerprint.
+  duplicateOfId        String?             @map("duplicate_of_id") @db.Uuid
+  uploadedByUserId     String?             @map("uploaded_by_user_id") @db.Uuid
+  /// Message or email the file came in with.
+  sourceRef            String?             @map("source_ref")
+  retentionUntil       DateTime?           @map("retention_until") @db.Date
+  costMinor            BigInt              @default(0) @map("cost_minor")
+  currency             String              @default("INR") @db.Char(3)
+  createdAt            DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  pages  DocumentPage[]
+  fields ExtractedField[]
+
+  @@index([organizationId])
+  @@index([organizationId, sha256])
+  @@index([dealId])
+  @@index([contactId])
+  @@map("documents")
+}
+
+/// One page as read (masked text: Aadhaar, card and account numbers already hidden).
+model DocumentPage {
+  id             String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String             @map("organization_id") @db.Uuid
+  documentId     String             @map("document_id") @db.Uuid
+  pageNumber     Int                @map("page_number")
+  /// Masked text as written (original digit forms, for quotes).
+  text           String
+  /// The same with standard 0-9 digits (search and number checks).
+  textStandard   String             @map("text_standard")
+  /// Layout as markdown (tables kept).
+  markdown       String
+  method         DocumentReadMethod
+  quality        Int                @default(100)
+  language       String
+  /// Boxes of masked areas on the page image ({x1,y1,x2,y2} scaled 0..1).
+  maskedBoxes    Json               @default("[]") @map("masked_boxes")
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, pageNumber])
+  @@index([organizationId])
+  @@map("document_pages")
+}
+
+/// One classification or extraction pass (schema and prompt versions, model, cost).
+model ExtractionRun {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  documentId     String   @map("document_id") @db.Uuid
+  kind           String
+  schemaVersion  String   @map("schema_version")
+  promptVersion  String   @map("prompt_version")
+  model          String
+  inputTokens    Int      @default(0) @map("input_tokens")
+  outputTokens   Int      @default(0) @map("output_tokens")
+  costMinor      BigInt   @default(0) @map("cost_minor")
+  /// Values dropped by the quote rule, injected instructions withheld (no personal data).
+  dropped        Json     @default("[]")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([documentId])
+  @@map("extraction_runs")
+}
+
+/// A value read from a document, always with its exact quote and page.
+model ExtractedField {
+  id               String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String               @map("organization_id") @db.Uuid
+  documentId       String               @map("document_id") @db.Uuid
+  runId            String?              @map("run_id") @db.Uuid
+  key              String
+  valueType        String               @map("value_type")
+  /// Normalised typed value (dates "YYYY-MM-DD", money as paise strings, relative dates
+  /// {trigger, offsetDays}).
+  value            Json
+  displayValue     String               @map("display_value")
+  quote            String
+  page             Int
+  confidence       Int
+  status           ExtractedFieldStatus @default(PROPOSED)
+  /// AMBIGUOUS_DATE, WORDS_MISMATCH, PLAN_NOT_100, CONFLICT, LOW_CONFIDENCE, ...
+  flags            String[]             @default([])
+  supersedesId     String?              @map("supersedes_id") @db.Uuid
+  note             String?
+  reviewedByUserId String?              @map("reviewed_by_user_id") @db.Uuid
+  reviewedAt       DateTime?            @map("reviewed_at") @db.Timestamptz(3)
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([documentId])
+  @@map("extracted_fields")
+}
+
+/// Everything that happened to a document (who, when, what), including every download.
+model DocumentActivity {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  documentId     String   @map("document_id") @db.Uuid
+  action         String
+  detail         Json     @default("{}")
+  actorUserId    String?  @map("actor_user_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([documentId, createdAt])
+  @@map("document_activities")
+}
+
+/// Masked text pieces for search and quoted answers.
+model DocumentChunk {
+  id             String                                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String                                  @map("organization_id") @db.Uuid
+  documentId     String                                  @map("document_id") @db.Uuid
+  page           Int
+  position       Int
+  content        String
+  embedding      Unsupported("extensions.vector(1024)")?
+  createdAt      DateTime                                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime                                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([documentId])
+  @@map("document_chunks")
+}
+
+/// Per-company document settings.
+model DocumentSettings {
+  id                         String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId             String         @unique @map("organization_id") @db.Uuid
+  monthlyPageAllowance       Int            @default(2000) @map("monthly_page_allowance")
+  dealRetentionYears         Int            @default(8) @map("deal_retention_years")
+  idRetentionDays            Int            @default(90) @map("id_retention_days")
+  keepOriginals              Boolean        @default(false) @map("keep_originals")
+  keepOriginalsReason        String?        @map("keep_originals_reason")
+  /// Types a verified buyer may ask about through the AI advisor.
+  buyerShareableTypes        DocumentType[] @default([AGREEMENT_FOR_SALE, ALLOTMENT_LETTER, DEMAND_LETTER, PAYMENT_RECEIPT]) @map("buyer_shareable_types")
+  /// Send deadline reminders to buyers (off by default; canContact always applies).
+  buyerReminders             Boolean        @default(false) @map("buyer_reminders")
+  /// Days before the due date to remind (and 0 = on the day).
+  reminderDays               Int[]          @default([7, 3, 1, 0]) @map("reminder_days")
+  escalateAfterDays          Int            @default(2) @map("escalate_after_days")
+  /// Kinds whose reminders are switched off.
+  mutedKinds                 DeadlineKind[] @default([]) @map("muted_kinds")
+  /// RERA s.13: also require a registered agreement (not just a written one).
+  requireRegisteredAgreement Boolean        @default(false) @map("require_registered_agreement")
+  pageWarningSentFor         String?        @map("page_warning_sent_for")
+  createdAt                  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                  DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("document_settings")
+}
+
+/// A deadline (one home): from a confirmed document field, a legal rule, the booking's payment
+/// schedule or added by hand. Nothing from a document becomes a deadline before a person confirms.
+model Deadline {
+  id                String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String           @map("organization_id") @db.Uuid
+  kind              DeadlineKind
+  title             Json
+  /// Calendar date (no time). Null while a relative date waits for its trigger.
+  dueDate           DateTime?        @map("due_date") @db.Date
+  /// Relative date waiting for its trigger: {trigger, offsetDays}.
+  waitingFor        Json?            @map("waiting_for")
+  source            DeadlineSource
+  ruleCode          String?          @map("rule_code")
+  ruleVersion       Int?             @map("rule_version")
+  ruleInputs        Json?            @map("rule_inputs")
+  /// Idempotency: the same source never makes a second deadline.
+  sourceKey         String           @map("source_key")
+  dealId            String?          @map("deal_id") @db.Uuid
+  bookingId         String?          @map("booking_id") @db.Uuid
+  contactId         String?          @map("contact_id") @db.Uuid
+  documentId        String?          @map("document_id") @db.Uuid
+  fieldId           String?          @map("field_id") @db.Uuid
+  scheduleIndex     Int?             @map("schedule_index")
+  amountMinor       BigInt?          @map("amount_minor")
+  currency          String           @default("INR") @db.Char(3)
+  /// The agreement's own clause shown when overdue (quoted, never calculated).
+  clauseQuote       String?          @map("clause_quote")
+  ownerUserId       String?          @map("owner_user_id") @db.Uuid
+  audience          DeadlineAudience @default(INTERNAL)
+  status            DeadlineStatus   @default(UPCOMING)
+  completedAt       DateTime?        @map("completed_at") @db.Timestamptz(3)
+  completedByUserId String?          @map("completed_by_user_id") @db.Uuid
+  /// {kind: PAYMENT|DOCUMENT|NOTE, id?, note?}
+  completionProof   Json?            @map("completion_proof")
+  escalatedAt       DateTime?        @map("escalated_at") @db.Timestamptz(3)
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([organizationId, sourceKey])
+  @@index([organizationId])
+  @@index([dealId])
+  @@index([bookingId])
+  @@index([organizationId, status, dueDate])
+  @@map("deadlines")
+}
+
+/// Legal rules used for deadlines (platform-managed; every company reads them).
+model LegalRule {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code             String
+  version          Int
+  name             Json
+  explanation      Json
+  law              String
+  section          String
+  /// Old and new names, e.g. [{until: "2026-03-31", section: "194-IA", form: "26QB"}, ...].
+  names            Json      @default("[]")
+  states           String[]  @default([])
+  effectiveFrom    DateTime  @map("effective_from") @db.Date
+  effectiveTo      DateTime? @map("effective_to") @db.Date
+  parameters       Json      @default("{}")
+  sourceUrl        String    @map("source_url")
+  reviewedByLawyer Boolean   @default(false) @map("reviewed_by_lawyer")
+  reviewedAt       DateTime? @map("reviewed_at") @db.Timestamptz(3)
+  changedByUserId  String?   @map("changed_by_user_id") @db.Uuid
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([code, version])
+  @@map("legal_rules")
+}
+
+/// Brokerage expected on a deal (partners tracking developers, or developers tracking partners).
+model BrokerageItem {
+  id                   String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId       String          @map("organization_id") @db.Uuid
+  dealId               String          @map("deal_id") @db.Uuid
+  channelPartnerFirmId String?         @map("channel_partner_firm_id") @db.Uuid
+  /// FIELDS (confirmed document fields) or MANUAL (with a note).
+  termsSource          String          @map("terms_source")
+  termsDocumentId      String?         @map("terms_document_id") @db.Uuid
+  terms                Json
+  termsNote            String?         @map("terms_note")
+  expectedMinor        BigInt          @map("expected_minor")
+  currency             String          @default("INR") @db.Char(3)
+  /// The calculation shown to people (base, rate or slab, result).
+  calculation          Json
+  status               BrokerageStatus @default(NOT_YET_DUE)
+  invoiceReference     String?         @map("invoice_reference")
+  invoicedOn           DateTime?       @map("invoiced_on") @db.Date
+  receivedMinor        BigInt          @default(0) @map("received_minor")
+  note                 String?
+  createdAt            DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([dealId])
+  @@index([organizationId])
+  @@map("brokerage_items")
+}
+
+/// A built-in checklist attached to a deal (items are worked out live from its documents).
+model DocumentChecklist {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  dealId         String   @map("deal_id") @db.Uuid
+  bookingId      String?  @map("booking_id") @db.Uuid
+  kind           String
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([dealId, kind])
+  @@index([organizationId])
+  @@map("document_checklists")
+}
+
+/// A consistency check that failed (team only; never sent to the customer).
+model DocumentCheck {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  code           String
+  dealId         String?   @map("deal_id") @db.Uuid
+  documentId     String?   @map("document_id") @db.Uuid
+  /// Facts behind the result (ids, dates, amounts as paise strings; no personal data).
+  details        Json      @default("{}")
+  dedupeKey      String    @map("dedupe_key")
+  resolvedAt     DateTime? @map("resolved_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([organizationId, dedupeKey])
+  @@index([organizationId])
+  @@map("document_checks")
 }

@@ -87,6 +87,13 @@ describe("permission matrix", () => {
         "journeys.manage          | yes             | yes             | yes             | -               | -               | -",
         "journeys.migrate         | yes             | yes             | -               | -               | -               | -",
         "outbound.settings        | yes             | yes             | -               | -               | -               | -",
+        "documents.view           | yes             | yes             | yes             | yes             | yes             | yes",
+        "documents.upload         | yes             | yes             | yes             | yes             | yes             | -",
+        "documents.review         | yes             | yes             | yes             | yes             | -               | -",
+        "documents.view_identity  | yes             | yes             | -               | -               | -               | -",
+        "deadlines.manage         | yes             | yes             | yes             | yes             | -               | -",
+        "brokerage.view           | yes             | yes             | yes             | -               | yes             | yes",
+        "brokerage.manage         | yes             | yes             | yes             | -               | -               | -",
       ].join("\n"),
     );
   });

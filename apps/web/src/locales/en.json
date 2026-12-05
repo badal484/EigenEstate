@@ -1481,7 +1481,8 @@
       },
       "bookingStatus": {
         "ACTIVE": "Active",
-        "CANCELLED": "Cancelled"
+        "CANCELLED": "Cancelled",
+        "REGISTERED": "Registered"
       },
       "firmStatus": {
         "APPLIED": "Applied",

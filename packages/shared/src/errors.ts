@@ -70,6 +70,14 @@ export const ErrorCode = {
   SELF_APPROVAL: "SELF_APPROVAL",
   OUTBOUND_STOPPED: "OUTBOUND_STOPPED",
   CAMPAIGN_INVALID: "CAMPAIGN_INVALID",
+  DOCUMENT_TYPE_NOT_ALLOWED: "DOCUMENT_TYPE_NOT_ALLOWED",
+  DOCUMENT_NOT_READY: "DOCUMENT_NOT_READY",
+  DOCUMENT_BLOCKED: "DOCUMENT_BLOCKED",
+  DOCUMENT_PASSWORD_WRONG: "DOCUMENT_PASSWORD_WRONG",
+  QUOTE_NOT_FOUND: "QUOTE_NOT_FOUND",
+  FIELD_ALREADY_REVIEWED: "FIELD_ALREADY_REVIEWED",
+  DOWNLOAD_EXPIRED: "DOWNLOAD_EXPIRED",
+  EVIDENCE_PACK_INVALID: "EVIDENCE_PACK_INVALID",
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -139,6 +147,14 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   SELF_APPROVAL: 403,
   OUTBOUND_STOPPED: 409,
   CAMPAIGN_INVALID: 400,
+  DOCUMENT_TYPE_NOT_ALLOWED: 415,
+  DOCUMENT_NOT_READY: 409,
+  DOCUMENT_BLOCKED: 423,
+  DOCUMENT_PASSWORD_WRONG: 400,
+  QUOTE_NOT_FOUND: 400,
+  FIELD_ALREADY_REVIEWED: 409,
+  DOWNLOAD_EXPIRED: 410,
+  EVIDENCE_PACK_INVALID: 400,
 };
 
 /** The one error shape every API error uses. */
@@ -245,6 +261,15 @@ const en: Messages = {
     "You cannot approve a campaign you built. Ask another person with approval rights.",
   OUTBOUND_STOPPED: "All outbound messages and calls are stopped right now.",
   CAMPAIGN_INVALID: "The campaign settings do not fit together. Check the highlighted fields.",
+  DOCUMENT_TYPE_NOT_ALLOWED:
+    "This file type is not accepted. Use PDF, JPG, PNG, HEIC, TIFF or DOCX.",
+  DOCUMENT_NOT_READY: "This document is not ready yet (it is being checked or read).",
+  DOCUMENT_BLOCKED: "This document cannot be opened: the virus check did not pass.",
+  DOCUMENT_PASSWORD_WRONG: "That password did not open the file. Try again.",
+  QUOTE_NOT_FOUND: "The value must match words on the page, or add a note explaining the change.",
+  FIELD_ALREADY_REVIEWED: "This value was already reviewed.",
+  DOWNLOAD_EXPIRED: "This download link has expired. Open the document again for a new link.",
+  EVIDENCE_PACK_INVALID: "This evidence pack does not verify: a file or the manifest was changed.",
 };
 
 const hi: Messages = {
@@ -317,6 +342,15 @@ const hi: Messages = {
   SELF_APPROVAL: "आप अपना बनाया अभियान खुद मंज़ूर नहीं कर सकते। मंज़ूरी के अधिकार वाले किसी दूसरे व्यक्ति से कहें।",
   OUTBOUND_STOPPED: "अभी सभी बाहर जाने वाले संदेश और कॉल रोके गए हैं।",
   CAMPAIGN_INVALID: "अभियान की सेटिंग आपस में मेल नहीं खातीं। चिह्नित फ़ील्ड जाँचें।",
+  DOCUMENT_TYPE_NOT_ALLOWED:
+    "यह फ़ाइल प्रकार स्वीकार नहीं है। PDF, JPG, PNG, HEIC, TIFF या DOCX का उपयोग करें।",
+  DOCUMENT_NOT_READY: "यह दस्तावेज़ अभी तैयार नहीं है (इसकी जाँच या पढ़ाई चल रही है)।",
+  DOCUMENT_BLOCKED: "यह दस्तावेज़ नहीं खोला जा सकता: वायरस जाँच पास नहीं हुई।",
+  DOCUMENT_PASSWORD_WRONG: "इस पासवर्ड से फ़ाइल नहीं खुली। फिर से कोशिश करें।",
+  QUOTE_NOT_FOUND: "मान पेज पर लिखे शब्दों से मेल खाना चाहिए, या बदलाव समझाने वाला नोट जोड़ें।",
+  FIELD_ALREADY_REVIEWED: "इस मान की समीक्षा पहले ही हो चुकी है।",
+  DOWNLOAD_EXPIRED: "यह डाउनलोड लिंक समाप्त हो गया है। नया लिंक पाने के लिए दस्तावेज़ फिर से खोलें।",
+  EVIDENCE_PACK_INVALID: "यह साक्ष्य पैक सत्यापित नहीं होता: कोई फ़ाइल या सूची बदली गई है।",
 };
 
 /**

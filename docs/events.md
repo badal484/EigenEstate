@@ -270,3 +270,30 @@ journeys, OFF), `lead.captured`, `enquiry.created`, `site_visit.scheduled`,
 `site_visit.completed` (completed or no-show) and `booking.created`. Exits listen to
 `message.received`, `deal.stage_changed`, `contact.opted_out`, `consent.withdrawn` (a "don't
 call" stops every campaign and journey for that contact) and `booking.payment_recorded`.
+
+## Documents, deadlines and brokerage (Prompt 8)
+
+| Event                         | Payload                             | Worker handlers                                                                                       |
+| ----------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `document.received`           | `documentId`, `source`              | worker: runs the pipeline (scan first, then encrypt, read, mask, classify, link, extract)             |
+| `document.read`               | `documentId`, `pages`               | no listener yet (usage for billing is recorded with it)                                               |
+| `document.classified`         | `documentId`, `type`, `confidence`  | no listener yet                                                                                       |
+| `document.linked`             | `documentId`, `dealId`, `contactId` | worker: checklist items and consistency checks for the deal                                           |
+| `document.extracted`          | `documentId`, `runId`, `fields`     | worker: tells the deal owner that values are waiting for review                                       |
+| `document.needs_attention`    | `documentId`, `reason`              | worker: password, better copy or held email; asks a WhatsApp sender for a better copy through the hub |
+| `field.confirmed`             | `documentId`, `fieldId`, `key`      | worker: legal rule engine (deadlines), brokerage terms, completes deadlines, consistency checks       |
+| `field.rejected`              | `documentId`, `fieldId`, `key`      | no listener yet                                                                                       |
+| `deadline.created`            | `deadlineId`, `kind`                | no listener yet (reminders are sent by the deadline tick)                                             |
+| `deadline.overdue`            | `deadlineId`, `kind`                | worker: consistency checks (possession passed)                                                        |
+| `deadline.completed`          | `deadlineId`, `kind`, `how`         | worker: ends payment-reminder journeys for that instalment                                            |
+| `check.failed`                | `checkId`, `code`, `dealId`         | no listener yet (the task and in-app alert are made with the check)                                   |
+| `brokerage.invoiceable`       | `brokerageItemId`, `dealId`         | no listener yet (the "raise the invoice" reminder goes with the change)                               |
+| `brokerage.paid`              | `brokerageItemId`, `dealId`         | no listener yet                                                                                       |
+| `evidence_pack.created`       | `dealId`, `manifestSha256`, `files` | no listener yet (the audit row is the record)                                                         |
+| `booking.registered`          | `bookingId`, `documentId`           | worker: brokerage becomes invoiceable, registration deadline completes                                |
+| `booking.possession_recorded` | `bookingId`                         | worker: legal rules (possession) and the occupancy certificate check                                  |
+
+Existing events the document module listens to: `booking.created` (instalment deadlines from the
+payment schedule, TDS rule, the expected-documents checklist), `booking.payment_recorded` (closes
+the matching instalment, TDS deposit deadlines), `booking.cancelled` (brokerage cancelled or
+"check clawback") and `message.received` (WhatsApp files become documents).

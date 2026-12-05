@@ -582,6 +582,75 @@ export const EVENT_DEFINITIONS = {
     scope: "organization",
     payload: z.object({ bookingPaymentId: id, bookingId: id }),
   },
+  // Document intelligence (Prompt 8)
+  "document.received": {
+    scope: "organization",
+    payload: z.object({ documentId: id, source: z.string() }),
+  },
+  "document.read": {
+    scope: "organization",
+    payload: z.object({ documentId: id, pages: z.number().int().nonnegative() }),
+  },
+  "document.classified": {
+    scope: "organization",
+    payload: z.object({ documentId: id, type: z.string(), confidence: z.number().int() }),
+  },
+  "document.linked": {
+    scope: "organization",
+    payload: z.object({ documentId: id, dealId: id.nullable(), contactId: id.nullable() }),
+  },
+  "document.extracted": {
+    scope: "organization",
+    payload: z.object({ documentId: id, runId: id, fields: z.number().int().nonnegative() }),
+  },
+  "document.needs_attention": {
+    scope: "organization",
+    payload: z.object({ documentId: id, reason: z.string().max(60) }),
+  },
+  "field.confirmed": {
+    scope: "organization",
+    payload: z.object({ documentId: id, fieldId: id, key: z.string() }),
+  },
+  "field.rejected": {
+    scope: "organization",
+    payload: z.object({ documentId: id, fieldId: id, key: z.string() }),
+  },
+  "deadline.created": {
+    scope: "organization",
+    payload: z.object({ deadlineId: id, kind: z.string() }),
+  },
+  "deadline.overdue": {
+    scope: "organization",
+    payload: z.object({ deadlineId: id, kind: z.string() }),
+  },
+  "deadline.completed": {
+    scope: "organization",
+    payload: z.object({ deadlineId: id, kind: z.string(), how: z.string() }),
+  },
+  "check.failed": {
+    scope: "organization",
+    payload: z.object({ checkId: id, code: z.string(), dealId: id.nullable() }),
+  },
+  "brokerage.invoiceable": {
+    scope: "organization",
+    payload: z.object({ brokerageItemId: id, dealId: id }),
+  },
+  "brokerage.paid": {
+    scope: "organization",
+    payload: z.object({ brokerageItemId: id, dealId: id }),
+  },
+  "evidence_pack.created": {
+    scope: "organization",
+    payload: z.object({ dealId: id, manifestSha256: z.string(), files: z.number().int() }),
+  },
+  "booking.registered": {
+    scope: "organization",
+    payload: z.object({ bookingId: id, documentId: id.nullable() }),
+  },
+  "booking.possession_recorded": {
+    scope: "organization",
+    payload: z.object({ bookingId: id }),
+  },
 } as const satisfies Record<string, { scope: "user" | "organization"; payload: z.ZodType }>;
 
 type Defs = typeof EVENT_DEFINITIONS;

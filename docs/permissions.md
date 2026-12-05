@@ -86,6 +86,13 @@ audiences.manage         | yes             | yes             | yes             |
 journeys.manage          | yes             | yes             | yes             | -               | -               | -
 journeys.migrate         | yes             | yes             | -               | -               | -               | -
 outbound.settings        | yes             | yes             | -               | -               | -               | -
+documents.view           | yes             | yes             | yes             | yes             | yes             | yes
+documents.upload         | yes             | yes             | yes             | yes             | yes             | -
+documents.review         | yes             | yes             | yes             | yes             | -               | -
+documents.view_identity  | yes             | yes             | -               | -               | -               | -
+deadlines.manage         | yes             | yes             | yes             | yes             | -               | -
+brokerage.view           | yes             | yes             | yes             | -               | yes             | yes
+brokerage.manage         | yes             | yes             | yes             | -               | -               | -
 ```
 
 ## Extra rules on top of the matrix
@@ -152,6 +159,14 @@ outbound.settings        | yes             | yes             | -               |
   `outbound.settings` changes the calling window, holidays, speed limits, retry rules, journey
   limits and auto-pause thresholds. `bookings.payments.record` records a payment received
   against a booking (this ends payment reminders).
+- **Documents (Prompt 8):** `documents.view` shows documents the person may see (they follow
+  their deal or contact; an unassigned upload is seen by its uploader and by people who see every
+  record). `documents.upload` adds files. `documents.review` confirms, edits or rejects the
+  values read from a document (nothing becomes a deadline before that). `documents.view_identity`
+  shows identity documents (Aadhaar, PAN cards) and full PAN, card and account numbers; without
+  it they are hidden or partly masked. `deadlines.manage` marks deadlines done, waived or adds
+  them by hand. `brokerage.view` sees expected brokerage; `brokerage.manage` changes terms and
+  status and creates the evidence pack (audited). Document settings use `org.edit`.
 
 ## Platform staff (Eigen Estate team)
 

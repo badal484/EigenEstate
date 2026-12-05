@@ -18,6 +18,7 @@ const GLOBAL_TABLES = new Set([
   "platform_admins",
   "platform_audit_events",
   "platform_controls",
+  "legal_rules",
 ]);
 /** Tables whose rows belong to a company OR to one person (organization_id may be null). */
 const MIXED_TABLES = new Set([

@@ -593,7 +593,109 @@ export async function seedCrmFixture(db: Db, orgId: string, userId: string) {
         channel: "EMAIL",
       },
     });
+    // Documents, deadlines and brokerage (Prompt 8).
+    const document = await tx.document.create({
+      data: {
+        organizationId: orgId,
+        type: "AGREEMENT_FOR_SALE",
+        status: "READY",
+        source: "SEED",
+        fileName: "fixture.pdf",
+        contentType: "application/pdf",
+        sizeBytes: 10,
+        sha256: "0".repeat(64),
+        dealId: deal.id,
+        contactId: contact.id,
+        uploadedByUserId: userId,
+      },
+    });
+    await tx.documentPage.create({
+      data: {
+        organizationId: orgId,
+        documentId: document.id,
+        pageNumber: 1,
+        text: "Possession date: 31/12/2027",
+        textStandard: "Possession date: 31/12/2027",
+        markdown: "Possession date: 31/12/2027",
+        method: "FAKE",
+        language: "en",
+      },
+    });
+    const run = await tx.extractionRun.create({
+      data: {
+        organizationId: orgId,
+        documentId: document.id,
+        kind: "EXTRACT",
+        schemaVersion: "AGREEMENT_FOR_SALE@1",
+        promptVersion: "documents-v1",
+        model: "fake",
+      },
+    });
+    const field = await tx.extractedField.create({
+      data: {
+        organizationId: orgId,
+        documentId: document.id,
+        runId: run.id,
+        key: "possessionDate",
+        valueType: "DATE",
+        value: "2027-12-31",
+        displayValue: "31 Dec 2027",
+        quote: "31/12/2027",
+        page: 1,
+        confidence: 90,
+        status: "CONFIRMED",
+      },
+    });
+    await tx.documentActivity.create({
+      data: { organizationId: orgId, documentId: document.id, action: "RECEIVED" },
+    });
+    await tx.documentChunk.create({
+      data: {
+        organizationId: orgId,
+        documentId: document.id,
+        page: 1,
+        position: 0,
+        content: "Possession date: 31/12/2027",
+      },
+    });
+    await tx.documentSettings.create({ data: { organizationId: orgId } });
+    await tx.deadline.create({
+      data: {
+        organizationId: orgId,
+        kind: "POSSESSION",
+        title: { en: "Possession" },
+        dueDate: new Date("2027-12-31"),
+        source: "DOCUMENT_FIELD",
+        sourceKey: `field:${field.id}`,
+        dealId: deal.id,
+        documentId: document.id,
+        fieldId: field.id,
+      },
+    });
+    await tx.brokerageItem.create({
+      data: {
+        organizationId: orgId,
+        dealId: deal.id,
+        termsSource: "MANUAL",
+        terms: { ratePercent: 2 },
+        termsNote: "Fixture terms",
+        expectedMinor: 100_000n,
+        calculation: { base: "5000000", ratePercent: 2 },
+      },
+    });
+    await tx.documentChecklist.create({
+      data: { organizationId: orgId, dealId: deal.id, kind: "NEW_BOOKING_PRIMARY" },
+    });
+    await tx.documentCheck.create({
+      data: {
+        organizationId: orgId,
+        code: "POSSESSION_PASSED",
+        dealId: deal.id,
+        dedupeKey: `fixture:${deal.id}`,
+      },
+    });
     return {
+      document,
       team,
       firm,
       project,

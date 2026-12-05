@@ -175,7 +175,7 @@ export const TASK_PRIORITIES = ["LOW", "MEDIUM", "HIGH"] as const;
 export type TaskPriority = (typeof TASK_PRIORITIES)[number];
 
 export const HOLD_STATUSES = ["ACTIVE", "RELEASED", "EXPIRED", "CONVERTED"] as const;
-export const BOOKING_STATUSES = ["ACTIVE", "CANCELLED"] as const;
+export const BOOKING_STATUSES = ["ACTIVE", "CANCELLED", "REGISTERED"] as const;
 
 export const FIRM_STATUSES = ["APPLIED", "EMPANELLED", "SUSPENDED", "ENDED"] as const;
 export type FirmStatus = (typeof FIRM_STATUSES)[number];
