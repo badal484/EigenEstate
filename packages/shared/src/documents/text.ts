@@ -18,15 +18,15 @@ export function standardDigits(text: string): string {
 }
 
 /** Zero-width and soft characters that OCR and PDFs leave inside words. */
-const INVISIBLE = /[­​-‍⁠﻿]/g;
+const INVISIBLE = /[\u00ad\u200b-\u200d\u2060\ufeff]/g;
 
 /** The form two texts are compared in: standard digits, lower case, single spaces. */
 export function comparable(text: string): string {
   return standardDigits(text.normalize("NFC"))
     .replace(INVISIBLE, "")
-    .replace(/[‘’]/g, "'")
-    .replace(/[“”]/g, '"')
-    .replace(/[–—]/g, "-")
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201c\u201d]/g, '"')
+    .replace(/[\u2013\u2014]/g, "-")
     .toLowerCase()
     .replace(/\s+/g, " ")
     .trim();
@@ -54,7 +54,11 @@ export function quoteRange(quote: string, pageText: string): { start: number; en
   for (let i = 0; i < src.length; i++) {
     let ch = standardDigits(src[i]!).replace(INVISIBLE, "");
     if (!ch) continue;
-    ch = ch.replace(/[‘’]/, "'").replace(/[“”]/, '"').replace(/[–—]/, "-").toLowerCase();
+    ch = ch
+      .replace(/[\u2018\u2019]/, "'")
+      .replace(/[\u201c\u201d]/, '"')
+      .replace(/[\u2013\u2014]/, "-")
+      .toLowerCase();
     if (/\s/.test(ch)) {
       if (lastSpace) continue;
       ch = " ";

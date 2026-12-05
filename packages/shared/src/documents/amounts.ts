@@ -169,7 +169,7 @@ HI_UNITS["छः"] = 6;
 export function wordsToRupees(input: string): bigint | null {
   const tokens = input
     .toLowerCase()
-    .replace(/[,\-]/g, " ")
+    .replace(/[,-]/g, " ")
     .replace(/\b(rupees?|rs\.?|inr|only|and|paise)\b|रुपये|रुपए|रूपये|मात्र|केवल|सिर्फ़/g, " ")
     .split(/\s+/)
     .filter(Boolean);
