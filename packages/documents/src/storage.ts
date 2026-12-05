@@ -1,5 +1,6 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
+import { findRepoRoot } from "@eigen/shared/node";
 import {
   DeleteObjectCommand,
   GetObjectCommand,
@@ -107,5 +108,10 @@ export function fileStoreFromEnv(env: {
   }
   if (env.NODE_ENV === "production")
     throw new Error("local document storage is not allowed in production");
-  return localFileStore(env.DOCUMENT_STORAGE_DIR);
+  // A relative folder is inside the repository, so the API and the worker (started from
+  // their own folders) share the same files.
+  const dir = isAbsolute(env.DOCUMENT_STORAGE_DIR)
+    ? env.DOCUMENT_STORAGE_DIR
+    : join(findRepoRoot() ?? process.cwd(), env.DOCUMENT_STORAGE_DIR);
+  return localFileStore(dir);
 }

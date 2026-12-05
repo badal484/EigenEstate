@@ -53,7 +53,7 @@ export const serverEnv: Record<string, string> = {
   ADVISOR_SECRET: "local-dev-only-advisor-secret-for-e2e-tests",
   EVIDENCE_SIGNING_KEY: "local-dev-only-evidence-signing-key-for-e2e",
   DOCUMENT_LINK_SECRET: "local-dev-only-document-link-secret-for-e2e",
-  DOCUMENT_STORAGE_DIR: ".data/e2e-documents",
+  DOCUMENT_STORAGE_DIR: join(REPO_ROOT, ".data", "e2e-documents"),
   ADVISOR_MODEL_PROVIDER: "fake",
   EMBEDDING_PROVIDER: "fake",
   VOICE_SIMULATED_CALLS: "true",
