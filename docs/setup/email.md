@@ -1,0 +1,56 @@
+# Send email from your own domain
+
+This guide is for the company owner or administrator (with help from whoever manages your
+website domain). Email from your own domain, for example `sales@asharealty.in`, looks
+trustworthy and reaches the inbox instead of spam, but only when your domain says that Eigen
+Estate may send for it.
+
+Until you connect your own email, customer emails are not sent (they show "Channel not
+connected"). Account emails (sign-in links, invitations) always come from Eigen Estate itself.
+
+## Option A: your existing email provider (SMTP)
+
+Use this if your company already has email with Google Workspace, Microsoft 365, Zoho Mail or
+your hosting company.
+
+1. Ask your email provider for **SMTP** settings: server, port (587 or 465), user name and
+   password. With Google Workspace or Microsoft 365, create an **app password** for this.
+2. In Eigen Estate open **Messaging → Channels → Connect Email**, choose **SMTP**, and fill in
+   the server, port, user name, password, the from address (for example
+   `sales@asharealty.in`), the from name, and optionally a reply-to address.
+3. Save. The password is encrypted for your company and never shown again.
+
+Providers limit how many emails you may send per day (Google Workspace about 2,000). For
+larger campaigns use option B.
+
+## Option B: Amazon SES (large volumes)
+
+1. In the AWS console choose the **Asia Pacific (Mumbai) ap-south-1** region and open
+   **Amazon SES**.
+2. Add your domain under **Verified identities** and add the DNS records it shows.
+3. Ask AWS to move your account **out of the sandbox** (a short form) so you can email anyone.
+4. Create an IAM user with only the `ses:SendEmail` and `ses:SendRawEmail` permissions and an
+   access key.
+5. In Eigen Estate choose **Amazon SES** and fill in the region, from address, from name and the
+   access key. (Sending through SES is prepared but not switched on yet; use SMTP until it is.)
+
+## Check your domain (SPF, DKIM, DMARC)
+
+Mailbox providers check three DNS records on your domain. Your domain provider (GoDaddy,
+Hostinger, Cloudflare, ...) adds them.
+
+| Record    | What it says                                  | Example                                          |
+| --------- | --------------------------------------------- | ------------------------------------------------ |
+| **SPF**   | Which servers may send email for your domain  | `v=spf1 include:_spf.google.com ~all`            |
+| **DKIM**  | A signature key, so emails cannot be faked    | given by your email provider or SES              |
+| **DMARC** | What to do with emails that fail SPF and DKIM | `v=DMARC1; p=none; rua=mailto:dmarc@your-domain` |
+
+On **Messaging → Channels**, type your domain under **Check your email domain** and press
+**Check**. All three should say **Found**.
+
+## Good to know
+
+- **Unsubscribe:** every marketing email has an unsubscribe link (and the one-click header
+  Gmail and Yahoo require). A customer who unsubscribes gets no more marketing email from your
+  company, immediately; service emails about their enquiry still arrive.
+- **Bounces:** addresses that bounce are put on your do-not-contact list automatically.

@@ -68,7 +68,25 @@ into `main` only when the owner says so.
   - Home page counts and a working "Add a project" checklist item; all screens in English and
     Hindi; fake CRM demo data in the seed; external CRM sync interface
   - Events for every CRM change (docs/events.md); CRM checks in the nightly reconciliation
-- [ ] Prompt 4: Notification hub
+- [x] **Prompt 4: Notification hub** (branch `phase-4-notifications`)
+  - One hub (`sendNotification()`) for every message: idempotency, dedupe, language fallback
+    with the reason recorded, canContact per channel at queue time and again before sending,
+    quiet hours and avoid days reschedule, weekly limits, full status history
+  - Each company's own providers (Meta WhatsApp Cloud API, Plivo SMS with DLT checks, SMTP
+    email; SES prepared), secrets encrypted with per-company data keys, key rotation command;
+    a FAKE twin for each, refused in production
+  - Worker delivery with retries, fallback to the next channel, rate limits and a circuit
+    breaker; signed webhooks stored once and processed idempotently; email bounce suppression
+  - Template library with WhatsApp approval flow, SMS DLT matching, email; 17 starter templates
+    in English and Hindi, preview and test send
+  - Shared inbox: incoming WhatsApp and SMS linked to the contact (new numbers become leads),
+    24-hour window, assignment, notes, STOP/START keywords applied at once
+  - Bell with live updates (server-sent events), notification page and per-kind preferences
+    with a daily summary email
+  - Account emails, staff site visit reminders and new-lead alerts moved onto the hub; customer
+    site visit confirmation and reminders (1 day and 2 hours before)
+  - Message simulator for local use, unsubscribe page, messaging settings (retention, fallback)
+  - "Connect WhatsApp" checklist item works; owner guides in docs/setup
 - [ ] Prompt 5: Property inventory
 - [ ] Prompt 6: Voice AI agent (Python LiveKit)
 - [ ] Prompt 7: WhatsApp and web chat advisor

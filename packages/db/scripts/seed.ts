@@ -13,6 +13,7 @@ import { z } from "zod";
 import { createDb } from "../src/client.ts";
 import { createOrganizationWithOwner } from "../src/organizations.ts";
 import { seedCrm } from "./seed-crm.ts";
+import { seedNotify } from "./seed-notify.ts";
 
 loadDotEnv();
 const env = loadConfigOrExit(() =>
@@ -72,6 +73,10 @@ try {
   // Fake CRM data (projects, units, contacts, enquiries, deals, a partner firm).
   for (const [i, company] of DEMO_COMPANIES.entries()) {
     console.log(`crm      ${company.slug}: ${await seedCrm(db, company, i)}`);
+  }
+  // Starter message templates and simulated channels (nothing really leaves).
+  for (const company of DEMO_COMPANIES) {
+    console.log(`messages ${company.slug}: ${await seedNotify(db, company)}`);
   }
   // Show isolation: each company sees only itself.
   for (const company of DEMO_COMPANIES) {

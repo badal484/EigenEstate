@@ -147,7 +147,29 @@ Log in as a demo owner (see step 5) to start with fake data, or use your own new
 
 Agents see only their own contacts, enquiries and deals; this is enforced by the database.
 
-### 10. Eigen Estate staff (platform admin)
+### 10. Try messaging (no real WhatsApp or SMS account needed)
+
+The demo companies come with **simulated** WhatsApp, SMS and email channels and the starter
+message templates. Nothing really leaves your computer.
+
+1. Log in as a demo owner and open **Messaging → Message simulator**. (In your own new company,
+   press **Connect simulated channels** first.)
+2. Under **Send as a customer**, type a fictional number such as `+91 90000 12345` and a message.
+   Open **Messaging → Inbox**: the conversation is there, a new contact and enquiry were
+   created, and the bell (top right) shows an alert. Reply from the inbox.
+3. Back in the simulator, **What the providers received** shows your reply. Press
+   **Delivered** or **Read** and watch the status change in **Messaging → Message log**.
+4. Send `STOP` as the customer: marketing consent is withdrawn at once and one confirmation is
+   sent. Marketing messages to that contact are now blocked, with the reason shown in the log.
+5. Schedule a site visit for a contact with WhatsApp permission: the confirmation is sent and
+   reminders are scheduled. Move the **Company clock** forward a day to see the reminder go.
+6. **Message templates** shows every text in English and Hindi with a live preview.
+   **Channels** is where a company connects its real accounts; the step-by-step guides are in
+   `docs/setup/` (whatsapp.md, sms-dlt.md, email.md).
+
+Emails sent through the simulated email channel are written to `.data/messages/`.
+
+### 11. Eigen Estate staff (platform admin)
 
 Staff pages are at http://localhost:5173/platform. Nobody can become staff through the website;
 create the first staff account in the terminal:

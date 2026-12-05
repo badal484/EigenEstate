@@ -35,24 +35,24 @@ event below is in the company's audit log even when no worker handler listens to
 
 ## Company, team and support (Prompt 2)
 
-| Event                      | Payload                                             | Worker handlers                       |
-| -------------------------- | --------------------------------------------------- | ------------------------------------- |
-| `organization.created`     | `organizationId`, `name`, `slug`, `createdByUserId` | `audit.organization-created` (worker) |
-| `organization.updated`     | `organizationId`, `changedFields`                   | no listener yet                       |
-| `organization.suspended`   | `organizationId`, `reason`                          | no listener yet                       |
-| `organization.reactivated` | `organizationId`                                    | no listener yet                       |
-| `member.invited`           | `invitationId`, `role`                              | email: invitation                     |
-| `member.invite_resent`     | `invitationId`                                      | no listener yet                       |
-| `member.invite_revoked`    | `invitationId`                                      | no listener yet                       |
-| `member.joined`            | `membershipId`, `userId`, `role`, `invitationId`    | no listener yet                       |
-| `member.role_changed`      | `membershipId`, `userId`, `fromRole`, `toRole`      | no listener yet                       |
-| `member.deactivated`       | `membershipId`, `userId`                            | no listener yet                       |
-| `member.reactivated`       | `membershipId`, `userId`                            | no listener yet                       |
-| `member.removed`           | `membershipId`, `userId`                            | no listener yet                       |
-| `ownership.transferred`    | `fromUserId`, `toUserId`                            | email: ownership                      |
-| `support_access.granted`   | `grantId`, `expiresAt`                              | email: support access                 |
-| `support_access.revoked`   | `grantId`                                           | no listener yet                       |
-| `privacy.request_created`  | `requestId`, `type`                                 | no listener yet                       |
+| Event                      | Payload                                             | Worker handlers                                                                                  |
+| -------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `organization.created`     | `organizationId`, `name`, `slug`, `createdByUserId` | `audit.organization-created`; `notify.install-templates`: installs the starter message templates |
+| `organization.updated`     | `organizationId`, `changedFields`                   | no listener yet                                                                                  |
+| `organization.suspended`   | `organizationId`, `reason`                          | no listener yet                                                                                  |
+| `organization.reactivated` | `organizationId`                                    | no listener yet                                                                                  |
+| `member.invited`           | `invitationId`, `role`                              | email: invitation                                                                                |
+| `member.invite_resent`     | `invitationId`                                      | no listener yet                                                                                  |
+| `member.invite_revoked`    | `invitationId`                                      | no listener yet                                                                                  |
+| `member.joined`            | `membershipId`, `userId`, `role`, `invitationId`    | no listener yet                                                                                  |
+| `member.role_changed`      | `membershipId`, `userId`, `fromRole`, `toRole`      | no listener yet                                                                                  |
+| `member.deactivated`       | `membershipId`, `userId`                            | no listener yet                                                                                  |
+| `member.reactivated`       | `membershipId`, `userId`                            | no listener yet                                                                                  |
+| `member.removed`           | `membershipId`, `userId`                            | no listener yet                                                                                  |
+| `ownership.transferred`    | `fromUserId`, `toUserId`                            | email: ownership                                                                                 |
+| `support_access.granted`   | `grantId`, `expiresAt`                              | email: support access                                                                            |
+| `support_access.revoked`   | `grantId`                                           | no listener yet                                                                                  |
+| `privacy.request_created`  | `requestId`, `type`                                 | no listener yet                                                                                  |
 
 ## CRM settings, teams and scope
 
@@ -87,45 +87,45 @@ event below is in the company's audit log even when no worker handler listens to
 
 ## Contacts, consent and do-not-contact list
 
-| Event                | Payload                                        | Worker handlers |
-| -------------------- | ---------------------------------------------- | --------------- |
-| `contact.created`    | `contactId`, `source`                          | no listener yet |
-| `contact.updated`    | `contactId`, `changedFields`                   | no listener yet |
-| `contact.assigned`   | `contactId`, `fromUserId`, `toUserId`          | no listener yet |
-| `contact.merged`     | `keptContactId`, `mergedContactId`             | no listener yet |
-| `contact.shared`     | `entityType`, `entityId`, `userId`             | no listener yet |
-| `consent.granted`    | `consentId`, `contactId`, `channel`, `purpose` | no listener yet |
-| `consent.withdrawn`  | `consentId`, `contactId`, `channel`, `purpose` | no listener yet |
-| `contact.opted_out`  | `contactId`                                    | no listener yet |
-| `suppression.added`  | `suppressionId`, `kind`                        | no listener yet |
-| `suppression.lifted` | `suppressionId`                                | no listener yet |
+| Event                | Payload                                        | Worker handlers                                                          |
+| -------------------- | ---------------------------------------------- | ------------------------------------------------------------------------ |
+| `contact.created`    | `contactId`, `source`                          | no listener yet                                                          |
+| `contact.updated`    | `contactId`, `changedFields`                   | no listener yet                                                          |
+| `contact.assigned`   | `contactId`, `fromUserId`, `toUserId`          | `notify.lead-assigned.contact.assigned`: tells the new owner in the bell |
+| `contact.merged`     | `keptContactId`, `mergedContactId`             | no listener yet                                                          |
+| `contact.shared`     | `entityType`, `entityId`, `userId`             | no listener yet                                                          |
+| `consent.granted`    | `consentId`, `contactId`, `channel`, `purpose` | no listener yet                                                          |
+| `consent.withdrawn`  | `consentId`, `contactId`, `channel`, `purpose` | no listener yet                                                          |
+| `contact.opted_out`  | `contactId`                                    | no listener yet                                                          |
+| `suppression.added`  | `suppressionId`, `kind`                        | no listener yet                                                          |
+| `suppression.lifted` | `suppressionId`                                | no listener yet                                                          |
 
 ## Enquiries and requirements
 
-| Event                         | Payload                                           | Worker handlers |
-| ----------------------------- | ------------------------------------------------- | --------------- |
-| `enquiry.created`             | `enquiryId`, `contactId`                          | no listener yet |
-| `enquiry.updated`             | `enquiryId`, `changedFields`                      | no listener yet |
-| `enquiry.requirement_changed` | `enquiryId`, `version`, `source`, `changedFields` | no listener yet |
-| `enquiry.suggestion_created`  | `enquiryId`, `suggestionId`, `field`              | no listener yet |
-| `enquiry.suggestion_resolved` | `enquiryId`, `suggestionId`, `accepted`           | no listener yet |
-| `enquiry.assigned`            | `enquiryId`, `fromUserId`, `toUserId`             | no listener yet |
+| Event                         | Payload                                           | Worker handlers                                                    |
+| ----------------------------- | ------------------------------------------------- | ------------------------------------------------------------------ |
+| `enquiry.created`             | `enquiryId`, `contactId`                          | no listener yet                                                    |
+| `enquiry.updated`             | `enquiryId`, `changedFields`                      | no listener yet                                                    |
+| `enquiry.requirement_changed` | `enquiryId`, `version`, `source`, `changedFields` | no listener yet                                                    |
+| `enquiry.suggestion_created`  | `enquiryId`, `suggestionId`, `field`              | no listener yet                                                    |
+| `enquiry.suggestion_resolved` | `enquiryId`, `suggestionId`, `accepted`           | no listener yet                                                    |
+| `enquiry.assigned`            | `enquiryId`, `fromUserId`, `toUserId`             | `notify.lead-assigned.enquiry`: tells the new assignee in the bell |
 
 ## Deals, site visits, tasks and timeline
 
-| Event                     | Payload                              | Worker handlers                                                                            |
-| ------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------ |
-| `deal.created`            | `dealId`, `stageId`                  | no listener yet                                                                            |
-| `deal.updated`            | `dealId`, `changedFields`            | no listener yet                                                                            |
-| `deal.stage_changed`      | `dealId`, `fromStageId`, `toStageId` | no listener yet                                                                            |
-| `deal.assigned`           | `dealId`, `fromUserId`, `toUserId`   | no listener yet                                                                            |
-| `site_visit.scheduled`    | `siteVisitId`, `scheduledAt`         | no listener yet                                                                            |
-| `site_visit.rescheduled`  | `siteVisitId`, `scheduledAt`         | no listener yet                                                                            |
-| `site_visit.completed`    | `siteVisitId`, `status`              | no listener yet                                                                            |
-| `site_visit.reminder_due` | `siteVisitId`                        | `email.site-visit-reminder`: internal reminder to the host; one email per event and person |
-| `task.created`            | `taskId`                             | no listener yet                                                                            |
-| `task.completed`          | `taskId`                             | no listener yet                                                                            |
-| `activity.logged`         | `activityId`, `type`                 | no listener yet                                                                            |
+| Event                     | Payload                              | Worker handlers                                                                                                                          |
+| ------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `deal.created`            | `dealId`, `stageId`                  | no listener yet                                                                                                                          |
+| `deal.updated`            | `dealId`, `changedFields`            | no listener yet                                                                                                                          |
+| `deal.stage_changed`      | `dealId`, `fromStageId`, `toStageId` | no listener yet                                                                                                                          |
+| `deal.assigned`           | `dealId`, `fromUserId`, `toUserId`   | no listener yet                                                                                                                          |
+| `site_visit.scheduled`    | `siteVisitId`, `scheduledAt`         | `notify.site-visit-customer.site_visit.scheduled`: confirmation to the customer and reminders 1 day and 2 hours before (through the hub) |
+| `site_visit.rescheduled`  | `siteVisitId`, `scheduledAt`         | `notify.site-visit-customer.site_visit.rescheduled`: cancels the old reminders, sends the new time and new reminders                     |
+| `site_visit.completed`    | `siteVisitId`, `status`              | no listener yet                                                                                                                          |
+| `site_visit.reminder_due` | `siteVisitId`                        | `notify.site-visit-staff`: reminds the host (bell and/or email, as they chose)                                                           |
+| `task.created`            | `taskId`                             | no listener yet                                                                                                                          |
+| `task.completed`          | `taskId`                             | no listener yet                                                                                                                          |
+| `activity.logged`         | `activityId`, `type`                 | no listener yet                                                                                                                          |
 
 ## Holds and bookings
 
@@ -149,11 +149,11 @@ event below is in the company's audit log even when no worker handler listens to
 
 ## Website lead capture
 
-| Event                      | Payload                                                               | Worker handlers |
-| -------------------------- | --------------------------------------------------------------------- | --------------- |
-| `lead.captured`            | `contactId`, `enquiryId`, `siteKeyId`, `newContact`, `assignedUserId` | no listener yet |
-| `lead_capture_key.created` | `siteKeyId`                                                           | no listener yet |
-| `lead_capture_key.revoked` | `siteKeyId`                                                           | no listener yet |
+| Event                      | Payload                                                               | Worker handlers                                                             |
+| -------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `lead.captured`            | `contactId`, `enquiryId`, `siteKeyId`, `newContact`, `assignedUserId` | `notify.lead-assigned.lead.captured`: tells the assigned person in the bell |
+| `lead_capture_key.created` | `siteKeyId`                                                           | no listener yet                                                             |
+| `lead_capture_key.revoked` | `siteKeyId`                                                           | no listener yet                                                             |
 
 ## Import and export
 

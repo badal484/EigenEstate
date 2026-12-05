@@ -88,12 +88,23 @@ docs/            architecture.md, permissions.md, events.md (every outbox event)
 
 - Before ANY call, WhatsApp, SMS or email to a customer, call
   `canContact(tx, contactId, channel, purpose, at)` from `@eigen/db` and obey `allowed` and
-  `reason`. No module may decide this by itself; the notification hub (Prompt 4) calls it for
-  every message.
+  `reason`. No module may decide this by itself; the notification hub calls it for every
+  message, when queueing and again right before sending.
 - Consent is append-only (`recordConsent`); withdrawal applies immediately. The DND registry is
   "not configured" (marketing calls and SMS blocked) until a provider is connected.
 - Quiet hours are India time and never wider than 09:00 to 21:00.
 - Customer language lives only on `contacts.preferred_locale`.
+
+## Notification hub rule (Prompt 4)
+
+- Every message (customer or team, any channel) is created with `sendNotification(tx, ...)`
+  from `@eigen/db`; team alerts use `notifyUser(tx, ...)`. Never call a provider, nodemailer
+  or `fetch` to Meta/Plivo yourself: only `apps/worker/src/notify/adapters/` may (guard test).
+- Pass an `idempotencyKey` built from the event or request id, so retries never send twice.
+- Messages with secret links (sign-in, reset, invitation) use `hasSecret: true`: never stored.
+- Provider secrets are encrypted with `EncryptionService` and returned only as last-4 hints.
+- New providers get a FAKE twin; new webhooks are stored in `webhook_events` and processed by
+  the worker, never in the request.
 
 ## The five sync rules (details in docs/architecture.md)
 
@@ -102,8 +113,8 @@ docs/            architecture.md, permissions.md, events.md (every outbox event)
    transaction as the change. The worker relays it to pg-boss and runs the registered handlers.
    Handlers must be idempotent (running twice does no harm). Failures retry with backoff and are
    marked FAILED after the limit.
-3. **One notification hub.** All outgoing messages (WhatsApp, SMS, email, calls) go through the
-   notification hub (Prompt 4). No module sends messages directly.
+3. **One notification hub.** All outgoing messages (WhatsApp, SMS, email, calls) go through
+   `sendNotification()`. No module sends messages directly.
 4. **People decide conflicts.** When sources disagree, create a review item for a person; never
    silently overwrite.
 5. **Nightly reconciliation.** A job at 02:30 Asia/Kolkata reports stuck or failed events; new

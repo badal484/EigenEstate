@@ -205,6 +205,49 @@ that sends and receives nothing. When a real adapter is added:
    accepts or rejects. Nothing from the other CRM overwrites our data silently (sync rule 4).
 3. Ids from the other system are stored as a mapping, never as a second copy of the record.
 
+## Notification hub (Prompt 4)
+
+Every message that leaves Eigen Estate (WhatsApp, SMS, email, in-app; voice later) is created by
+one function, `sendNotification()` in `packages/db/src/notify/send.ts`, and sent only by the
+worker. See ADR 0020 to 0022 and the owner guides in [setup/](setup/).
+
+| Area           | Tables (home of the fact)                                                                                 | Code                                                                  |
+| -------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Connections    | `channel_connections` (secrets encrypted), `organization_data_keys`                                       | `packages/db/src/crypto.ts`, `apps/api/src/routes/notify/channels.ts` |
+| Templates      | `message_templates`, `template_versions` (one per channel, language and version; approval and DLT fields) | `packages/db/src/notify/templates.ts`, `routes/notify/templates.ts`   |
+| Messages       | `messages` (in and out), `message_status_events` (append-only history), `messaging_settings`              | `packages/db/src/notify/{send,delivery,status}.ts`                    |
+| Provider calls | `webhook_events` (stored once per body), `fake_provider_messages` (FAKE provider only)                    | `routes/notify/public.ts`, `apps/worker/src/notify/webhooks.ts`       |
+| Inbox          | `conversations` (one per contact and channel), `conversation_notes`                                       | `packages/db/src/notify/inbound.ts`, `routes/notify/inbox.ts`         |
+| Team alerts    | `in_app_notifications`, `notification_preferences`, `notification_digest_settings`                        | `packages/db/src/notify/in-app.ts`, `routes/notify/notifications.ts`  |
+
+How one customer message travels:
+
+1. A module calls `sendNotification(tx, { recipient, purpose, templateKey, variables, ... })`
+   inside its own transaction. The hub takes an advisory lock on the idempotency key, skips
+   duplicates, picks the language (customer, company default, English), and for each channel
+   checks the connection, template approval (WhatsApp) or DLT match (SMS) and `canContact()`.
+   Quiet hours and avoid days reschedule instead of blocking.
+2. The message is stored with its rendered text as QUEUED or SCHEDULED (or BLOCKED with the
+   reasons per channel), its first status event, and a `message.queued` event.
+3. The worker (`notify.deliver`, plus a tick every `NOTIFY_POLL_INTERVAL_MS` for scheduled
+   messages and retries) claims it, **checks `canContact()` again**, applies the per-connection
+   rate limit and circuit breaker, and calls the channel adapter outside any transaction.
+4. The result is recorded: SENT with the provider id (activity on the contact, usage event for
+   billing), a retry later, or FAILED with fallback to the next allowed channel.
+5. Delivery, read and failure reports arrive at `/api/v1/public/webhooks/{channel}/{connectionId}`,
+   are checked with that connection's secret, stored once, and processed by the worker. Statuses
+   only move forward. Incoming messages are linked to the contact (an unknown number becomes a
+   new contact and enquiry), open the inbox conversation, and STOP-type words withdraw marketing
+   consent at once.
+
+The bell: `notifyUser()` writes `in_app_notifications`; a database trigger sends
+`pg_notify('in_app_notifications', 'org:user')` (ids only), the API's notification bus wakes
+that person's server-sent event stream, and the browser fetches its own list through RLS.
+
+Development: every adapter has a FAKE twin (refused in production), messages it "sends" are
+written to `fake_provider_messages` and `MESSAGE_FILE_DIR`, and the **message simulator**
+(`/dev/simulator`) plays the customer and the provider and moves the company clock forward.
+
 ## The five sync rules
 
 1. **One home per fact.** Every fact has exactly one home table. Other modules read it (via
@@ -223,8 +266,9 @@ that sends and receives nothing. When a real adapter is added:
    duplicates). Events stuck in QUEUED (e.g. after a crash) are claimed again after 15 minutes.
 
 3. **One notification hub.** All outgoing messages (WhatsApp, SMS, email, voice callbacks) go
-   through a single notification hub (built in Prompt 4) that applies consent, quiet hours,
-   language and templates. No module talks to a messaging provider directly.
+   through the notification hub (`sendNotification()`, built in Prompt 4) that applies consent,
+   quiet hours, language and templates. No module talks to a messaging provider directly; a
+   guard test enforces it.
 4. **When sources disagree, a person decides.** If two sources give different values for the
    same fact (for example a price from a developer sheet and from a broker), the system never
    silently overwrites. It records a review item for a person to resolve.
@@ -237,7 +281,8 @@ written together with its audit entry by `emitEvent()`; Prompt 2 adds account, c
 support-access and privacy events, and email handlers that are tested to send once when run
 twice. Prompt 3 adds the CRM events ([events.md](events.md)), rule 4 for customer requirements
 (suggestions a person accepts or rejects) and CRM checks in the nightly reconciliation (unit
-status against holds and bookings, stuck imports).
+status against holds and bookings, stuck imports). Prompt 4 builds rule 3 (the notification
+hub) and moves account emails and site visit reminders onto it.
 
 ## Cross-cutting conventions
 
