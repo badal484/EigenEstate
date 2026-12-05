@@ -18,6 +18,9 @@ import {
 } from "../eval/runner.ts";
 import { createFakeEmbeddings } from "../src/embeddings/index.ts";
 
+/** Slow tests run in CI on main, nightly and by hand (RUN_SLOW_TESTS=1), not on every push. */
+const SLOW = process.env.RUN_SLOW_TESTS === "1";
+
 const dir = fileURLToPath(new URL("../../../evals/advisor", import.meta.url));
 const cases = loadEvalCases(dir);
 let db: Db;
@@ -44,7 +47,7 @@ describe("evaluation set", () => {
   });
 });
 
-describe("advisor evaluation (fake model)", () => {
+describe.skipIf(!SLOW)("slow: advisor evaluation (fake model)", () => {
   for (const c of cases) {
     it(`${c.id}: ${c.title}`, async () => {
       const r = await runEvalCase(world, c, "fake");

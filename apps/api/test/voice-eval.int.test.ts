@@ -20,6 +20,9 @@ import {
 import { testEnv } from "./helpers.ts";
 import { type IntApp, intApp } from "./int-helpers.ts";
 
+/** Slow tests run in CI on main, nightly and by hand (RUN_SLOW_TESTS=1), not on every push. */
+const SLOW = process.env.RUN_SLOW_TESTS === "1";
+
 const dir = fileURLToPath(new URL("../../../evals/voice", import.meta.url));
 const cases = loadVoiceCases(dir);
 let t: IntApp;
@@ -49,7 +52,7 @@ describe("voice evaluation set", () => {
   });
 });
 
-describe("voice call evaluation (fake model)", () => {
+describe.skipIf(!SLOW)("slow: voice call evaluation (fake model)", () => {
   for (const c of cases) {
     it(`${c.id}: ${c.title}`, async () => {
       const r = await runVoiceCase(world, c, "fake").catch((error: unknown) => {

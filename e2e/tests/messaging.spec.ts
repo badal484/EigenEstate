@@ -62,98 +62,101 @@ async function eventually(page: Page, check: () => Promise<void>) {
   }).toPass({ timeout: 30_000, intervals: [1_000] });
 }
 
-test("WhatsApp in, inbox reply with delivered and read, STOP blocks marketing", async ({
-  page,
-  browser,
-}) => {
-  test.setTimeout(180_000);
-  const { company } = await ownerWithCompany(page, "Messaging");
-  const agent = await inviteMember(page, browser, company, "Agent", "InboxAgent");
+test(
+  "WhatsApp in, inbox reply with delivered and read, STOP blocks marketing",
+  { tag: "@smoke" },
+  async ({ page, browser }) => {
+    test.setTimeout(180_000);
+    const { company } = await ownerWithCompany(page, "Messaging");
+    const agent = await inviteMember(page, browser, company, "Agent", "InboxAgent");
 
-  // "Connect WhatsApp" is on the checklist until a WhatsApp channel is connected.
-  await page.goto("/");
-  await expect(page.getByText("Connect WhatsApp")).toBeVisible();
-  await connectSimulated(page);
-  await setClock(page, minutesToDaytime());
-  await page.goto("/");
-  await expect(page.locator("li", { hasText: "Connect WhatsApp" }).getByText("Done")).toBeVisible();
+    // "Connect WhatsApp" is on the checklist until a WhatsApp channel is connected.
+    await page.goto("/");
+    await expect(page.getByText("Connect WhatsApp")).toBeVisible();
+    await connectSimulated(page);
+    await setClock(page, minutesToDaytime());
+    await page.goto("/");
+    await expect(
+      page.locator("li", { hasText: "Connect WhatsApp" }).getByText("Done"),
+    ).toBeVisible();
 
-  // A customer writes on WhatsApp.
-  const buyer = "Kavita Simulated Buyer";
-  const phone = `+91 ${fakeMobile()}`;
-  await customerSays(page, phone, buyer, "Is the 2 BHK still available?");
+    // A customer writes on WhatsApp.
+    const buyer = "Kavita Simulated Buyer";
+    const phone = `+91 ${fakeMobile()}`;
+    await customerSays(page, phone, buyer, "Is the 2 BHK still available?");
 
-  // It appears in the inbox as a new contact.
-  await page.goto("/inbox");
-  await eventually(page, async () => {
-    await expect(page.getByRole("button", { name: new RegExp(buyer) })).toBeVisible({
-      timeout: 2_000,
+    // It appears in the inbox as a new contact.
+    await page.goto("/inbox");
+    await eventually(page, async () => {
+      await expect(page.getByRole("button", { name: new RegExp(buyer) })).toBeVisible({
+        timeout: 2_000,
+      });
     });
-  });
 
-  // The owner gives the contact to the agent.
-  await page.goto("/contacts");
-  await page.getByRole("link", { name: buyer }).click();
-  await page.getByLabel("Assign to").selectOption({ label: agent.person.name });
-  await page.getByLabel("Reason").fill("Handles WhatsApp leads");
-  await page.getByRole("button", { name: "Assign", exact: true }).click();
-  await expect(page.getByText("Assigned.")).toBeVisible();
+    // The owner gives the contact to the agent.
+    await page.goto("/contacts");
+    await page.getByRole("link", { name: buyer }).click();
+    await page.getByLabel("Assign to").selectOption({ label: agent.person.name });
+    await page.getByLabel("Reason").fill("Handles WhatsApp leads");
+    await page.getByRole("button", { name: "Assign", exact: true }).click();
+    await expect(page.getByText("Assigned.")).toBeVisible();
 
-  // The agent replies from the inbox (free text: inside the 24-hour window).
-  const reply = "Yes, it is. Would you like to visit on Saturday?";
-  await agent.page.goto("/inbox");
-  await agent.page.getByRole("button", { name: new RegExp(buyer) }).click();
-  await expect(agent.page.getByTestId("thread")).toContainText("Is the 2 BHK still available?");
-  await agent.page.getByLabel("Reply").fill(reply);
-  await agent.page.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(agent.page.getByTestId("thread")).toContainText(reply);
-
-  // The provider (simulator) receives it; it reports delivered, then read.
-  await page.goto("/dev/simulator");
-  const sent = page.getByTestId("sim-outbox").locator("li", { hasText: reply });
-  await expect(sent).toBeVisible({ timeout: 30_000 });
-  await sent.getByRole("button", { name: "Delivered" }).click();
-  await sent.getByRole("button", { name: "Read" }).click();
-  await eventually(page, async () => {
-    await expect(
-      page
-        .getByTestId("sim-outbox")
-        .locator("li", { hasText: reply })
-        .getByText("Read", { exact: true })
-        .first(),
-    ).toBeVisible({ timeout: 2_000 });
-  });
-
-  // The agent sees "Read" on the message.
-  await eventually(agent.page, async () => {
+    // The agent replies from the inbox (free text: inside the 24-hour window).
+    const reply = "Yes, it is. Would you like to visit on Saturday?";
+    await agent.page.goto("/inbox");
     await agent.page.getByRole("button", { name: new RegExp(buyer) }).click();
-    await expect(
-      agent.page.getByTestId("thread").locator("li", { hasText: reply }).getByText("Read"),
-    ).toBeVisible({ timeout: 2_000 });
-  });
+    await expect(agent.page.getByTestId("thread")).toContainText("Is the 2 BHK still available?");
+    await agent.page.getByLabel("Reply").fill(reply);
+    await agent.page.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(agent.page.getByTestId("thread")).toContainText(reply);
 
-  // The customer sends STOP: a marketing message to them is now blocked, with the reason.
-  await customerSays(page, phone, buyer, "STOP");
-  await page.goto("/messages");
-  await eventually(page, async () => {
-    await expect(page.getByText("opt_out_confirmed").first()).toBeVisible({ timeout: 2_000 });
-  });
-  await page.goto("/contacts");
-  await page.getByRole("link", { name: buyer }).click();
-  const send = page.getByRole("region", { name: "Send a message" });
-  await send.getByLabel("Template").selectOption({ label: "new_project_launch (Marketing)" });
-  for (const field of ["project", "locality"]) {
-    await send
-      .getByLabel(field, { exact: true })
-      .fill(field === "project" ? "Test Heights" : "Baner");
-  }
-  await send.getByRole("button", { name: "Send", exact: true }).click();
-  const result = page.getByTestId("send-result");
-  await expect(result.getByText("Blocked")).toBeVisible();
-  await expect(result.getByText(/Permission withdrawn/)).toBeVisible();
+    // The provider (simulator) receives it; it reports delivered, then read.
+    await page.goto("/dev/simulator");
+    const sent = page.getByTestId("sim-outbox").locator("li", { hasText: reply });
+    await expect(sent).toBeVisible({ timeout: 30_000 });
+    await sent.getByRole("button", { name: "Delivered" }).click();
+    await sent.getByRole("button", { name: "Read" }).click();
+    await eventually(page, async () => {
+      await expect(
+        page
+          .getByTestId("sim-outbox")
+          .locator("li", { hasText: reply })
+          .getByText("Read", { exact: true })
+          .first(),
+      ).toBeVisible({ timeout: 2_000 });
+    });
 
-  await agent.context.close();
-});
+    // The agent sees "Read" on the message.
+    await eventually(agent.page, async () => {
+      await agent.page.getByRole("button", { name: new RegExp(buyer) }).click();
+      await expect(
+        agent.page.getByTestId("thread").locator("li", { hasText: reply }).getByText("Read"),
+      ).toBeVisible({ timeout: 2_000 });
+    });
+
+    // The customer sends STOP: a marketing message to them is now blocked, with the reason.
+    await customerSays(page, phone, buyer, "STOP");
+    await page.goto("/messages");
+    await eventually(page, async () => {
+      await expect(page.getByText("opt_out_confirmed").first()).toBeVisible({ timeout: 2_000 });
+    });
+    await page.goto("/contacts");
+    await page.getByRole("link", { name: buyer }).click();
+    const send = page.getByRole("region", { name: "Send a message" });
+    await send.getByLabel("Template").selectOption({ label: "new_project_launch (Marketing)" });
+    for (const field of ["project", "locality"]) {
+      await send
+        .getByLabel(field, { exact: true })
+        .fill(field === "project" ? "Test Heights" : "Baner");
+    }
+    await send.getByRole("button", { name: "Send", exact: true }).click();
+    const result = page.getByTestId("send-result");
+    await expect(result.getByText("Blocked")).toBeVisible();
+    await expect(result.getByText(/Permission withdrawn/)).toBeVisible();
+
+    await agent.context.close();
+  },
+);
 
 test("a site visit sends a confirmation now and reminders at the right times", async ({ page }) => {
   test.setTimeout(150_000);

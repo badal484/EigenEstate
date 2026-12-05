@@ -7,7 +7,7 @@ The software already enforces its rules; these items are what it cannot do for y
 Tick an item (`[x]`) when it is done. **Every new prompt (Prompt 7 onwards) must add its own
 owner items here** (rule in `CLAUDE.md`).
 
-Last updated: 5 December 2026 (Prompts 1 to 6).
+Last updated: 5 December 2026 (Prompts 1 to 7).
 
 ## 1. Accounts and KYC
 
@@ -134,3 +134,39 @@ repository. `.env.example` lists every setting with a safe placeholder.
       start otherwise). → [.env.example](../.env.example)
 - [ ] **Create the first platform staff account** with `pnpm platform:create-admin` (there is no
       way to do it from the website). → [README: staff](../README.md#13-eigen-estate-staff-platform-admin)
+
+## 7. Campaigns and follow-up journeys (Prompt 7)
+
+- [ ] **Decide your calling window, calling days and holidays** (Outbound settings). The app
+      never goes beyond 09:00 to 21:00 India time; you can only make it narrower.
+      → [Calling rules](setup/calling-rules-india.md) · [ADR 0040](adr/0040-campaign-delivery-bulk-window-voice-only.md)
+- [ ] **Choose who may approve campaigns** (`campaigns.approve`: owners and admins by default).
+      A one-person company must invite a second person before its first campaign.
+      → [ADR 0039](adr/0039-campaign-approval-by-a-second-person.md) · [Permissions](permissions.md)
+- [ ] **Decide the safety thresholds**: auto-pause at opt-outs (default 3%) and failures (25%),
+      speed and daily call caps, retries (3 attempts, 4 hours apart), journeys per contact (2),
+      "contacted by any campaign in the last 7 days". → [ADR 0041](adr/0041-outbound-safety-switches.md)
+- [ ] **Get campaign templates approved**: WhatsApp templates by Meta, SMS templates on the DLT
+      portal (TRAI), before using them in a campaign. → [WhatsApp setup](setup/whatsapp.md)
+- [ ] ⚖️ **Lawyer: what counts as a SERVICE message** (no marketing consent needed) versus
+      MARKETING, and the wording of the six starter journeys in English and Hindi, before
+      turning any on. → [ADR 0039](adr/0039-campaign-approval-by-a-second-person.md)
+- [ ] ⚖️ **Lawyer: consent evidence for uploaded lists** (what proof is enough when importing
+      contacts with a consent column). → [ADR 0018](adr/0018-csv-imports.md)
+- [ ] **Promotional AI calls and SMS stay blocked** until a DND provider and a 140-series
+      number are connected; decide whether you need them. → [ADR 0045](adr/0045-campaign-trade-offs.md)
+- [ ] **Practise the stop buttons** before the first real campaign: "Stop all outbound" (Outbound
+      settings) for your company; our staff hold the platform emergency stop.
+      → [ADR 0041](adr/0041-outbound-safety-switches.md)
+
+## After launch (trimmed for the deadline)
+
+Not built now so the core can ship on time; the details are in [later.md](later.md).
+
+- [ ] Real SES inbound email adapter and the full 15-document synthetic test set (Prompt 8).
+- [ ] ICS calendar feed, second-reviewer setting, editable checklist templates, brokerage
+      dashboard export (Prompt 9).
+- [ ] Stripe, e-invoice (IRN) adapter, coupons, two-admin refund approval, advanced revenue
+      metrics, TDS certificates for our own fees (Prompt 10).
+- [ ] Public status page and subscriptions, announcements, feature-request board, booking
+      video-call slots (Prompt 11).

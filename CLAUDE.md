@@ -29,6 +29,29 @@ The owner is non-technical: work independently, make sensible decisions, record 
 - **Boring tools.** Prefer simple, well-known tools. Every module has tests. A step is done only
   when `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:integration` pass.
 
+## Speed rules (owner request, deadline; every other rule still applies)
+
+- **While building**: write tests with the code, but run only typecheck and lint for the changed
+  packages and the tests related to the changed files. Full runs of everything happen only at the
+  final testing prompt.
+- **Never skipped when their area is touched**: company isolation (RLS), canContact and consent,
+  the calling window, payment, wallet and invoice-number tests, and "a blocked message never
+  reaches a provider".
+- **Browser tests** at the end of each prompt: that prompt's new tests plus the `@smoke` set
+  (`playwright test --grep @smoke`: log in, isolation, one message through the hub, one booking,
+  one AI call in text mode).
+- **Slow tests** (10,000 contacts, evaluations, large imports, long clock-moving journeys) are
+  skipped unless `RUN_SLOW_TESTS=1`; CI sets it on main, nightly and by hand.
+- Database reset, migrate and seed **once per prompt**, at the end.
+- **Checking the previous prompt**: trust a green CI result on its last commit; re-run locally
+  only if CI failed or is missing.
+- **Never wait for CI**: push and continue; check CI once at the end of each prompt and fix then.
+- Routine commands are allowed in `.claude/settings.local.json` (never committed); keep `caffeinate`
+  running while working.
+- **Scope trims** are listed in `docs/later.md`. Never trim company isolation, consent, the
+  calling window, Aadhaar masking, the quote rule, the grounding check, payment correctness or
+  security.
+
 ## Folder map
 
 ```
@@ -148,6 +171,26 @@ docs/            architecture.md, permissions.md, events.md (every outbox event)
   them, update that page, `ALLOWED_SERIES` and the database check together.
 - New voice behaviour gets cases in `evals/voice/` (fake model in CI) and, for speech timing,
   Python tests in `apps/voice-agent/tests`.
+
+## Campaign and journey rules (Prompt 7)
+
+- Every campaign or journey message goes through `sendNotification()` with priority **BULK**
+  (lowest: picked after every one-to-one message); every call goes through the voice rules
+  (`canContact(..., "CALL", ...)`, number series, A2P declaration).
+- **The calling window is checked three times**: when enrolling (`nextAllowedTime`), when the
+  worker picks contacts (`tickCampaign`) and right before the provider is called
+  (`bulkSendVerdict` in the hub, `outboundGate` in the dialler). India time, server clock, never
+  wider than 09:00 to 21:00, narrowed by company settings, days and holidays.
+- **Fail closed**: if the emergency stop, "stop all outbound", the window or the gate cannot be
+  read, nothing is sent or dialled. No valid caller ID pauses the campaign (`NO_CALLER_ID`); never
+  fall back to another number.
+- **No voicemail details**: an answering machine counts as not reached; never leave a message,
+  personal or booking details on a voicemail.
+- A MARKETING or SERVICE campaign launches only after a second person with `campaigns.approve`
+  approves it (never the builder). Enrollments are one per contact per campaign (database), every
+  change is recorded, claims use `FOR UPDATE SKIP LOCKED`, handlers are idempotent.
+- Audiences always use the builder's record scope (`withMember`). Journeys: editing makes a new
+  version; contacts stay on theirs unless an admin moves them; exits are checked before every step.
 
 ## The five sync rules (details in docs/architecture.md)
 

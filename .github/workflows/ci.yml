@@ -1,9 +1,19 @@
 name: CI
 
+# Branch pushes: lint, typecheck, unit, integration (split by package), browser smoke, Python
+# (only when the voice code changed) and the secret scan. The full browser suite, the slow
+# tests (10,000 contacts, evaluations) run on main, nightly and by hand.
 on:
   push:
     branches: ["**"]
+  schedule:
+    - cron: "0 21 * * *" # 02:30 India time
   workflow_dispatch:
+    inputs:
+      full:
+        description: "Run the full browser suite and the slow tests"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -12,11 +22,88 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  FULL: ${{ github.ref == 'refs/heads/main' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full) }}
+
 jobs:
-  checks:
-    name: Lint, typecheck, tests, build
+  changes:
+    name: What changed
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+      web: ${{ steps.filter.outputs.web }}
+      voice: ${{ steps.filter.outputs.voice }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            code:
+              - '**'
+              - '!docs/**'
+              - '!**/*.md'
+            web:
+              - 'apps/web/**'
+              - 'packages/shared/**'
+            voice:
+              - 'apps/voice-agent/**'
+              - 'prompts/**'
+              - 'apps/api/src/routes/voice/**'
+              - 'packages/agent/src/voice/**'
+
+  lint:
+    name: Lint and translations
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Lint
+        run: pnpm lint
+      - name: Translations
+        run: pnpm i18n:check
+
+  unit:
+    name: Typecheck and unit tests
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Unit tests (web only when the web or shared code changed)
+        run: |
+          if [ "${{ needs.changes.outputs.web }}" = "true" ] || [ "$FULL" = "true" ]; then
+            pnpm test
+          else
+            pnpm -r --filter '!@eigen/web' test
+          fi
+
+  integration:
+    name: Integration (${{ matrix.package }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ["@eigen/db", "@eigen/agent", "@eigen/api", "@eigen/worker"]
     services:
       postgres:
         image: pgvector/pgvector:pg16
@@ -44,48 +131,45 @@ jobs:
       EMBEDDING_PROVIDER: fake
     steps:
       - uses: actions/checkout@v4
-
       - uses: pnpm/action-setup@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: pnpm
-
-      - name: Install
-        run: pnpm install --frozen-lockfile
-
-      - name: Lint
-        run: pnpm lint
-
-      - name: Typecheck
-        run: pnpm typecheck
-
-      - name: Unit tests
-        run: pnpm test
-
-      - name: Translations
-        run: pnpm i18n:check
-
+      - run: pnpm install --frozen-lockfile
+      - name: Fast throwaway Postgres (CI only; never for real data)
+        run: |
+          PGPASSWORD=postgres_ci_only psql -h localhost -U postgres -c "ALTER SYSTEM SET fsync = off" \
+            -c "ALTER SYSTEM SET synchronous_commit = off" -c "ALTER SYSTEM SET full_page_writes = off" \
+            -c "SELECT pg_reload_conf()"
       - name: Database setup (roles, databases, pgvector)
         run: pnpm db:setup
-
       - name: Migrations apply cleanly
-        run: pnpm db:migrate
-
+        run: pnpm db:migrate && pnpm db:test:prepare
       - name: Integration tests (incl. company isolation)
-        run: pnpm test:integration
-
-      - name: Seed
-        run: pnpm db:seed
-
-      - name: Build
-        run: pnpm build
+        run: |
+          if [ "$FULL" = "true" ]; then export RUN_SLOW_TESTS=1; fi
+          pnpm --filter "${{ matrix.package }}" test:integration
+      - name: Seed and build
+        if: matrix.package == '@eigen/db'
+        run: |
+          pnpm db:seed
+          if [ "${{ needs.changes.outputs.web }}" = "true" ] || [ "$FULL" = "true" ]; then
+            pnpm build
+          else
+            pnpm -r --filter '!@eigen/web' build
+          fi
 
   e2e:
-    name: End-to-end tests (Playwright)
+    name: Browser tests (${{ matrix.shard }}/3)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     services:
       postgres:
         image: pgvector/pgvector:pg16
@@ -129,31 +213,39 @@ jobs:
       E2E_MAILPIT_URL: http://localhost:8025
     steps:
       - uses: actions/checkout@v4
-
       - uses: pnpm/action-setup@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: pnpm
-
-      - name: Install
-        run: pnpm install --frozen-lockfile
-
+      - run: pnpm install --frozen-lockfile
+      - name: Cache the Playwright browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Browser for the tests
         run: pnpm --filter @eigen/e2e exec playwright install --with-deps chromium
-
+      - name: Fast throwaway Postgres (CI only; never for real data)
+        run: |
+          PGPASSWORD=postgres_ci_only psql -h localhost -U postgres -c "ALTER SYSTEM SET fsync = off" \
+            -c "ALTER SYSTEM SET synchronous_commit = off" -c "ALTER SYSTEM SET full_page_writes = off" \
+            -c "SELECT pg_reload_conf()"
       - name: Database setup (roles, databases, pgvector)
         run: pnpm db:setup
-
-      - name: End-to-end tests
-        run: pnpm test:e2e
-
+      - name: Browser tests (smoke set on branch pushes, everything on main and nightly)
+        run: |
+          pnpm db:test:prepare
+          if [ "$FULL" = "true" ]; then
+            pnpm --filter @eigen/e2e exec playwright test --shard=${{ matrix.shard }}/3
+          else
+            pnpm --filter @eigen/e2e exec playwright test --grep @smoke --shard=${{ matrix.shard }}/3
+          fi
       - name: Keep the report when something fails
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             e2e/playwright-report
             e2e/test-results
@@ -161,6 +253,8 @@ jobs:
 
   voice-agent:
     name: Voice agent (Python - ruff, pyright, pytest)
+    needs: changes
+    if: needs.changes.outputs.voice == 'true' || github.ref == 'refs/heads/main' || github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -168,22 +262,17 @@ jobs:
         working-directory: apps/voice-agent
     steps:
       - uses: actions/checkout@v4
-
       - uses: astral-sh/setup-uv@v6
         with:
           version: "0.13.13"
           enable-cache: true
           cache-dependency-glob: apps/voice-agent/uv.lock
-
       - name: Install (pinned lockfile)
         run: uv sync --locked --python 3.12
-
       - name: Lint (ruff)
         run: uv run ruff check . && uv run ruff format --check .
-
       - name: Typecheck (pyright)
         run: uv run pyright
-
       - name: Tests (fake gateway, fake model, LiveKit text mode; no Sarvam, Anthropic or Plivo)
         run: uv run pytest -q
 
@@ -195,7 +284,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
       - name: Scan full git history
         run: |
           docker run --rm -v "${{ github.workspace }}:/repo" ghcr.io/gitleaks/gitleaks:latest \
