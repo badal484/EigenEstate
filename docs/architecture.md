@@ -126,6 +126,85 @@ sequenceDiagram
 - **Consent (DPDP)**: sign-up and invite acceptance record which versions of the Terms and Privacy
   Notice were accepted, and when (columns on `users`); the drafts are in [legal/](legal/).
 
+## CRM (Prompt 3)
+
+The CRM is the one home for people, properties and deals. Later modules (AI advisor, voice,
+campaigns, documents, billing) read from it and listen to its events; they never copy its data.
+
+| Area                  | Tables (home of the fact)                                                                                                                                          | Code                                                                                 |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Settings              | `crm_settings` (contact rules, hold hours, protection days, reminder time), `pipeline_stages`, `assignment_rules`, `teams`, `team_members`, `lead_capture_keys`    | `apps/api/src/routes/crm/settings.ts`, `lead-capture.ts`                             |
+| Properties            | `projects`, `towers`, `units`, `price_lists` (versioned, append-only), `payment_plans`, `payment_plan_milestones`, `listings`, `crm_files` (media in file storage) | `routes/crm/properties.ts`, `packages/shared/src/crm/pricing.ts`, `payment-plan.ts`  |
+| People                | `contacts` (the ONE home of a customer's language), `contact_phones` (unique per company), `contact_emails`, `record_shares`                                       | `packages/db/src/crm/contacts.ts` (create, duplicate check, merge)                   |
+| Permission to contact | `consent_records` (append-only), `suppressions`, `dnd_checks`                                                                                                      | `packages/db/src/crm/consent.ts` (`canContact`)                                      |
+| What they want        | `enquiries`, `enquiry_requirement_versions` (append-only), `enquiry_suggestions`, `enquiry_interests`                                                              | `packages/db/src/crm/requirements.ts`, `packages/shared/src/crm/matching.ts`         |
+| Selling               | `deals`, `deal_contacts`, `site_visits`, `activities`, `crm_tasks`, `saved_views`, `holds`, `bookings` (frozen cost sheet and schedule)                            | `routes/crm/deals.ts`, `bookings.ts`, `packages/db/src/crm/units.ts`                 |
+| Partners              | `channel_partner_firms`, `lead_registrations` and `attribution_evidence` (both append-only)                                                                        | `routes/crm/partners.ts`                                                             |
+| Data in and out       | `import_jobs`                                                                                                                                                      | `packages/db/src/crm/imports.ts`, `routes/crm/data.ts` (export, search, home counts) |
+
+### Who sees which record
+
+Company isolation is the outer wall; record visibility is a second wall inside the same RLS
+policies ([ADR 0014](adr/0014-record-visibility-in-the-database.md)). The database reads the
+person's scope from their active membership on every query:
+
+| Scope   | Who                                                                       | Sees                                                               |
+| ------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| ALL     | OWNER, ADMIN, VIEWER, MANAGER (company scope), worker, staff with a grant | every record of the company                                        |
+| TEAM    | MANAGER limited to teams                                                  | records owned by people in their teams, and their own              |
+| OWN     | AGENT                                                                     | records assigned to or shared with them, and the contacts of those |
+| PARTNER | CHANNEL_PARTNER                                                           | records sourced by or attributed to their firm                     |
+
+Lists, search, export, bulk actions and home counts all go through the same policies, so they
+cannot show more. Duplicate and lead-protection checks use narrow `SECURITY DEFINER` functions
+that answer yes/no or return an id without showing the record.
+
+### Contact permission
+
+`canContact(contactId, channel, purpose, atTime)` is the single check every module must call
+before calling, messaging or emailing a customer ([ADR 0015](adr/0015-one-contact-permission-check.md)).
+It combines consent history, the do-not-contact list, the "opted out of everything" flag, quiet
+hours in India time (never wider than 09:00 to 21:00), avoided days, the weekly marketing limit,
+a valid number or email, and the national DND registry (not connected yet: marketing calls and
+SMS are blocked until a provider is configured). The notification hub (Prompt 4) calls it for
+every message.
+
+### Units, holds and bookings
+
+A unit's price comes from the newest price list in effect (base rate, floor rise, preferential
+location charges, parking, other charges, GST), or from an audited override. Holds expire
+automatically (worker, every minute). Booking locks the unit row, a partial unique index allows
+one active booking per unit, and the cost sheet and payment schedule are frozen
+([ADR 0016](adr/0016-no-double-booking.md)). Cancellation records reason, refund and date and
+returns the unit to AVAILABLE or NOT_FOR_SALE.
+
+### Leads in
+
+- **Website forms:** public endpoint with per-company site keys limited to listed domains, rate
+  limit and honeypot ([ADR 0017](adr/0017-website-lead-capture.md)).
+- **Channel partners:** a registration is accepted unless the phone is already protected for
+  another firm or the company within the protection window (default 60 days); the refusal never
+  says who has it.
+- **CSV import:** preview, mapping, dry run, confirm, then the worker runs it with progress
+  ([ADR 0018](adr/0018-csv-imports.md)).
+- **Assignment rules** give new leads without an owner to the first matching rule, taking turns.
+
+Every change writes an outbox event; the full list is in [events.md](events.md).
+
+### External CRM sync (design note)
+
+Some companies keep another CRM (Salesforce, Zoho, LeadSquared...). Only the interface exists
+today: `ExternalCrmAdapter` in `packages/db/src/crm/external-sync.ts`, with a `none` adapter
+that sends and receives nothing. When a real adapter is added:
+
+1. **Our confirmed facts go out.** A worker handler listens to outbox events (for example
+   `contact.created`, `deal.stage_changed`, `booking.created`) and calls `pushFacts`. Pushes are
+   keyed by event id, so a retried event never creates a duplicate on the other side.
+2. **Outside changes come in only as suggestions.** A scheduled job calls `pullChanges(since)`;
+   each change becomes a review item (for requirements: an enquiry suggestion) that a person
+   accepts or rejects. Nothing from the other CRM overwrites our data silently (sync rule 4).
+3. Ids from the other system are stored as a mapping, never as a second copy of the record.
+
 ## The five sync rules
 
 1. **One home per fact.** Every fact has exactly one home table. Other modules read it (via
@@ -156,7 +235,9 @@ sequenceDiagram
 Built now: rules 2 and 5 (outbox, dispatcher, retries, reconciliation skeleton). Every event is
 written together with its audit entry by `emitEvent()`; Prompt 2 adds account, company, team,
 support-access and privacy events, and email handlers that are tested to send once when run
-twice.
+twice. Prompt 3 adds the CRM events ([events.md](events.md)), rule 4 for customer requirements
+(suggestions a person accepts or rejects) and CRM checks in the nightly reconciliation (unit
+status against holds and bookings, stuck imports).
 
 ## Cross-cutting conventions
 
@@ -175,19 +256,19 @@ twice.
 
 This is the expected order; each prompt may refine it.
 
-| Prompt | Module                                      | Main contents                                                                                              |
-| ------ | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| 1      | **Foundation** (done)                       | monorepo, RLS isolation, outbox + worker, i18n, API/web base, CI                                           |
-| 2      | **Sign-in, teams and permissions** (done)   | email + password, two-step login, sessions, invitations, roles and permissions, company admin, staff area  |
-| 3      | CRM core: contacts and leads                | lead capture, duplicate detection, pipeline stages, assignment, activity timeline                          |
-| 4      | Notification hub                            | one place for WhatsApp/SMS/email/in-app; templates per language, consent/DND, quiet hours, delivery status |
-| 5      | Property inventory                          | projects, towers, units, pricing in paise, availability, media in S3, RERA numbers                         |
-| 6      | Voice AI agent                              | Python LiveKit agent in Indian languages, call records and transcripts, hand-off to people                 |
-| 7      | WhatsApp and web chat advisor               | conversations, AI replies, human takeover, lead creation from chats                                        |
-| 8      | Advisor brain: matching and recommendations | buyer requirements, property matching with pgvector, explanations in the buyer's language                  |
-| 9      | Document Intelligence                       | upload, OCR, data extraction, document Q&A with pgvector, review queue for disagreements (sync rule 4)     |
-| 10     | Site visits, follow-ups and tasks           | scheduling, reminders via the hub, due dates as calendar dates                                             |
-| 11     | Deals, bookings and commissions             | bookings, payment milestones, channel-partner commissions and payouts (money rules)                        |
-| 12     | Channel partner and developer portals       | partner onboarding, lead sharing between companies with explicit consent, developer inventory feeds        |
-| 13     | Reports and analytics                       | dashboards, funnel and agent performance, exports, more reconciliation checks                              |
-| 14     | Production readiness                        | AWS Mumbai deployment, backups, monitoring, security review, data-protection (DPDP Act) compliance         |
+| Prompt | Module                                      | Main contents                                                                                                 |
+| ------ | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 1      | **Foundation** (done)                       | monorepo, RLS isolation, outbox + worker, i18n, API/web base, CI                                              |
+| 2      | **Sign-in, teams and permissions** (done)   | email + password, two-step login, sessions, invitations, roles and permissions, company admin, staff area     |
+| 3      | **CRM** (done)                              | contacts, consent and canContact, enquiries, deals, projects/units/prices, holds, bookings, partners, imports |
+| 4      | Notification hub                            | one place for WhatsApp/SMS/email/in-app; templates per language, consent/DND, quiet hours, delivery status    |
+| 5      | Property inventory                          | website chat widget; richer inventory (basics of projects, units and prices built in Prompt 3)                |
+| 6      | Voice AI agent                              | Python LiveKit agent in Indian languages, call records and transcripts, hand-off to people                    |
+| 7      | WhatsApp and web chat advisor               | conversations, AI replies, human takeover, lead creation from chats                                           |
+| 8      | Advisor brain: matching and recommendations | buyer requirements, property matching with pgvector, explanations in the buyer's language                     |
+| 9      | Document Intelligence                       | upload, OCR, data extraction, document Q&A with pgvector, review queue for disagreements (sync rule 4)        |
+| 10     | Site visits, follow-ups and tasks           | customer reminders via the hub, follow-up automation (visits and tasks built in Prompt 3)                     |
+| 11     | Deals, bookings and commissions             | payment collection against milestones, commissions and payouts (bookings built in Prompt 3)                   |
+| 12     | Channel partner and developer portals       | fuller partner portal, lead sharing between companies with explicit consent, developer inventory feeds        |
+| 13     | Reports and analytics                       | dashboards, funnel and agent performance, exports, more reconciliation checks                                 |
+| 14     | Production readiness                        | AWS Mumbai deployment, backups, monitoring, security review, data-protection (DPDP Act) compliance            |

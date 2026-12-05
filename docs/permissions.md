@@ -6,14 +6,14 @@ table below and the code ever disagree.
 
 ## Roles in plain words
 
-| Role            | Meant for                                                                                                        |
-| --------------- | ---------------------------------------------------------------------------------------------------------------- |
-| OWNER           | The founder or director. Full control, including ownership.                                                      |
-| ADMIN           | Office manager. Runs the team and settings; cannot transfer ownership or request deletion of the company's data. |
-| MANAGER         | Sales manager. Sees all deals (from Prompt 3) and can invite people at or below their own level.                 |
-| AGENT           | Sales agent on the payroll. Sees only their own leads and deals (from Prompt 3).                                 |
-| CHANNEL_PARTNER | Outside broker who brings buyers. Sees only their own leads and deals; does not see the team list.               |
-| VIEWER          | Read-only (for example an accountant or a director who only watches).                                            |
+| Role            | Meant for                                                                                                                      |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| OWNER           | The founder or director. Full control, including ownership.                                                                    |
+| ADMIN           | Office manager. Runs the team and settings; cannot transfer ownership or request deletion of the company's data.               |
+| MANAGER         | Sales manager. Sees all records, or only their teams' if limited to teams; can invite people at or below their own level.      |
+| AGENT           | Sales agent on the payroll. Sees only the contacts, enquiries and deals assigned to or shared with them.                       |
+| CHANNEL_PARTNER | Outside broker who brings buyers. Sees only their firm's registered customers, deals and bookings; does not see the team list. |
+| VIEWER          | Read-only (for example an accountant or a director who only watches).                                                          |
 
 ## The matrix
 
@@ -71,10 +71,25 @@ leads.register           | yes             | yes             | yes             |
   demoted, deactivated or removed, and cannot leave; they must transfer ownership first.
 - **Ownership transfer** needs the owner's password (or two-step code) again. The old owner
   becomes ADMIN.
-- **Own records only (from Prompt 3).** AGENT and CHANNEL_PARTNER have `crm.records.view_own`:
-  they will see only the leads, deals and documents assigned to them. Prompt 3 enforces this in
-  the database (row-level security on an `assigned_user_id` column), not only in the screens.
-  Until then these permissions are placeholders that no screen uses.
+- **Record visibility (enforced by the database).** On top of the matrix, every CRM record is
+  filtered by the person's scope, worked out from their membership on every query, so a change
+  applies at once:
+  - OWNER, ADMIN, VIEWER and MANAGER with "whole company" scope (`crm.records.view_all`): every
+    record of the company.
+  - MANAGER limited to "their teams" (set in CRM settings, Teams tab): records owned by people in
+    their teams, and their own.
+  - AGENT (`crm.records.view_own`): contacts, enquiries and deals assigned to them or shared with
+    them, and the contacts of those.
+  - CHANNEL_PARTNER (`crm.records.view_own`): records sourced by or attributed to their partner
+    firm. A partner login must be linked to a firm in CRM settings, Teams tab.
+
+  This applies to lists, detail pages, search, exports, bulk actions and home counts alike.
+  Another company's record, or a record outside your scope, answers "not found".
+
+- **Exports** need `crm.export`; phone numbers are partly hidden unless the person also has
+  `crm.export.full`. Every export is in the audit log.
+- **Contacting customers** is never decided by role: every call or message must pass
+  `canContact()` (consent, do-not-contact list, quiet hours, weekly limit, DND).
 - **Suspended companies.** When the platform team suspends a company, every member loses access
   to its data (the database itself refuses), whatever their role.
 - **Email must be confirmed** before a person can create a company (accepting an invitation from

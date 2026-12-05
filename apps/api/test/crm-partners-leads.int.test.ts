@@ -212,7 +212,7 @@ describe("website lead capture", () => {
           en: "I agree to be contacted about my enquiry.",
           hi: "मैं अपनी पूछताछ के बारे में संपर्क किए जाने के लिए सहमत हूँ।",
         },
-        consentVersion: "3",
+        consentVersion: "v3",
         defaultProjectId: project.id,
       }),
       201,

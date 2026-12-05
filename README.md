@@ -12,7 +12,8 @@ It is sold to companies: first brokerages and channel partners, later developers
 company (an "organization") only ever sees its own data. The database enforces this, so a bug in
 our code cannot leak it.
 
-> **Status:** foundation, sign-in, companies, teams and permissions (Prompts 1 and 2 of 14).
+> **Status:** foundation, sign-in, companies, teams and permissions, and the CRM (Prompts 1 to 3
+> of 14).
 > See [PROGRESS.md](PROGRESS.md).
 
 ---
@@ -73,7 +74,7 @@ The first run downloads the images and can take a few minutes. Stop everything l
 
 ```bash
 pnpm db:migrate   # creates the tables and the company-isolation rules
-pnpm db:seed      # adds two fake demo companies, each with one owner
+pnpm db:seed      # adds two fake demo companies with fake CRM data (projects, units, buyers, deals)
 ```
 
 The demo owners have no password. To log in as one, use **Forgot your password?** with
@@ -120,7 +121,33 @@ mode.
 6. Under **My account** you can change your language, see where you are logged in, and turn on
    two-step login with an authenticator app (Google Authenticator, Microsoft Authenticator...).
 
-### 9. Eigen Estate staff (platform admin)
+### 9. Try the CRM
+
+Log in as a demo owner (see step 5) to start with fake data, or use your own new company.
+
+1. **Projects**: open **Projects**, add a project, then on its page add towers and units one by
+   one or click **Add many units from a CSV file** (columns such as Tower, Unit, Floor, Type,
+   Carpet area, Facing). The unit grid is coloured by status. Add a **price list** and a
+   **payment plan** (milestones must add up to exactly 100%).
+2. **Contacts**: open **Contacts** and add a buyer. Typing a phone number that already exists
+   shows the existing contact instead of creating a second one. The contact page shows exactly
+   which channels may be used and why (the consent panel).
+3. **Enquiries and matches**: on a contact, add an enquiry with a budget and BHK; the enquiry
+   page lists matching units. Start a deal from a match.
+4. **Deals**: **Deals** shows a board by stage and a list with filters, saved views and bulk
+   actions. On a deal: schedule a site visit and mark it done, put the unit on hold, book it
+   (the cost sheet is frozen), and cancel the booking if needed.
+5. **Website form**: **CRM settings** > **Website forms** > add a form with your website's
+   domain, then **Show HTML** to copy the form for your website.
+6. **Channel partners**: add a partner firm (status Empanelled), invite someone as
+   **Channel partner**, link them to the firm in **CRM settings** > **Teams**. They see only
+   **My partner portal**, where they register customers.
+7. **Import and export**: **Import and export** imports contacts or enquiries from CSV (preview,
+   check, confirm) and downloads lists. Exports are recorded in the audit log.
+
+Agents see only their own contacts, enquiries and deals; this is enforced by the database.
+
+### 10. Eigen Estate staff (platform admin)
 
 Staff pages are at http://localhost:5173/platform. Nobody can become staff through the website;
 create the first staff account in the terminal:

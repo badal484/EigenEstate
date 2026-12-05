@@ -41,7 +41,8 @@ packages/
   config/        Shared tsconfig, ESLint (incl. the no-hard-coded-UI-text rule), Prettier
 e2e/             Playwright end-to-end tests (own API/worker/web on ports 4100/5180, test DB)
 infra/postgres/  Docker init script (roles, databases, pgvector)
-docs/            architecture.md, permissions.md, legal/ (draft notices), adr/ (decision records)
+docs/            architecture.md, permissions.md, events.md (every outbox event), legal/ (draft
+                 notices), adr/ (decision records)
 ```
 
 ## Company isolation (most important)
@@ -68,9 +69,31 @@ docs/            architecture.md, permissions.md, legal/ (draft notices), adr/ (
 - Company routes use `db.withMember({ orgId, userId })`, so the database also checks the active
   membership. Do not use `withOrg`/system context in API routes (a guard test lists the few
   allowed files); staff use `withSupport` only in the read-only support view.
-- AGENT and CHANNEL_PARTNER see only records assigned to them (`crm.records.view_own`): Prompt 3
-  must enforce this in RLS, not only in the screens.
 - Never add a way to become platform staff through the website (`pnpm platform:create-admin` only).
+
+## Record visibility rule (CRM)
+
+- Inside a company, CRM records are filtered **by the database** with the person's scope, read
+  from their active membership on every query (`app_crm_scope()`): ALL (OWNER, ADMIN, VIEWER,
+  MANAGER with company scope), TEAM (MANAGER limited to teams: their teams' records), OWN (AGENT:
+  assigned to or shared with them, plus those contacts), PARTNER (CHANNEL_PARTNER: their firm's
+  records). See ADR 0014.
+- Every new table holding people, enquiries, deals or their children must add this scope to its
+  RLS policy (copy the pattern of `contacts`/`deals` in the CRM migration) and get a scope test.
+  Never filter by owner only in API code, and never use `withOrg`/system context to "see more".
+- Cross-scope questions (duplicate phone, partner protection) go through narrow
+  `SECURITY DEFINER` functions that return only an id or yes/no.
+
+## Contact permission rule (canContact)
+
+- Before ANY call, WhatsApp, SMS or email to a customer, call
+  `canContact(tx, contactId, channel, purpose, at)` from `@eigen/db` and obey `allowed` and
+  `reason`. No module may decide this by itself; the notification hub (Prompt 4) calls it for
+  every message.
+- Consent is append-only (`recordConsent`); withdrawal applies immediately. The DND registry is
+  "not configured" (marketing calls and SMS blocked) until a provider is connected.
+- Quiet hours are India time and never wider than 09:00 to 21:00.
+- Customer language lives only on `contacts.preferred_locale`.
 
 ## The five sync rules (details in docs/architecture.md)
 
@@ -128,9 +151,9 @@ docs/            architecture.md, permissions.md, legal/ (draft notices), adr/ (
 3. **Isolation test**: add an integration test proving company A cannot read, update or delete
    company B's rows in the new table. The RLS guard test fails if you forget RLS.
 4. **Outbox events**: add each event type and its payload schema to
-   `packages/shared/src/events.ts`; call `emitEvent(tx, ...)` in the same transaction as the
-   change; register idempotent handlers in `apps/worker/src/handlers/index.ts`, with a "runs twice"
-   test.
+   `packages/shared/src/events.ts` and a row to `docs/events.md` (a test checks it); call
+   `emitEvent(tx, ...)` in the same transaction as the change; register idempotent handlers in
+   `apps/worker/src/handlers/index.ts`, with a "runs twice" test.
 5. **Translations**: add UI text keys to `apps/web/src/locales/en.json` and the same keys to every
    other language file; add new API error codes with English (and Hindi) messages.
 6. **API routes** under `/api/v1/<module>` with Zod schemas (they appear in `/api/docs`).

@@ -1,0 +1,171 @@
+# Events
+
+Every change is announced with an outbox event, written by `emitEvent(tx, ...)` in the same
+transaction as the change (sync rule 2). `emitEvent` also writes the audit log entry, so every
+event below is in the company's audit log even when no worker handler listens to it yet.
+
+- **Source of truth:** `EVENT_DEFINITIONS` in `packages/shared/src/events.ts` (name, scope and
+  payload schema). A unit test fails if an event is missing from this page.
+- **Scope:** `organization` events run their handlers inside the company (RLS applies); `user`
+  events belong to one person.
+- **Payloads hold ids, not personal data** (no names, phones or emails), so they are safe to log.
+- **Handlers** are registered in `apps/worker/src/handlers/index.ts`. Every handler is idempotent
+  (running it twice does no harm) and has a "runs twice" test.
+- **No listener yet** means the event is recorded and audited, and later modules subscribe to it:
+  the notification hub (Prompt 4), the AI advisor (Prompts 5 to 8), Document Intelligence
+  (Prompt 9), billing and commissions (Prompt 11), reports (Prompt 13) and external CRM sync
+  (see docs/architecture.md). Adding a listener never needs a change where the event is written.
+
+## Accounts and sign-in (Prompt 2)
+
+| Event                           | Payload                                             | Worker handlers                           |
+| ------------------------------- | --------------------------------------------------- | ----------------------------------------- |
+| `user.signed_up`                | `userId` (personal)                                 | email: confirm address                    |
+| `user.verification_requested`   | `userId` (personal)                                 | email: confirm address                    |
+| `user.email_verified`           | `userId` (personal)                                 | no listener yet                           |
+| `user.password_reset_requested` | `userId` (personal)                                 | email: reset link                         |
+| `user.password_reset`           | `userId` (personal)                                 | no listener yet                           |
+| `user.password_changed`         | `userId` (personal)                                 | no listener yet                           |
+| `auth.login_succeeded`          | `userId`, `sessionId`, `newDevice` (personal)       | email: new device (only when `newDevice`) |
+| `auth.login_failed`             | `userId`, `reason` (personal)                       | no listener yet                           |
+| `auth.locked`                   | `userId`, `until` (personal)                        | no listener yet                           |
+| `session.revoked`               | `userId`, `sessionId`, `scope`, `reason` (personal) | no listener yet                           |
+| `mfa.enabled`                   | `userId` (personal)                                 | no listener yet                           |
+| `mfa.disabled`                  | `userId` (personal)                                 | no listener yet                           |
+
+## Company, team and support (Prompt 2)
+
+| Event                      | Payload                                             | Worker handlers                       |
+| -------------------------- | --------------------------------------------------- | ------------------------------------- |
+| `organization.created`     | `organizationId`, `name`, `slug`, `createdByUserId` | `audit.organization-created` (worker) |
+| `organization.updated`     | `organizationId`, `changedFields`                   | no listener yet                       |
+| `organization.suspended`   | `organizationId`, `reason`                          | no listener yet                       |
+| `organization.reactivated` | `organizationId`                                    | no listener yet                       |
+| `member.invited`           | `invitationId`, `role`                              | email: invitation                     |
+| `member.invite_resent`     | `invitationId`                                      | no listener yet                       |
+| `member.invite_revoked`    | `invitationId`                                      | no listener yet                       |
+| `member.joined`            | `membershipId`, `userId`, `role`, `invitationId`    | no listener yet                       |
+| `member.role_changed`      | `membershipId`, `userId`, `fromRole`, `toRole`      | no listener yet                       |
+| `member.deactivated`       | `membershipId`, `userId`                            | no listener yet                       |
+| `member.reactivated`       | `membershipId`, `userId`                            | no listener yet                       |
+| `member.removed`           | `membershipId`, `userId`                            | no listener yet                       |
+| `ownership.transferred`    | `fromUserId`, `toUserId`                            | email: ownership                      |
+| `support_access.granted`   | `grantId`, `expiresAt`                              | email: support access                 |
+| `support_access.revoked`   | `grantId`                                           | no listener yet                       |
+| `privacy.request_created`  | `requestId`, `type`                                 | no listener yet                       |
+
+## CRM settings, teams and scope
+
+| Event                     | Payload                                                | Worker handlers |
+| ------------------------- | ------------------------------------------------------ | --------------- |
+| `team.created`            | `teamId`                                               | no listener yet |
+| `team.updated`            | `teamId`, `memberUserIds`                              | no listener yet |
+| `team.deleted`            | `teamId`                                               | no listener yet |
+| `member.scope_changed`    | `membershipId`, `managerScope`, `channelPartnerFirmId` | no listener yet |
+| `crm_settings.updated`    | `changedFields`                                        | no listener yet |
+| `pipeline.updated`        | `stageIds`                                             | no listener yet |
+| `assignment_rule.saved`   | `ruleId`                                               | no listener yet |
+| `assignment_rule.deleted` | `ruleId`                                               | no listener yet |
+
+## Projects, units, prices and listings
+
+| Event                   | Payload                               | Worker handlers |
+| ----------------------- | ------------------------------------- | --------------- |
+| `project.created`       | `projectId`                           | no listener yet |
+| `project.updated`       | `projectId`, `changedFields`          | no listener yet |
+| `tower.saved`           | `towerId`, `projectId`                | no listener yet |
+| `unit.created`          | `unitId`, `projectId`                 | no listener yet |
+| `units.imported`        | `projectId`, `count`, `importJobId`   | no listener yet |
+| `unit.updated`          | `unitId`, `changedFields`             | no listener yet |
+| `unit.status_changed`   | `unitId`, `from`, `to`, `reason`      | no listener yet |
+| `unit.price_overridden` | `unitId`, `priceMinor`                | no listener yet |
+| `price_list.created`    | `priceListId`, `projectId`, `version` | no listener yet |
+| `payment_plan.saved`    | `paymentPlanId`, `projectId`          | no listener yet |
+| `media.uploaded`        | `fileId`, `entityType`, `entityId`    | no listener yet |
+| `listing.created`       | `listingId`                           | no listener yet |
+| `listing.updated`       | `listingId`, `changedFields`          | no listener yet |
+
+## Contacts, consent and do-not-contact list
+
+| Event                | Payload                                        | Worker handlers |
+| -------------------- | ---------------------------------------------- | --------------- |
+| `contact.created`    | `contactId`, `source`                          | no listener yet |
+| `contact.updated`    | `contactId`, `changedFields`                   | no listener yet |
+| `contact.assigned`   | `contactId`, `fromUserId`, `toUserId`          | no listener yet |
+| `contact.merged`     | `keptContactId`, `mergedContactId`             | no listener yet |
+| `contact.shared`     | `entityType`, `entityId`, `userId`             | no listener yet |
+| `consent.granted`    | `consentId`, `contactId`, `channel`, `purpose` | no listener yet |
+| `consent.withdrawn`  | `consentId`, `contactId`, `channel`, `purpose` | no listener yet |
+| `contact.opted_out`  | `contactId`                                    | no listener yet |
+| `suppression.added`  | `suppressionId`, `kind`                        | no listener yet |
+| `suppression.lifted` | `suppressionId`                                | no listener yet |
+
+## Enquiries and requirements
+
+| Event                         | Payload                                           | Worker handlers |
+| ----------------------------- | ------------------------------------------------- | --------------- |
+| `enquiry.created`             | `enquiryId`, `contactId`                          | no listener yet |
+| `enquiry.updated`             | `enquiryId`, `changedFields`                      | no listener yet |
+| `enquiry.requirement_changed` | `enquiryId`, `version`, `source`, `changedFields` | no listener yet |
+| `enquiry.suggestion_created`  | `enquiryId`, `suggestionId`, `field`              | no listener yet |
+| `enquiry.suggestion_resolved` | `enquiryId`, `suggestionId`, `accepted`           | no listener yet |
+| `enquiry.assigned`            | `enquiryId`, `fromUserId`, `toUserId`             | no listener yet |
+
+## Deals, site visits, tasks and timeline
+
+| Event                     | Payload                              | Worker handlers                                                                            |
+| ------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `deal.created`            | `dealId`, `stageId`                  | no listener yet                                                                            |
+| `deal.updated`            | `dealId`, `changedFields`            | no listener yet                                                                            |
+| `deal.stage_changed`      | `dealId`, `fromStageId`, `toStageId` | no listener yet                                                                            |
+| `deal.assigned`           | `dealId`, `fromUserId`, `toUserId`   | no listener yet                                                                            |
+| `site_visit.scheduled`    | `siteVisitId`, `scheduledAt`         | no listener yet                                                                            |
+| `site_visit.rescheduled`  | `siteVisitId`, `scheduledAt`         | no listener yet                                                                            |
+| `site_visit.completed`    | `siteVisitId`, `status`              | no listener yet                                                                            |
+| `site_visit.reminder_due` | `siteVisitId`                        | `email.site-visit-reminder`: internal reminder to the host; one email per event and person |
+| `task.created`            | `taskId`                             | no listener yet                                                                            |
+| `task.completed`          | `taskId`                             | no listener yet                                                                            |
+| `activity.logged`         | `activityId`, `type`                 | no listener yet                                                                            |
+
+## Holds and bookings
+
+| Event               | Payload                                      | Worker handlers |
+| ------------------- | -------------------------------------------- | --------------- |
+| `hold.created`      | `holdId`, `unitId`, `dealId`, `expiresAt`    | no listener yet |
+| `hold.released`     | `holdId`, `unitId`                           | no listener yet |
+| `hold.expired`      | `holdId`, `unitId`                           | no listener yet |
+| `booking.created`   | `bookingId`, `unitId`, `dealId`, `reference` | no listener yet |
+| `booking.cancelled` | `bookingId`, `unitId`, `unitStatusAfter`     | no listener yet |
+
+## Channel partners
+
+| Event                        | Payload                                              | Worker handlers |
+| ---------------------------- | ---------------------------------------------------- | --------------- |
+| `partner_firm.created`       | `firmId`                                             | no listener yet |
+| `partner_firm.updated`       | `firmId`, `changedFields`                            | no listener yet |
+| `lead.registered`            | `registrationId`, `firmId`, `contactId`, `projectId` | no listener yet |
+| `lead.registration_rejected` | `firmId`, `reason`                                   | no listener yet |
+| `attribution.recorded`       | `evidenceId`, `dealId`, `firmId`, `kind`             | no listener yet |
+
+## Website lead capture
+
+| Event                      | Payload                                                               | Worker handlers |
+| -------------------------- | --------------------------------------------------------------------- | --------------- |
+| `lead.captured`            | `contactId`, `enquiryId`, `siteKeyId`, `newContact`, `assignedUserId` | no listener yet |
+| `lead_capture_key.created` | `siteKeyId`                                                           | no listener yet |
+| `lead_capture_key.revoked` | `siteKeyId`                                                           | no listener yet |
+
+## Import and export
+
+| Event              | Payload                                                  | Worker handlers                                                                                      |
+| ------------------ | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `import.confirmed` | `importJobId`, `kind`                                    | `crm.import-run`: runs the CSV import in batches; continues an interrupted job, skips a finished one |
+| `import.completed` | `importJobId`, `created`, `updated`, `skipped`, `failed` | no listener yet                                                                                      |
+| `export.created`   | `entity`, `rows`, `fullPhones`                           | no listener yet                                                                                      |
+
+## Scheduled jobs (not events)
+
+| Job                      | When             | What it does                                                                                                                                                       |
+| ------------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `crm-tick`               | every minute     | ends holds whose time is up (writes `hold.expired`, unit back to AVAILABLE) and writes `site_visit.reminder_due` for visits whose reminder time has come           |
+| `nightly-reconciliation` | 02:30 India time | reports failed and stuck outbox events, and CRM records that disagree (unit status against holds and bookings, imports stuck while running) for a person to decide |

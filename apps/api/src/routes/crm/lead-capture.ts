@@ -302,7 +302,7 @@ export const leadCaptureRoutes =
                 channel,
                 purpose: "SERVICE",
                 status: "GRANTED",
-                source: `website form ${host} (consent v${key.consent_version}, ${b.locale})`,
+                source: `website form ${host} (consent ${key.consent_version}, ${b.locale})`,
                 evidence: `Checkbox ticked. Text shown: "${shown}"`,
               },
               actor,

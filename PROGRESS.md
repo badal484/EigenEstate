@@ -42,7 +42,32 @@ into `main` only when the owner says so.
     outbox events, in English and Hindi
   - All screens in English and Hindi, usable by keyboard and on mobile
   - Playwright end-to-end tests in CI
-- [ ] Prompt 3: CRM core (contacts and leads)
+- [x] **Prompt 3: CRM** (branch `phase-3-crm`)
+  - Attempt limits (rate limits, login locks) moved to Postgres, shared by several app copies
+  - Record visibility enforced by the database: agents see their own records, channel partners
+    their firm's, managers the whole company or only their teams (teams and per-member scope)
+  - Properties: projects (RERA, location, possession date, amenities, descriptions per
+    language, media), towers, units with colour-coded grid, versioned price lists with price
+    calculation and audited overrides, payment plans that must total 100%, CSV unit upload;
+    resale and rental listings
+  - Contacts with several phones and emails, one phone per company (duplicate warning), merge
+    with full trace, Aadhaar numbers blocked in free text
+  - Consent history per channel and purpose, do-not-contact list, company contact rules, and the
+    single `canContact()` check (with a "not configured" DND registry)
+  - Enquiries with versioned requirements (nothing silently overwritten; suggestions for a
+    person to decide) and matching units and listings
+  - Deals with configurable pipeline, board and list views, saved views, bulk actions; site
+    visits with staff reminders; activity timeline; tasks; round-robin assignment rules
+  - Holds that expire automatically, bookings with frozen cost sheet and payment schedule,
+    double booking impossible (tested with 20 parallel attempts), cancellations
+  - Channel partner firms, lead registration with protection window, append-only attribution
+    evidence, partner portal
+  - Website lead capture (site keys per domain, rate limit, honeypot, translated HTML snippet)
+  - CSV import of contacts, enquiries and units (preview, mapping, dry run, background run with
+    progress, error report), audited export with masked phones, search across records
+  - Home page counts and a working "Add a project" checklist item; all screens in English and
+    Hindi; fake CRM demo data in the seed; external CRM sync interface
+  - Events for every CRM change (docs/events.md); CRM checks in the nightly reconciliation
 - [ ] Prompt 4: Notification hub
 - [ ] Prompt 5: Property inventory
 - [ ] Prompt 6: Voice AI agent (Python LiveKit)
