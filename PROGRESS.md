@@ -152,7 +152,7 @@ into `main` only when the owner says so.
     with two worker copies finishes in about 2 minutes locally, no duplicates); three browser
     flows; demo audiences, a finished campaign and starters
   - Speed rules (owner, deadline): faster CI, `@smoke` browser set, slow tests behind
-    `RUN_SLOW_TESTS`; trimmed scope listed in `docs/later.md'
+    `RUN_SLOW_TESTS`; trimmed scope listed in `docs/later.md`
 - [ ] Prompt 8: Advisor brain (matching and recommendations; more channels)
 - [ ] Prompt 9: Document Intelligence
 - [ ] Prompt 10: Site visits, follow-ups and tasks
