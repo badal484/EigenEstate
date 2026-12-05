@@ -73,6 +73,10 @@ advisor.knowledge.manage | yes             | yes             | yes             |
 advisor.playground       | yes             | yes             | yes             | -               | -               | -
 advisor.review           | yes             | yes             | yes             | yes             | -               | -
 advisor.dashboard.view   | yes             | yes             | yes             | -               | -               | yes
+voice.manage             | yes             | yes             | -               | -               | -               | -
+voice.calls.view         | yes             | yes             | yes             | yes             | -               | yes
+voice.call               | yes             | yes             | yes             | yes             | -               | -
+voice.test               | yes             | yes             | -               | -               | -               | -
 ```
 
 ## Extra rules on top of the matrix
@@ -120,6 +124,12 @@ advisor.dashboard.view   | yes             | yes             | yes             |
   to its data (the database itself refuses), whatever their role.
 - **Email must be confirmed** before a person can create a company (accepting an invitation from
   the email link confirms it).
+- **Voice advisor.** `voice.manage` changes the voice settings (voices, greeting, recording,
+  pronunciation list, transfer list) and the company's phone numbers. `voice.calls.view` opens
+  the calls list and call details; the calls themselves follow record visibility (an agent sees
+  calls with their own contacts). `voice.call` starts a single "Call with AI" to a contact
+  (always checked against the contact's consent first). `voice.test` uses the "Talk to the
+  advisor" test page.
 
 ## Platform staff (Eigen Estate team)
 

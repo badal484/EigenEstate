@@ -117,6 +117,26 @@ const advisor = {
   ADVISOR_PROMPTS_DIR: z.string().optional(),
 };
 
+/**
+ * Voice advisor (Prompt 6). Without LIVEKIT_URL the API cannot start real rooms (tests use a
+ * FAKE LiveKit); without SARVAM_API_KEY the voice agent uses FAKE speech (text mode).
+ */
+const voice = {
+  LIVEKIT_URL: z.string().default(""),
+  LIVEKIT_API_KEY: z.string().default(""),
+  LIVEKIT_API_SECRET: z.string().default(""),
+  /** LiveKit SIP outbound trunk (to Plivo) used for "Call with AI" and callbacks. */
+  LIVEKIT_SIP_OUTBOUND_TRUNK_ID: z.string().default(""),
+  /** Name the voice worker registers with (explicit dispatch). */
+  LIVEKIT_AGENT_NAME: z.string().default("eigen-voice"),
+  /** Platform Plivo account (numbers we assign to companies); companies may bring their own. */
+  PLIVO_AUTH_ID: z.string().default(""),
+  PLIVO_AUTH_TOKEN: z.string().default(""),
+  SARVAM_API_KEY: z.string().optional(),
+  /** "sarvam" when a key is set, otherwise "fake" (type instead of speaking). */
+  VOICE_SPEECH_PROVIDER: z.enum(["auto", "sarvam", "fake"]).default("auto"),
+};
+
 /** Production never answers customers with the FAKE model (tests and demos only). */
 function refineAdvisorModel(
   env: { NODE_ENV: string; ADVISOR_MODEL_PROVIDER: string; ANTHROPIC_API_KEY?: string },
@@ -178,6 +198,7 @@ export const apiEnvSchema = z
     ...masterKey,
     ...messaging,
     ...advisor,
+    ...voice,
     /** WhatsApp Embedded Signup: keep false until Eigen Estate is an approved Meta Tech Provider. */
     WHATSAPP_EMBEDDED_SIGNUP_ENABLED: booleanFlag(false),
     /** Meta app id and Embedded Signup configuration id (only with Embedded Signup). */
@@ -260,6 +281,7 @@ export const workerEnvSchema = z
     ...masterKey,
     ...messaging,
     ...advisor,
+    ...voice,
     /** How often (ms) the worker runs queued AI turns (WhatsApp). */
     ADVISOR_POLL_INTERVAL_MS: z.coerce.number().int().min(250).default(2000),
   })
@@ -313,4 +335,7 @@ export const OTHER_DOCUMENTED_ENV_KEYS = [
   "E2E_MAILPIT_URL",
   "WEB_PORT",
   "API_PROXY_TARGET",
+  // Read by the Python voice agent (apps/voice-agent).
+  "VOICE_API_URL",
+  "VOICE_FAKE_LIVEKIT",
 ] as const;

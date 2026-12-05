@@ -1,0 +1,304 @@
+import { z } from "zod";
+import { LOCALE_CODES } from "./locales.ts";
+
+/** Voice advisor (Prompt 6): phone numbers, calls and voice settings, shared by API and web. */
+
+export const PHONE_NUMBER_PURPOSES = [
+  "INBOUND_ADVISOR",
+  "OUTBOUND_SERVICE",
+  "OUTBOUND_PROMOTIONAL",
+] as const;
+export type PhoneNumberPurpose = (typeof PHONE_NUMBER_PURPOSES)[number];
+
+/**
+ * Number series (see docs/setup/calling-rules-india.md):
+ *  - SERIES_140: TRAI's series for promotional (telemarketing) calls; outbound only.
+ *  - SERIES_1600: TRAI's series for service and transactional calls (mandatory for banks,
+ *    insurers and other regulated finance firms; allowed for others).
+ *  - MOBILE / LANDLINE: ordinary 10-digit numbers; never for promotional calls.
+ *  - TOLL_FREE: 1800 numbers; inbound only.
+ */
+export const NUMBER_SERIES = [
+  "SERIES_140",
+  "SERIES_1600",
+  "MOBILE",
+  "LANDLINE",
+  "TOLL_FREE",
+] as const;
+export type NumberSeries = (typeof NUMBER_SERIES)[number];
+
+export const PHONE_NUMBER_PROVIDERS = ["PLIVO_PLATFORM", "PLIVO_COMPANY", "FAKE"] as const;
+export const PHONE_NUMBER_STATUSES = ["ACTIVE", "PENDING", "DISABLED"] as const;
+
+/** Which series each purpose may use. The code refuses anything else. */
+export const ALLOWED_SERIES: Record<PhoneNumberPurpose, readonly NumberSeries[]> = {
+  INBOUND_ADVISOR: ["MOBILE", "LANDLINE", "TOLL_FREE", "SERIES_1600"],
+  OUTBOUND_SERVICE: ["SERIES_1600", "MOBILE", "LANDLINE"],
+  OUTBOUND_PROMOTIONAL: ["SERIES_140"],
+};
+
+export function seriesFits(purpose: PhoneNumberPurpose, series: NumberSeries): boolean {
+  return ALLOWED_SERIES[purpose].includes(series);
+}
+
+/** The calling number purpose needed for a call purpose (customer contact purpose). */
+export function purposeForCall(contactPurpose: "SERVICE" | "MARKETING"): PhoneNumberPurpose {
+  return contactPurpose === "MARKETING" ? "OUTBOUND_PROMOTIONAL" : "OUTBOUND_SERVICE";
+}
+
+/**
+ * Guesses the series from an Indian number (+91...). 140xxxxxxx is promotional, 1600xxxxxx
+ * service, 1800 toll free; 10 digits starting 6-9 mobile; other 10 digits landline. The
+ * company confirms it when adding the number.
+ */
+export function guessSeries(e164: string): NumberSeries | null {
+  if (!e164.startsWith("+91")) return null;
+  const n = e164.slice(3);
+  if (n.startsWith("140")) return "SERIES_140";
+  if (n.startsWith("1600")) return "SERIES_1600";
+  if (n.startsWith("1800")) return "TOLL_FREE";
+  if (/^[6-9]\d{9}$/.test(n)) return "MOBILE";
+  if (/^[1-5]\d{9}$/.test(n)) return "LANDLINE";
+  return null;
+}
+
+export const CALL_DIRECTIONS = ["INBOUND", "OUTBOUND", "BROWSER"] as const;
+export const CALL_STATUSES = [
+  "RINGING",
+  "IN_PROGRESS",
+  "COMPLETED",
+  "NO_ANSWER",
+  "BUSY",
+  "FAILED",
+  "TRANSFERRED",
+] as const;
+export type CallStatus = (typeof CALL_STATUSES)[number];
+export const CALL_OUTCOMES = [
+  "QUALIFIED",
+  "VISIT_BOOKED",
+  "CALLBACK_REQUESTED",
+  "NOT_INTERESTED",
+  "WRONG_NUMBER",
+  "TRANSFERRED",
+  "OTHER",
+] as const;
+export type CallOutcome = (typeof CALL_OUTCOMES)[number];
+export const CALL_MODES = ["PHONE", "BROWSER_AUDIO", "BROWSER_TEXT"] as const;
+export const RECORDING_STATES = ["OFF", "RECORDING", "STORED", "OBJECTED", "DELETED"] as const;
+export const CALL_SPEAKERS = ["CALLER", "AGENT", "HUMAN", "SYSTEM"] as const;
+
+/** Final statuses: the call is over. */
+export const CALL_FINAL_STATUSES: readonly CallStatus[] = [
+  "COMPLETED",
+  "NO_ANSWER",
+  "BUSY",
+  "FAILED",
+  "TRANSFERRED",
+];
+
+const paise = z.string().regex(/^\d+$/);
+const iso = z.string();
+const e164 = z.string().regex(/^\+[1-9]\d{7,14}$/, "Phone number in E.164 format (+91...)");
+const minute = z.number().int().min(0).max(1440);
+
+export const workingHoursSchema = z.object({
+  /** 0 = Sunday ... 6 = Saturday. */
+  days: z.array(z.number().int().min(0).max(6)).max(7),
+  startMinute: minute,
+  endMinute: minute,
+});
+export type WorkingHours = z.infer<typeof workingHoursSchema>;
+
+export const phoneNumberSchema = z.object({
+  id: z.uuid(),
+  e164: z.string(),
+  label: z.string().nullable(),
+  purpose: z.enum(PHONE_NUMBER_PURPOSES),
+  series: z.enum(NUMBER_SERIES),
+  provider: z.enum(PHONE_NUMBER_PROVIDERS),
+  status: z.enum(PHONE_NUMBER_STATUSES),
+  greeting: z.partialRecord(z.enum(LOCALE_CODES), z.string()),
+  workingHours: workingHoursSchema.nullable(),
+  /** Last 7 days. */
+  health: z.object({
+    calls: z.number().int(),
+    failed: z.number().int(),
+    lastCallAt: iso.nullable(),
+  }),
+  createdAt: iso,
+});
+export type PhoneNumberView = z.infer<typeof phoneNumberSchema>;
+
+export const phoneNumberBodySchema = z
+  .object({
+    e164,
+    label: z.string().trim().max(60).nullable().default(null),
+    purpose: z.enum(PHONE_NUMBER_PURPOSES),
+    series: z.enum(NUMBER_SERIES),
+    provider: z.enum(PHONE_NUMBER_PROVIDERS),
+    status: z.enum(PHONE_NUMBER_STATUSES).default("ACTIVE"),
+    greeting: z.partialRecord(z.enum(LOCALE_CODES), z.string().trim().max(300)).default({}),
+    workingHours: workingHoursSchema.nullable().default(null),
+  })
+  .refine((b) => seriesFits(b.purpose, b.series), {
+    message: "NUMBER_SERIES_MISMATCH",
+    path: ["series"],
+  });
+
+export const pronunciationSchema = z.object({
+  /** As written ("Godrej Woods"). */
+  term: z.string().trim().min(1).max(80),
+  /** How to say it ("go-rej woods"), in any script. */
+  say: z.string().trim().min(1).max(120),
+});
+
+export const transferTargetSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  phone: e164,
+  userId: z.uuid().nullable().default(null),
+  teamId: z.uuid().nullable().default(null),
+  /** Languages this person speaks; empty = any. */
+  locales: z.array(z.enum(LOCALE_CODES)).max(11).default([]),
+  hours: workingHoursSchema.nullable().default(null),
+});
+export type TransferTarget = z.infer<typeof transferTargetSchema>;
+
+export const voiceSettingsSchema = z.object({
+  /** Voice name per language (Sarvam Bulbul speakers). */
+  voices: z.partialRecord(z.enum(LOCALE_CODES), z.string()),
+  /** Opening line per language; empty = the built-in one (company, AI, recording). */
+  openingLine: z.partialRecord(z.enum(LOCALE_CODES), z.string()),
+  recordingEnabled: z.boolean(),
+  recordingRetentionDays: z.number().int(),
+  maxCallMinutes: z.number().int(),
+  silencePromptSeconds: z.number().int(),
+  silenceMaxPrompts: z.number().int(),
+  pronunciations: z.array(pronunciationSchema),
+  transferList: z.array(transferTargetSchema),
+  /** Read-only: what the voice agent uses. */
+  usingFakeSpeech: z.boolean(),
+  liveKitConfigured: z.boolean(),
+});
+export type VoiceSettings = z.infer<typeof voiceSettingsSchema>;
+
+export const voiceSettingsBodySchema = z.object({
+  voices: z.partialRecord(z.enum(LOCALE_CODES), z.string().trim().min(1).max(60)),
+  openingLine: z.partialRecord(z.enum(LOCALE_CODES), z.string().trim().max(300)),
+  recordingEnabled: z.boolean(),
+  recordingRetentionDays: z.number().int().min(1).max(3650),
+  maxCallMinutes: z.number().int().min(2).max(60),
+  silencePromptSeconds: z.number().int().min(3).max(30),
+  silenceMaxPrompts: z.number().int().min(1).max(5),
+  pronunciations: z.array(pronunciationSchema).max(200),
+  transferList: z.array(transferTargetSchema).max(50),
+});
+
+export const turnMetricsSchema = z.object({
+  sttFinalMs: z.number().int().nullable(),
+  llmFirstTokenMs: z.number().int().nullable(),
+  groundingMs: z.number().int().nullable(),
+  ttsFirstAudioMs: z.number().int().nullable(),
+  totalMs: z.number().int().nullable(),
+});
+export type TurnMetrics = z.infer<typeof turnMetricsSchema>;
+
+export const callTurnSchema = z.object({
+  seq: z.number().int(),
+  speaker: z.enum(CALL_SPEAKERS),
+  text: z.string(),
+  locale: z.string().nullable(),
+  /** Milliseconds from the start of the call. */
+  atMs: z.number().int(),
+  metrics: turnMetricsSchema.nullable(),
+  grounding: z.string().nullable(),
+  tools: z.array(z.object({ name: z.string(), ok: z.boolean(), ms: z.number().int() })),
+});
+
+export const callCostSchema = z.object({
+  telephonyMinor: paise,
+  sttMinor: paise,
+  ttsMinor: paise,
+  modelMinor: paise,
+  totalMinor: paise,
+});
+
+export const callSummarySchema = z.object({
+  id: z.uuid(),
+  direction: z.enum(CALL_DIRECTIONS),
+  mode: z.enum(CALL_MODES),
+  status: z.enum(CALL_STATUSES),
+  outcome: z.enum(CALL_OUTCOMES).nullable(),
+  fromNumber: z.string().nullable(),
+  toNumber: z.string().nullable(),
+  contact: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+  phoneNumberId: z.uuid().nullable(),
+  startedAt: iso,
+  durationSeconds: z.number().int().nullable(),
+  languages: z.array(z.string()),
+  testMode: z.boolean(),
+  costMinor: paise,
+});
+export type CallSummary = z.infer<typeof callSummarySchema>;
+
+export const callDetailSchema = callSummarySchema.extend({
+  endedAt: iso.nullable(),
+  summary: z.string().nullable(),
+  nextStep: z.string().nullable(),
+  recordingState: z.enum(RECORDING_STATES),
+  hasRecording: z.boolean(),
+  transcript: z.array(callTurnSchema),
+  handover: z
+    .object({
+      reason: z.string(),
+      target: z.string().nullable(),
+      result: z.string(),
+    })
+    .nullable(),
+  cost: callCostSchema,
+  failureReason: z.string().nullable(),
+  afterCallDone: z.boolean(),
+  advisorSessionId: z.uuid().nullable(),
+});
+export type CallDetail = z.infer<typeof callDetailSchema>;
+
+export const callListQuerySchema = z.object({
+  direction: z.enum(CALL_DIRECTIONS).optional(),
+  outcome: z.enum(CALL_OUTCOMES).optional(),
+  phoneNumberId: z.uuid().optional(),
+  contactId: z.uuid().optional(),
+  from: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  to: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  testMode: z.enum(["true", "false"]).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+});
+
+export const canCallResultSchema = z.object({
+  allowed: z.boolean(),
+  /** Machine reason from canContact or the number check. */
+  reason: z.string(),
+  purpose: z.enum(["SERVICE", "MARKETING"]),
+  callingNumber: z.string().nullable(),
+});
+export type CanCallResult = z.infer<typeof canCallResultSchema>;
+
+export const voiceHealthSchema = z.object({
+  days: z.number().int(),
+  calls: z.number().int(),
+  turns: z.number().int(),
+  percentiles: z.record(
+    z.string(),
+    z.object({ p50: z.number().nullable(), p95: z.number().nullable(), n: z.number().int() }),
+  ),
+  failures: z.record(z.string(), z.number().int()),
+  targets: z.object({ p50Ms: z.number().int(), p95Ms: z.number().int() }),
+});
+export type VoiceHealth = z.infer<typeof voiceHealthSchema>;
+
+/** Latency targets for "caller stops talking -> agent starts talking". */
+export const VOICE_LATENCY_TARGETS = { p50Ms: 1500, p95Ms: 2500 } as const;

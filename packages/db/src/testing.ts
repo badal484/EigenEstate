@@ -459,6 +459,64 @@ export async function seedCrmFixture(db: Db, orgId: string, userId: string) {
         source: "AI_ADVISOR",
       },
     });
-    return { team, firm, project, tower, unit, plan, contact, phone, enquiry, deal, stage };
+    // Voice advisor (Prompt 6).
+    const number = await tx.phoneNumber.create({
+      data: {
+        organizationId: orgId,
+        e164: `+9190001${String(Math.floor(Math.random() * 100_000)).padStart(5, "0")}`,
+        purpose: "INBOUND_ADVISOR",
+        series: "MOBILE",
+        provider: "FAKE",
+      },
+    });
+    await tx.voiceSettings.create({ data: { organizationId: orgId } });
+    const call = await tx.call.create({
+      data: {
+        organizationId: orgId,
+        direction: "INBOUND",
+        fromNumber: phone,
+        toNumber: number.e164,
+        phoneNumberId: number.id,
+        contactId: contact.id,
+        roomName: `call-${randomUUID()}`,
+      },
+    });
+    await tx.callTurn.create({
+      data: {
+        organizationId: orgId,
+        callId: call.id,
+        seq: 1,
+        speaker: "CALLER",
+        text: "Hello",
+        atMs: 0,
+      },
+    });
+    await tx.callToolUse.create({
+      data: { organizationId: orgId, callId: call.id, name: "search_properties", ok: true },
+    });
+    await tx.callWebhookEvent.create({
+      data: {
+        organizationId: orgId,
+        source: "LIVEKIT",
+        callId: call.id,
+        bodyHash: randomUUID(),
+        payload: { event: "room_finished" },
+      },
+    });
+    return {
+      team,
+      firm,
+      project,
+      tower,
+      unit,
+      plan,
+      contact,
+      phone,
+      enquiry,
+      deal,
+      stage,
+      number,
+      call,
+    };
   });
 }

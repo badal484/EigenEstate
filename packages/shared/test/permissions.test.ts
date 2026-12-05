@@ -74,6 +74,10 @@ describe("permission matrix", () => {
         "advisor.playground       | yes             | yes             | yes             | -               | -               | -",
         "advisor.review           | yes             | yes             | yes             | yes             | -               | -",
         "advisor.dashboard.view   | yes             | yes             | yes             | -               | -               | yes",
+        "voice.manage             | yes             | yes             | -               | -               | -               | -",
+        "voice.calls.view         | yes             | yes             | yes             | yes             | -               | yes",
+        "voice.call               | yes             | yes             | yes             | yes             | -               | -",
+        "voice.test               | yes             | yes             | -               | -               | -               | -",
       ].join("\n"),
     );
   });

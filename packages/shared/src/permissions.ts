@@ -65,6 +65,11 @@ export const PERMISSIONS = [
   "advisor.playground",
   "advisor.review",
   "advisor.dashboard.view",
+  // Voice advisor
+  "voice.manage",
+  "voice.calls.view",
+  "voice.call",
+  "voice.test",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -118,6 +123,8 @@ export const ROLE_PERMISSIONS: Record<MembershipRole, readonly Permission[]> = {
     "advisor.playground",
     "advisor.review",
     "advisor.dashboard.view",
+    "voice.calls.view",
+    "voice.call",
   ],
   AGENT: [
     "org.view",
@@ -137,6 +144,8 @@ export const ROLE_PERMISSIONS: Record<MembershipRole, readonly Permission[]> = {
     "inbox.view",
     "inbox.reply",
     "advisor.review",
+    "voice.calls.view",
+    "voice.call",
   ],
   CHANNEL_PARTNER: [
     "org.view",
@@ -157,6 +166,7 @@ export const ROLE_PERMISSIONS: Record<MembershipRole, readonly Permission[]> = {
     "messages.view",
     "inbox.view",
     "advisor.dashboard.view",
+    "voice.calls.view",
   ],
 };
 

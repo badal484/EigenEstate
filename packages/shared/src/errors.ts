@@ -57,6 +57,12 @@ export const ErrorCode = {
   KNOWLEDGE_FILE_INVALID: "KNOWLEDGE_FILE_INVALID",
   DRAFT_NOT_PENDING: "DRAFT_NOT_PENDING",
   CONSENT_REQUIRED: "CONSENT_REQUIRED",
+  CALL_BLOCKED: "CALL_BLOCKED",
+  NUMBER_SERIES_MISMATCH: "NUMBER_SERIES_MISMATCH",
+  NO_CALLING_NUMBER: "NO_CALLING_NUMBER",
+  VOICE_NOT_CONFIGURED: "VOICE_NOT_CONFIGURED",
+  NUMBER_IN_USE: "NUMBER_IN_USE",
+  RECORDING_UNAVAILABLE: "RECORDING_UNAVAILABLE",
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -113,6 +119,12 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   KNOWLEDGE_FILE_INVALID: 400,
   DRAFT_NOT_PENDING: 409,
   CONSENT_REQUIRED: 400,
+  CALL_BLOCKED: 409,
+  NUMBER_SERIES_MISMATCH: 409,
+  NO_CALLING_NUMBER: 409,
+  VOICE_NOT_CONFIGURED: 503,
+  NUMBER_IN_USE: 409,
+  RECORDING_UNAVAILABLE: 404,
 };
 
 /** The one error shape every API error uses. */
@@ -200,6 +212,15 @@ const en: Messages = {
     "Only PDF, DOCX and TXT files of up to 10 MB can be added to the knowledge base.",
   DRAFT_NOT_PENDING: "This draft was already handled by someone else.",
   CONSENT_REQUIRED: "Please accept the chat terms to continue.",
+  CALL_BLOCKED: "This call cannot be placed: the contact rules do not allow it right now.",
+  NUMBER_SERIES_MISMATCH:
+    "This phone number cannot be used for this kind of call. Promotional calls need a 140-series number.",
+  NO_CALLING_NUMBER:
+    "No active calling number is set up for this kind of call. Add one under Phone numbers.",
+  VOICE_NOT_CONFIGURED: "Voice calls are not set up yet (LiveKit is not connected).",
+  NUMBER_IN_USE: "This phone number is already in use.",
+  RECORDING_UNAVAILABLE:
+    "There is no recording for this call (recording was off, the caller objected, or it was deleted after the retention period).",
 };
 
 const hi: Messages = {
@@ -255,6 +276,14 @@ const hi: Messages = {
   KNOWLEDGE_FILE_INVALID: "नॉलेज बेस में केवल 10 MB तक की PDF, DOCX और TXT फ़ाइलें जोड़ी जा सकती हैं।",
   DRAFT_NOT_PENDING: "यह ड्राफ़्ट पहले ही किसी और ने संभाल लिया है।",
   CONSENT_REQUIRED: "जारी रखने के लिए कृपया चैट की शर्तें स्वीकार करें।",
+  CALL_BLOCKED: "यह कॉल नहीं की जा सकती: संपर्क नियम अभी इसकी अनुमति नहीं देते।",
+  NUMBER_SERIES_MISMATCH:
+    "इस फ़ोन नंबर से इस तरह की कॉल नहीं की जा सकती। प्रचार कॉल के लिए 140-सीरीज़ नंबर चाहिए।",
+  NO_CALLING_NUMBER: "इस तरह की कॉल के लिए कोई सक्रिय कॉलिंग नंबर नहीं है। फ़ोन नंबर में एक जोड़ें।",
+  VOICE_NOT_CONFIGURED: "वॉइस कॉल अभी सेट नहीं हैं (LiveKit जुड़ा नहीं है)।",
+  NUMBER_IN_USE: "यह फ़ोन नंबर पहले से उपयोग में है।",
+  RECORDING_UNAVAILABLE:
+    "इस कॉल की कोई रिकॉर्डिंग नहीं है (रिकॉर्डिंग बंद थी, कॉल करने वाले ने मना किया, या अवधि पूरी होने पर हटा दी गई)।",
 };
 
 /**

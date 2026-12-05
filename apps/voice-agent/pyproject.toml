@@ -1,0 +1,39 @@
+[project]
+name = "eigen-voice"
+version = "0.1.0"
+description = "Eigen Estate voice advisor: the AI property advisor on phone calls (LiveKit Agents)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "livekit-agents==1.9.1",
+  "livekit-plugins-sarvam==1.9.1",
+  "livekit-plugins-anthropic==1.9.1",
+  "livekit-plugins-silero==1.9.1",
+  "livekit-plugins-turn-detector==1.9.1",
+  "livekit-api==2.0.1",
+  "httpx>=0.28,<1",
+  "pydantic>=2.10,<3",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.3", "pytest-asyncio>=0.25", "ruff>=0.9", "pyright>=1.1.390", "respx>=0.22"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "ASYNC"]
+
+[tool.pyright]
+include = ["eigen_voice", "tests"]
+pythonVersion = "3.12"
+typeCheckingMode = "standard"
+venvPath = "."
+venv = ".venv"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]

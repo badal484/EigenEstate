@@ -2382,3 +2382,263 @@ model ContactSuggestion {
   @@index([contactId, status])
   @@map("contact_suggestions")
 }
+
+// ---------------------------------------------------------------------------
+// Voice advisor (Prompt 6)
+// ---------------------------------------------------------------------------
+
+enum PhoneNumberPurpose {
+  INBOUND_ADVISOR
+  OUTBOUND_SERVICE
+  OUTBOUND_PROMOTIONAL
+}
+
+enum NumberSeries {
+  SERIES_140
+  SERIES_1600
+  MOBILE
+  LANDLINE
+  TOLL_FREE
+}
+
+enum PhoneNumberProvider {
+  PLIVO_PLATFORM
+  PLIVO_COMPANY
+  FAKE
+}
+
+enum PhoneNumberStatus {
+  ACTIVE
+  PENDING
+  DISABLED
+}
+
+enum CallDirection {
+  INBOUND
+  OUTBOUND
+  BROWSER
+}
+
+enum CallMode {
+  PHONE
+  BROWSER_AUDIO
+  BROWSER_TEXT
+}
+
+enum CallStatus {
+  RINGING
+  IN_PROGRESS
+  COMPLETED
+  NO_ANSWER
+  BUSY
+  FAILED
+  TRANSFERRED
+}
+
+enum CallOutcome {
+  QUALIFIED
+  VISIT_BOOKED
+  CALLBACK_REQUESTED
+  NOT_INTERESTED
+  WRONG_NUMBER
+  TRANSFERRED
+  OTHER
+}
+
+enum RecordingState {
+  OFF
+  RECORDING
+  STORED
+  OBJECTED
+  DELETED
+}
+
+enum CallSpeaker {
+  CALLER
+  AGENT
+  HUMAN
+  SYSTEM
+}
+
+enum CallWebhookSource {
+  PLIVO
+  LIVEKIT
+}
+
+/// One home for the company's phone numbers (incoming advisor line, outgoing caller ids).
+model PhoneNumber {
+  id             String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String              @map("organization_id") @db.Uuid
+  /// E.164; one number belongs to one company only (unique across companies).
+  e164           String              @unique
+  label          String?
+  purpose        PhoneNumberPurpose
+  series         NumberSeries
+  provider       PhoneNumberProvider
+  /// For PLIVO_COMPANY: the company's own Plivo account (encrypted in channel_connections).
+  connectionId   String?             @map("connection_id") @db.Uuid
+  status         PhoneNumberStatus   @default(ACTIVE)
+  /// Advisor greeting per language for calls to this number; empty = voice settings.
+  greeting       Json                @default("{}")
+  /// { days, startMinute, endMinute } India time; null = the advisor settings' hours.
+  workingHours   Json?               @map("working_hours")
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@map("phone_numbers")
+}
+
+/// Voice settings, one row per company.
+model VoiceSettings {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId         String   @unique @map("organization_id") @db.Uuid
+  /// Voice (speaker name) per language.
+  voices                 Json     @default("{}")
+  /// Opening line per language; empty = built in (company, AI assistant, recording notice).
+  openingLine            Json     @default("{}") @map("opening_line")
+  recordingEnabled       Boolean  @default(true) @map("recording_enabled")
+  recordingRetentionDays Int      @default(90) @map("recording_retention_days")
+  maxCallMinutes         Int      @default(15) @map("max_call_minutes")
+  silencePromptSeconds   Int      @default(6) @map("silence_prompt_seconds")
+  silenceMaxPrompts      Int      @default(2) @map("silence_max_prompts")
+  /// [{ term, say }]: said this way before speech.
+  pronunciations         Json     @default("[]")
+  /// [{ name, phone, userId, teamId, locales, hours }]: people calls can be transferred to.
+  transferList           Json     @default("[]") @map("transfer_list")
+  createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@map("voice_settings")
+}
+
+/// One phone call (or browser test call) with the voice advisor.
+model Call {
+  id                String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String          @map("organization_id") @db.Uuid
+  direction         CallDirection
+  mode              CallMode        @default(PHONE)
+  /// Purpose of an outgoing call (SERVICE or MARKETING); null for incoming.
+  purpose           ContactPurpose?
+  status            CallStatus      @default(RINGING)
+  fromNumber        String?         @map("from_number")
+  toNumber          String?         @map("to_number")
+  phoneNumberId     String?         @map("phone_number_id") @db.Uuid
+  contactId         String?         @map("contact_id") @db.Uuid
+  enquiryId         String?         @map("enquiry_id") @db.Uuid
+  advisorSessionId  String?         @unique @map("advisor_session_id") @db.Uuid
+  requestedByUserId String?         @map("requested_by_user_id") @db.Uuid
+  /// Test calls (Talk to the advisor): tools read real data, nothing is sent or saved.
+  testMode          Boolean         @default(false) @map("test_mode")
+  /// LiveKit room (named after the call id) and provider call id (SIP call / Plivo UUID).
+  roomName          String          @unique @map("room_name")
+  providerCallId    String?         @unique @map("provider_call_id")
+  startedAt         DateTime        @default(now()) @map("started_at") @db.Timestamptz(3)
+  answeredAt        DateTime?       @map("answered_at") @db.Timestamptz(3)
+  endedAt           DateTime?       @map("ended_at") @db.Timestamptz(3)
+  durationSeconds   Int?            @map("duration_seconds")
+  languages         String[]        @default([])
+  recordingState    RecordingState  @default(OFF) @map("recording_state")
+  /// Object storage key of the encrypted recording.
+  recordingKey      String?         @map("recording_key")
+  recordingDeleteAt DateTime?       @map("recording_delete_at") @db.Timestamptz(3)
+  outcome           CallOutcome?
+  summary           String?
+  nextStep          String?         @map("next_step")
+  /// { reason, target, result }: transfer to a person.
+  handover          Json?
+  failureReason     String?         @map("failure_reason")
+  telephonyMinor    BigInt          @default(0) @map("telephony_minor")
+  sttMinor          BigInt          @default(0) @map("stt_minor")
+  ttsMinor          BigInt          @default(0) @map("tts_minor")
+  modelMinor        BigInt          @default(0) @map("model_minor")
+  currency          String          @default("INR") @db.Char(3)
+  /// Placeholders the model saw ([PHONE_1], [CODE_1]) and their values, sealed with the
+  /// company key; erased when the call ends.
+  sealedVault       String?         @map("sealed_vault")
+  afterCallDoneAt   DateTime?       @map("after_call_done_at") @db.Timestamptz(3)
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  turns    CallTurn[]
+  toolUses CallToolUse[]
+
+  @@index([organizationId])
+  @@index([organizationId, startedAt])
+  @@index([contactId])
+  @@index([status, updatedAt])
+  @@map("calls")
+}
+
+/// One line of a call transcript (sensitive numbers removed) with its speed measurements.
+model CallTurn {
+  id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String      @map("organization_id") @db.Uuid
+  callId          String      @map("call_id") @db.Uuid
+  seq             Int
+  speaker         CallSpeaker
+  text            String
+  locale          String?
+  /// Milliseconds from the start of the call.
+  atMs            Int         @map("at_ms")
+  sttFinalMs      Int?        @map("stt_final_ms")
+  llmFirstTokenMs Int?        @map("llm_first_token_ms")
+  groundingMs     Int?        @map("grounding_ms")
+  ttsFirstAudioMs Int?        @map("tts_first_audio_ms")
+  totalMs         Int?        @map("total_ms")
+  /// PASSED, PASSED_ON_RETRY, FAILED, NOT_NEEDED (agent lines).
+  grounding       String?
+  groundingMisses Json        @default("[]") @map("grounding_misses")
+  inputTokens     Int         @default(0) @map("input_tokens")
+  outputTokens    Int         @default(0) @map("output_tokens")
+  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  call Call @relation(fields: [callId], references: [id], onDelete: Cascade)
+
+  @@unique([callId, seq])
+  @@index([organizationId])
+  @@index([organizationId, createdAt])
+  @@map("call_turns")
+}
+
+/// A tool the voice advisor ran during a call (its result is a fact for the grounding check).
+model CallToolUse {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  callId         String   @map("call_id") @db.Uuid
+  name           String
+  ok             Boolean
+  output         Json?
+  errorCode      String?  @map("error_code")
+  durationMs     Int      @default(0) @map("duration_ms")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  call Call @relation(fields: [callId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([callId])
+  @@map("call_tool_uses")
+}
+
+/// Raw call webhooks (Plivo and LiveKit), stored once, processed by the worker.
+model CallWebhookEvent {
+  id             String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String             @map("organization_id") @db.Uuid
+  source         CallWebhookSource
+  callId         String?            @map("call_id") @db.Uuid
+  /// SHA-256 of the raw body: a replay is stored and processed only once.
+  bodyHash       String             @map("body_hash")
+  payload        Json
+  status         WebhookEventStatus @default(RECEIVED)
+  error          String?
+  processedAt    DateTime?          @map("processed_at") @db.Timestamptz(3)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([source, bodyHash])
+  @@index([organizationId])
+  @@map("call_webhook_events")
+}

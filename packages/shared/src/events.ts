@@ -451,6 +451,43 @@ export const EVENT_DEFINITIONS = {
     scope: "organization",
     payload: z.object({ month: z.string().regex(/^\d{4}-\d{2}$/), level: z.enum(["80", "100"]) }),
   },
+
+  // Voice advisor (Prompt 6).
+  "call.requested": {
+    scope: "organization",
+    payload: z.object({ callId: id, requestedByUserId: id.nullable() }),
+  },
+  "call.started": {
+    scope: "organization",
+    payload: z.object({ callId: id, direction: z.enum(["INBOUND", "OUTBOUND", "BROWSER"]) }),
+  },
+  "call.ended": {
+    scope: "organization",
+    payload: z.object({ callId: id, status: z.string().max(20) }),
+  },
+  "call.after_call_done": {
+    scope: "organization",
+    payload: z.object({ callId: id, outcome: z.string().max(30) }),
+  },
+  "call.recording_deleted": { scope: "organization", payload: z.object({ callId: id }) },
+  "call.webhook_received": {
+    scope: "organization",
+    payload: z.object({ webhookId: id, source: z.enum(["PLIVO", "LIVEKIT"]) }),
+  },
+  "voice.settings_updated": { scope: "organization", payload: z.object({}) },
+  "voice.number_changed": {
+    scope: "organization",
+    payload: z.object({ phoneNumberId: id, change: z.enum(["ADDED", "UPDATED", "REMOVED"]) }),
+  },
+  "usage.recorded": {
+    scope: "organization",
+    payload: z.object({
+      kind: z.enum(["VOICE_MINUTES"]),
+      sourceId: id,
+      quantity: z.number().int().nonnegative(),
+      costMinor: z.string().regex(/^\d+$/),
+    }),
+  },
   "usage.ai_turn": {
     scope: "organization",
     payload: z.object({
