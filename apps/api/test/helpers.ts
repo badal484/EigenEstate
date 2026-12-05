@@ -1,3 +1,4 @@
+import { fakeVoiceRooms } from "@eigen/agent";
 import { MemoryRateLimiter } from "../src/lib/rate-limiter.ts";
 import { Writable } from "node:stream";
 import type { Db } from "@eigen/db";
@@ -54,6 +55,10 @@ export const fakeStorage = (
       check();
       return files.get(key) ?? null;
     },
+    deleteObject: async (key) => {
+      check();
+      files.delete(key);
+    },
   };
 };
 
@@ -66,6 +71,7 @@ export async function testApp(
     logLevel?: string;
     limiters?: AppDeps["limiters"];
     bus?: AppDeps["bus"];
+    voiceRooms?: AppDeps["voiceRooms"];
   } = {},
 ) {
   const logs: string[] = [];
@@ -82,6 +88,7 @@ export async function testApp(
     storage: options.storage ?? fakeStorage(),
     version: "test",
     ...(options.bus ? { bus: options.bus } : {}),
+    voiceRooms: options.voiceRooms ?? fakeVoiceRooms(),
     limiters: options.limiters ?? {
       ip: new MemoryRateLimiter(1000, 60_000),
       email: new MemoryRateLimiter(1000, 60_000),

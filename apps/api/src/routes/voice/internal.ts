@@ -1,0 +1,1314 @@
+import {
+  checkSpokenSentence,
+  detectDontCall,
+  detectLanguage,
+  detectRecordingObjection,
+  emptyEffects,
+  estimateCostPaise,
+  executeTool,
+  fill,
+  inspectMessage,
+  loadVoicePrompts,
+  maskForModel,
+  type MaskVault,
+  monthSpend,
+  newVault,
+  redactAgentLine,
+  redactForTranscript,
+  safeSetting,
+  signToken,
+  verifyToken,
+  voicePhrase,
+  voiceToolSpecs,
+  pickTransferTarget,
+  whisperSummary,
+  withinHours,
+  loadSettings,
+  type ChatMessage,
+} from "@eigen/agent";
+import {
+  appendCallTurn,
+  contactForCaller,
+  emitEvent,
+  endCall,
+  getVoiceSettings,
+  notifyUser,
+  pickAssignee,
+  Prisma,
+  recordConsent,
+  type TenantTx,
+} from "@eigen/db";
+import {
+  addSpeakable,
+  AppError,
+  ErrorCode,
+  isSupportedLocale,
+  normalizePhone,
+  okSchema,
+  transferTargetSchema,
+  type WorkingHours,
+} from "@eigen/shared";
+import type { Call } from "@prisma/client";
+import type { FastifyRequest } from "fastify";
+import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
+import { z } from "zod";
+import type { AppContext } from "../../lib/context.ts";
+import { tokensMatch } from "../advisor/internal.ts";
+
+const tags = ["internal"];
+/** The per-call token stops working after this (a call lasts at most 60 minutes). */
+const CALL_TOKEN_TTL_MS = 2 * 60 * 60_000;
+const ACTOR = { type: "AI_ADVISOR" as const, label: "AI advisor (voice)" };
+const SYSTEM_ACTOR = { type: "SYSTEM" as const, label: "voice gateway" };
+
+const metricsSchema = z.object({
+  sttFinalMs: z.number().int().min(0).max(600_000).nullable().default(null),
+  llmFirstTokenMs: z.number().int().min(0).max(600_000).nullable().default(null),
+  groundingMs: z.number().int().min(0).max(600_000).nullable().default(null),
+  ttsFirstAudioMs: z.number().int().min(0).max(600_000).nullable().default(null),
+  totalMs: z.number().int().min(0).max(600_000).nullable().default(null),
+});
+
+const startSchema = z.object({
+  callId: z.uuid(),
+  callToken: z.string(),
+  enabled: z.boolean(),
+  testMode: z.boolean(),
+  mode: z.enum(["PHONE", "BROWSER_AUDIO", "BROWSER_TEXT"]),
+  direction: z.enum(["INBOUND", "OUTBOUND", "BROWSER"]),
+  locale: z.string(),
+  promptVersion: z.string(),
+  system: z.string(),
+  /** Sent to the model after a sentence failed the grounding check ({{misses}}). */
+  correction: z.string(),
+  opening: z.string(),
+  tools: z.array(
+    z.object({
+      name: z.string(),
+      description: z.string(),
+      inputSchema: z.record(z.string(), z.unknown()),
+    }),
+  ),
+  model: z.object({
+    provider: z.enum(["anthropic", "fake"]),
+    name: z.string(),
+    maxTokens: z.number().int(),
+  }),
+  speech: z.object({
+    provider: z.enum(["sarvam", "fake"]),
+    voices: z.record(z.string(), z.string()),
+  }),
+  phrases: z.record(z.string(), z.record(z.string(), z.string())),
+  fillers: z.record(z.string(), z.array(z.string())),
+  pronunciations: z.array(z.object({ term: z.string(), say: z.string() })),
+  limits: z.object({
+    maxCallMinutes: z.number().int(),
+    silencePromptSeconds: z.number().int(),
+    silenceMaxPrompts: z.number().int(),
+  }),
+  recording: z.boolean(),
+  callerVerified: z.boolean(),
+});
+type StartPayload = z.infer<typeof startSchema>;
+
+/** Default Sarvam Bulbul voices per language (companies can change them in settings). */
+export const DEFAULT_VOICES: Record<string, string> = {
+  en: "priya",
+  hi: "priya",
+  mr: "shreya",
+  gu: "kavya",
+  ta: "kavitha",
+  te: "kavya",
+  kn: "shreya",
+  bn: "ritu",
+  ml: "kavitha",
+  pa: "simran",
+  or: "ishita",
+};
+
+function sealVault(vault: MaskVault): string {
+  return JSON.stringify({ values: [...vault.values.entries()], counters: vault.counters });
+}
+function openVault(json: string | null): MaskVault {
+  if (!json) return newVault();
+  const data = JSON.parse(json) as { values: [string, string][]; counters: Record<string, number> };
+  return { values: new Map(data.values), counters: data.counters };
+}
+
+const companyHours = (s: {
+  workingDays: number[];
+  workStartMinute: number;
+  workEndMinute: number;
+}) =>
+  ({
+    days: s.workingDays,
+    startMinute: s.workStartMinute,
+    endMinute: s.workEndMinute,
+  }) as WorkingHours;
+
+/**
+ * The voice gateway for the Python voice agent (Prompt 6). Two locks on every call: the
+ * service token (which service) and a per-call token (which company and which call). The
+ * agent never sees a database, a provider key of the company or the masked values.
+ */
+export const voiceInternalRoutes =
+  (ctx: AppContext): FastifyPluginAsyncZod =>
+  async (app) => {
+    const { db, env } = ctx;
+    const secret = env.ADVISOR_SECRET;
+    // The recording arrives as raw WAV bytes.
+    app.addContentTypeParser(
+      ["audio/wav", "audio/x-wav", "application/octet-stream"],
+      { parseAs: "buffer", bodyLimit: 64 * 1024 * 1024 },
+      (_req, body, done) => done(null, body),
+    );
+    const sys = (orgId: string) => ({ actor: "system" as const, orgId });
+    const voicePrompts = () => loadVoicePrompts(ctx.advisor.promptVersion);
+
+    const service = (req: FastifyRequest) => {
+      if (!tokensMatch(env.ADVISOR_SERVICE_TOKEN, req.headers["x-advisor-service-token"])) {
+        throw new AppError(ErrorCode.ADVISOR_TOKEN_INVALID);
+      }
+    };
+    /** Service token + call token for THIS call id. */
+    const callAuth = (req: FastifyRequest, callId: string) => {
+      service(req);
+      const token = req.headers["x-call-token"];
+      const data =
+        typeof token === "string"
+          ? verifyToken<{ o: string; c: string }>(secret, "call", token)
+          : null;
+      if (!data || data.c !== callId) throw new AppError(ErrorCode.ADVISOR_TOKEN_INVALID);
+      return { orgId: data.o, callId: data.c };
+    };
+    const liveCall = async (tx: TenantTx, callId: string) => {
+      const c = await tx.call.findUnique({ where: { id: callId } });
+      if (!c) throw new AppError(ErrorCode.ADVISOR_TOKEN_INVALID);
+      return c;
+    };
+    const vaultOf = async (tx: TenantTx, c: Call) =>
+      openVault(
+        c.sealedVault ? await ctx.encryption.decrypt(tx, c.organizationId, c.sealedVault) : null,
+      );
+
+    const speechProvider = (): "sarvam" | "fake" =>
+      env.VOICE_SPEECH_PROVIDER === "sarvam" ||
+      (env.VOICE_SPEECH_PROVIDER === "auto" && Boolean(env.SARVAM_API_KEY))
+        ? "sarvam"
+        : "fake";
+
+    async function startPayload(tx: TenantTx, call: Call): Promise<StartPayload> {
+      const orgId = call.organizationId;
+      const org = await tx.organization.findUniqueOrThrow({ where: { id: orgId } });
+      const advisor = await loadSettings(tx, orgId);
+      const voice = await getVoiceSettings(tx, orgId);
+      const contact = call.contactId
+        ? await tx.contact.findUnique({ where: { id: call.contactId } })
+        : null;
+      const number = call.phoneNumberId
+        ? await tx.phoneNumber.findUnique({ where: { id: call.phoneNumberId } })
+        : null;
+      const locale = contact?.preferredLocale ?? org.defaultLocale;
+      const prompts = voicePrompts();
+      const names = {
+        name: safeSetting(advisor.advisorName, 40),
+        company: safeSetting(org.name, 120),
+      };
+      const recording = voice.recordingEnabled && call.mode !== "BROWSER_TEXT";
+      // The opening always says the company, that this is an AI assistant and (when recording)
+      // that the call may be recorded. A company's own line is used only if it says the same.
+      const custom =
+        ((number?.greeting ?? {}) as Record<string, string>)[locale] ||
+        ((voice.openingLine ?? {}) as Record<string, string>)[locale] ||
+        "";
+      const builtIn = voicePhrase(
+        prompts,
+        recording ? "opening" : "openingNoRecording",
+        locale,
+        names,
+      );
+      const customOk =
+        custom &&
+        /\bAI\b/.test(custom) &&
+        custom.toLowerCase().includes(org.name.toLowerCase()) &&
+        (!recording || /record|रिकॉर्ड|रेकॉर्ड/i.test(custom));
+      const opening = customOk ? safeSetting(custom, 300) : builtIn;
+      const system = [
+        prompts.system,
+        fill(prompts.persona, {
+          advisorName: names.name,
+          companyName: names.company,
+          tone: advisor.tone === "FORMAL" ? "formal and polite" : "warm and friendly",
+          languages: advisor.languages.filter(isSupportedLocale).join(", "),
+          workingHours: `${advisor.workingDays.join(",")} ${advisor.workStartMinute}-${advisor.workEndMinute}`,
+          humanReplyMinutes: String(advisor.humanReplyMinutes),
+          topicsToAvoid: advisor.topicsToAvoid.map((t) => safeSetting(t, 60)).join("; ") || "none",
+          greeting: "(already said at the start of the call)",
+        }),
+      ].join("\n\n");
+      const usingFake = ctx.advisor.model.name.startsWith("fake");
+      const session = call.advisorSessionId
+        ? await tx.advisorSession.findUnique({ where: { id: call.advisorSessionId } })
+        : null;
+      const voices = { ...DEFAULT_VOICES, ...((voice.voices ?? {}) as Record<string, string>) };
+      return {
+        callId: call.id,
+        callToken: signToken(secret, "call", { o: orgId, c: call.id }, CALL_TOKEN_TTL_MS),
+        enabled: advisor.voiceMode !== "OFF" || call.testMode,
+        testMode: call.testMode,
+        mode: call.mode,
+        direction: call.direction,
+        locale,
+        promptVersion: prompts.id,
+        system,
+        correction: prompts.correction,
+        opening,
+        tools: voiceToolSpecs(),
+        model: {
+          provider: usingFake ? "fake" : "anthropic",
+          name: usingFake ? ctx.advisor.model.name : env.ADVISOR_MODEL,
+          maxTokens: Math.min(env.ADVISOR_MAX_TOKENS, 1024),
+        },
+        speech: { provider: call.mode === "BROWSER_TEXT" ? "fake" : speechProvider(), voices },
+        phrases: Object.fromEntries(
+          Object.keys(prompts.phrases).map((l) => [
+            l,
+            Object.fromEntries(
+              Object.keys(prompts.phrases[l]!).map((k) => [
+                k,
+                voicePhrase(prompts, k as never, l, names),
+              ]),
+            ),
+          ]),
+        ),
+        fillers: prompts.fillers,
+        pronunciations: (voice.pronunciations ?? []) as Array<{ term: string; say: string }>,
+        limits: {
+          maxCallMinutes: voice.maxCallMinutes,
+          silencePromptSeconds: voice.silencePromptSeconds,
+          silenceMaxPrompts: voice.silenceMaxPrompts,
+        },
+        recording,
+        callerVerified: Boolean(session?.verifiedAt),
+      };
+    }
+
+    /** Creates the advisor session for the call (one conversation record, as in chat). */
+    async function openSession(tx: TenantTx, call: Call, verified: boolean) {
+      const session = await tx.advisorSession.create({
+        data: {
+          organizationId: call.organizationId,
+          channel: "VOICE",
+          contactId: call.contactId,
+          testerUserId: call.testMode ? call.requestedByUserId : null,
+          verifiedAt: verified ? new Date() : null,
+          verifiedBy: verified ? "CALLER_ID" : null,
+          introducedAt: new Date(),
+        },
+      });
+      await emitEvent(tx, {
+        type: "advisor.session_started",
+        organizationId: call.organizationId,
+        payload: { sessionId: session.id, channel: "VOICE" },
+        actor: SYSTEM_ACTOR,
+      });
+      return tx.call.update({
+        where: { id: call.id },
+        data: { advisorSessionId: session.id },
+      });
+    }
+
+    /** A caller id matching a verified phone of the contact counts as verified (Prompt 6). */
+    async function callerIdVerified(tx: TenantTx, contactId: string | null, phone: string | null) {
+      if (!contactId || !phone) return false;
+      const p = await tx.contactPhone.findFirst({ where: { contactId, e164: phone } });
+      return Boolean(p?.isVerified);
+    }
+
+    app.post(
+      "/internal/voice/calls/inbound",
+      {
+        schema: {
+          tags,
+          summary:
+            "Voice agent: an incoming phone call (matched to its company by the dialled number)",
+          body: z.object({
+            roomName: z.string().min(1).max(200),
+            dialledNumber: z.string().min(5).max(30),
+            callerNumber: z.string().max(30).nullable().default(null),
+            providerCallId: z.string().max(200).nullable().default(null),
+          }),
+          response: { 200: startSchema },
+        },
+      },
+      async (req) => {
+        service(req);
+        const dialled = normalizePhone(req.body.dialledNumber);
+        const rows = dialled
+          ? await db.prisma.$queryRaw<
+              {
+                organization_id: string;
+                phone_number_id: string;
+                purpose: string;
+                status: string;
+              }[]
+            >`SELECT organization_id, phone_number_id, purpose::text AS purpose, status::text AS status
+                FROM voice_number_lookup(${dialled})`
+          : [];
+        const match = rows[0];
+        if (!match || match.status !== "ACTIVE" || match.purpose !== "INBOUND_ADVISOR") {
+          // Logged without the numbers themselves.
+          req.log.warn(
+            { known: Boolean(match) },
+            "voice: incoming call to an unknown or inactive number rejected",
+          );
+          throw new AppError(ErrorCode.NOT_FOUND);
+        }
+        const orgId = match.organization_id;
+        const caller = req.body.callerNumber ? normalizePhone(req.body.callerNumber) : null;
+        return db.withContext(sys(orgId), async (tx) => {
+          const existing = await tx.call.findUnique({ where: { roomName: req.body.roomName } });
+          if (existing) return startPayload(tx, existing);
+          const who = caller ? await contactForCaller(tx, orgId, caller, SYSTEM_ACTOR) : null;
+          let call = await tx.call.create({
+            data: {
+              organizationId: orgId,
+              direction: "INBOUND",
+              mode: "PHONE",
+              status: "IN_PROGRESS",
+              fromNumber: caller,
+              toNumber: dialled,
+              phoneNumberId: match.phone_number_id,
+              contactId: who?.contactId ?? null,
+              enquiryId: who?.enquiryId ?? null,
+              roomName: req.body.roomName,
+              providerCallId: req.body.providerCallId,
+              answeredAt: new Date(),
+            },
+          });
+          const voice = await getVoiceSettings(tx, orgId);
+          if (voice.recordingEnabled) {
+            call = await tx.call.update({
+              where: { id: call.id },
+              data: { recordingState: "RECORDING" },
+            });
+          }
+          call = await openSession(
+            tx,
+            call,
+            await callerIdVerified(tx, call.contactId, caller ?? null),
+          );
+          await emitEvent(tx, {
+            type: "call.started",
+            organizationId: orgId,
+            payload: { callId: call.id, direction: "INBOUND" },
+            actor: SYSTEM_ACTOR,
+          });
+          return startPayload(tx, call);
+        });
+      },
+    );
+
+    app.post(
+      "/internal/voice/calls/:callId/start",
+      {
+        schema: {
+          tags,
+          summary:
+            "Voice agent: an outgoing or browser call it was dispatched to (call id from room metadata)",
+          params: z.object({ callId: z.uuid() }),
+          response: { 200: startSchema },
+        },
+      },
+      async (req) => {
+        service(req);
+        const rows = await db.prisma.$queryRaw<{ organization_id: string }[]>`
+          SELECT organization_id FROM voice_call_lookup(${req.params.callId}::uuid, NULL)`;
+        const orgId = rows[0]?.organization_id;
+        if (!orgId) throw new AppError(ErrorCode.NOT_FOUND);
+        return db.withContext(sys(orgId), async (tx) => {
+          let call = await tx.call.findUniqueOrThrow({ where: { id: req.params.callId } });
+          if (call.endedAt) throw new AppError(ErrorCode.NOT_FOUND);
+          const voice = await getVoiceSettings(tx, orgId);
+          if (call.status === "RINGING") {
+            call = await tx.call.update({
+              where: { id: call.id },
+              data: {
+                status: "IN_PROGRESS",
+                answeredAt: new Date(),
+                recordingState:
+                  voice.recordingEnabled && call.mode !== "BROWSER_TEXT" ? "RECORDING" : "OFF",
+              },
+            });
+            await emitEvent(tx, {
+              type: "call.started",
+              organizationId: orgId,
+              payload: { callId: call.id, direction: call.direction },
+              actor: SYSTEM_ACTOR,
+            });
+          }
+          if (!call.advisorSessionId) {
+            // Outgoing to the contact's own number: verified when that number is verified.
+            call = await openSession(
+              tx,
+              call,
+              await callerIdVerified(tx, call.contactId, call.toNumber),
+            );
+          }
+          return startPayload(tx, call);
+        });
+      },
+    );
+
+    app.post(
+      "/internal/voice/calls/:callId/caller",
+      {
+        schema: {
+          tags,
+          summary: "Voice agent: what the caller said (final transcript); returns what to do",
+          params: z.object({ callId: z.uuid() }),
+          body: z.object({
+            text: z.string().trim().min(1).max(2000),
+            sttFinalMs: z.number().int().min(0).max(600_000).nullable().default(null),
+            locale: z.string().max(10).nullable().default(null),
+          }),
+          response: {
+            200: z.object({
+              seq: z.number().int(),
+              locale: z.string(),
+              action: z.enum(["RESPOND", "HANDOVER", "END_DONT_CALL"]),
+              reason: z.string().nullable(),
+              /** Say this first (sensitive number warning, recording stopped). */
+              sayFirst: z.array(z.string()),
+              stopRecording: z.boolean(),
+              /** The caller's words for the model: masked, inside the turn's context block. */
+              modelMessage: z.string(),
+            }),
+          },
+        },
+      },
+      async (req) => {
+        const c = callAuth(req, req.params.callId);
+        const prompts = voicePrompts();
+        return db.withContext(sys(c.orgId), async (tx) => {
+          const call = await liveCall(tx, c.callId);
+          if (call.endedAt) throw new AppError(ErrorCode.CONFLICT);
+          const org = await tx.organization.findUniqueOrThrow({ where: { id: c.orgId } });
+          const settings = await loadSettings(tx, c.orgId);
+          const session = call.advisorSessionId
+            ? await tx.advisorSession.findUnique({ where: { id: call.advisorSessionId } })
+            : null;
+          const text = req.body.text;
+          const redacted = redactForTranscript(text);
+
+          // Language: follow the caller turn by turn.
+          const detected = detectLanguage(text);
+          const sttLocale = req.body.locale?.split("-")[0];
+          const confident = detected.confidence >= 0.6 && text.split(/\s+/).length >= 2;
+          const locale =
+            (confident ? detected.locale : null) ??
+            (sttLocale && isSupportedLocale(sttLocale) ? sttLocale : null) ??
+            session?.locale ??
+            org.defaultLocale;
+
+          const seq = await appendCallTurn(tx, call, {
+            speaker: "CALLER",
+            text: redacted.text,
+            locale,
+            sttFinalMs: req.body.sttFinalMs,
+          });
+          const languages = call.languages.includes(locale)
+            ? call.languages
+            : [...call.languages, locale];
+          const names = {
+            name: safeSetting(settings.advisorName, 40),
+            company: safeSetting(org.name, 120),
+          };
+          const sayFirst: string[] = [];
+          let stopRecording = false;
+          let action: "RESPOND" | "HANDOVER" | "END_DONT_CALL" = "RESPOND";
+          let reason: string | null = null;
+
+          if (detectDontCall(text)) {
+            action = "END_DONT_CALL";
+            reason = "DONT_CALL";
+            if (call.contactId && !call.testMode) {
+              for (const purpose of ["MARKETING", "SERVICE"] as const) {
+                await recordConsent(
+                  tx,
+                  c.orgId,
+                  {
+                    contactId: call.contactId,
+                    channel: "CALL",
+                    purpose,
+                    status: "WITHDRAWN",
+                    source: "VOICE_CALL",
+                    evidence: `Caller asked not to be called again during call ${call.id}: "${redacted.text.slice(0, 200)}"`,
+                  },
+                  ACTOR,
+                );
+              }
+            }
+          } else {
+            if (detectRecordingObjection(text) && call.recordingState !== "OBJECTED") {
+              stopRecording = true;
+              sayFirst.push(voicePhrase(prompts, "recordingStopped", locale, names));
+              await tx.call.update({
+                where: { id: call.id },
+                data: { recordingState: "OBJECTED" },
+              });
+              await appendCallTurn(tx, call, {
+                speaker: "SYSTEM",
+                text: "The caller objected to recording; recording stopped for this call.",
+              });
+            }
+            if (redacted.found.some((k) => k !== "OTP")) {
+              sayFirst.push(voicePhrase(prompts, "sensitiveStop", locale, names));
+            }
+            const signals = inspectMessage(text);
+            if (signals.injection) {
+              req.log.warn({ callId: call.id }, "voice: prompt injection attempt detected");
+            }
+            const direct: Array<[boolean, string]> = [
+              [signals.humanRequested, "CUSTOMER_ASKED"],
+              [signals.legalOrTax, "LEGAL_OR_TAX"],
+              [signals.complaint, "COMPLAINT"],
+              [signals.angry, "ANGRY"],
+              [signals.abusive, "ABUSE"],
+            ];
+            const hit = direct.find(([h]) => h);
+            if (hit) {
+              action = "HANDOVER";
+              reason = hit[1];
+            } else if ((await monthSpend(tx, new Date())) >= settings.monthlyBudgetMinor) {
+              action = "HANDOVER";
+              reason = "BUDGET";
+            }
+          }
+
+          // Masked for the model; the placeholders' values stay sealed with the company key.
+          const vault = await vaultOf(tx, call);
+          const masked = maskForModel(text, vault);
+          await tx.call.update({
+            where: { id: call.id },
+            data: {
+              languages,
+              sealedVault: await ctx.encryption.encrypt(tx, c.orgId, sealVault(vault)),
+            },
+          });
+          if (session) {
+            await tx.advisorSession.update({
+              where: { id: session.id },
+              data: { locale, lastCustomerAt: new Date(), turnCount: { increment: 1 } },
+            });
+          }
+          // Contact language: fill an empty (company default) one; otherwise suggest it.
+          if (call.contactId && confident && !call.testMode) {
+            const contact = await tx.contact.findUnique({ where: { id: call.contactId } });
+            if (contact && contact.preferredLocale !== locale) {
+              if (contact.preferredLocaleSource === "DEFAULT") {
+                await tx.contact.updateMany({
+                  where: { id: contact.id, preferredLocaleSource: "DEFAULT" },
+                  data: { preferredLocale: locale, preferredLocaleSource: "AI_ADVISOR" },
+                });
+              } else {
+                const pending = await tx.contactSuggestion.findFirst({
+                  where: { contactId: contact.id, field: "preferredLocale", status: "PENDING" },
+                });
+                if (!pending || JSON.stringify(pending.suggestedValue) !== JSON.stringify(locale)) {
+                  await tx.contactSuggestion.create({
+                    data: {
+                      organizationId: c.orgId,
+                      contactId: contact.id,
+                      field: "preferredLocale",
+                      currentValue: contact.preferredLocale ?? Prisma.JsonNull,
+                      suggestedValue: locale,
+                      source: "AI_ADVISOR",
+                    },
+                  });
+                }
+              }
+            }
+          }
+          const enquiry = call.contactId
+            ? await tx.enquiry.findFirst({
+                where: { contactId: call.contactId, status: { in: ["NEW", "ACTIVE", "ON_HOLD"] } },
+                orderBy: { createdAt: "desc" },
+              })
+            : null;
+          const modelMessage = fill(prompts.context, {
+            channel: "phone call (speech)",
+            today: new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(
+              new Date(),
+            ),
+            isNew: "no",
+            verified: session?.verifiedAt ? "yes" : "no",
+            languageStyle: `${locale}${detected.mixed ? " (mixed with English)" : ""}, spoken`,
+            requirement: enquiry ? JSON.stringify(enquiry.requirement ?? {}) : "nothing yet",
+            notes: [
+              call.contactId ? "" : "The caller is not identified yet.",
+              redacted.found.some((k) => k !== "OTP")
+                ? "The caller started saying a sensitive number; it was removed and they were asked not to share it."
+                : "",
+            ]
+              .filter(Boolean)
+              .join("\n"),
+            message: masked.text,
+          });
+          return { seq, locale, action, reason, sayFirst, stopRecording, modelMessage };
+        });
+      },
+    );
+
+    app.post(
+      "/internal/voice/calls/:callId/tools/:name",
+      {
+        schema: {
+          tags,
+          summary: "Voice agent: run one tool for this call (same gateway and checks as chat)",
+          params: z.object({ callId: z.uuid(), name: z.string().min(1).max(60) }),
+          body: z.object({
+            input: z.record(z.string(), z.unknown()).default({}),
+            locale: z.string().max(10).default("en"),
+          }),
+          response: {
+            200: z.object({
+              ok: z.boolean(),
+              result: z.unknown(),
+              errorCode: z.string().nullable(),
+              handover: z
+                .object({
+                  reason: z.string(),
+                  summary: z.string().nullable(),
+                  needs: z.string().nullable(),
+                })
+                .nullable(),
+              ms: z.number().int(),
+            }),
+          },
+        },
+      },
+      async (req) => {
+        const c = callAuth(req, req.params.callId);
+        if (!voiceToolSpecs().some((t) => t.name === req.params.name)) {
+          return {
+            ok: false,
+            result: { error: "NOT_ALLOWED" },
+            errorCode: "NOT_ALLOWED",
+            handover: null,
+            ms: 0,
+          };
+        }
+        const { call, session, vault } = await db.withContext(sys(c.orgId), async (tx) => {
+          const call = await liveCall(tx, c.callId);
+          if (call.endedAt || !call.advisorSessionId)
+            throw new AppError(ErrorCode.ADVISOR_TOKEN_INVALID);
+          const session = await tx.advisorSession.findUniqueOrThrow({
+            where: { id: call.advisorSessionId },
+          });
+          return { call, session, vault: await vaultOf(tx, call) };
+        });
+        const locale = isSupportedLocale(req.body.locale)
+          ? req.body.locale
+          : (session.locale ?? "en");
+        const effects = emptyEffects();
+        const now = new Date();
+        const result = await executeTool(
+          {
+            db,
+            vault,
+            orgId: c.orgId,
+            session: {
+              id: session.id,
+              channel: "VOICE",
+              contactId: session.contactId,
+              verified: Boolean(session.verifiedAt),
+              locale,
+              conversationId: null,
+              widgetSessionId: null,
+            },
+            customerMessage: { id: null, text: "" },
+            now,
+            // Talk to the advisor: tools read real data, nothing is saved or sent.
+            dryRun: call.testMode,
+            actor: ACTOR,
+            services: ctx.advisor.services,
+            effects,
+          },
+          req.params.name,
+          req.body.input,
+        );
+        if (effects.injectedSources.length) {
+          req.log.warn(
+            { callId: call.id },
+            "voice: instructions found in knowledge passages were withheld",
+          );
+        }
+        if (!result.ok && result.errorCode === "TOOL_ERROR") {
+          req.log.error({ tool: result.name, callId: call.id }, "voice tool failed");
+        }
+        const output = result.ok
+          ? addSpeakable(result.output, locale, now)
+          : JSON.parse(result.content);
+        await db.withContext(sys(c.orgId), async (tx) => {
+          await tx.callToolUse.create({
+            data: {
+              organizationId: c.orgId,
+              callId: call.id,
+              name: result.name,
+              ok: result.ok,
+              output: result.ok
+                ? (JSON.parse(JSON.stringify(output)) as Prisma.InputJsonValue)
+                : Prisma.JsonNull,
+              errorCode: result.errorCode,
+              durationMs: result.ms,
+            },
+          });
+          if (effects.verifiedContactId) {
+            await tx.call.update({
+              where: { id: call.id },
+              data: { contactId: effects.verifiedContactId },
+            });
+          }
+        });
+        return {
+          ok: result.ok,
+          result: output,
+          errorCode: result.errorCode,
+          handover: effects.handover,
+          ms: result.ms,
+        };
+      },
+    );
+
+    app.post(
+      "/internal/voice/calls/:callId/check",
+      {
+        schema: {
+          tags,
+          summary:
+            "Voice agent: grounding check of one sentence before it is spoken (target < 50 ms)",
+          params: z.object({ callId: z.uuid() }),
+          body: z.object({ text: z.string().min(1).max(2000) }),
+          response: {
+            200: z.object({
+              ok: z.boolean(),
+              checked: z.number().int(),
+              misses: z.array(z.object({ kind: z.string(), text: z.string() })),
+              ms: z.number(),
+            }),
+          },
+        },
+      },
+      async (req) => {
+        const started = performance.now();
+        const c = callAuth(req, req.params.callId);
+        const report = await db.withContext(sys(c.orgId), async (tx) => {
+          await liveCall(tx, c.callId); // the token's company must own the call
+          const [tools, callerLines, settings] = await Promise.all([
+            tx.callToolUse.findMany({
+              where: { callId: c.callId, ok: true },
+              select: { output: true },
+            }),
+            tx.callTurn.findMany({
+              where: { callId: c.callId, speaker: "CALLER" },
+              select: { text: true },
+              orderBy: { seq: "asc" },
+            }),
+            loadSettings(tx, c.orgId),
+          ]);
+          return checkSpokenSentence(req.body.text, {
+            toolResults: tools.map((t) => t.output),
+            callerText: callerLines.map((l) => l.text).join("\n"),
+            context: [
+              String(settings.humanReplyMinutes),
+              String(Math.floor(settings.workStartMinute / 60)),
+              String(Math.floor(settings.workEndMinute / 60)),
+            ],
+          });
+        });
+        return { ...report, ms: Math.round((performance.now() - started) * 10) / 10 };
+      },
+    );
+
+    app.post(
+      "/internal/voice/calls/:callId/agent",
+      {
+        schema: {
+          tags,
+          summary: "Voice agent: what the agent said (with speed measurements and model usage)",
+          params: z.object({ callId: z.uuid() }),
+          body: z.object({
+            text: z.string().max(4000),
+            locale: z.string().max(10).nullable().default(null),
+            grounding: z
+              .enum(["NOT_NEEDED", "PASSED", "PASSED_ON_RETRY", "FAILED"])
+              .default("NOT_NEEDED"),
+            misses: z.array(z.string().max(200)).max(20).default([]),
+            interrupted: z.boolean().default(false),
+            metrics: metricsSchema.default({
+              sttFinalMs: null,
+              llmFirstTokenMs: null,
+              groundingMs: null,
+              ttsFirstAudioMs: null,
+              totalMs: null,
+            }),
+            usage: z
+              .object({
+                model: z.string().max(100),
+                inputTokens: z.number().int().min(0),
+                outputTokens: z.number().int().min(0),
+              })
+              .nullable()
+              .default(null),
+            speaker: z.enum(["AGENT", "SYSTEM"]).default("AGENT"),
+          }),
+          response: { 200: z.object({ seq: z.number().int() }) },
+        },
+      },
+      async (req) => {
+        const c = callAuth(req, req.params.callId);
+        const b = req.body;
+        return db.withContext(sys(c.orgId), async (tx) => {
+          const call = await liveCall(tx, c.callId);
+          const cost = b.usage
+            ? estimateCostPaise(
+                b.usage.model,
+                {
+                  inputTokens: b.usage.inputTokens,
+                  outputTokens: b.usage.outputTokens,
+                  cacheReadTokens: 0,
+                  cacheWriteTokens: 0,
+                },
+                ctx.advisor.usdToInr,
+              )
+            : 0n;
+          const seq = await appendCallTurn(tx, call, {
+            speaker: b.speaker,
+            text: redactAgentLine(b.text) + (b.interrupted ? " …" : ""),
+            locale: b.locale,
+            llmFirstTokenMs: b.metrics.llmFirstTokenMs,
+            groundingMs: b.metrics.groundingMs,
+            ttsFirstAudioMs: b.metrics.ttsFirstAudioMs,
+            totalMs: b.metrics.totalMs,
+            sttFinalMs: b.metrics.sttFinalMs,
+            grounding: b.speaker === "AGENT" ? b.grounding : null,
+            groundingMisses: b.misses,
+            inputTokens: b.usage?.inputTokens ?? 0,
+            outputTokens: b.usage?.outputTokens ?? 0,
+          });
+          if (cost > 0n) {
+            await tx.call.update({
+              where: { id: call.id },
+              data: { modelMinor: { increment: cost } },
+            });
+            if (call.advisorSessionId) {
+              await tx.advisorSession.update({
+                where: { id: call.advisorSessionId },
+                data: { costMinor: { increment: cost } },
+              });
+            }
+          }
+          return { seq };
+        });
+      },
+    );
+
+    app.post(
+      "/internal/voice/calls/:callId/transfer",
+      {
+        schema: {
+          tags,
+          summary: "Voice agent: who to transfer the caller to (null outside working hours)",
+          params: z.object({ callId: z.uuid() }),
+          body: z.object({
+            reason: z.string().max(40),
+            needs: z.string().max(300).nullable().default(null),
+            locale: z.string().max(10).default("en"),
+          }),
+          response: {
+            200: z.object({
+              target: transferTargetSchema.pick({ name: true, phone: true }).nullable(),
+              outsideHours: z.boolean(),
+              whisper: z.string(),
+              callingNumber: z.string().nullable(),
+            }),
+          },
+        },
+      },
+      async (req) => {
+        const c = callAuth(req, req.params.callId);
+        return db.withContext(sys(c.orgId), async (tx) => {
+          const call = await liveCall(tx, c.callId);
+          const settings = await loadSettings(tx, c.orgId);
+          const voice = await getVoiceSettings(tx, c.orgId);
+          const number = call.phoneNumberId
+            ? await tx.phoneNumber.findUnique({ where: { id: call.phoneNumberId } })
+            : null;
+          const hours = (number?.workingHours as WorkingHours | null) ?? companyHours(settings);
+          const now = new Date();
+          const contact = call.contactId
+            ? await tx.contact.findUnique({ where: { id: call.contactId } })
+            : null;
+          const teamIds = contact?.ownerUserId
+            ? (
+                await tx.teamMember.findMany({
+                  where: { userId: contact.ownerUserId },
+                  select: { teamId: true },
+                })
+              ).map((t) => t.teamId)
+            : [];
+          const list = z.array(transferTargetSchema).catch([]).parse(voice.transferList);
+          const open = withinHours(hours, now);
+          const target = open
+            ? pickTransferTarget(list, {
+                at: now,
+                locale: req.body.locale,
+                companyHours: hours,
+                teamIds,
+              })
+            : null;
+          const outbound = await tx.phoneNumber.findFirst({
+            where: { purpose: "OUTBOUND_SERVICE", status: "ACTIVE" },
+          });
+          await tx.call.update({
+            where: { id: call.id },
+            data: {
+              handover: {
+                reason: req.body.reason,
+                target: target?.name ?? null,
+                result: target ? "DIALLING" : open ? "NO_ONE_AVAILABLE" : "OUTSIDE_HOURS",
+              },
+            },
+          });
+          await appendCallTurn(tx, call, {
+            speaker: "SYSTEM",
+            text: target
+              ? `Transfer requested (${req.body.reason}); calling ${target.name}.`
+              : `Transfer requested (${req.body.reason}); ${open ? "nobody on the transfer list is available" : "outside working hours"}.`,
+          });
+          return {
+            target: target ? { name: target.name, phone: target.phone } : null,
+            outsideHours: !open,
+            whisper: whisperSummary({
+              contactName: contact?.name ?? null,
+              locale: req.body.locale,
+              reason: req.body.reason,
+              needs: req.body.needs,
+            }),
+            callingNumber: outbound?.e164 ?? call.toNumber,
+          };
+        });
+      },
+    );
+
+    app.post(
+      "/internal/voice/calls/:callId/transfer/result",
+      {
+        schema: {
+          tags,
+          summary: "Voice agent: the transfer was answered (call handed over) or not",
+          params: z.object({ callId: z.uuid() }),
+          body: z.object({ answered: z.boolean() }),
+          response: { 200: okSchema },
+        },
+      },
+      async (req) => {
+        const c = callAuth(req, req.params.callId);
+        await db.withContext(sys(c.orgId), async (tx) => {
+          const call = await liveCall(tx, c.callId);
+          const h = (call.handover ?? {}) as Record<string, unknown>;
+          await tx.call.update({
+            where: { id: call.id },
+            data: {
+              handover: { ...h, result: req.body.answered ? "CONNECTED" : "NO_ANSWER" },
+              outcome: req.body.answered ? "TRANSFERRED" : call.outcome,
+            },
+          });
+          await appendCallTurn(tx, call, {
+            speaker: "SYSTEM",
+            text: req.body.answered
+              ? "The team member answered; the caller was connected."
+              : "Nobody answered the transfer within 25 seconds.",
+          });
+          if (req.body.answered && call.advisorSessionId) {
+            await tx.advisorSession.update({
+              where: { id: call.advisorSessionId },
+              data: {
+                status: "HUMAN",
+                handoverReason: String(h.reason ?? "CUSTOMER_ASKED"),
+                handedOverAt: new Date(),
+              },
+            });
+          }
+        });
+        return { ok: true as const };
+      },
+    );
+
+    app.post(
+      "/internal/voice/calls/:callId/callback",
+      {
+        schema: {
+          tags,
+          summary:
+            "Voice agent: the caller wants a call back (task and alert for the contact's owner)",
+          params: z.object({ callId: z.uuid() }),
+          body: z.object({
+            preferredTime: z.string().trim().max(200).nullable().default(null),
+            reason: z.string().max(60).default("CALLBACK"),
+          }),
+          response: { 200: okSchema },
+        },
+      },
+      async (req) => {
+        const c = callAuth(req, req.params.callId);
+        await db.withContext(sys(c.orgId), async (tx) => {
+          const call = await liveCall(tx, c.callId);
+          await appendCallTurn(tx, call, {
+            speaker: "SYSTEM",
+            text: `Callback requested${req.body.preferredTime ? ` (preferred time: ${redactForTranscript(req.body.preferredTime).text})` : ""}.`,
+          });
+          await tx.call.update({ where: { id: call.id }, data: { outcome: "CALLBACK_REQUESTED" } });
+          if (call.testMode) return;
+          await createCallbackTask(tx, call, req.body.reason, req.body.preferredTime);
+        });
+        return { ok: true as const };
+      },
+    );
+
+    app.post(
+      "/internal/voice/calls/:callId/events",
+      {
+        schema: {
+          tags,
+          summary: "Voice agent: something happened on the call (failures, silence, keypad 0)",
+          params: z.object({ callId: z.uuid() }),
+          body: z.object({
+            kind: z.enum([
+              "STT_FAILED",
+              "TTS_FAILED",
+              "MODEL_TIMEOUT",
+              "MODEL_FAILED",
+              "SILENCE_PROMPT",
+              "SILENCE_END",
+              "MAX_LENGTH_WARNING",
+              "MAX_LENGTH_END",
+              "KEYPAD_0",
+              "SENSITIVE_INTERRUPTED",
+            ]),
+          }),
+          response: { 200: okSchema },
+        },
+      },
+      async (req) => {
+        const c = callAuth(req, req.params.callId);
+        const kind = req.body.kind;
+        await db.withContext(sys(c.orgId), async (tx) => {
+          const call = await liveCall(tx, c.callId);
+          await appendCallTurn(tx, call, { speaker: "SYSTEM", text: EVENT_TEXT[kind] ?? kind });
+          if ((kind === "STT_FAILED" || kind === "TTS_FAILED") && !call.testMode) {
+            await createCallbackTask(tx, call, kind, null);
+            await tx.call.update({
+              where: { id: call.id },
+              data: { failureReason: kind, outcome: "CALLBACK_REQUESTED" },
+            });
+          }
+        });
+        return { ok: true as const };
+      },
+    );
+
+    async function createCallbackTask(
+      tx: TenantTx,
+      call: Call,
+      reason: string,
+      preferredTime: string | null,
+    ) {
+      const contact = call.contactId
+        ? await tx.contact.findUnique({ where: { id: call.contactId } })
+        : null;
+      let owner = contact?.ownerUserId ?? null;
+      if (owner) {
+        const active = await tx.membership.findFirst({
+          where: { userId: owner, status: "ACTIVE" },
+        });
+        if (!active) owner = null;
+      }
+      owner ??= await pickAssignee(tx, { locale: contact?.preferredLocale ?? null });
+      if (!owner) return;
+      const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(
+        new Date(),
+      );
+      const title = `Call back ${contact?.name ?? call.fromNumber ?? "caller"} (AI call: ${reason.replace(/_/g, " ").toLowerCase()})${preferredTime ? ` - preferred: ${redactForTranscript(preferredTime).text.slice(0, 80)}` : ""}`;
+      const existing = await tx.crmTask.findFirst({
+        where: { contactId: call.contactId, title, status: "OPEN" },
+      });
+      if (!existing) {
+        await tx.crmTask.create({
+          data: {
+            organizationId: call.organizationId,
+            title: title.slice(0, 200),
+            contactId: call.contactId,
+            ownerUserId: owner,
+            dueDate: new Date(`${today}T00:00:00Z`),
+            priority: "HIGH",
+          },
+        });
+      }
+      const user = await tx.user.findUnique({ where: { id: owner } });
+      const org = await tx.organization.findUniqueOrThrow({ where: { id: call.organizationId } });
+      await notifyUser(tx, {
+        organizationId: call.organizationId,
+        userId: owner,
+        kind: "CUSTOMER_MESSAGE",
+        title: user?.locale === "hi" ? "AI कॉल: कॉल बैक का अनुरोध" : "AI call: callback requested",
+        body: title,
+        link: `/voice/calls/${call.id}`,
+        dedupeKey: `voice-callback:${call.id}`,
+        locale: user?.locale ?? "en",
+        companyName: org.name,
+      });
+    }
+
+    app.post(
+      "/internal/voice/calls/:callId/recording",
+      {
+        bodyLimit: 64 * 1024 * 1024,
+        schema: {
+          tags,
+          summary: "Voice agent: the call recording (WAV); stored encrypted with the company key",
+          params: z.object({ callId: z.uuid() }),
+          response: { 200: okSchema },
+        },
+      },
+      async (req) => {
+        const c = callAuth(req, req.params.callId);
+        const body = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+        if (body.length < 44 || body.subarray(0, 4).toString("ascii") !== "RIFF") {
+          throw new AppError(ErrorCode.VALIDATION_FAILED);
+        }
+        await db.withContext(sys(c.orgId), async (tx) => {
+          const call = await liveCall(tx, c.callId);
+          // Never stored when the caller objected, recording was off, or this was a test call.
+          if (call.recordingState === "OBJECTED" || call.testMode) return;
+          const voice = await getVoiceSettings(tx, c.orgId);
+          if (!voice.recordingEnabled) return;
+          const sealed = await ctx.encryption.encrypt(tx, c.orgId, body.toString("base64"));
+          const key = `organizations/${c.orgId}/calls/${call.id}/recording.wav.sealed`;
+          await ctx.storage.putObject(key, Buffer.from(sealed, "utf8"), "application/octet-stream");
+          await tx.call.update({
+            where: { id: call.id },
+            data: {
+              recordingKey: key,
+              recordingState: "STORED",
+              recordingDeleteAt: new Date(Date.now() + voice.recordingRetentionDays * 86_400_000),
+            },
+          });
+        });
+        return { ok: true as const };
+      },
+    );
+
+    app.post(
+      "/internal/voice/calls/:callId/end",
+      {
+        schema: {
+          tags,
+          summary: "Voice agent: the call ended (after-call work follows in the worker)",
+          params: z.object({ callId: z.uuid() }),
+          body: z.object({
+            status: z
+              .enum(["COMPLETED", "NO_ANSWER", "BUSY", "FAILED", "TRANSFERRED"])
+              .default("COMPLETED"),
+            reason: z.string().max(60).nullable().default(null),
+            usage: z
+              .object({
+                sttSeconds: z.number().min(0).max(36_000).default(0),
+                ttsCharacters: z.number().int().min(0).max(1_000_000).default(0),
+                speechProvider: z.enum(["sarvam", "fake"]).default("fake"),
+              })
+              .default({ sttSeconds: 0, ttsCharacters: 0, speechProvider: "fake" }),
+          }),
+          response: { 200: okSchema },
+        },
+      },
+      async (req) => {
+        const c = callAuth(req, req.params.callId);
+        const u = req.body.usage;
+        await db.withContext(sys(c.orgId), async (tx) => {
+          const call = await liveCall(tx, c.callId);
+          if (u.speechProvider === "sarvam") {
+            // Estimates from Sarvam's list prices (re-check docs/setup/sarvam.md): speech-to-text
+            // about ₹30 per hour, text-to-speech about ₹15 per 10,000 characters.
+            await tx.call.update({
+              where: { id: call.id },
+              data: {
+                sttMinor: BigInt(Math.ceil((u.sttSeconds / 3600) * 3000)),
+                ttsMinor: BigInt(Math.ceil((u.ttsCharacters / 10_000) * 1500)),
+              },
+            });
+          }
+          await endCall(tx, call.id, req.body.status, {
+            failureReason: req.body.reason,
+            actor: SYSTEM_ACTOR,
+          });
+        });
+        await ctx.voiceRooms.closeRoom(`call-${c.callId}`).catch(() => undefined);
+        return { ok: true as const };
+      },
+    );
+
+    app.post(
+      "/internal/voice/fake-model",
+      {
+        schema: {
+          tags,
+          summary:
+            "Tests and local use: the FAKE advisor model for the voice agent (refused with a real model)",
+          body: z.object({
+            system: z.string(),
+            messages: z.array(z.record(z.string(), z.unknown())),
+            tools: z.array(z.record(z.string(), z.unknown())),
+          }),
+          response: {
+            200: z.object({
+              content: z.array(z.record(z.string(), z.unknown())),
+              model: z.string(),
+            }),
+          },
+        },
+      },
+      async (req) => {
+        service(req);
+        if (!ctx.advisor.model.name.startsWith("fake") || env.NODE_ENV === "production") {
+          throw new AppError(ErrorCode.NOT_FOUND);
+        }
+        const response = await ctx.advisor.model.generate({
+          system: req.body.system,
+          messages: req.body.messages as unknown as ChatMessage[],
+          tools: req.body.tools as never,
+        });
+        return {
+          content: response.content as unknown as Record<string, unknown>[],
+          model: response.model,
+        };
+      },
+    );
+  };
+
+const EVENT_TEXT: Record<string, string> = {
+  STT_FAILED:
+    "Speech recognition failed; the caller heard the apology and a callback was arranged.",
+  TTS_FAILED:
+    "Speech output failed; the caller heard the recorded apology and a callback was arranged.",
+  MODEL_TIMEOUT: "The AI model was slow; a filler was said and the request retried.",
+  MODEL_FAILED: "The AI model failed twice; the caller was offered a person.",
+  SILENCE_PROMPT: "Silence: the caller was asked if they are still there.",
+  SILENCE_END: "No answer after the silence prompts; the call was ended politely.",
+  MAX_LENGTH_WARNING: "The caller was told the call is about to reach its maximum length.",
+  MAX_LENGTH_END: "The call reached its maximum length and was ended politely.",
+  KEYPAD_0: "The caller pressed 0 for a person.",
+  SENSITIVE_INTERRUPTED:
+    "The caller started saying a sensitive number and was asked not to share it.",
+};

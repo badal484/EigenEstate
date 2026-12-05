@@ -1,0 +1,19 @@
+{
+  "review": "complete",
+  "opening": "Hello, this is {{name}}, the AI assistant of {{company}}. This call may be recorded for quality. How can I help you?",
+  "openingNoRecording": "Hello, this is {{name}}, the AI assistant of {{company}}. How can I help you?",
+  "silencePrompt": "Are you still there?",
+  "silenceGoodbye": "I cannot hear you, so I will end the call now. Thank you for calling {{company}}.",
+  "maxLengthWarning": "We have about a minute left on this call. Is there anything else I can help with?",
+  "maxLengthGoodbye": "Thank you for your time. A team member will follow up with you. Goodbye.",
+  "recordingStopped": "Of course. I have stopped recording this call.",
+  "transferring": "I am connecting you to a team member now. Please stay on the line.",
+  "transferFailed": "Sorry, no one could take the call right now. When would be a good time for us to call you back?",
+  "outsideHours": "Our team is not in the office right now. When would be a good time for a call back?",
+  "callbackNoted": "Thank you. I have noted it, and a team member will call you back.",
+  "dontCallConfirm": "Understood. We will not call you again. Thank you, goodbye.",
+  "sensitiveStop": "Sorry to interrupt. Please do not share Aadhaar, card numbers, PINs or passwords on this call.",
+  "fallback": "Sorry, I do not have confirmed information on that. Would you like me to connect you to a team member?",
+  "apology": "Sorry, we are having trouble with the line. A team member will call you back shortly.",
+  "goodbye": "Thank you for calling {{company}}. Goodbye."
+}

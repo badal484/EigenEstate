@@ -1,4 +1,5 @@
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadBucketCommand,
   PutObjectCommand,
@@ -13,6 +14,8 @@ export interface Storage {
   putObject(key: string, body: Buffer, contentType: string): Promise<void>;
   /** Null if the file does not exist. */
   getObject(key: string): Promise<{ body: Buffer; contentType: string } | null>;
+  /** Removes a file; no error if it is already gone. */
+  deleteObject(key: string): Promise<void>;
 }
 
 export function createS3Storage(env: ApiEnv): Storage {
@@ -41,6 +44,9 @@ export function createS3Storage(env: ApiEnv): Storage {
         }),
         timeout(10_000),
       );
+    },
+    async deleteObject(key) {
+      await client.send(new DeleteObjectCommand({ Bucket: env.S3_BUCKET, Key: key }), timeout(10_000));
     },
     async getObject(key) {
       try {

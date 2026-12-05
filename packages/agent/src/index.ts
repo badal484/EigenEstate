@@ -16,3 +16,6 @@ export * from "./runtime/sessions.ts";
 export * from "./runtime/turn.ts";
 export * from "./tools/index.ts";
 export * from "./setup.ts";
+export * from "./voice/index.ts";
+export * from "./voice/rooms.ts";
+export * from "./voice/after-call.ts";

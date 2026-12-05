@@ -1,0 +1,482 @@
+/**
+ * Voice advisor API (Prompt 6): settings and numbers (series rules), Call with AI (canContact),
+ * the voice gateway (service token + per-call token), webhooks (signature, stored once),
+ * recordings, test calls in text mode and company isolation.
+ */
+import { randomUUID } from "node:crypto";
+import { signToken } from "@eigen/agent";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { createContact, crmCompany, expectStatus, fakePhone } from "./crm-helpers.ts";
+import { api, errorCode, type IntApp, intApp } from "./int-helpers.ts";
+import { testEnv } from "./helpers.ts";
+
+let t: IntApp;
+let a: Awaited<ReturnType<typeof crmCompany>>;
+let b: Awaited<ReturnType<typeof crmCompany>>;
+const env = testEnv();
+const SERVICE = { "x-advisor-service-token": env.ADVISOR_SERVICE_TOKEN };
+const promo = () => `+911400${String(Math.floor(Math.random() * 1_000_000)).padStart(6, "0")}`;
+
+beforeAll(async () => {
+  t = await intApp();
+  a = await crmCompany(t);
+  b = await crmCompany(t);
+});
+afterAll(async () => t?.close());
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+const internal = (path: string, body: unknown, headers: Record<string, string> = {}) =>
+  t.app.inject({
+    method: "POST",
+    url: api(`/internal/voice${path}`),
+    headers: { ...SERVICE, ...headers },
+    payload: body as Record<string, unknown>,
+  });
+
+async function addNumber(
+  company: { owner: { browser: typeof a.owner.browser } },
+  body: Record<string, unknown>,
+) {
+  return company.owner.browser.post(api("/voice/numbers"), {
+    provider: "FAKE",
+    label: "Test line",
+    ...body,
+  });
+}
+
+/** An incoming call to company's number from `caller`; returns the start payload. */
+async function inbound(dialled: string, caller: string | null = fakePhone()) {
+  return internal("/calls/inbound", {
+    roomName: `call-${randomUUID()}`,
+    dialledNumber: dialled,
+    callerNumber: caller,
+    providerCallId: `plivo-${randomUUID()}`,
+  });
+}
+
+describe("voice settings and phone numbers", () => {
+  it("owners change settings; agents cannot; company B keeps its own", async () => {
+    const s = expectStatus(await a.owner.browser.get(api("/voice/settings")), 200);
+    expect(s.maxCallMinutes).toBe(15);
+    expect(s.recordingRetentionDays).toBe(90);
+    expect(s.usingFakeSpeech).toBe(true);
+    const updated = expectStatus(
+      await a.owner.browser.put(api("/voice/settings"), {
+        ...s,
+        maxCallMinutes: 10,
+        pronunciations: [{ term: "Godrej Woods", say: "go-rej woods" }],
+        transferList: [{ name: "Sales desk", phone: fakePhone(), locales: ["en", "hi"] }],
+      }),
+      200,
+    );
+    expect(updated.maxCallMinutes).toBe(10);
+    expect(updated.pronunciations).toHaveLength(1);
+    expect(errorCode(await a.agent1.browser.get(api("/voice/settings")))).toBe("FORBIDDEN");
+    expect(
+      expectStatus(await b.owner.browser.get(api("/voice/settings")), 200).maxCallMinutes,
+    ).toBe(15);
+  });
+
+  it("a number's series must fit its purpose (140 for promotional calls)", async () => {
+    expect(
+      errorCode(
+        await addNumber(a, {
+          e164: fakePhone(),
+          purpose: "OUTBOUND_PROMOTIONAL",
+          series: "MOBILE",
+        }),
+      ),
+    ).toBe("NUMBER_SERIES_MISMATCH");
+    expect(
+      errorCode(
+        await addNumber(a, { e164: promo(), purpose: "OUTBOUND_SERVICE", series: "SERIES_140" }),
+      ),
+    ).toBe("NUMBER_SERIES_MISMATCH");
+    const ok = expectStatus(
+      await addNumber(a, { e164: promo(), purpose: "OUTBOUND_PROMOTIONAL", series: "SERIES_140" }),
+      200,
+    );
+    expect(ok.series).toBe("SERIES_140");
+    // The same number cannot be added twice, even by another company.
+    expect(
+      errorCode(
+        await addNumber(b, {
+          e164: ok.e164,
+          purpose: "OUTBOUND_PROMOTIONAL",
+          series: "SERIES_140",
+        }),
+      ),
+    ).toBe("NUMBER_IN_USE");
+    // Company B neither sees nor changes A's number.
+    const listB = expectStatus(await b.owner.browser.get(api("/voice/numbers")), 200);
+    expect(listB.items.map((n: { id: string }) => n.id)).not.toContain(ok.id);
+    expect(errorCode(await b.owner.browser.delete(api(`/voice/numbers/${ok.id}`)))).toBe(
+      "NOT_FOUND",
+    );
+  });
+});
+
+describe("Call with AI", () => {
+  it("is refused without consent or a fitting number; allowed otherwise", async () => {
+    // A fixed weekday morning in India (calls are only allowed 09:00-21:00). A fresh company
+    // is used so no other test's sign-in sees the moved clock.
+    const t3 = await intApp({ env: { SESSION_IDLE_HOURS: "48" } });
+    const ist = new Date(Date.now() + 5.5 * 3_600_000);
+    const next11 =
+      Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate(), 11) - 5.5 * 3_600_000;
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(next11 > Date.now() ? next11 : next11 + 86_400_000)); // 11:00 India time
+    const c3 = await crmCompany(t3);
+    const owner = c3.owner.browser;
+    const c = await createContact(owner);
+    const check = await owner.get(api(`/voice/contacts/${c.id}/can-call`));
+    expect(expectStatus(check, 200)).toMatchObject({ allowed: false, reason: "NO_CONSENT" });
+    expect(errorCode(await owner.post(api("/voice/calls"), { contactId: c.id }))).toBe(
+      "CALL_BLOCKED",
+    );
+    expectStatus(
+      await owner.post(api(`/crm/contacts/${c.id}/consents`), {
+        channel: "CALL",
+        purpose: "SERVICE",
+        status: "GRANTED",
+        source: "form",
+        evidence: "asked for a call back on the website",
+      }),
+      201,
+    );
+    // Consent given, but no service number yet.
+    expect(errorCode(await owner.post(api("/voice/calls"), { contactId: c.id }))).toBe(
+      "NO_CALLING_NUMBER",
+    );
+    expectStatus(
+      await addNumber(c3, { e164: fakePhone(), purpose: "OUTBOUND_SERVICE", series: "MOBILE" }),
+      200,
+    );
+    const call = expectStatus(await owner.post(api("/voice/calls"), { contactId: c.id }), 200);
+    // Only one AI call at a time per contact: never a dialling campaign.
+    expect(errorCode(await owner.post(api("/voice/calls"), { contactId: c.id }))).toBe("CONFLICT");
+    const events = await t3.db.withOrg(c3.orgId, (tx) =>
+      tx.outboxEvent.findMany({ where: { type: "call.requested" } }),
+    );
+    expect(events.some((e) => (e.payload as { callId: string }).callId === call.callId)).toBe(true);
+    // Promotional calls need a 140-series number and a DND check: refused here.
+    const promoCheck = expectStatus(
+      await owner.get(api(`/voice/contacts/${c.id}/can-call?purpose=MARKETING`)),
+      200,
+    );
+    expect(promoCheck.allowed).toBe(false);
+    // Another company cannot call this contact.
+    const other = await crmCompany(t3);
+    expect(
+      errorCode(await other.owner.browser.post(api("/voice/calls"), { contactId: c.id })),
+    ).toBe("NOT_FOUND");
+    vi.useRealTimers();
+    await t3.close();
+  });
+});
+
+describe("voice gateway", () => {
+  it("matches an incoming call by the dialled number; unknown numbers are rejected", async () => {
+    const number = expectStatus(
+      await addNumber(a, { e164: fakePhone(), purpose: "INBOUND_ADVISOR", series: "MOBILE" }),
+      200,
+    );
+    expect(errorCode(await inbound(fakePhone()))).toBe("NOT_FOUND");
+    expect(
+      errorCode(
+        await t.app.inject({
+          method: "POST",
+          url: api("/internal/voice/calls/inbound"),
+          payload: { roomName: "x", dialledNumber: number.e164 },
+        }),
+      ),
+    ).toBe("ADVISOR_TOKEN_INVALID");
+    const start = expectStatus(await inbound(number.e164), 200);
+    expect(start.opening).toMatch(/AI/);
+    expect(start.opening.toLowerCase()).toMatch(/record/);
+    expect(start.tools.map((x: { name: string }) => x.name)).not.toContain("send_media");
+    // A new caller became a contact (source CALL).
+    const call = await t.db.withOrg(a.orgId, (tx) =>
+      tx.call.findUniqueOrThrow({ where: { id: start.callId } }),
+    );
+    expect(call.contactId).toBeTruthy();
+    expect(call.recordingState).toBe("RECORDING");
+  });
+
+  it("runs caller lines, tools and sentence checks; another company's token is refused", async () => {
+    const number = expectStatus(
+      await addNumber(a, { e164: fakePhone(), purpose: "INBOUND_ADVISOR", series: "MOBILE" }),
+      200,
+    );
+    const start = expectStatus(await inbound(number.e164), 200);
+    const token = { "x-call-token": start.callToken };
+    const said = expectStatus(
+      await internal(
+        `/calls/${start.callId}/caller`,
+        { text: "Mujhe Baner mein 2 BHK chahiye, budget 90 lakh. Mera aadhaar 2345 6789 0123 hai" },
+        token,
+      ),
+      200,
+    );
+    expect(said.action).toBe("RESPOND");
+    expect(said.sayFirst.length).toBe(1); // asked not to share the number
+    expect(said.modelMessage).not.toContain("2345 6789 0123");
+    const search = expectStatus(
+      await internal(
+        `/calls/${start.callId}/tools/search_properties`,
+        { input: {}, locale: "en" },
+        token,
+      ),
+      200,
+    );
+    expect(search.ok).toBe(true);
+    // A made-up price is blocked; the caller's own budget is fine.
+    const bad = expectStatus(
+      await internal(
+        `/calls/${start.callId}/check`,
+        { text: "That home is just 42 lakh rupees." },
+        token,
+      ),
+      200,
+    );
+    expect(bad.ok).toBe(false);
+    const good = expectStatus(
+      await internal(
+        `/calls/${start.callId}/check`,
+        { text: "Your budget is ninety lakh." },
+        token,
+      ),
+      200,
+    );
+    expect(good.ok).toBe(true);
+    expect(good.ms).toBeLessThan(50);
+    // The transcript keeps no Aadhaar number.
+    const turns = await t.db.withOrg(a.orgId, (tx) =>
+      tx.callTurn.findMany({ where: { callId: start.callId } }),
+    );
+    expect(turns.map((x) => x.text).join(" ")).not.toContain("2345 6789 0123");
+
+    // Company B's call token cannot drive A's call; a token for another call cannot either.
+    const forged = signToken(env.ADVISOR_SECRET, "call", { o: b.orgId, c: start.callId }, 60_000);
+    expect(
+      errorCode(
+        await internal(
+          `/calls/${start.callId}/check`,
+          { text: "Hello." },
+          { "x-call-token": forged },
+        ),
+      ),
+    ).toBe("ADVISOR_TOKEN_INVALID");
+    const other = signToken(env.ADVISOR_SECRET, "call", { o: a.orgId, c: randomUUID() }, 60_000);
+    expect(
+      errorCode(
+        await internal(
+          `/calls/${start.callId}/check`,
+          { text: "Hello." },
+          { "x-call-token": other },
+        ),
+      ),
+    ).toBe("ADVISOR_TOKEN_INVALID");
+
+    // Ending twice is harmless; one call.ended event.
+    expectStatus(await internal(`/calls/${start.callId}/end`, {}, token), 200);
+    expectStatus(await internal(`/calls/${start.callId}/end`, {}, token), 200);
+    const ended = await t.db.withOrg(a.orgId, (tx) =>
+      tx.outboxEvent.findMany({ where: { type: "call.ended" } }),
+    );
+    expect(
+      ended.filter((e) => (e.payload as { callId: string }).callId === start.callId),
+    ).toHaveLength(1);
+    // Company B gets 404 for A's call; A's agent who does not own the contact too.
+    expect(errorCode(await b.owner.browser.get(api(`/voice/calls/${start.callId}`)))).toBe(
+      "NOT_FOUND",
+    );
+    const detail = expectStatus(
+      await a.owner.browser.get(api(`/voice/calls/${start.callId}`)),
+      200,
+    );
+    expect(detail.transcript.length).toBeGreaterThan(0);
+  });
+
+  it("'don't call me' withdraws call consent and ends the call", async () => {
+    const number = expectStatus(
+      await addNumber(a, { e164: fakePhone(), purpose: "INBOUND_ADVISOR", series: "MOBILE" }),
+      200,
+    );
+    const start = expectStatus(await inbound(number.e164), 200);
+    const said = expectStatus(
+      await internal(
+        `/calls/${start.callId}/caller`,
+        { text: "मुझे दोबारा कॉल मत करना" },
+        { "x-call-token": start.callToken },
+      ),
+      200,
+    );
+    expect(said.action).toBe("END_DONT_CALL");
+    const call = await t.db.withOrg(a.orgId, (tx) =>
+      tx.call.findUniqueOrThrow({ where: { id: start.callId } }),
+    );
+    const consents = await t.db.withOrg(a.orgId, (tx) =>
+      tx.consentRecord.findMany({ where: { contactId: call.contactId!, channel: "CALL" } }),
+    );
+    expect(consents.map((x) => x.status)).toEqual(["WITHDRAWN", "WITHDRAWN"]);
+  });
+
+  it("stores a recording encrypted; the caller's objection stops it", async () => {
+    const number = expectStatus(
+      await addNumber(a, { e164: fakePhone(), purpose: "INBOUND_ADVISOR", series: "MOBILE" }),
+      200,
+    );
+    const wav = Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(60, 1)]);
+    const upload = (callId: string, callToken: string) =>
+      t.app.inject({
+        method: "POST",
+        url: api(`/internal/voice/calls/${callId}/recording`),
+        headers: { ...SERVICE, "x-call-token": callToken, "content-type": "audio/wav" },
+        payload: wav,
+      });
+    const one = expectStatus(await inbound(number.e164), 200);
+    expectStatus(await upload(one.callId, one.callToken), 200);
+    const stored = await t.db.withOrg(a.orgId, (tx) =>
+      tx.call.findUniqueOrThrow({ where: { id: one.callId } }),
+    );
+    expect(stored.recordingState).toBe("STORED");
+    expect(stored.recordingDeleteAt!.getTime()).toBeGreaterThan(Date.now() + 80 * 86_400_000);
+    const file = t.storage.files.get(stored.recordingKey!);
+    expect(file!.body.includes(Buffer.from("RIFF"))).toBe(false); // encrypted
+    const played = await a.owner.browser.get(api(`/voice/calls/${one.callId}/recording`));
+    expect(played.statusCode).toBe(200);
+    expect(played.rawPayload.subarray(0, 4).toString()).toBe("RIFF");
+    expect(errorCode(await b.owner.browser.get(api(`/voice/calls/${one.callId}/recording`)))).toBe(
+      "NOT_FOUND",
+    );
+
+    const two = expectStatus(await inbound(number.e164), 200);
+    const said = expectStatus(
+      await internal(
+        `/calls/${two.callId}/caller`,
+        { text: "Please don't record this call" },
+        { "x-call-token": two.callToken },
+      ),
+      200,
+    );
+    expect(said.stopRecording).toBe(true);
+    expectStatus(await upload(two.callId, two.callToken), 200);
+    const objected = await t.db.withOrg(a.orgId, (tx) =>
+      tx.call.findUniqueOrThrow({ where: { id: two.callId } }),
+    );
+    expect(objected.recordingState).toBe("OBJECTED");
+    expect(objected.recordingKey).toBeNull();
+  });
+});
+
+describe("voice webhooks", () => {
+  it("LiveKit: a bad signature is refused; a good one is stored once", async () => {
+    const number = expectStatus(
+      await addNumber(a, { e164: fakePhone(), purpose: "INBOUND_ADVISOR", series: "MOBILE" }),
+      200,
+    );
+    const start = expectStatus(await inbound(number.e164), 200);
+    const call = await t.db.withOrg(a.orgId, (tx) =>
+      tx.call.findUniqueOrThrow({ where: { id: start.callId } }),
+    );
+    const body = JSON.stringify({
+      id: `EV_${randomUUID()}`,
+      event: "participant_left",
+      room: { name: call.roomName },
+      participant: { identity: `caller-${call.id}`, kind: "SIP" },
+    });
+    const send = (auth: string) =>
+      t.app.inject({
+        method: "POST",
+        url: api("/public/voice/webhooks/livekit"),
+        headers: { authorization: auth, "content-type": "application/webhook+json" },
+        payload: body,
+      });
+    expect(errorCode(await send("wrong"))).toBe("WEBHOOK_SIGNATURE_INVALID");
+    expect(expectStatus(await send(t.voiceRooms.webhookAuth), 200)).toMatchObject({
+      duplicate: false,
+    });
+    expect(expectStatus(await send(t.voiceRooms.webhookAuth), 200)).toMatchObject({
+      duplicate: true,
+    });
+    const rows = await t.db.withOrg(a.orgId, (tx) =>
+      tx.callWebhookEvent.findMany({ where: { callId: call.id } }),
+    );
+    expect(rows).toHaveLength(1);
+  });
+
+  it("Plivo: unsigned calls are refused; unknown numbers are ignored", async () => {
+    const number = expectStatus(
+      await addNumber(a, { e164: fakePhone(), purpose: "INBOUND_ADVISOR", series: "MOBILE" }),
+      200,
+    );
+    const form = (to: string) =>
+      new URLSearchParams({
+        CallUUID: randomUUID(),
+        To: to.slice(1),
+        From: "919000000001",
+        CallStatus: "completed",
+        TotalCost: "0.75000",
+      }).toString();
+    const send = (payload: string) =>
+      t.app.inject({
+        method: "POST",
+        url: api("/public/voice/webhooks/plivo"),
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        payload,
+      });
+    expect(expectStatus(await send(form("+919999999999")), 200)).toMatchObject({ ignored: true });
+    expect(errorCode(await send(form(number.e164)))).toBe("WEBHOOK_SIGNATURE_INVALID");
+  });
+});
+
+describe("Talk to the advisor (text mode)", () => {
+  it("runs a test call through the voice gateway without touching the CRM", async () => {
+    const started = expectStatus(
+      await a.owner.browser.post(api("/voice/test-calls"), { mode: "BROWSER_TEXT" }),
+      200,
+    );
+    expect(started.opening).toMatch(/AI/);
+    const contactsBefore = await t.db.withOrg(a.orgId, (tx) => tx.contact.count());
+    const turn = expectStatus(
+      await a.owner.browser.post(api(`/voice/test-calls/${started.callId}/say`), {
+        text: "I want a 2 BHK in Baner",
+      }),
+      200,
+    );
+    expect(turn.lines.length).toBeGreaterThan(0);
+    expect(turn.grounding).not.toBe("FAILED");
+    // Another person (even an admin of the same company) cannot drive this test call.
+    expect(
+      errorCode(
+        await a.manager.browser.post(api(`/voice/test-calls/${started.callId}/say`), {
+          text: "Hi",
+        }),
+      ),
+    ).toBe("FORBIDDEN");
+    expectStatus(
+      await a.owner.browser.post(api(`/voice/test-calls/${started.callId}/end`), {}),
+      200,
+    );
+    expect(await t.db.withOrg(a.orgId, (tx) => tx.contact.count())).toBe(contactsBefore);
+    const detail = expectStatus(
+      await a.owner.browser.get(api(`/voice/calls/${started.callId}`)),
+      200,
+    );
+    expect(detail.testMode).toBe(true);
+    expect(detail.status).toBe("COMPLETED");
+    // Agents may not test (voice.test is for admins).
+    expect(
+      errorCode(await a.agent1.browser.post(api("/voice/test-calls"), { mode: "BROWSER_TEXT" })),
+    ).toBe("FORBIDDEN");
+  });
+
+  it("voice health reports percentiles", async () => {
+    const h = expectStatus(await a.viewer.browser.get(api("/voice/health")), 200);
+    expect(h.targets).toEqual({ p50Ms: 1500, p95Ms: 2500 });
+    expect(h.calls).toBeGreaterThan(0);
+  });
+});

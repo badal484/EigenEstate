@@ -1,3 +1,4 @@
+import { type FakeVoiceRooms, fakeVoiceRooms } from "@eigen/agent";
 /**
  * Helpers for API integration tests: a real app on the test database, and a small
  * "browser" that keeps cookies and sends the CSRF header.
@@ -34,6 +35,7 @@ export interface IntApp {
   app: FastifyInstance;
   db: Db;
   storage: ReturnType<typeof fakeStorage>;
+  voiceRooms: FakeVoiceRooms;
   limiters: {
     ip: MemoryRateLimiter;
     email: MemoryRateLimiter;
@@ -65,11 +67,13 @@ export async function intApp(
     testDatabaseUrls().app,
     createLogger({ name: "bus-test", level: "silent" }),
   );
-  const { app } = await testApp({ db, storage, env: options.env, limiters, bus });
+  const voiceRooms = fakeVoiceRooms();
+  const { app } = await testApp({ db, storage, env: options.env, limiters, bus, voiceRooms });
   return {
     app,
     db,
     storage,
+    voiceRooms,
     limiters,
     async close() {
       await app.close();

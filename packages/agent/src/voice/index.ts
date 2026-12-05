@@ -1,0 +1,468 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { createHash } from "node:crypto";
+import type { TransferTarget, WorkingHours } from "@eigen/shared";
+import { buildFacts, checkGrounding, type GroundingReport } from "../guardrails/grounding.ts";
+import { maskForModel, maskOutgoing, newVault, type SensitiveKind } from "../guardrails/mask.ts";
+import { forbiddenInReply } from "../guardrails/safety.ts";
+import { CURRENT_PROMPT_VERSION, loadPrompts, promptsRoot } from "../prompt/prompts.ts";
+import type { ToolSpec } from "../model/types.ts";
+import { toolSpecs } from "../tools/index.ts";
+
+/**
+ * Voice (Prompt 6): what the Python voice agent needs from the advisor, defined once here so
+ * the rules are the same as chat. The agent turns speech into text and back; prompts, phrases,
+ * tools, the grounding check, masking and redaction all come from this package.
+ */
+
+export const VOICE_PHRASE_KEYS = [
+  "opening",
+  "openingNoRecording",
+  "silencePrompt",
+  "silenceGoodbye",
+  "maxLengthWarning",
+  "maxLengthGoodbye",
+  "recordingStopped",
+  "transferring",
+  "transferFailed",
+  "outsideHours",
+  "callbackNoted",
+  "dontCallConfirm",
+  "sensitiveStop",
+  "fallback",
+  "apology",
+  "goodbye",
+] as const;
+export type VoicePhraseKey = (typeof VOICE_PHRASE_KEYS)[number];
+export type VoicePhrases = Record<VoicePhraseKey, string>;
+
+export interface VoicePromptSet {
+  /** e.g. "v1@3fa2c1d0" (chat files plus the voice files). */
+  id: string;
+  /** Safety rules (system.md) followed by the speech rules (voice.md). */
+  system: string;
+  persona: string;
+  context: string;
+  correction: string;
+  afterCall: string;
+  phrases: Record<string, VoicePhrases>;
+  fillers: Record<string, string[]>;
+  /** "complete" or "needs-review" per language (phrases). */
+  review: Record<string, string>;
+}
+
+const cache = new Map<string, VoicePromptSet>();
+
+export function loadVoicePrompts(version = CURRENT_PROMPT_VERSION): VoicePromptSet {
+  const hit = cache.get(version);
+  if (hit) return hit;
+  const chat = loadPrompts(version);
+  const dir = path.join(promptsRoot(), version);
+  const manifest = JSON.parse(readFileSync(path.join(dir, "manifest.json"), "utf8")) as {
+    files: { voice: string; afterCall: string };
+    voiceDir: string;
+  };
+  const read = (f: string) => readFileSync(path.join(dir, f), "utf8");
+  const voice = read(manifest.files.voice);
+  const afterCall = read(manifest.files.afterCall);
+  const phrases: Record<string, VoicePhrases> = {};
+  const fillers: Record<string, string[]> = {};
+  const review: Record<string, string> = {};
+  for (const f of readdirSync(path.join(dir, manifest.voiceDir, "phrases")).sort()) {
+    if (!f.endsWith(".json")) continue;
+    const locale = f.slice(0, -5);
+    const data = JSON.parse(read(path.join(manifest.voiceDir, "phrases", f))) as Record<
+      string,
+      string
+    >;
+    review[locale] = data.review ?? "needs-review";
+    phrases[locale] = Object.fromEntries(
+      VOICE_PHRASE_KEYS.map((k) => [k, data[k] ?? ""]),
+    ) as VoicePhrases;
+  }
+  for (const f of readdirSync(path.join(dir, manifest.voiceDir, "fillers")).sort()) {
+    if (!f.endsWith(".json")) continue;
+    const data = JSON.parse(read(path.join(manifest.voiceDir, "fillers", f))) as {
+      fillers: string[];
+    };
+    fillers[f.slice(0, -5)] = data.fillers;
+  }
+  const hash = createHash("sha256")
+    .update(JSON.stringify([chat.id, voice, afterCall, phrases, fillers]))
+    .digest("hex")
+    .slice(0, 8);
+  const set: VoicePromptSet = {
+    id: `${chat.version}@${hash}`,
+    system: `${chat.system}\n\n${voice}`,
+    persona: chat.persona,
+    context: chat.context,
+    correction: chat.correction,
+    afterCall,
+    phrases,
+    fillers,
+    review,
+  };
+  cache.set(version, set);
+  return set;
+}
+
+/** A call phrase in the caller's language (English when the language has none). */
+export function voicePhrase(
+  set: VoicePromptSet,
+  key: VoicePhraseKey,
+  locale: string,
+  values: Record<string, string> = {},
+): string {
+  const text = set.phrases[locale]?.[key] || set.phrases.en![key];
+  return text.replace(/\{\{(\w+)\}\}/g, (_m, k: string) => values[k] ?? "");
+}
+
+/** Tools offered on calls: everything except sending files into the chat. */
+export function voiceToolSpecs(): ToolSpec[] {
+  return toolSpecs("VOICE").filter((t) => t.name !== "send_media");
+}
+
+// ---------------------------------------------------------------------------------------
+// What the caller said: requests the call system acts on itself.
+// ---------------------------------------------------------------------------------------
+
+const any = (patterns: RegExp[], text: string) => patterns.some((p) => p.test(text));
+
+/** "Don't call me" in the supported languages (and common Roman spellings). */
+const DONT_CALL: RegExp[] = [
+  /\b(don'?t|do not|never|stop)\s+(ever\s+)?(call|calling|phone|ring)(ing)?\s+(me|us|this number)\b/i,
+  /\bno more (calls|calling)\b/i,
+  /\b(remove|take) (me|my number) (from|off) (your|the) (list|calling list)\b/i,
+  /\bmujhe\s+(phir\s+se\s+|dobara\s+)?(call|phone)\s+(mat|na)\s+(karo|karna|kijiye|karein)\b/i,
+  /\b(call|phone)\s+(mat|na)\s+(karo|karna|kijiye|karein)\b/i,
+  /(मुझे\s+)?(दोबारा\s+|फिर\s+से\s+)?(कॉल|फ़ोन|फोन)\s+(मत|न)\s+(करो|करें|करना|कीजिए|कीजिये)/,
+  /(मला\s+)?(पुन्हा\s+)?(कॉल|फोन)\s+करू\s+नका/,
+  /(મને\s+)?(ફરી\s+)?(કૉલ|ફોન)\s+(ન|ના)\s+કરશો/,
+  /(என்னை\s+)?(மீண்டும்\s+)?(அழைக்க|கால்\s+செய்ய)\s+வேண்டாம்/,
+  /(నాకు\s+)?(మళ్ళీ\s+)?(కాల్|ఫోన్)\s+చేయ(కండి|వద్దు)/,
+  /(ನನಗೆ\s+)?(ಮತ್ತೆ\s+)?(ಕರೆ|ಕಾಲ್)\s+ಮಾಡಬೇಡಿ/,
+  /(আমাকে\s+)?(আর\s+)?(ফোন|কল)\s+করবেন\s+না/,
+  /(എന്നെ\s+)?(ഇനി\s+)?(വിളിക്കരുത്|വിളിക്കേണ്ട)/,
+  /(ਮੈਨੂੰ\s+)?(ਦੁਬਾਰਾ\s+)?(ਕਾਲ|ਫ਼ੋਨ|ਫੋਨ)\s+(ਨਾ|ਨ)\s+ਕਰੋ/,
+  /(ମୋତେ\s+)?(ଆଉ\s+)?(କଲ୍|ଫୋନ)\s+କରନ୍ତୁ\s+ନାହିଁ/,
+];
+export const detectDontCall = (text: string) => any(DONT_CALL, text);
+
+/** The caller does not want the call recorded. */
+const NO_RECORDING: RegExp[] = [
+  /\b(don'?t|do not|please don'?t|stop)\s+record(ing)?\b/i,
+  /\bi (do not|don'?t) (want|agree to) (this call |the call )?(to be )?record(ed|ing)\b/i,
+  /\brecord(ing)?\s+(mat|na)\s+(karo|karna|kijiye|karein)\b/i,
+  /(रिकॉर्ड|रिकॉर्डिंग)\s+(मत|न)\s+(करो|करें|कीजिए)/,
+  /(रेकॉर्ड|रेकॉर्डिंग)\s+करू\s+नका/,
+];
+export const detectRecordingObjection = (text: string) => any(NO_RECORDING, text);
+
+/**
+ * A caller line for the transcript: Aadhaar, card numbers, PAN, passwords and one-time codes
+ * removed (phone numbers and emails stay; they are the contact's own details).
+ */
+export function redactForTranscript(text: string): { text: string; found: SensitiveKind[] } {
+  const vault = newVault();
+  const masked = maskForModel(text, vault);
+  const restored = masked.text.replace(/\[(?:PHONE|EMAIL|CODE)_\d+\]/g, (t) =>
+    t.startsWith("[CODE") ? "[CODE]" : (vault.values.get(t) ?? t),
+  );
+  return { text: restored, found: masked.found };
+}
+
+/** An agent line for the transcript (never repeats such numbers either). */
+export const redactAgentLine = (text: string) => maskOutgoing(text);
+
+/**
+ * The caller has started saying an Aadhaar or card number (8+ digits in a row, said as
+ * digits or as digit words): the agent interrupts and asks them not to share it.
+ */
+export function looksLikeSensitiveNumber(partial: string): boolean {
+  const text = digitWordsToDigits(partial);
+  const digits = (text.match(/[\d\s-]{4,}/g) ?? []).map((d) => d.replace(/[\s-]/g, ""));
+  const longest = digits.sort((a, b) => b.length - a.length)[0] ?? "";
+  if (SENSITIVE_WORD.test(partial) && longest.length >= 4) return true;
+  if (longest.length >= 13) return true; // card numbers
+  // 12 digits that are not +91 and a mobile number: Aadhaar.
+  return longest.length === 12 && !/^91[6-9]/.test(longest);
+}
+const SENSITIVE_WORD =
+  /aadha+r|adhar|\bcard\b|\bpan\b|\bpin\b|\botp\b|password|cvv|आधार|कार्ड|पिन|ओटीपी|पासवर्ड/i;
+
+// ---------------------------------------------------------------------------------------
+// Spoken numbers back to digits, so the grounding check reads "one crore twenty-five lakh".
+// ---------------------------------------------------------------------------------------
+
+const EN_SMALL: Record<string, number> = {
+  zero: 0,
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+  thirteen: 13,
+  fourteen: 14,
+  fifteen: 15,
+  sixteen: 16,
+  seventeen: 17,
+  eighteen: 18,
+  nineteen: 19,
+  twenty: 20,
+  thirty: 30,
+  forty: 40,
+  fifty: 50,
+  sixty: 60,
+  seventy: 70,
+  eighty: 80,
+  ninety: 90,
+};
+const HI_WORDS = (
+  "शून्य एक दो तीन चार पाँच छह सात आठ नौ दस ग्यारह बारह तेरह चौदह पंद्रह सोलह सत्रह अठारह उन्नीस " +
+  "बीस इक्कीस बाईस तेईस चौबीस पच्चीस छब्बीस सत्ताईस अट्ठाईस उनतीस तीस इकतीस बत्तीस तैंतीस चौंतीस " +
+  "पैंतीस छत्तीस सैंतीस अड़तीस उनतालीस चालीस इकतालीस बयालीस तैंतालीस चवालीस पैंतालीस छियालीस " +
+  "सैंतालीस अड़तालीस उनचास पचास इक्यावन बावन तिरपन चौवन पचपन छप्पन सत्तावन अट्ठावन उनसठ साठ " +
+  "इकसठ बासठ तिरसठ चौंसठ पैंसठ छियासठ सड़सठ अड़सठ उनहत्तर सत्तर इकहत्तर बहत्तर तिहत्तर चौहत्तर " +
+  "पचहत्तर छिहत्तर सतहत्तर अठहत्तर उन्यासी अस्सी इक्यासी बयासी तिरासी चौरासी पचासी छियासी सत्तासी " +
+  "अट्ठासी नवासी नब्बे इक्यानवे बानवे तिरानवे चौरानवे पंचानवे छियानवे सत्तानवे अट्ठानवे निन्यानवे"
+).split(" ");
+const SMALL: Record<string, number> = { ...EN_SMALL, पांच: 5, छः: 6 };
+HI_WORDS.forEach((w, i) => (SMALL[w] = i));
+const SCALE: Record<string, number> = {
+  hundred: 100,
+  सौ: 100,
+  thousand: 1000,
+  हज़ार: 1000,
+  हजार: 1000,
+  lakh: 100_000,
+  lakhs: 100_000,
+  लाख: 100_000,
+  crore: 10_000_000,
+  crores: 10_000_000,
+  करोड़: 10_000_000,
+  करोड: 10_000_000,
+};
+/** Hindi time words that mean a fraction of an hour. */
+const HALF_HOURS: Record<string, string> = { डेढ़: "1:30", ढाई: "2:30" };
+
+function wordValue(token: string): number | null {
+  const t = token.toLowerCase();
+  if (t in SMALL) return SMALL[t]!;
+  // "twenty-five"
+  const m = /^([a-z]+)-([a-z]+)$/.exec(t);
+  if (m && m[1]! in EN_SMALL && m[2]! in EN_SMALL) return EN_SMALL[m[1]!]! + EN_SMALL[m[2]!]!;
+  return null;
+}
+
+/** Replaces runs of number words ("one crore twenty-five lakh") with digits ("12500000"). */
+export function digitizeSpoken(text: string): string {
+  const tokens = text.split(/(\s+|[,.;:!?।])/);
+  const out: string[] = [];
+  let total = 0;
+  let current = 0;
+  let inNumber = false;
+  let pending: string[] = [];
+  const flush = () => {
+    if (inNumber) out.push(String(total + current), ...pending);
+    total = 0;
+    current = 0;
+    inNumber = false;
+    pending = [];
+  };
+  for (const tok of tokens) {
+    if (/^\s+$/.test(tok) || tok === "") {
+      if (inNumber) pending.push(tok);
+      else out.push(tok);
+      continue;
+    }
+    const lower = tok.toLowerCase();
+    const small = wordValue(tok);
+    if (small !== null) {
+      inNumber = true;
+      pending = [];
+      current += small;
+      continue;
+    }
+    if (lower in SCALE && inNumber) {
+      const s = SCALE[lower]!;
+      pending = [];
+      if (s === 100) current = (current || 1) * 100;
+      else if (s === 10_000_000) {
+        total = (total + current) * s;
+        current = 0;
+      } else {
+        total += (current || 1) * s;
+        current = 0;
+      }
+      continue;
+    }
+    if (lower === "and" && inNumber) {
+      pending.push(tok);
+      continue;
+    }
+    if (tok in HALF_HOURS) {
+      flush();
+      out.push(HALF_HOURS[tok]!);
+      continue;
+    }
+    flush();
+    out.push(tok);
+  }
+  flush();
+  return out.join("");
+}
+
+/** Digit words read one by one ("nine eight seven") become digits ("987"). */
+export function digitWordsToDigits(text: string): string {
+  return text
+    .split(/(\s+)/)
+    .map((t) => {
+      const v = wordValue(t);
+      return v !== null && v < 10 ? String(v) : t;
+    })
+    .join("")
+    .replace(/(\d)\s+(?=\d)/g, "$1");
+}
+
+function digitizeDeep(value: unknown): unknown {
+  if (typeof value === "string") return digitizeSpoken(value);
+  if (Array.isArray(value)) return value.map(digitizeDeep);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>).map(([k, v]) => [k, digitizeDeep(v)]),
+    );
+  }
+  return value;
+}
+
+export interface VoiceFactSources {
+  /** Outputs of the tools that ran on this call (with their spoken versions). */
+  toolResults: unknown[];
+  /** What the caller said (masked). */
+  callerText: string;
+  /** Company settings the advisor may repeat (reply time, office hours, today). */
+  context: string[];
+}
+
+/**
+ * The grounding check for one spoken sentence: the same checkGrounding and forbiddenInReply
+ * as chat, after spoken numbers are turned back into digits in both the sentence and the facts.
+ */
+export function checkSpokenSentence(sentence: string, sources: VoiceFactSources): GroundingReport {
+  const facts = buildFacts({
+    toolResults: sources.toolResults.map(digitizeDeep),
+    passages: [],
+    customerText: digitizeSpoken(sources.callerText),
+    context: sources.context.map(digitizeSpoken),
+  });
+  const digitized = digitizeSpoken(sentence);
+  const g = checkGrounding(digitized, facts);
+  const claims = forbiddenInReply(sentence);
+  return claims.length
+    ? {
+        ok: false,
+        checked: g.checked,
+        misses: [...g.misses, ...claims.map((c) => ({ kind: "CLAIM" as const, text: c }))],
+      }
+    : g;
+}
+
+// ---------------------------------------------------------------------------------------
+// Transfers.
+// ---------------------------------------------------------------------------------------
+
+/** Minutes after midnight and weekday in India time. */
+export function istClock(at: Date): { day: number; minute: number } {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Kolkata",
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(at);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(get("weekday"));
+  return { day, minute: Number(get("hour")) * 60 + Number(get("minute")) };
+}
+
+export function withinHours(hours: WorkingHours, at: Date): boolean {
+  const { day, minute } = istClock(at);
+  return hours.days.includes(day) && minute >= hours.startMinute && minute < hours.endMinute;
+}
+
+/**
+ * Who a call is transferred to: people on the transfer list who are working now (their own
+ * hours, else the company's), preferring someone who speaks the caller's language and the
+ * contact's team. Null when nobody is working.
+ */
+export function pickTransferTarget(
+  list: TransferTarget[],
+  input: { at: Date; locale: string; companyHours: WorkingHours; teamIds?: string[] },
+): TransferTarget | null {
+  const working = list.filter((t) => withinHours(t.hours ?? input.companyHours, input.at));
+  if (!working.length) return null;
+  const score = (t: TransferTarget) =>
+    (t.locales.length === 0 || t.locales.includes(input.locale as never) ? 2 : 0) +
+    (t.teamId && input.teamIds?.includes(t.teamId) ? 1 : 0);
+  return [...working].sort((a, b) => score(b) - score(a))[0] ?? null;
+}
+
+/** Whisper for the team member before the caller is joined in: two short lines. */
+export function whisperSummary(input: {
+  contactName: string | null;
+  locale: string;
+  reason: string;
+  needs: string | null;
+}): string {
+  return [
+    `AI call transfer: ${input.contactName ?? "new caller"}, speaks ${input.locale}.`,
+    `Reason: ${input.reason.replace(/_/g, " ").toLowerCase()}${input.needs ? `. Needs: ${input.needs}` : ""}.`,
+  ].join(" ");
+}
+
+/**
+ * Splits a reply into speakable sentences (each is checked before it is spoken). Ends on
+ * . ! ? and the Devanagari danda; decimals ("2.5") and short forms ("Rs.") do not end one.
+ */
+export function splitSentences(text: string): string[] {
+  const out: string[] = [];
+  let current = "";
+  const chars = [...text];
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i]!;
+    current += ch;
+    const next = chars[i + 1];
+    const end =
+      /[!?।]/.test(ch) ||
+      (ch === "." &&
+        !/\d/.test(next ?? "") &&
+        !/\b(Rs|Dr|Mr|Mrs|Ms|No|St|approx|sq|ft)\.$/i.test(current));
+    if (end && (next === undefined || /\s/.test(next))) {
+      if (current.trim()) out.push(current.trim());
+      current = "";
+    }
+  }
+  if (current.trim()) out.push(current.trim());
+  return out;
+}
+
+/** A filler for a slow tool: never the same one twice in a row. */
+export function pickFiller(
+  fillers: string[],
+  last: string | null,
+  random = Math.random,
+): string | null {
+  const options = fillers.filter((f) => f !== last);
+  if (!options.length) return fillers[0] ?? null;
+  return options[Math.floor(random() * options.length)] ?? null;
+}
+
+/** How long a tool may take before the caller hears a filler. */
+export const FILLER_AFTER_MS = 700;

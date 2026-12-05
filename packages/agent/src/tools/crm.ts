@@ -21,7 +21,7 @@ export const HANDOVER_REASONS = [
   "OTHER",
 ] as const;
 
-const requirementInput = z.object({
+export const requirementInput = z.object({
   budgetMinRupees: z.number().int().min(0).max(1e10).optional(),
   budgetMaxRupees: z.number().int().min(0).max(1e10).optional(),
   rentMinRupees: z.number().int().min(0).max(1e8).optional(),
@@ -34,9 +34,9 @@ const requirementInput = z.object({
   possession: z.enum(POSSESSION_TIMELINES).optional(),
   financing: z.enum(FINANCING).optional(),
 });
-type RequirementInput = z.infer<typeof requirementInput>;
+export type RequirementInput = z.infer<typeof requirementInput>;
 
-function toRequirement(r: RequirementInput): Requirement {
+export function toRequirement(r: RequirementInput): Requirement {
   const minor = (v?: number) =>
     v === undefined ? undefined : String(BigInt(Math.round(v)) * 100n);
   const out: Requirement = {

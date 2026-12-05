@@ -1,0 +1,153 @@
+import { addSpeakable } from "@eigen/shared";
+import { describe, expect, it } from "vitest";
+import {
+  checkSpokenSentence,
+  detectDontCall,
+  detectRecordingObjection,
+  digitizeSpoken,
+  loadVoicePrompts,
+  looksLikeSensitiveNumber,
+  pickTransferTarget,
+  redactForTranscript,
+  voicePhrase,
+  voiceToolSpecs,
+  VOICE_PHRASE_KEYS,
+} from "../src/index.ts";
+
+const now = new Date("2026-12-05T10:00:00Z");
+
+describe("voice prompts", () => {
+  it("adds the speech rules to the same safety rules as chat", () => {
+    const p = loadVoicePrompts();
+    expect(p.system).toContain("Facts only from tools");
+    expect(p.system).toContain("This is a phone call");
+    expect(p.id).toMatch(/^v1@[0-9a-f]{8}$/);
+  });
+  it("has every phrase and fillers in every supported language", () => {
+    const p = loadVoicePrompts();
+    for (const l of ["en", "hi", "mr", "gu", "ta", "te", "kn", "bn", "ml", "pa", "or"]) {
+      for (const k of VOICE_PHRASE_KEYS) expect(p.phrases[l]?.[k], `${l}.${k}`).toBeTruthy();
+      expect(p.fillers[l]?.length, l).toBeGreaterThanOrEqual(3);
+    }
+    expect(p.review.en).toBe("complete");
+    expect(p.review.hi).toBe("complete");
+    expect(voicePhrase(p, "opening", "hi", { name: "Asha", company: "Asha Realty" })).toContain(
+      "Asha Realty",
+    );
+  });
+  it("offers every tool except sending files into a chat", () => {
+    const names = voiceToolSpecs().map((t) => t.name);
+    expect(names).toContain("schedule_site_visit");
+    expect(names).not.toContain("send_media");
+  });
+});
+
+describe("what the caller says", () => {
+  it.each([
+    "Please don't call me again",
+    "do not call this number",
+    "mujhe dobara call mat karo",
+    "मुझे दोबारा कॉल मत करो",
+    "मला पुन्हा कॉल करू नका",
+    "என்னை மீண்டும் அழைக்க வேண்டாம்",
+    "আমাকে আর ফোন করবেন না",
+  ])("hears 'don't call me': %s", (t) => expect(detectDontCall(t)).toBe(true));
+  it("does not mistake other requests", () => {
+    expect(detectDontCall("Please call me tomorrow")).toBe(false);
+    expect(detectDontCall("can you call me back")).toBe(false);
+  });
+  it("hears an objection to recording", () => {
+    expect(detectRecordingObjection("please don't record this")).toBe(true);
+    expect(detectRecordingObjection("रिकॉर्डिंग मत करो")).toBe(true);
+    expect(detectRecordingObjection("I want a 2 BHK")).toBe(false);
+  });
+  it("redacts Aadhaar, cards and codes from the transcript, keeps the phone", () => {
+    const r = redactForTranscript("my aadhaar is 2345 6789 0123 and phone +919000000001, otp 482913");
+    expect(r.text).not.toContain("2345 6789 0123");
+    expect(r.text).not.toContain("482913");
+    expect(r.text).toContain("+919000000001");
+    expect(r.found).toEqual(expect.arrayContaining(["AADHAAR", "OTP"]));
+  });
+  it("notices a long number being read out, but not a phone number", () => {
+    expect(looksLikeSensitiveNumber("my aadhaar is two three four five six seven")).toBe(true);
+    expect(looksLikeSensitiveNumber("aadhaar 2345 6789")).toBe(true);
+    expect(looksLikeSensitiveNumber("it is 4111 1111 1111 1111")).toBe(true);
+    expect(looksLikeSensitiveNumber("2345 6789 0123")).toBe(true);
+    expect(looksLikeSensitiveNumber("nine eight seven six five four three two")).toBe(false);
+    expect(looksLikeSensitiveNumber("91 98765 43210")).toBe(false);
+    expect(looksLikeSensitiveNumber("call me on 9000000001")).toBe(false);
+    expect(looksLikeSensitiveNumber("I want 2 BHK")).toBe(false);
+  });
+});
+
+describe("grounding of spoken sentences", () => {
+  const quote = addSpeakable(
+    { projectName: "Asha Heights", totalMinor: "1250000000", startsAt: "2026-12-12T05:30:00Z" },
+    "en",
+    now,
+  );
+  const sources = { toolResults: [quote], callerText: "I want a 2 BHK", context: [] };
+  it("turns spoken numbers into digits", () => {
+    expect(digitizeSpoken("one crore twenty-five lakh rupees")).toBe("12500000 rupees");
+    expect(digitizeSpoken("एक करोड़ पच्चीस लाख रुपये")).toBe("12500000 रुपये");
+    expect(digitizeSpoken("seventy-five lakh fifty thousand one hundred twenty-three")).toBe(
+      "7550123",
+    );
+    expect(digitizeSpoken("Asha Heights is nice")).toBe("Asha Heights is nice");
+  });
+  it("passes a price said in words that matches the quote", () => {
+    expect(
+      checkSpokenSentence(
+        "The indicative price is one crore twenty-five lakh rupees.",
+        sources,
+      ).ok,
+    ).toBe(true);
+    expect(
+      checkSpokenSentence("The visit is on Saturday the 12th of December at 11 in the morning.", sources)
+        .ok,
+    ).toBe(true);
+  });
+  it("blocks a made-up price, in words or digits", () => {
+    expect(checkSpokenSentence("It costs eighty lakh rupees.", sources).ok).toBe(false);
+    expect(checkSpokenSentence("यह अस्सी लाख रुपये का है।", sources).ok).toBe(false);
+    expect(checkSpokenSentence("It costs ₹95 lakh.", sources).ok).toBe(false);
+  });
+  it("blocks forbidden promises", () => {
+    expect(checkSpokenSentence("I can give you a ten percent discount.", sources).ok).toBe(false);
+  });
+});
+
+describe("transfer target", () => {
+  const hours = { days: [1, 2, 3, 4, 5, 6], startMinute: 600, endMinute: 1140 };
+  const list = [
+    { name: "Ravi", phone: "+919000000101", userId: null, teamId: null, locales: ["en" as const], hours: null },
+    { name: "Meera", phone: "+919000000102", userId: null, teamId: null, locales: ["hi" as const], hours: null },
+  ];
+  it("prefers someone who speaks the caller's language, in working hours", () => {
+    // Saturday 15:30 IST.
+    expect(pickTransferTarget(list, { at: now, locale: "hi", companyHours: hours })?.name).toBe(
+      "Meera",
+    );
+  });
+  it("nobody outside working hours", () => {
+    const sunday = new Date("2026-12-06T10:00:00Z");
+    expect(pickTransferTarget(list, { at: sunday, locale: "hi", companyHours: hours })).toBeNull();
+  });
+});
+
+describe("sentences and fillers", () => {
+  it("splits on sentence ends but not decimals or short forms", async () => {
+    const { splitSentences } = await import("../src/voice/index.ts");
+    expect(splitSentences("The price is Rs. 2.5 crore. Shall I book? हाँ। ठीक है")).toEqual([
+      "The price is Rs. 2.5 crore.",
+      "Shall I book?",
+      "हाँ।",
+      "ठीक है",
+    ]);
+  });
+  it("never repeats the last filler", async () => {
+    const { pickFiller } = await import("../src/voice/index.ts");
+    for (let i = 0; i < 20; i++) expect(pickFiller(["a", "b"], "a")).toBe("b");
+    expect(pickFiller(["a"], "a")).toBe("a");
+  });
+});

@@ -1,6 +1,6 @@
 import type { Call, CallStatus, Prisma, VoiceSettings } from "@prisma/client";
 import { CALL_FINAL_STATUSES } from "@eigen/shared";
-import type { TenantTx } from "../client.ts";
+import type { Db, TenantTx } from "../client.ts";
 import { pickAssignee } from "../crm/assignment.ts";
 import { createContact, findDuplicateContact } from "../crm/contacts.ts";
 import { createEnquiry } from "../crm/enquiries.ts";
@@ -148,3 +148,29 @@ export async function endCall(
 export const callCostMinor = (
   c: Pick<Call, "telephonyMinor" | "sttMinor" | "ttsMinor" | "modelMinor">,
 ) => c.telephonyMinor + c.sttMinor + c.ttsMinor + c.modelMinor;
+
+type CallRef = { organization_id: string; call_id: string };
+
+/** Ended calls whose after-call work has not run (ids only, across companies). */
+export function voiceAfterCallDue(db: Db, limit = 20) {
+  return db.prisma.$queryRaw<
+    CallRef[]
+  >`SELECT organization_id, call_id FROM voice_after_call_due(${limit}::int)`;
+}
+/** Calls still open with no change for this many minutes (the agent or network dropped). */
+export function voiceStaleCalls(db: Db, minutes: number, limit = 50) {
+  return db.prisma.$queryRaw<
+    CallRef[]
+  >`SELECT organization_id, call_id FROM voice_stale_calls(${minutes}::int, ${limit}::int)`;
+}
+/** Recordings past their retention date. */
+export function voiceRecordingsDue(db: Db, limit = 50) {
+  return db.prisma.$queryRaw<
+    CallRef[]
+  >`SELECT organization_id, call_id FROM voice_recordings_due(${limit}::int)`;
+}
+/** Nightly reconciliation: after-call work missing, recordings kept too long. */
+export function voiceReconciliationReport(db: Db, limit = 50) {
+  return db.prisma.$queryRaw<Array<CallRef & { problem: string }>>`
+    SELECT organization_id, call_id, problem FROM voice_reconciliation_report(${limit}::int)`;
+}

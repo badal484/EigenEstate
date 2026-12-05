@@ -16,8 +16,9 @@ import { createMediaStore } from "./notify/media.ts";
 import { createSendRateLimiter } from "./notify/rate-limit.ts";
 import { newTickState, runNotifyTick } from "./notify/tick.ts";
 import type { NotifyHandlerDeps } from "./handlers/notify.ts";
-import { engineFromConfig, type ModelAdapter } from "@eigen/agent";
+import { engineFromConfig, liveKitRooms, type ModelAdapter, type VoiceRooms } from "@eigen/agent";
 import { type AdvisorWorkerDeps, runAdvisorTick } from "./advisor.ts";
+import { runVoiceTick, type VoiceWorkerDeps } from "./voice.ts";
 
 export interface Worker {
   boss: PgBoss;
@@ -27,6 +28,8 @@ export interface Worker {
   notifyNow(): Promise<unknown>;
   /** Runs queued AI turns and knowledge indexing now. */
   advisorNow(): Promise<{ turns: number; indexed: number }>;
+  /** Ends dropped calls, runs after-call work and deletes expired recordings now. */
+  voiceNow(): Promise<{ stale: number; afterCall: number; recordingsDeleted: number }>;
   stop(): Promise<void>;
 }
 
@@ -40,10 +43,18 @@ export async function startWorker(deps: {
   pollOutbox?: boolean;
   /** Tests: a FAKE model instead of the one from the environment. */
   advisorModel?: ModelAdapter;
+  /** Tests: FAKE LiveKit rooms. */
+  voiceRooms?: VoiceRooms;
 }): Promise<Worker> {
   const { env, db, logger } = deps;
   const notify = createNotifyDeps(env, db, logger);
   const advisor = createAdvisorDeps(env, db, logger, notify, deps.advisorModel);
+  const voice: VoiceWorkerDeps = {
+    engine: advisor.engine,
+    rooms: deps.voiceRooms ?? liveKitRooms(env),
+    removeFile: notify.media ? (key) => notify.media!.remove(key) : null,
+    logger: logger.child({ module: "voice" }),
+  };
   const registry =
     deps.registry ??
     createHandlerRegistry({
@@ -51,6 +62,7 @@ export async function startWorker(deps: {
       db,
       notify,
       advisor,
+      voice,
     });
 
   if (await ensureJobSchema(env.DATABASE_URL)) logger.info("job queue tables installed");
@@ -122,6 +134,16 @@ export async function startWorker(deps: {
             .then(advisorNow)
             .catch((err) => logger.error({ err }, "advisor tick failed"));
         }, env.ADVISOR_POLL_INTERVAL_MS);
+  let voicing: Promise<unknown> = Promise.resolve();
+  const voiceNow = () => runVoiceTick(voice);
+  const voiceTimer =
+    deps.pollOutbox === false
+      ? undefined
+      : setInterval(() => {
+          voicing = voicing
+            .then(voiceNow)
+            .catch((err) => logger.error({ err }, "voice tick failed"));
+        }, env.ADVISOR_POLL_INTERVAL_MS);
   let relaying: Promise<unknown> = Promise.resolve();
   const timer =
     deps.pollOutbox === false
@@ -142,13 +164,16 @@ export async function startWorker(deps: {
     relayNow,
     notifyNow,
     advisorNow,
+    voiceNow,
     async stop() {
       if (timer) clearInterval(timer);
       if (notifyTimer) clearInterval(notifyTimer);
       if (advisorTimer) clearInterval(advisorTimer);
+      if (voiceTimer) clearInterval(voiceTimer);
       await relaying;
       await ticking;
       await advising;
+      await voicing;
       // Lets running jobs finish (up to 30s) before closing.
       await boss.stop({ graceful: true, wait: true, timeout: 30_000 });
       logger.info("worker stopped");

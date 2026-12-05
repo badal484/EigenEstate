@@ -1,4 +1,4 @@
-import type { AdvisorEngine } from "@eigen/agent";
+import type { AdvisorEngine, VoiceRooms } from "@eigen/agent";
 import type { Db, EncryptionService } from "@eigen/db";
 import type { ApiEnv } from "@eigen/shared";
 import type { NotificationBus } from "./notification-bus.ts";
@@ -28,4 +28,6 @@ export interface AppContext {
   };
   /** The AI advisor (model, embeddings, signed links); FAKE model without an API key. */
   advisor: AdvisorEngine;
+  /** LiveKit rooms for calls (FAKE in tests). */
+  voiceRooms: VoiceRooms;
 }

@@ -1,0 +1,899 @@
+import { emitEvent, getVoiceSettings, canContact, type TenantTx } from "@eigen/db";
+import { Prisma, type Call, type PhoneNumber } from "@prisma/client";
+import {
+  AppError,
+  callDetailSchema,
+  callListQuerySchema,
+  callSummarySchema,
+  canCallResultSchema,
+  ErrorCode,
+  LOCALE_CODES,
+  NUMBER_SERIES,
+  okSchema,
+  PHONE_NUMBER_PROVIDERS,
+  PHONE_NUMBER_PURPOSES,
+  PHONE_NUMBER_STATUSES,
+  phoneNumberSchema,
+  purposeForCall,
+  seriesFits,
+  VOICE_LATENCY_TARGETS,
+  voiceHealthSchema,
+  voiceSettingsBodySchema,
+  voiceSettingsSchema,
+  workingHoursSchema,
+} from "@eigen/shared";
+import type { FastifyInstance } from "fastify";
+import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
+import { z } from "zod";
+import { actorOf, requireMember } from "../../lib/auth.ts";
+import type { AppContext } from "../../lib/context.ts";
+import { found } from "../crm/common.ts";
+import { createTextAgent, type TextAgent } from "./text-agent.ts";
+
+const tags = ["voice"];
+const PAGE_SIZE = 50;
+
+const json = (v: unknown) => JSON.parse(JSON.stringify(v ?? null)) as Prisma.InputJsonValue;
+
+/** The phone number body without the cross-field rule, so the rule can answer with its own code. */
+const numberBody = z.object({
+  e164: z.string().regex(/^\+[1-9]\d{7,14}$/),
+  label: z.string().trim().max(60).nullable().default(null),
+  purpose: z.enum(PHONE_NUMBER_PURPOSES),
+  series: z.enum(NUMBER_SERIES),
+  provider: z.enum(PHONE_NUMBER_PROVIDERS),
+  status: z.enum(PHONE_NUMBER_STATUSES).default("ACTIVE"),
+  greeting: z.partialRecord(z.enum(LOCALE_CODES), z.string().trim().max(300)).default({}),
+  workingHours: workingHoursSchema.nullable().default(null),
+  /** For PLIVO_COMPANY: the company's own Plivo connection (Settings > Channels). */
+  connectionId: z.uuid().nullable().default(null),
+});
+
+export function percentile(values: number[], p: number): number | null {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const i = Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1));
+  return sorted[i]!;
+}
+
+export const callTotalMinor = (c: Call) =>
+  c.telephonyMinor + c.sttMinor + c.ttsMinor + c.modelMinor;
+
+export const voiceManageRoutes =
+  (ctx: AppContext): FastifyPluginAsyncZod =>
+  async (app) => {
+    const { db, env } = ctx;
+    let textAgent: TextAgent | null = null;
+    const agent = () => {
+      textAgent ??= createTextAgent(
+        app as unknown as FastifyInstance,
+        env.ADVISOR_SERVICE_TOKEN,
+        ctx.advisor.model,
+      );
+      return textAgent;
+    };
+    const usingFakeSpeech = () =>
+      env.VOICE_SPEECH_PROVIDER === "fake" ||
+      (env.VOICE_SPEECH_PROVIDER === "auto" && !env.SARVAM_API_KEY);
+
+    // ------------------------------------------------------------------ settings
+
+    const settingsView = async (tx: TenantTx, orgId: string) => {
+      const v = await getVoiceSettings(tx, orgId);
+      return {
+        voices: (v.voices ?? {}) as Record<string, string>,
+        openingLine: (v.openingLine ?? {}) as Record<string, string>,
+        recordingEnabled: v.recordingEnabled,
+        recordingRetentionDays: v.recordingRetentionDays,
+        maxCallMinutes: v.maxCallMinutes,
+        silencePromptSeconds: v.silencePromptSeconds,
+        silenceMaxPrompts: v.silenceMaxPrompts,
+        pronunciations: (v.pronunciations ?? []) as Array<{ term: string; say: string }>,
+        transferList: z.array(z.any()).catch([]).parse(v.transferList),
+        usingFakeSpeech: usingFakeSpeech(),
+        liveKitConfigured: ctx.voiceRooms.configured,
+      };
+    };
+
+    app.get(
+      "/voice/settings",
+      {
+        schema: { tags, summary: "Voice advisor settings", response: { 200: voiceSettingsSchema } },
+      },
+      async (req) => {
+        const m = requireMember(req, "voice.manage");
+        return db.withMember(m, (tx) => settingsView(tx, m.orgId));
+      },
+    );
+
+    app.put(
+      "/voice/settings",
+      {
+        schema: {
+          tags,
+          summary: "Change the voice advisor settings",
+          body: voiceSettingsBodySchema,
+          response: { 200: voiceSettingsSchema },
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "voice.manage");
+        const b = req.body;
+        return db.withMember(m, async (tx) => {
+          await getVoiceSettings(tx, m.orgId);
+          await tx.voiceSettings.update({
+            where: { organizationId: m.orgId },
+            data: {
+              voices: json(b.voices),
+              openingLine: json(b.openingLine),
+              recordingEnabled: b.recordingEnabled,
+              recordingRetentionDays: b.recordingRetentionDays,
+              maxCallMinutes: b.maxCallMinutes,
+              silencePromptSeconds: b.silencePromptSeconds,
+              silenceMaxPrompts: b.silenceMaxPrompts,
+              pronunciations: json(b.pronunciations),
+              transferList: json(b.transferList),
+            },
+          });
+          await emitEvent(tx, {
+            type: "voice.settings_updated",
+            organizationId: m.orgId,
+            payload: {},
+            actor: actorOf(m.auth),
+          });
+          return settingsView(tx, m.orgId);
+        });
+      },
+    );
+
+    // ------------------------------------------------------------------ phone numbers
+
+    const numberView = async (tx: TenantTx, n: PhoneNumber) => {
+      const since = new Date(Date.now() - 7 * 86_400_000);
+      const [calls, failed, last] = await Promise.all([
+        tx.call.count({ where: { phoneNumberId: n.id, createdAt: { gte: since } } }),
+        tx.call.count({
+          where: { phoneNumberId: n.id, createdAt: { gte: since }, status: "FAILED" },
+        }),
+        tx.call.findFirst({ where: { phoneNumberId: n.id }, orderBy: { createdAt: "desc" } }),
+      ]);
+      return {
+        id: n.id,
+        e164: n.e164,
+        label: n.label,
+        purpose: n.purpose,
+        series: n.series,
+        provider: n.provider,
+        status: n.status,
+        greeting: (n.greeting ?? {}) as Record<string, string>,
+        workingHours: workingHoursSchema.nullable().catch(null).parse(n.workingHours),
+        health: { calls, failed, lastCallAt: last?.createdAt.toISOString() ?? null },
+        createdAt: n.createdAt.toISOString(),
+      };
+    };
+
+    async function checkNumber(tx: TenantTx, b: z.infer<typeof numberBody>) {
+      if (!seriesFits(b.purpose, b.series)) throw new AppError(ErrorCode.NUMBER_SERIES_MISMATCH);
+      if (b.provider === "PLIVO_COMPANY") {
+        const c = b.connectionId
+          ? await tx.channelConnection.findUnique({ where: { id: b.connectionId } })
+          : null;
+        if (!c || c.provider !== "PLIVO") throw new AppError(ErrorCode.VALIDATION_FAILED);
+      }
+      if (b.provider === "FAKE" && env.NODE_ENV === "production") {
+        throw new AppError(ErrorCode.VALIDATION_FAILED);
+      }
+    }
+    const inUse = (e: unknown) => {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+        throw new AppError(ErrorCode.NUMBER_IN_USE);
+      }
+      if (String(e).includes("phone_numbers_series_check")) {
+        throw new AppError(ErrorCode.NUMBER_SERIES_MISMATCH);
+      }
+      throw e;
+    };
+
+    app.get(
+      "/voice/numbers",
+      {
+        schema: {
+          tags,
+          summary: "The company's phone numbers for the voice advisor",
+          response: { 200: z.object({ items: z.array(phoneNumberSchema) }) },
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "voice.manage");
+        return db.withMember(m, async (tx) => {
+          const rows = await tx.phoneNumber.findMany({ orderBy: { createdAt: "asc" } });
+          return { items: await Promise.all(rows.map((n) => numberView(tx, n))) };
+        });
+      },
+    );
+
+    app.post(
+      "/voice/numbers",
+      {
+        schema: {
+          tags,
+          summary:
+            "Add a phone number (the series must fit its purpose: 140 for promotional calls)",
+          body: numberBody,
+          response: { 200: phoneNumberSchema },
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "voice.manage");
+        const b = req.body;
+        return db
+          .withMember(m, async (tx) => {
+            await checkNumber(tx, b);
+            const n = await tx.phoneNumber.create({
+              data: {
+                organizationId: m.orgId,
+                e164: b.e164,
+                label: b.label,
+                purpose: b.purpose,
+                series: b.series,
+                provider: b.provider,
+                status: b.status,
+                greeting: json(b.greeting),
+                workingHours: b.workingHours ? json(b.workingHours) : Prisma.JsonNull,
+                connectionId: b.connectionId,
+              },
+            });
+            await emitEvent(tx, {
+              type: "voice.number_changed",
+              organizationId: m.orgId,
+              payload: { phoneNumberId: n.id, change: "ADDED" },
+              actor: actorOf(m.auth),
+            });
+            return numberView(tx, n);
+          })
+          .catch(inUse);
+      },
+    );
+
+    app.put(
+      "/voice/numbers/:id",
+      {
+        schema: {
+          tags,
+          summary: "Change a phone number",
+          params: z.object({ id: z.uuid() }),
+          body: numberBody,
+          response: { 200: phoneNumberSchema },
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "voice.manage");
+        const b = req.body;
+        return db
+          .withMember(m, async (tx) => {
+            found(await tx.phoneNumber.findUnique({ where: { id: req.params.id } }));
+            await checkNumber(tx, b);
+            const n = await tx.phoneNumber.update({
+              where: { id: req.params.id },
+              data: {
+                e164: b.e164,
+                label: b.label,
+                purpose: b.purpose,
+                series: b.series,
+                provider: b.provider,
+                status: b.status,
+                greeting: json(b.greeting),
+                workingHours: b.workingHours ? json(b.workingHours) : Prisma.JsonNull,
+                connectionId: b.connectionId,
+              },
+            });
+            await emitEvent(tx, {
+              type: "voice.number_changed",
+              organizationId: m.orgId,
+              payload: { phoneNumberId: n.id, change: "UPDATED" },
+              actor: actorOf(m.auth),
+            });
+            return numberView(tx, n);
+          })
+          .catch(inUse);
+      },
+    );
+
+    app.delete(
+      "/voice/numbers/:id",
+      {
+        schema: {
+          tags,
+          summary: "Remove a phone number (its past calls stay)",
+          params: z.object({ id: z.uuid() }),
+          response: { 200: okSchema },
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "voice.manage");
+        await db.withMember(m, async (tx) => {
+          found(await tx.phoneNumber.findUnique({ where: { id: req.params.id } }));
+          await tx.phoneNumber.delete({ where: { id: req.params.id } });
+          await emitEvent(tx, {
+            type: "voice.number_changed",
+            organizationId: m.orgId,
+            payload: { phoneNumberId: req.params.id, change: "REMOVED" },
+            actor: actorOf(m.auth),
+          });
+        });
+        return { ok: true as const };
+      },
+    );
+
+    // ------------------------------------------------------------------ calls
+
+    const summaryView = (c: Call & { contact: { id: string; name: string } | null }) => ({
+      id: c.id,
+      direction: c.direction,
+      mode: c.mode,
+      status: c.status,
+      outcome: c.outcome,
+      fromNumber: c.fromNumber,
+      toNumber: c.toNumber,
+      contact: c.contact ? { id: c.contact.id, name: c.contact.name } : null,
+      phoneNumberId: c.phoneNumberId,
+      startedAt: (c.startedAt ?? c.createdAt).toISOString(),
+      durationSeconds: c.durationSeconds,
+      languages: c.languages,
+      testMode: c.testMode,
+      costMinor: callTotalMinor(c).toString(),
+    });
+
+    /** Contact names for calls (only contacts this person may see). */
+    async function withContacts(tx: TenantTx, rows: Call[]) {
+      const ids = [...new Set(rows.map((r) => r.contactId).filter((v): v is string => !!v))];
+      const contacts = ids.length
+        ? await tx.contact.findMany({
+            where: { id: { in: ids } },
+            select: { id: true, name: true },
+          })
+        : [];
+      const byId = new Map(contacts.map((c) => [c.id, c]));
+      return rows.map((r) => ({
+        ...r,
+        contact: r.contactId ? (byId.get(r.contactId) ?? null) : null,
+      }));
+    }
+
+    app.get(
+      "/voice/calls",
+      {
+        schema: {
+          tags,
+          summary: "Calls with the voice advisor (newest first, 50 per page)",
+          querystring: callListQuerySchema,
+          response: {
+            200: z.object({
+              items: z.array(callSummarySchema),
+              total: z.number().int(),
+              page: z.number().int(),
+              pageSize: z.number().int(),
+            }),
+          },
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "voice.calls.view");
+        const q = req.query;
+        const where: Prisma.CallWhereInput = {
+          ...(q.direction ? { direction: q.direction } : {}),
+          ...(q.outcome ? { outcome: q.outcome } : {}),
+          ...(q.phoneNumberId ? { phoneNumberId: q.phoneNumberId } : {}),
+          ...(q.contactId ? { contactId: q.contactId } : {}),
+          ...(q.testMode ? { testMode: q.testMode === "true" } : {}),
+          ...(q.from || q.to
+            ? {
+                createdAt: {
+                  ...(q.from ? { gte: new Date(`${q.from}T00:00:00+05:30`) } : {}),
+                  ...(q.to
+                    ? { lt: new Date(new Date(`${q.to}T00:00:00+05:30`).getTime() + 86_400_000) }
+                    : {}),
+                },
+              }
+            : {}),
+        };
+        return db.withMember(m, async (tx) => {
+          const [rows, total] = await Promise.all([
+            tx.call.findMany({
+              where,
+              orderBy: { createdAt: "desc" },
+              skip: (q.page - 1) * PAGE_SIZE,
+              take: PAGE_SIZE,
+            }),
+            tx.call.count({ where }),
+          ]);
+          return {
+            items: (await withContacts(tx, rows)).map(summaryView),
+            total,
+            page: q.page,
+            pageSize: PAGE_SIZE,
+          };
+        });
+      },
+    );
+
+    async function detail(tx: TenantTx, id: string) {
+      const [c] = await withContacts(tx, [found(await tx.call.findUnique({ where: { id } }))]);
+      if (!c) throw new AppError(ErrorCode.NOT_FOUND);
+      const [turns, uses] = await Promise.all([
+        tx.callTurn.findMany({ where: { callId: id }, orderBy: { seq: "asc" } }),
+        tx.callToolUse.findMany({ where: { callId: id }, orderBy: { createdAt: "asc" } }),
+      ]);
+      // A tool belongs to the first agent line after it ran.
+      const toolsFor = new Map<number, Array<{ name: string; ok: boolean; ms: number }>>();
+      let u = 0;
+      for (const t of turns) {
+        if (t.speaker !== "AGENT") continue;
+        const list: Array<{ name: string; ok: boolean; ms: number }> = [];
+        while (u < uses.length && uses[u]!.createdAt <= t.createdAt) {
+          list.push({ name: uses[u]!.name, ok: uses[u]!.ok, ms: uses[u]!.durationMs });
+          u++;
+        }
+        toolsFor.set(t.seq, list);
+      }
+      const h = c.handover as { reason?: string; target?: string | null; result?: string } | null;
+      return {
+        ...summaryView(c),
+        endedAt: c.endedAt?.toISOString() ?? null,
+        summary: c.summary,
+        nextStep: c.nextStep,
+        recordingState: c.recordingState,
+        hasRecording: Boolean(c.recordingKey),
+        transcript: turns.map((t) => ({
+          seq: t.seq,
+          speaker: t.speaker,
+          text: t.text,
+          locale: t.locale,
+          atMs: t.atMs,
+          metrics:
+            t.speaker === "AGENT"
+              ? {
+                  sttFinalMs: t.sttFinalMs,
+                  llmFirstTokenMs: t.llmFirstTokenMs,
+                  groundingMs: t.groundingMs,
+                  ttsFirstAudioMs: t.ttsFirstAudioMs,
+                  totalMs: t.totalMs,
+                }
+              : null,
+          grounding: t.grounding,
+          tools: toolsFor.get(t.seq) ?? [],
+        })),
+        handover: h?.reason
+          ? { reason: h.reason, target: h.target ?? null, result: h.result ?? "UNKNOWN" }
+          : null,
+        cost: {
+          telephonyMinor: c.telephonyMinor.toString(),
+          sttMinor: c.sttMinor.toString(),
+          ttsMinor: c.ttsMinor.toString(),
+          modelMinor: c.modelMinor.toString(),
+          totalMinor: callTotalMinor(c).toString(),
+        },
+        failureReason: c.failureReason,
+        afterCallDone: Boolean(c.afterCallDoneAt),
+        advisorSessionId: c.advisorSessionId,
+      };
+    }
+
+    app.get(
+      "/voice/calls/:id",
+      {
+        schema: {
+          tags,
+          summary: "One call: transcript, tools, speed, cost and the after-call summary",
+          params: z.object({ id: z.uuid() }),
+          response: { 200: callDetailSchema },
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "voice.calls.view");
+        return db.withMember(m, (tx) => detail(tx, req.params.id));
+      },
+    );
+
+    app.get(
+      "/voice/calls/:id/recording",
+      {
+        schema: {
+          tags,
+          summary: "Play a call recording (decrypted only for people who can see the call)",
+          params: z.object({ id: z.uuid() }),
+        },
+      },
+      async (req, reply) => {
+        const m = requireMember(req, "voice.calls.view");
+        const audio = await db.withMember(m, async (tx) => {
+          const c = found(await tx.call.findUnique({ where: { id: req.params.id } }));
+          if (!c.recordingKey) throw new AppError(ErrorCode.RECORDING_UNAVAILABLE);
+          const obj = await ctx.storage.getObject(c.recordingKey);
+          if (!obj) throw new AppError(ErrorCode.RECORDING_UNAVAILABLE);
+          const b64 = await ctx.encryption.decrypt(tx, m.orgId, obj.body.toString("utf8"));
+          return Buffer.from(b64, "base64");
+        });
+        return reply.header("cache-control", "private, no-store").type("audio/wav").send(audio);
+      },
+    );
+
+    // ------------------------------------------------------------------ "Call with AI"
+
+    async function canCall(tx: TenantTx, contactId: string, purpose: "SERVICE" | "MARKETING") {
+      found(await tx.contact.findUnique({ where: { id: contactId }, select: { id: true } }));
+      const decision = await canContact(tx, contactId, "CALL", purpose, new Date());
+      const numberPurpose = purposeForCall(purpose);
+      const number = await tx.phoneNumber.findFirst({
+        where: { purpose: numberPurpose, status: "ACTIVE" },
+        orderBy: { createdAt: "asc" },
+      });
+      if (!decision.allowed) {
+        return {
+          allowed: false,
+          reason: decision.reason,
+          purpose,
+          callingNumber: number?.e164 ?? null,
+          decision,
+          number,
+        };
+      }
+      if (!number) {
+        return {
+          allowed: false,
+          reason: "NO_CALLING_NUMBER",
+          purpose,
+          callingNumber: null,
+          decision,
+          number,
+        };
+      }
+      if (!seriesFits(numberPurpose, number.series)) {
+        return {
+          allowed: false,
+          reason: "NUMBER_SERIES_MISMATCH",
+          purpose,
+          callingNumber: number.e164,
+          decision,
+          number,
+        };
+      }
+      return {
+        allowed: true,
+        reason: decision.reason,
+        purpose,
+        callingNumber: number.e164,
+        decision,
+        number,
+      };
+    }
+
+    app.get(
+      "/voice/contacts/:contactId/can-call",
+      {
+        schema: {
+          tags,
+          summary:
+            "May the AI call this contact now? (canContact plus the calling number's series)",
+          params: z.object({ contactId: z.uuid() }),
+          querystring: z.object({ purpose: z.enum(["SERVICE", "MARKETING"]).default("SERVICE") }),
+          response: { 200: canCallResultSchema },
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "voice.call");
+        return db.withMember(m, async (tx) => {
+          const r = await canCall(tx, req.params.contactId, req.query.purpose);
+          return {
+            allowed: r.allowed,
+            reason: r.reason,
+            purpose: r.purpose,
+            callingNumber: r.callingNumber,
+          };
+        });
+      },
+    );
+
+    app.post(
+      "/voice/calls",
+      {
+        schema: {
+          tags,
+          summary:
+            "Call with AI: one call to a contact now (a callback or a follow-up). Checked with canContact and the number series; the worker dials.",
+          body: z.object({
+            contactId: z.uuid(),
+            purpose: z.enum(["SERVICE", "MARKETING"]).default("SERVICE"),
+          }),
+          response: { 200: z.object({ callId: z.uuid() }) },
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "voice.call");
+        if (!ctx.voiceRooms.configured) throw new AppError(ErrorCode.VOICE_NOT_CONFIGURED);
+        return db.withMember(m, async (tx) => {
+          const r = await canCall(tx, req.body.contactId, req.body.purpose);
+          if (!r.allowed) {
+            const code =
+              r.reason === "NO_CALLING_NUMBER"
+                ? ErrorCode.NO_CALLING_NUMBER
+                : r.reason === "NUMBER_SERIES_MISMATCH"
+                  ? ErrorCode.NUMBER_SERIES_MISMATCH
+                  : ErrorCode.CALL_BLOCKED;
+            throw new AppError(code, { details: { reason: r.reason } });
+          }
+          // One AI call at a time per contact: never a dialling campaign.
+          const open = await tx.call.findFirst({
+            where: {
+              contactId: req.body.contactId,
+              direction: "OUTBOUND",
+              OR: [
+                { status: { in: ["RINGING", "IN_PROGRESS"] } },
+                { createdAt: { gte: new Date(Date.now() - 10 * 60_000) } },
+              ],
+            },
+          });
+          if (open) throw new AppError(ErrorCode.CONFLICT);
+          const enquiry = await tx.enquiry.findFirst({
+            where: { contactId: req.body.contactId, status: { in: ["NEW", "ACTIVE", "ON_HOLD"] } },
+            orderBy: { createdAt: "desc" },
+          });
+          const id = crypto.randomUUID();
+          await tx.call.create({
+            data: {
+              id,
+              organizationId: m.orgId,
+              direction: "OUTBOUND",
+              mode: "PHONE",
+              status: "RINGING",
+              purpose: req.body.purpose,
+              fromNumber: r.number!.e164,
+              toNumber: r.decision.address,
+              phoneNumberId: r.number!.id,
+              contactId: req.body.contactId,
+              enquiryId: enquiry?.id ?? null,
+              requestedByUserId: m.userId,
+              roomName: `call-${id}`,
+            },
+          });
+          await emitEvent(tx, {
+            type: "call.requested",
+            organizationId: m.orgId,
+            payload: { callId: id, requestedByUserId: m.userId },
+            actor: actorOf(m.auth),
+          });
+          return { callId: id };
+        });
+      },
+    );
+
+    // ------------------------------------------------------------------ Talk to the advisor
+
+    const testCallOut = z.object({
+      callId: z.uuid(),
+      mode: z.enum(["BROWSER_AUDIO", "BROWSER_TEXT"]),
+      liveKitUrl: z.string().nullable(),
+      token: z.string().nullable(),
+      opening: z.string().nullable(),
+      locale: z.string(),
+      usingFakeSpeech: z.boolean(),
+    });
+
+    app.post(
+      "/voice/test-calls",
+      {
+        schema: {
+          tags,
+          summary:
+            "Talk to the advisor: a test call from the browser (microphone, or text with fake speech). Nothing is sent to customers or saved to the CRM.",
+          body: z.object({
+            mode: z.enum(["BROWSER_AUDIO", "BROWSER_TEXT"]).default("BROWSER_TEXT"),
+          }),
+          response: { 200: testCallOut },
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "voice.test");
+        const mode = req.body.mode;
+        if (mode === "BROWSER_AUDIO" && !ctx.voiceRooms.configured) {
+          throw new AppError(ErrorCode.VOICE_NOT_CONFIGURED);
+        }
+        const id = crypto.randomUUID();
+        const room = `call-${id}`;
+        const locale = await db.withMember(m, async (tx) => {
+          await tx.call.create({
+            data: {
+              id,
+              organizationId: m.orgId,
+              direction: "BROWSER",
+              mode,
+              status: "RINGING",
+              testMode: true,
+              requestedByUserId: m.userId,
+              roomName: room,
+            },
+          });
+          return m.auth.user.locale ?? m.organization.defaultLocale;
+        });
+        if (mode === "BROWSER_AUDIO") {
+          const settings = await db.withMember(m, (tx) => getVoiceSettings(tx, m.orgId));
+          await ctx.voiceRooms.startRoom({ room, callId: id, maxMinutes: settings.maxCallMinutes });
+          const token = await ctx.voiceRooms.browserToken({
+            room,
+            identity: `tester-${m.userId}`,
+            name: m.auth.user.name,
+          });
+          return {
+            callId: id,
+            mode,
+            liveKitUrl: ctx.voiceRooms.url,
+            token,
+            opening: null,
+            locale,
+            usingFakeSpeech: usingFakeSpeech(),
+          };
+        }
+        const started = await agent().begin(id);
+        return {
+          callId: id,
+          mode,
+          liveKitUrl: null,
+          token: null,
+          opening: started.opening,
+          locale: started.locale,
+          usingFakeSpeech: true,
+        };
+      },
+    );
+
+    /** The tester's own test call (other people's test calls are not theirs to drive). */
+    async function ownTestCall(m: ReturnType<typeof requireMember>, id: string) {
+      return db.withMember(m, async (tx) => {
+        const c = found(await tx.call.findUnique({ where: { id } }));
+        if (!c.testMode || c.requestedByUserId !== m.userId)
+          throw new AppError(ErrorCode.NOT_FOUND);
+        return c;
+      });
+    }
+
+    app.post(
+      "/voice/test-calls/:id/say",
+      {
+        schema: {
+          tags,
+          summary:
+            "Text mode: say one line to the advisor; returns what it said, tools, checks and speed",
+          params: z.object({ id: z.uuid() }),
+          body: z.object({ text: z.string().trim().min(1).max(1000) }),
+          response: {
+            200: z.object({
+              lines: z.array(
+                z.object({
+                  speaker: z.enum(["AGENT", "SYSTEM"]),
+                  text: z.string(),
+                  kind: z.enum(["SPEECH", "FILLER", "PHRASE"]),
+                }),
+              ),
+              tools: z.array(z.object({ name: z.string(), ok: z.boolean(), ms: z.number() })),
+              grounding: z.string(),
+              checkMs: z.array(z.number()),
+              ended: z.boolean(),
+              handover: z.string().nullable(),
+              totalMs: z.number(),
+              costMinor: z.string(),
+            }),
+          },
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "voice.test");
+        const c = await ownTestCall(m, req.params.id);
+        if (c.endedAt || c.mode !== "BROWSER_TEXT" || !agent().has(c.id)) {
+          throw new AppError(ErrorCode.CONFLICT);
+        }
+        const out = await agent().turn(c.id, req.body.text);
+        const after = await db.withMember(m, (tx) =>
+          tx.call.findUniqueOrThrow({ where: { id: c.id } }),
+        );
+        return { ...out, costMinor: callTotalMinor(after).toString() };
+      },
+    );
+
+    app.post(
+      "/voice/test-calls/:id/end",
+      {
+        schema: {
+          tags,
+          summary: "End a test call",
+          params: z.object({ id: z.uuid() }),
+          response: { 200: okSchema },
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "voice.test");
+        const c = await ownTestCall(m, req.params.id);
+        if (!c.endedAt) {
+          if (agent().has(c.id)) await agent().end(c.id);
+          else {
+            await db.withMember(m, async (tx) => {
+              const { endCall } = await import("@eigen/db");
+              await endCall(tx, c.id, "COMPLETED", { actor: actorOf(m.auth) });
+            });
+            await ctx.voiceRooms.closeRoom(c.roomName).catch(() => undefined);
+          }
+        }
+        return { ok: true as const };
+      },
+    );
+
+    // ------------------------------------------------------------------ Voice health
+
+    app.get(
+      "/voice/health",
+      {
+        schema: {
+          tags,
+          summary: "Voice speed (percentiles per step) and failures",
+          querystring: z.object({
+            days: z.coerce.number().int().min(1).max(90).default(7),
+            includeTests: z.enum(["true", "false"]).default("true"),
+          }),
+          response: { 200: voiceHealthSchema },
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "voice.calls.view");
+        const since = new Date(Date.now() - req.query.days * 86_400_000);
+        const testFilter = req.query.includeTests === "true" ? {} : { testMode: false };
+        return db.withMember(m, async (tx) => {
+          const calls = await tx.call.findMany({
+            where: { createdAt: { gte: since }, ...testFilter },
+            select: { id: true, failureReason: true, status: true },
+          });
+          const ids = calls.map((c) => c.id);
+          const turns = await tx.callTurn.findMany({
+            where: { callId: { in: ids }, speaker: "AGENT" },
+            select: {
+              sttFinalMs: true,
+              llmFirstTokenMs: true,
+              groundingMs: true,
+              ttsFirstAudioMs: true,
+              totalMs: true,
+              grounding: true,
+            },
+          });
+          const percentiles: Record<string, { p50: number | null; p95: number | null; n: number }> =
+            {};
+          for (const k of [
+            "sttFinalMs",
+            "llmFirstTokenMs",
+            "groundingMs",
+            "ttsFirstAudioMs",
+            "totalMs",
+          ] as const) {
+            const values = turns.map((t) => t[k]).filter((v): v is number => v !== null);
+            percentiles[k] = {
+              p50: percentile(values, 50),
+              p95: percentile(values, 95),
+              n: values.length,
+            };
+          }
+          const failures: Record<string, number> = {};
+          for (const c of calls) {
+            if (c.failureReason) failures[c.failureReason] = (failures[c.failureReason] ?? 0) + 1;
+            else if (c.status === "FAILED") failures.CALL_FAILED = (failures.CALL_FAILED ?? 0) + 1;
+          }
+          const groundingFailed = turns.filter((t) => t.grounding === "FAILED").length;
+          if (groundingFailed) failures.GROUNDING_FAILED = groundingFailed;
+          return {
+            days: req.query.days,
+            calls: calls.length,
+            turns: turns.length,
+            percentiles,
+            failures,
+            targets: { p50Ms: VOICE_LATENCY_TARGETS.p50Ms, p95Ms: VOICE_LATENCY_TARGETS.p95Ms },
+          };
+        });
+      },
+    );
+  };

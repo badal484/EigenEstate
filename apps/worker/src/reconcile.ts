@@ -4,6 +4,7 @@ import {
   outboxProblemReport,
   type OutboxProblemReport,
   rateLimitPrune,
+  voiceReconciliationReport,
 } from "@eigen/db";
 import { advisorReconciliationReport } from "@eigen/agent";
 import type { Logger } from "@eigen/shared/node";
@@ -55,6 +56,18 @@ export async function runReconciliation(deps: {
     );
   } else {
     deps.logger.info("reconciliation: advisor healthy");
+  }
+  // Voice: ended calls without their after-call record, recordings kept past retention.
+  const voice = await voiceReconciliationReport(deps.db);
+  if (voice.length) {
+    const byProblem: Record<string, number> = {};
+    for (const v of voice) byProblem[v.problem] = (byProblem[v.problem] ?? 0) + 1;
+    deps.logger.warn(
+      { byProblem, samples: voice.slice(0, 20).map((v) => ({ callId: v.call_id, problem: v.problem })) },
+      "reconciliation: voice problems found",
+    );
+  } else {
+    deps.logger.info("reconciliation: voice healthy");
   }
   // Housekeeping: rate-limit counters older than a day are no longer needed.
   const pruned = await rateLimitPrune(deps.db, 24 * 60);

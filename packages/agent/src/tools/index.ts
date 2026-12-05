@@ -27,7 +27,7 @@ import {
 
 export * from "./types.ts";
 export { PRICE_NOTE } from "./catalogue.ts";
-export { HANDOVER_REASONS } from "./crm.ts";
+export { HANDOVER_REASONS, requirementInput, toRequirement, type RequirementInput } from "./crm.ts";
 export { CODE_MAX_ATTEMPTS, CODE_TTL_MS, hashCode } from "./customer.ts";
 export { openVisitSlots } from "./visits.ts";
 

@@ -16,7 +16,7 @@ import { API_PREFIX, type ApiEnv } from "@eigen/shared";
 import type { Logger } from "@eigen/shared/node";
 import { type Db, encryptionFromEnv } from "@eigen/db";
 import { unsubscribeSigningKey } from "@eigen/shared/node";
-import { type AdvisorEngine, engineFromConfig } from "@eigen/agent";
+import { type AdvisorEngine, engineFromConfig, liveKitRooms, type VoiceRooms } from "@eigen/agent";
 import type { AppContext } from "./lib/context.ts";
 import { PostgresRateLimiter } from "./lib/rate-limiter.ts";
 import { createSecretBox } from "./lib/security/secret-box.ts";
@@ -55,6 +55,9 @@ import { advisorKnowledgeRoutes } from "./routes/advisor/knowledge.ts";
 import { advisorSessionRoutes } from "./routes/advisor/sessions.ts";
 import { advisorPublicRoutes } from "./routes/advisor/public.ts";
 import { advisorInternalRoutes } from "./routes/advisor/internal.ts";
+import { voiceInternalRoutes } from "./routes/voice/internal.ts";
+import { voiceManageRoutes } from "./routes/voice/manage.ts";
+import { voiceWebhookRoutes } from "./routes/voice/webhooks.ts";
 
 export interface AppDeps {
   env: ApiEnv;
@@ -68,6 +71,8 @@ export interface AppDeps {
   bus?: NotificationBus;
   /** Override the AI advisor (tests use FAKE models). */
   advisor?: AdvisorEngine;
+  /** Override LiveKit (tests use the FAKE rooms). */
+  voiceRooms?: VoiceRooms;
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -87,6 +92,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         log: deps.logger.child({ module: "advisor" }),
         encryption,
       }),
+    voiceRooms: deps.voiceRooms ?? liveKitRooms(env),
     limiters: deps.limiters ?? {
       ip: new PostgresRateLimiter(deps.db, "ip", env.AUTH_RATE_LIMIT_PER_MINUTE, 60_000),
       email: new PostgresRateLimiter(deps.db, "who", env.AUTH_RATE_LIMIT_PER_MINUTE, 60_000),
@@ -193,6 +199,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     advisorSessionRoutes,
     advisorPublicRoutes,
     advisorInternalRoutes,
+    voiceInternalRoutes,
+    voiceManageRoutes,
+    voiceWebhookRoutes,
   ]) {
     await app.register(routes(ctx), { prefix: API_PREFIX });
   }
