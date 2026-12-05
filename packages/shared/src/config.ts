@@ -137,6 +137,51 @@ const voice = {
   VOICE_SPEECH_PROVIDER: z.enum(["auto", "sarvam", "fake"]).default("auto"),
 };
 
+/**
+ * Documents (Prompt 8). Files are encrypted with the company key before they are stored.
+ * Locally: a folder and the FAKE scanner and reader; production: S3 and ClamAV (required).
+ */
+const documents = {
+  DOCUMENT_STORAGE: z.enum(["local", "s3"]).default("local"),
+  DOCUMENT_STORAGE_DIR: z.string().default(".data/documents"),
+  /** "clamav" scans every file; "fake" (tests and development only) treats EICAR as infected. */
+  DOCUMENT_SCANNER: z.enum(["clamav", "fake"]).default("fake"),
+  CLAMAV_HOST: z.string().default("127.0.0.1"),
+  CLAMAV_PORT: portSchema(3310),
+  /** "sarvam" reads scans with Sarvam Document AI (needs SARVAM_API_KEY); "fake" for tests. */
+  DOCUMENT_READER: z.enum(["auto", "sarvam", "fake", "none"]).default("auto"),
+  /** Signs evidence-pack manifests (HMAC-SHA256). */
+  EVIDENCE_SIGNING_KEY: secret.default("local-dev-only-evidence-signing-key-0123456789"),
+  /** Signs short-lived document download links. */
+  DOCUMENT_LINK_SECRET: secret.default("local-dev-only-document-link-secret-0123456789"),
+};
+
+function refineDocuments(
+  env: {
+    NODE_ENV: string;
+    DOCUMENT_STORAGE: string;
+    DOCUMENT_SCANNER: string;
+    DOCUMENT_READER: string;
+  },
+  ctx: z.RefinementCtx,
+) {
+  if (env.NODE_ENV !== "production") return;
+  if (env.DOCUMENT_SCANNER !== "clamav")
+    ctx.addIssue({
+      code: "custom",
+      path: ["DOCUMENT_SCANNER"],
+      message: "Production needs ClamAV",
+    });
+  if (env.DOCUMENT_STORAGE !== "s3")
+    ctx.addIssue({ code: "custom", path: ["DOCUMENT_STORAGE"], message: "Production needs S3" });
+  if (env.DOCUMENT_READER === "fake")
+    ctx.addIssue({
+      code: "custom",
+      path: ["DOCUMENT_READER"],
+      message: "The FAKE reader is for tests",
+    });
+}
+
 /** Production never answers customers with the FAKE model (tests and demos only). */
 function refineAdvisorModel(
   env: { NODE_ENV: string; ADVISOR_MODEL_PROVIDER: string; ANTHROPIC_API_KEY?: string },
@@ -163,6 +208,7 @@ export const apiEnvSchema = z
   .object({
     ...common,
     ...storage,
+    ...documents,
     API_HOST: z.string().default("127.0.0.1"),
     API_PORT: portSchema(4000),
     /** Comma-separated list of web origins allowed to call the API. */
@@ -208,6 +254,7 @@ export const apiEnvSchema = z
   .superRefine((env, ctx) => {
     refineDemoLogin(env, ctx);
     refineAdvisorModel(env, ctx);
+    refineDocuments(env, ctx);
     if (env.GOOGLE_SIGNIN_ENABLED) {
       ctx.addIssue({
         code: "custom",
@@ -228,6 +275,8 @@ export const apiEnvSchema = z
         "MASTER_ENCRYPTION_KEY",
         "ADVISOR_SERVICE_TOKEN",
         "ADVISOR_SECRET",
+        "EVIDENCE_SIGNING_KEY",
+        "DOCUMENT_LINK_SECRET",
       ] as const) {
         if (env[key].includes(LOCAL_SECRET_MARKER)) {
           ctx.addIssue({
@@ -282,6 +331,7 @@ export const workerEnvSchema = z
     ...messaging,
     ...advisor,
     ...voice,
+    ...documents,
     /** How often (ms) the worker runs queued AI turns (WhatsApp). */
     ADVISOR_POLL_INTERVAL_MS: z.coerce.number().int().min(250).default(2000),
     /**
@@ -293,6 +343,7 @@ export const workerEnvSchema = z
   .superRefine((env, ctx) => {
     refineDemoLogin(env, ctx);
     refineAdvisorModel(env, ctx);
+    refineDocuments(env, ctx);
     if (env.NODE_ENV === "production" && env.VOICE_SIMULATED_CALLS) {
       ctx.addIssue({
         code: "custom",
@@ -305,6 +356,8 @@ export const workerEnvSchema = z
       "MASTER_ENCRYPTION_KEY",
       "ADVISOR_SERVICE_TOKEN",
       "ADVISOR_SECRET",
+      "EVIDENCE_SIGNING_KEY",
+      "DOCUMENT_LINK_SECRET",
     ] as const) {
       if (env.NODE_ENV === "production" && env[key].includes(LOCAL_SECRET_MARKER)) {
         ctx.addIssue({
@@ -345,6 +398,7 @@ export const OTHER_DOCUMENTED_ENV_KEYS = [
   "MINIO_CONSOLE_HOST_PORT",
   "SMTP_HOST_PORT",
   "MAILPIT_UI_HOST_PORT",
+  "CLAMAV_HOST_PORT",
   "E2E_MAILPIT_URL",
   "WEB_PORT",
   "API_PROXY_TARGET",

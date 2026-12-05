@@ -45,6 +45,11 @@ const prodSecrets = {
   ADVISOR_SERVICE_TOKEN: "a-real-production-advisor-token-0123456789",
   ADVISOR_SECRET: "a-real-production-advisor-secret-0123456789",
   ANTHROPIC_API_KEY: "placeholder-not-a-real-key",
+  EVIDENCE_SIGNING_KEY: "a-real-production-evidence-key-0123456789",
+  DOCUMENT_LINK_SECRET: "a-real-production-link-secret-0123456789",
+  // Production documents: S3 and ClamAV (the fake scanner and local folder are refused).
+  DOCUMENT_STORAGE: "s3",
+  DOCUMENT_SCANNER: "clamav",
 };
 
 describe(".env.example", () => {
@@ -103,6 +108,18 @@ describe("api config per environment", () => {
     expect(() => parseEnv(apiEnvSchema, { ...prod, ADVISOR_MODEL_PROVIDER: "fake" })).toThrow(
       /FAKE model/,
     );
+    expect(() => parseEnv(apiEnvSchema, { ...prod, DOCUMENT_SCANNER: "fake" })).toThrow(
+      /DOCUMENT_SCANNER/,
+    );
+    expect(() => parseEnv(apiEnvSchema, { ...prod, DOCUMENT_STORAGE: "local" })).toThrow(
+      /DOCUMENT_STORAGE/,
+    );
+    expect(() =>
+      parseEnv(apiEnvSchema, {
+        ...prod,
+        EVIDENCE_SIGNING_KEY: "local-dev-only-evidence-key-012345",
+      }),
+    ).toThrow(/EVIDENCE_SIGNING_KEY/);
   });
 
   it("stops with a clear message when required values are missing", () => {

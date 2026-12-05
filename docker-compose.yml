@@ -87,6 +87,20 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
+  clamav:
+    # Virus scanner for documents (Prompt 8). The first start downloads signatures (a few minutes).
+    image: clamav/clamav:stable
+    ports:
+      - "${CLAMAV_HOST_PORT:-3310}:3310"
+    volumes:
+      - clamav-data:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 20
+
 volumes:
+  clamav-data:
   postgres-data:
   minio-data:

@@ -127,6 +127,8 @@ jobs:
       MASTER_ENCRYPTION_KEY: local-dev-only-ci-master-key-placeholder
       ADVISOR_SERVICE_TOKEN: local-dev-only-ci-advisor-service-token
       ADVISOR_SECRET: local-dev-only-ci-advisor-secret-placeholder
+      EVIDENCE_SIGNING_KEY: local-dev-only-ci-evidence-signing-key-placeholder
+      DOCUMENT_LINK_SECRET: local-dev-only-ci-document-link-secret-placeholder
       ADVISOR_MODEL_PROVIDER: fake
       EMBEDDING_PROVIDER: fake
     steps:
@@ -201,6 +203,8 @@ jobs:
       MASTER_ENCRYPTION_KEY: local-dev-only-ci-master-key-placeholder
       ADVISOR_SERVICE_TOKEN: local-dev-only-ci-advisor-service-token
       ADVISOR_SECRET: local-dev-only-ci-advisor-secret-placeholder
+      EVIDENCE_SIGNING_KEY: local-dev-only-ci-evidence-signing-key-placeholder
+      DOCUMENT_LINK_SECRET: local-dev-only-ci-document-link-secret-placeholder
       ADVISOR_MODEL_PROVIDER: fake
       EMBEDDING_PROVIDER: fake
       S3_ENDPOINT: http://localhost:9000

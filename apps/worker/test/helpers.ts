@@ -43,6 +43,8 @@ export function testWorkerEnv(overrides: Record<string, string> = {}) {
     MASTER_ENCRYPTION_KEY: "local-dev-only-master-key-for-tests",
     ADVISOR_SERVICE_TOKEN: "local-dev-only-advisor-service-token-tests",
     ADVISOR_SECRET: "local-dev-only-advisor-secret-for-the-tests",
+    EVIDENCE_SIGNING_KEY: "local-dev-only-evidence-signing-key-for-tests",
+    DOCUMENT_LINK_SECRET: "local-dev-only-document-link-secret-for-tests",
     ADVISOR_MODEL_PROVIDER: "fake",
     EMBEDDING_PROVIDER: "fake",
     ...overrides,
