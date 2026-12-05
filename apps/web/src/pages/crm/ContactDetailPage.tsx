@@ -49,6 +49,7 @@ import { api } from "../../lib/api.ts";
 import { useAction } from "../../lib/forms.ts";
 import { useSession } from "../../lib/session.tsx";
 import { TasksList, NewTaskForm } from "./TasksPage.tsx";
+import { SendMessageCard } from "../../notify/SendMessageCard.tsx";
 
 /** Which channels may be used right now, and why not. One central check (canContact). */
 function ConsentPanel({ contact }: { contact: ContactDto }) {
@@ -676,6 +677,7 @@ export function ContactDetailPage() {
             )}
           </Card>
           <ConsentPanel contact={c} />
+          {can("messages.send") && !c.mergedIntoId && <SendMessageCard contactId={c.id} />}
           <Card title={t("crm.enquiries.title")}>
             {enquiries.data && (
               <Table

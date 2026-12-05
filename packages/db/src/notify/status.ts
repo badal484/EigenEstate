@@ -31,7 +31,29 @@ export async function applyMessageStatus(
   change: StatusChange,
 ): Promise<{ applied: boolean; message: Message | null }> {
   const at = change.at ?? new Date();
-  const applied = canMoveTo(message.status, next);
+  const data: Prisma.MessageUncheckedUpdateInput = { ...change.data, status: next };
+  const field = TIMESTAMP[next];
+  if (field) (data as Record<string, unknown>)[field] = at;
+  // Guarded update: the status is changed only from the value it was checked against. If another
+  // report changed it meanwhile (for example "delivered" and "read" processed at the same time),
+  // the current status is read again and the move re-checked, so no forward move is lost and
+  // nothing ever moves backwards.
+  let current: MessageStatus | null = message.status;
+  let applied = false;
+  for (let attempt = 0; attempt < 5 && current; attempt++) {
+    if (!canMoveTo(current, next)) break;
+    const updated = await tx.message.updateMany({
+      where: { id: message.id, status: current },
+      data: data as Prisma.MessageUncheckedUpdateManyInput,
+    });
+    if (updated.count > 0) {
+      applied = true;
+      break;
+    }
+    current =
+      (await tx.message.findUnique({ where: { id: message.id }, select: { status: true } }))
+        ?.status ?? null;
+  }
   await tx.messageStatusEvent.create({
     data: {
       organizationId: message.organizationId,
@@ -44,14 +66,5 @@ export async function applyMessageStatus(
     },
   });
   if (!applied) return { applied, message: null };
-  const data: Prisma.MessageUncheckedUpdateInput = { ...change.data, status: next };
-  const field = TIMESTAMP[next];
-  if (field) (data as Record<string, unknown>)[field] = at;
-  // Guarded update: if another worker changed the status meanwhile, nothing is overwritten.
-  const updated = await tx.message.updateMany({
-    where: { id: message.id, status: message.status },
-    data: data as Prisma.MessageUncheckedUpdateManyInput,
-  });
-  if (updated.count === 0) return { applied: false, message: null };
   return { applied: true, message: await tx.message.findUnique({ where: { id: message.id } }) };
 }

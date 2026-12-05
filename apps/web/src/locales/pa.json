@@ -1867,6 +1867,11 @@
       "confirm": "Yes, stop them",
       "note": "You will still get messages about your own enquiry, booking or payments.",
       "done": "Done. {{company}} will not send you marketing emails any more."
+    },
+    "send": {
+      "title": "Send a message",
+      "intro": "Sends a template through every check: permission, quiet hours, language and approved texts.",
+      "result": "Result:"
     }
   }
 }

@@ -5,6 +5,7 @@ import {
   companyNow,
   emitEvent,
   hubSettings,
+  installStarterTemplates,
   type TenantTx,
 } from "@eigen/db";
 import type { ChannelConnection } from "@prisma/client";
@@ -174,6 +175,9 @@ export const simulatorRoutes =
               metadata: { provider: "FAKE" },
             });
           }
+          // The worker installs the starter templates when a company is created; a brand-new
+          // company may not have them yet, so install them here too (skipped if present).
+          await installStarterTemplates(tx, m.orgId, { approveForLocalUse: true });
           await approveStarterTemplatesForLocalUse(tx);
           return state(tx);
         });

@@ -17,8 +17,9 @@ function required(name: string): string {
   return value;
 }
 
-export const API_PORT = 4100;
-export const WEB_PORT = 5180;
+/** Override with E2E_API_PORT / E2E_WEB_PORT when another program already uses these ports. */
+export const API_PORT = Number(process.env.E2E_API_PORT || 4100);
+export const WEB_PORT = Number(process.env.E2E_WEB_PORT || 5180);
 export const WEB_URL = `http://localhost:${WEB_PORT}`;
 /** Emails are saved here as JSON files unless E2E_MAILPIT_URL is set. */
 export const EMAIL_DIR = join(REPO_ROOT, ".data", "e2e-emails");

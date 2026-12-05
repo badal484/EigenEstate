@@ -235,6 +235,10 @@ database logins (`eigen_owner`, `eigen_app`), the databases and the extensions. 
   minutes.
 - **The home page says "Cannot reach the API"**: check that `pnpm dev` is running and shows no
   errors.
+- **Browser tests time out starting a server** (`pnpm test:e2e`): another program uses port 4100
+  or 5180. Run `E2E_API_PORT=4110 E2E_WEB_PORT=5190 pnpm test:e2e`.
+- **Messages stay "Scheduled"**: outside the company's allowed hours (quiet hours, India time)
+  customer messages wait until morning. In the message simulator, move the company clock forward.
 
 ## Where things are
 

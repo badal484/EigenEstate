@@ -343,38 +343,57 @@ export async function sendNotification(
         },
       },
     });
-    const windowOpen = whatsappWindowOpen(conversation?.lastInboundAt, now);
+    // WhatsApp allows free text only within 24 hours of the customer's last message, judged at
+    // the moment the message goes out (a reminder scheduled for later may fall outside it).
+    const windowOpenAt = (at: Date) => whatsappWindowOpen(conversation?.lastInboundAt, at);
     let version: TemplateVersion | null = null;
     let picked: { locale: Locale; fallbackFrom: Locale | null } | null = null;
     let freeForm = false;
+    /** The approved WhatsApp template to use if free text is not possible at send time. */
+    let templateChoice: {
+      version: TemplateVersion;
+      picked: { locale: Locale; fallbackFrom: Locale | null };
+    } | null = null;
     if (template) {
-      const statuses =
-        channel === "WHATSAPP" && windowOpen
-          ? (["APPROVED", "SUBMITTED", "DRAFT"] as const) // inside the window any text may be sent
-          : (["APPROVED"] as const);
-      const versions = await newestVersions(tx, template.id, channel, [...statuses]);
-      if (channel === "SMS") {
-        for (const [locale, v] of versions)
-          if (!v.dltTemplateId || !v.dltText) versions.delete(locale);
+      const approved = await newestVersions(tx, template.id, channel, ["APPROVED"]);
+      for (const [locale, v] of approved) {
+        if (channel === "SMS" && (!v.dltTemplateId || !v.dltText)) approved.delete(locale);
+        if (channel === "WHATSAPP" && !v.waTemplateName) approved.delete(locale);
       }
-      if (channel === "WHATSAPP" && !windowOpen) {
-        for (const [locale, v] of versions) if (!v.waTemplateName) versions.delete(locale);
+      const pickedApproved = pickLanguage(chain, new Set(approved.keys()));
+      if (pickedApproved) {
+        templateChoice = { version: approved.get(pickedApproved.locale)!, picked: pickedApproved };
       }
-      picked = pickLanguage(chain, new Set(versions.keys()));
-      if (!picked) {
+      // Inside the window any text (also not yet approved) may go as normal WhatsApp text, free
+      // of charge.
+      if (channel === "WHATSAPP" && windowOpenAt(requestedAt)) {
+        const any = await newestVersions(tx, template.id, channel, [
+          "APPROVED",
+          "SUBMITTED",
+          "DRAFT",
+        ]);
+        const pickedAny = pickLanguage(chain, new Set(any.keys()));
+        if (pickedAny) {
+          version = any.get(pickedAny.locale)!;
+          picked = pickedAny;
+          freeForm = true;
+        }
+      }
+      if (!version && templateChoice) {
+        version = templateChoice.version;
+        picked = templateChoice.picked;
+      }
+      if (!version) {
         no(channel === "SMS" ? "NO_DLT_TEMPLATE" : "NO_APPROVED_TEMPLATE");
         continue;
       }
-      version = versions.get(picked.locale)!;
-      // Inside the window a WhatsApp message is sent as normal text (free of charge).
-      freeForm = channel === "WHATSAPP" && windowOpen;
     } else {
       // Free text from the inbox.
       if (channel === "SMS") {
         no("NO_DLT_TEMPLATE", "SMS needs a registered template");
         continue;
       }
-      if (channel === "WHATSAPP" && !windowOpen) {
+      if (channel === "WHATSAPP" && !windowOpenAt(requestedAt)) {
         no("WINDOW_CLOSED", "more than 24 hours since the customer's last message");
         continue;
       }
@@ -435,6 +454,24 @@ export async function sendNotification(
         });
         sendAt = later;
       }
+    }
+
+    // The send time may have moved (quiet hours, schedule): free WhatsApp text needs the window
+    // still open then; otherwise the approved template is used, or the channel is not possible.
+    if (channel === "WHATSAPP" && freeForm && !windowOpenAt(sendAt)) {
+      if (template && templateChoice) {
+        version = templateChoice.version;
+        picked = templateChoice.picked;
+        freeForm = false;
+      } else {
+        no("WINDOW_CLOSED", "the 24-hour window will be closed when this message goes out");
+        continue;
+      }
+    }
+
+    if (!picked) {
+      no("NO_APPROVED_TEMPLATE");
+      continue;
     }
 
     // 6. Render.

@@ -494,6 +494,34 @@ describe("before sending", () => {
     );
     expect(activity).toMatchObject({ channel: "WHATSAPP", purpose: "SERVICE" });
   });
+
+  it("'delivered' and 'read' processed at the same time end as READ (no lost update)", async () => {
+    const c = await customer({ consent: [["WHATSAPP", "SERVICE"]] });
+    const { message } = await sys((tx) =>
+      sendNotification(tx, {
+        organizationId: O(),
+        recipient: { type: "CONTACT", contactId: c.id },
+        purpose: "SERVICE",
+        templateKey: "enquiry_received",
+        variables: { project: "Sunrise" },
+        idempotencyKey: key(),
+        now: MONDAY_11,
+      }),
+    );
+    const sent = await sys(async (tx) => {
+      const m = await claimMessage(tx, message.id, MONDAY_11);
+      await markSent(tx, m!, { providerMessageId: `wamid.${key()}`, at: MONDAY_11 });
+      return tx.message.findUniqueOrThrow({ where: { id: message.id } });
+    });
+    // Both start from the same (SENT) copy, in two transactions at once.
+    await Promise.all(
+      (["DELIVERED", "READ"] as const).map((status) =>
+        sys((tx) => applyMessageStatus(tx, sent, status, { source: "webhook" })),
+      ),
+    );
+    const final = await sys((tx) => tx.message.findUniqueOrThrow({ where: { id: message.id } }));
+    expect(final.status).toBe("READ");
+  });
 });
 
 describe("incoming messages", () => {
@@ -633,6 +661,50 @@ describe("incoming messages", () => {
     );
     expect(regranted).toMatchObject({ status: "GRANTED" });
     expect(regranted.evidence).toContain("START");
+  });
+});
+
+describe("WhatsApp 24-hour window", () => {
+  it("free text now, but the approved template for a message going out after the window", async () => {
+    const conn = await sys((tx) =>
+      tx.channelConnection.findFirstOrThrow({ where: { channel: "WHATSAPP" } }),
+    );
+    const inbound = await sys((tx) =>
+      recordInbound(tx, {
+        organizationId: O(),
+        connection: conn,
+        channel: "WHATSAPP",
+        from: fakePhone(),
+        profileName: "Window Test",
+        text: "Hello",
+        providerMessageId: `wamid.${key()}`,
+        at: MONDAY_11,
+      }),
+    );
+    const send = (scheduledFor: Date | null) =>
+      sys((tx) =>
+        sendNotification(tx, {
+          organizationId: O(),
+          recipient: { type: "CONTACT", contactId: inbound.contactId },
+          purpose: "SERVICE",
+          templateKey: "site_visit_reminder_1d",
+          variables: { project: "Sunrise", visit_time: "2026-12-10T05:30:00.000Z" },
+          channels: ["WHATSAPP"],
+          idempotencyKey: key(),
+          scheduledFor,
+          now: MONDAY_11,
+        }),
+      );
+    // Now (inside the window): plain WhatsApp text, no template category.
+    const now = await send(null);
+    expect(now.message).toMatchObject({ channel: "WHATSAPP", waCategory: null });
+    // Two days later the window is closed: the approved template is used, so it can be sent.
+    const later = await send(new Date(MONDAY_11.getTime() + 2 * 24 * 3_600_000));
+    expect(later.message).toMatchObject({
+      status: "SCHEDULED",
+      channel: "WHATSAPP",
+      waCategory: "UTILITY",
+    });
   });
 });
 
