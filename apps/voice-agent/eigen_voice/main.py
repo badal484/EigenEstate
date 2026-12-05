@@ -11,12 +11,13 @@ import asyncio
 import contextlib
 import logging
 import time
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from livekit import api, rtc
 from livekit.agents import AgentServer, AgentSession, JobContext, JobProcess, cli, room_io
 
-from .agent import AdvisorAgent, CallRuntime
+from .agent import AdvisorAgent, CallRuntime, typed_line
 from .brain import CallBrain
 from .config import Settings, load_settings
 from .fake_speech import FakeTTS
@@ -94,7 +95,17 @@ def build_speech(start: StartInfo, settings: Settings) -> tuple[Any, Any, bool]:
 async def entrypoint(ctx: JobContext) -> None:
     settings = load_settings()
     gateway = HttpGateway(settings.api_url, settings.service_token)
-    ctx.add_shutdown_callback(gateway.aclose)
+    # LiveKit runs shutdown callbacks concurrently; ours must run in order: report the end of
+    # the call through the gateway first, then close the gateway.
+    before_close: list[Callable[[], Awaitable[None]]] = []
+
+    async def shutdown_in_order() -> None:
+        for step in before_close:
+            with contextlib.suppress(Exception):
+                await step()
+        await gateway.aclose()
+
+    ctx.add_shutdown_callback(shutdown_in_order)
     await ctx.connect()
 
     try:
@@ -198,6 +209,12 @@ async def entrypoint(ctx: JobContext) -> None:
     session: AgentSession = AgentSession(**session_kwargs)
     rt.attach(session, ctx.room)
 
+    @session.on("close")
+    def _on_close(_ev: object) -> None:
+        # The caller left (or the session failed): end the job, so on_shutdown reports the end
+        # of the call and the after-call summary is written.
+        ctx.shutdown("session closed")
+
     async def on_shutdown() -> None:
         # The caller hung up or the call dropped: the end is still reported, so the after-call
         # summary is saved. Not after a warm transfer (the call goes on without the agent).
@@ -211,14 +228,14 @@ async def entrypoint(ctx: JobContext) -> None:
                     tts_characters=rt.tts_characters,
                 )
 
-    ctx.add_shutdown_callback(on_shutdown)
+    before_close.append(on_shutdown)
 
     await session.start(
         agent=AdvisorAgent(rt),
         room=ctx.room,
         room_options=room_io.RoomOptions(
             audio_input=not text_mode,
-            text_input=True,
+            text_input=room_io.TextInputOptions(text_input_cb=typed_line),
             audio_output=True,
             text_output=True,
             participant_identity=participant.identity,

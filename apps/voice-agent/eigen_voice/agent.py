@@ -15,7 +15,7 @@ from collections.abc import AsyncIterable, AsyncIterator
 from typing import Any
 
 from livekit import rtc
-from livekit.agents import Agent, AgentSession, FlushSentinel, ModelSettings, llm, stt
+from livekit.agents import Agent, AgentSession, FlushSentinel, ModelSettings, llm, room_io, stt
 
 from .apology import apology_frames
 from .brain import CallBrain, Say
@@ -300,9 +300,9 @@ class AdvisorAgent(Agent):
     def stt_node(
         self, audio: AsyncIterable[rtc.AudioFrame], model_settings: ModelSettings
     ) -> AsyncIterable[stt.SpeechEvent | str]:
-        return self._stt(audio, model_settings)
+        return self._hear(audio, model_settings)
 
-    async def _stt(
+    async def _hear(
         self, audio: AsyncIterable[rtc.AudioFrame], model_settings: ModelSettings
     ) -> AsyncIterator[stt.SpeechEvent | str]:
         rec = self.rt.recorder
@@ -374,9 +374,9 @@ class AdvisorAgent(Agent):
     def tts_node(
         self, text: AsyncIterable[str], model_settings: ModelSettings
     ) -> AsyncIterable[rtc.AudioFrame]:
-        return self._tts(text, model_settings)
+        return self._speak(text, model_settings)
 
-    async def _tts(
+    async def _speak(
         self, text: AsyncIterable[str], model_settings: ModelSettings
     ) -> AsyncIterator[rtc.AudioFrame]:
         rt = self.rt
@@ -424,3 +424,16 @@ def _mono(frame: rtc.AudioFrame) -> bytes:
         int(data[i]).to_bytes(2, "little", signed=True)
         for i in range(0, len(data), frame.num_channels)
     )
+
+
+async def typed_line(session: AgentSession, ev: room_io.TextInputEvent) -> None:
+    """A typed line (text mode, or the Talk page's box): like LiveKit's default, but a line
+    that arrives during the AI disclosure waits for it to finish instead of being dropped (the
+    disclosure is never cut off)."""
+    current = session.current_speech
+    if current is not None and not current.allow_interruptions:
+        await current.wait_for_playout()
+    async with session._claim_user_turn():  # pyright: ignore[reportPrivateUsage]
+        with contextlib.suppress(RuntimeError):
+            await session.interrupt()
+        session.generate_reply(user_input=ev.text)

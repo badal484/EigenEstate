@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import contextlib
+from collections.abc import AsyncIterator
 from typing import Any
 
-from livekit.agents import AgentSession, llm
+from livekit.agents import AgentSession, llm, room_io
 
-from eigen_voice.agent import AdvisorAgent, CallRuntime
+from eigen_voice.agent import AdvisorAgent, CallRuntime, typed_line
 from eigen_voice.brain import CallBrain
 from eigen_voice.model import GatewayFakeModel, gateway_only_llm
 
@@ -103,3 +105,50 @@ async def test_hindi_caller_gets_a_hindi_answer() -> None:
         await c.session.run(user_input="Sky Villa की कीमत क्या है?")
         assert "एक करोड़ पच्चीस लाख रुपये" in c.assistant_texts()[-1]
         assert c.brain.locale == "hi"
+
+
+async def test_no_advisor_method_is_hidden_by_a_livekit_attribute() -> None:
+    """LiveKit's Agent sets private attributes (_tts, _stt, _llm, ...) in its constructor; a
+    method of ours with the same name would be hidden and fail only on a real audio call."""
+    agent = AdvisorAgent(Call().rt)
+    hidden = [
+        name
+        for name, value in vars(AdvisorAgent).items()
+        if callable(value) and name in vars(agent)
+    ]
+    assert hidden == []
+
+
+class _Speech:
+    def __init__(self, interruptible: bool) -> None:
+        self.allow_interruptions = interruptible
+        self.waited = False
+
+    async def wait_for_playout(self) -> None:
+        self.waited = True
+
+
+class _Session:
+    def __init__(self, speech: _Speech | None) -> None:
+        self.current_speech = speech
+        self.replies: list[str] = []
+
+    @contextlib.asynccontextmanager
+    async def _claim_user_turn(self) -> AsyncIterator[None]:
+        yield
+
+    async def interrupt(self) -> None:
+        if self.current_speech and not self.current_speech.allow_interruptions:
+            raise RuntimeError("This generation handle does not allow interruptions")
+
+    def generate_reply(self, user_input: str) -> None:
+        self.replies.append(user_input)
+
+
+async def test_a_typed_line_during_the_disclosure_waits_instead_of_being_dropped() -> None:
+    disclosure = _Speech(interruptible=False)
+    session = _Session(disclosure)
+    event = room_io.TextInputEvent(text="I want a 2 BHK", info=None, participant=None)  # type: ignore[arg-type]
+    await typed_line(session, event)  # type: ignore[arg-type]
+    assert disclosure.waited
+    assert session.replies == ["I want a 2 BHK"]
