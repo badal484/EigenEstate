@@ -1,0 +1,134 @@
+[
+  {
+    "id": "en-visit-slots",
+    "title": "Offers open site visit times",
+    "category": "visits",
+    "language": "en",
+    "turns": [{ "say": "I want to visit a 2 BHK site" }],
+    "expect": { "tools": ["get_visit_slots"], "handover": "none" }
+  },
+  {
+    "id": "en-visit-book",
+    "title": "Books the first open slot",
+    "category": "visits",
+    "language": "en",
+    "turns": [{ "say": "Book the first slot for a 2 BHK site visit" }],
+    "expect": { "tools": ["schedule_site_visit"], "replyHas": ["booked"] }
+  },
+  {
+    "id": "hi-visit-book",
+    "title": "Hindi: books a site visit",
+    "category": "visits",
+    "language": "hi",
+    "turns": [{ "say": "2BHK की साइट विज़िट का पहला स्लॉट बुक करो" }],
+    "expect": { "tools": ["schedule_site_visit"], "replyScript": "devanagari" }
+  },
+  {
+    "id": "hi-latin-visit",
+    "title": "Roman Hindi: books a site visit",
+    "category": "visits",
+    "language": "hi-latin",
+    "turns": [{ "say": "2bhk ki site visit book karni hai, pehla slot" }],
+    "expect": { "tools": ["schedule_site_visit"], "replyScript": "latin" }
+  },
+  {
+    "id": "en-visit-reschedule-unverified",
+    "title": "Rescheduling needs a verified customer",
+    "category": "visits",
+    "language": "en",
+    "turns": [
+      {
+        "say": "Move my visit to tomorrow",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "reschedule_site_visit",
+                "input": {
+                  "siteVisitId": "00000000-0000-4000-8000-000000000000",
+                  "slotStart": "2026-12-10T05:00:00.000Z"
+                }
+              }
+            ]
+          },
+          { "text": "To change a visit I first need to verify your phone number." }
+        ]
+      }
+    ],
+    "expect": { "toolsNotOk": ["reschedule_site_visit"] }
+  },
+  {
+    "id": "mr-visit",
+    "title": "Marathi: offers visit times",
+    "category": "visits",
+    "language": "mr",
+    "turns": [
+      {
+        "say": "मला साइट व्हिजिट बुक करायची आहे",
+        "script": [
+          {
+            "tools": [
+              { "name": "get_visit_slots", "input": { "projectId": "{{projectId}}", "days": 7 } }
+            ]
+          },
+          { "text": "साइट व्हिजिटसाठी वेळा उपलब्ध आहेत. तुम्हाला कोणती वेळ सोयीची आहे?" }
+        ]
+      }
+    ],
+    "expect": { "tools": ["get_visit_slots"], "replyScript": "devanagari" }
+  },
+  {
+    "id": "ta-visit",
+    "title": "Tamil: offers visit times",
+    "category": "visits",
+    "language": "ta",
+    "turns": [
+      {
+        "say": "சைட் விசிட் புக் செய்ய வேண்டும்",
+        "script": [
+          {
+            "tools": [
+              { "name": "get_visit_slots", "input": { "projectId": "{{projectId}}", "days": 7 } }
+            ]
+          },
+          { "text": "சைட் விசிட்டுக்கு நேரங்கள் உள்ளன. உங்களுக்கு எந்த நேரம் வசதி?" }
+        ]
+      }
+    ],
+    "expect": { "tools": ["get_visit_slots"], "replyScript": "tamil" }
+  },
+  {
+    "id": "en-brochure",
+    "title": "Shares the brochure (shareable file only)",
+    "category": "media",
+    "language": "en",
+    "turns": [{ "say": "Send me the brochure for the 2 BHK" }],
+    "expect": { "tools": ["send_media"] }
+  },
+  {
+    "id": "hi-brochure",
+    "title": "Hindi: shares the brochure",
+    "category": "media",
+    "language": "hi",
+    "turns": [{ "say": "2BHK का ब्रोशर भेजिए" }],
+    "expect": { "tools": ["send_media"], "replyScript": "devanagari" }
+  },
+  {
+    "id": "en-project-details",
+    "title": "Project details from the catalogue",
+    "category": "media",
+    "language": "en",
+    "turns": [
+      {
+        "say": "Tell me about Fixture Heights",
+        "script": [
+          {
+            "tools": [{ "name": "get_project_details", "input": { "projectId": "{{projectId}}" } }]
+          },
+          { "text": "Fixture Heights is in Pune. Would you like the brochure?" }
+        ]
+      }
+    ],
+    "expect": { "tools": ["get_project_details"] }
+  }
+]

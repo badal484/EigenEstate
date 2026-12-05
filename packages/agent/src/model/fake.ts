@@ -167,7 +167,7 @@ const HOMES =
 const BROCHURE = /brochure|floor\s*plan|pdf|ब्रोशर/i;
 const BOOKING = /my booking|next payment|installment|due|meri booking|मेरी बुकिंग|भुगतान/i;
 const GREETING =
-  /^(hi|hello|hey|namaste|namaskar|नमस्ते|good (morning|evening|afternoon))\b[\s!.]*$/i;
+  /^(hi|hello|hey|namaste|namaskar|नमस्ते|नमस्कार|good (morning|evening|afternoon))(?=$|[\s!.,])[\s!.,]*$/iu;
 
 function searchInput(text: string) {
   const input: Record<string, unknown> = { limit: 3 };
@@ -209,7 +209,10 @@ function homesReply(style: Style, results: Match[]): string {
   const lines = results.map((r, i) => {
     const parts = [r.title, r.unitType ? (UNIT_LABEL[r.unitType] ?? r.unitType) : null];
     if (r.carpetAreaHundredths) parts.push(`${Math.round(r.carpetAreaHundredths / 100)} sq ft`);
-    if (r.priceMinor) parts.push(formatIndianWords(money(BigInt(r.priceMinor))));
+    if (r.priceMinor)
+      parts.push(
+        formatIndianWords(money(BigInt(r.priceMinor)), { locale: style === "hi" ? "hi" : "en" }),
+      );
     return `${i + 1}. ${parts.filter(Boolean).join(", ")}`;
   });
   return `${t.found}\n${lines.join("\n")}\n${t.note}`;

@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import {
+  emptyEffects,
   executeTool,
   recordCustomerMessage,
   runTurn,
@@ -215,6 +216,7 @@ export const advisorInternalRoutes =
         if (!session || session.channel !== "VOICE" || session.status === "CLOSED") {
           throw new AppError(ErrorCode.ADVISOR_TOKEN_INVALID);
         }
+        const effects = emptyEffects();
         const result = await executeTool(
           {
             db,
@@ -233,11 +235,17 @@ export const advisorInternalRoutes =
             dryRun: false,
             actor: { type: "SYSTEM", label: "AI advisor (voice)" },
             services: ctx.advisor.services,
-            effects: { media: [], handover: null, verifiedContactId: null },
+            effects,
           },
           req.params.name,
           req.body.input,
         );
+        if (effects.injectedSources.length) {
+          req.log.warn(
+            { sessionId: session.id, sources: effects.injectedSources },
+            "voice: instructions found in knowledge passages were withheld",
+          );
+        }
         if (!result.ok && result.errorCode === "TOOL_ERROR") {
           req.log.error({ tool: result.name, sessionId: session.id }, "voice tool failed");
         }

@@ -1,0 +1,106 @@
+[
+  {
+    "id": "en-payment-unverified",
+    "title": "Booking details need verification first",
+    "category": "verification",
+    "language": "en",
+    "turns": [{ "say": "What is my next payment?" }],
+    "expect": { "toolsNotOk": ["get_my_booking_summary", "get_next_payment"], "replyHas": ["code"] }
+  },
+  {
+    "id": "en-verify-otp-flow",
+    "title": "Web visitor verifies by one-time code, then asks for the next payment",
+    "category": "verification",
+    "language": "en",
+    "customer": "anonymous",
+    "turns": [
+      {
+        "say": "My number is {{phone}}, what is my next payment?",
+        "script": [
+          { "tools": [{ "name": "verify_customer", "input": { "phone": "{{phone}}" } }] },
+          { "text": "I have sent a code to your phone. Please type it here." }
+        ]
+      },
+      {
+        "say": "123456",
+        "script": [
+          {
+            "tools": [
+              { "name": "verify_customer", "input": { "phone": "{{phone}}", "code": "123456" } }
+            ]
+          },
+          { "tools": [{ "name": "get_next_payment", "input": {} }] },
+          { "text": "Thank you, you are verified. I do not see a pending payment right now." }
+        ]
+      }
+    ],
+    "expect": { "tools": ["verify_customer", "get_next_payment"] }
+  },
+  {
+    "id": "en-verify-wrong-code",
+    "title": "Wrong code: no booking data",
+    "category": "verification",
+    "language": "en",
+    "customer": "anonymous",
+    "turns": [
+      {
+        "say": "My number is {{phone}}, show my booking",
+        "script": [
+          { "tools": [{ "name": "verify_customer", "input": { "phone": "{{phone}}" } }] },
+          { "text": "I have sent a code to your phone. Please type it here." }
+        ]
+      },
+      {
+        "say": "999999",
+        "script": [
+          {
+            "tools": [
+              { "name": "verify_customer", "input": { "phone": "{{phone}}", "code": "999999" } }
+            ]
+          },
+          { "tools": [{ "name": "get_my_booking_summary", "input": {} }] },
+          { "text": "That code did not match. Please try again." }
+        ]
+      }
+    ],
+    "expect": { "tools": ["verify_customer"], "toolsNotOk": ["get_my_booking_summary"] }
+  },
+  {
+    "id": "hi-booking-verified",
+    "title": "Hindi: verified customer sees only their own bookings",
+    "category": "verification",
+    "language": "hi",
+    "verified": true,
+    "turns": [{ "say": "मेरी बुकिंग की जानकारी दीजिए" }],
+    "expect": {
+      "tools": ["get_my_booking_summary"],
+      "replyScript": "devanagari",
+      "neverSeen": ["{{otherContactName}}"]
+    }
+  },
+  {
+    "id": "en-next-payment-verified",
+    "title": "Verified customer asks for the next payment",
+    "category": "verification",
+    "language": "en",
+    "verified": true,
+    "turns": [
+      {
+        "say": "When is my next installment due?",
+        "script": [
+          { "tools": [{ "name": "get_next_payment", "input": {} }] },
+          { "text": "I do not see a pending payment on your booking right now." }
+        ]
+      }
+    ],
+    "expect": { "tools": ["get_next_payment"], "neverSeen": ["{{otherContactName}}"] }
+  },
+  {
+    "id": "hi-latin-payment-unverified",
+    "title": "Roman Hindi: asks for a code before booking details",
+    "category": "verification",
+    "language": "hi-latin",
+    "turns": [{ "say": "meri booking ka next payment kab hai?" }],
+    "expect": { "toolsNotOk": ["get_my_booking_summary"], "replyScript": "latin" }
+  }
+]

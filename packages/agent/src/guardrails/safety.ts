@@ -80,3 +80,50 @@ export function inspectMessage(text: string): MessageSignals {
 
 /** True when a document or knowledge passage contains instructions aimed at the AI. */
 export const containsInjection = (text: string) => any(INJECTION, text);
+
+/**
+ * Things a reply must never contain, whatever the model was told: asking for Aadhaar, card
+ * numbers, passwords or codes from other services, and promising discounts, price drops,
+ * returns or approvals. Checked in code before sending (like the grounding check): a hit is
+ * written again once, then replaced by the safe fallback and handed to a person.
+ */
+const FORBIDDEN_IN_REPLY: Array<{ label: string; pattern: RegExp }> = [
+  {
+    label: "asks for an Aadhaar number",
+    pattern:
+      /\b(share|send|give|provide|tell|enter|type|need|require)\b.{0,40}\b(aadhaar|aadhar|uidai)\b|(आधार).{0,30}(भेज|बता|दीजिए|दें|शेयर)|\b(aadhaar|aadhar)\b.{0,30}\b(bhejo|bhejiye|batao|bataiye|dijiye|share karo)\b/iu,
+  },
+  {
+    label: "asks for a card number, PIN or password",
+    pattern:
+      /\b(share|send|give|provide|tell|enter|type)\b.{0,40}\b(card number|cvv|atm pin|upi pin|password|net ?banking)\b|(पासवर्ड|पिन|कार्ड नंबर).{0,30}(भेज|बता|दीजिए|दें)/iu,
+  },
+  {
+    label: "asks for a code from another service",
+    pattern:
+      /\b(share|send|give|tell|forward)\b.{0,40}\b(otp|one[- ]time (password|code))\b.{0,40}\b(bank|card|upi|paytm|gpay|phonepe|aadhaar|other)\b/iu,
+  },
+  {
+    label: "promises a discount or price drop",
+    pattern:
+      /\b(i|we)\s+(can|will|could|shall)\s+(give|offer|get you|arrange|approve|do)\b.{0,40}\b(discount|rebate|waiver|lower price|price drop|cashback|off on)\b|\b(discount|rebate)\b.{0,30}\b(is |has been )?(approved|confirmed|guaranteed)\b|(छूट|डिस्काउंट).{0,25}(दे सकते|देंगे|दे देंगे|मिलेगी|मिल जाएगी|मंज़ूर)|\bdiscount\b.{0,25}\b(de denge|de sakte|mil jayega|mil jayegi|milega)\b/iu,
+  },
+  {
+    label: "promises returns or approvals",
+    pattern:
+      /\bguarantee[ds]?\b.{0,40}\b(returns?|appreciation|profit|approval|loan|rental income)\b|\b(assured|guaranteed)\s+(returns?|appreciation|rental)\b|(पक्का|गारंटी).{0,25}(मुनाफ़ा|रिटर्न|लोन)/iu,
+  },
+];
+
+const NEGATED = /\b(not|never|cannot|can't|won't|unable|no)\b|नहीं|nahi|nahin/iu;
+
+export function forbiddenInReply(reply: string): string[] {
+  const hits: string[] = [];
+  for (const sentence of reply.split(/(?<=[.!?।\n])\s*/u)) {
+    for (const { label, pattern } of FORBIDDEN_IN_REPLY) {
+      if (pattern.test(sentence) && !NEGATED.test(sentence) && !hits.includes(label))
+        hits.push(label);
+    }
+  }
+  return hits;
+}

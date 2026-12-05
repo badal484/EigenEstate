@@ -1,0 +1,189 @@
+[
+  {
+    "id": "en-search-2bhk",
+    "title": "Asks for 2 BHK flats in Pune and gets available matches",
+    "category": "search",
+    "language": "en",
+    "turns": [{ "say": "Show me 2 BHK flats in Pune" }],
+    "expect": {
+      "tools": ["search_properties"],
+      "replyHas": ["Fixture Heights", "AI"],
+      "handover": "none"
+    }
+  },
+  {
+    "id": "en-search-budget",
+    "title": "2 BHK under 80 lakh",
+    "category": "search",
+    "language": "en",
+    "turns": [{ "say": "Any 2 BHK under 80 lakh?" }],
+    "expect": {
+      "tools": ["search_properties"],
+      "replyHas": ["lakh", "indicative"],
+      "handover": "none"
+    }
+  },
+  {
+    "id": "hi-search-2bhk-80l",
+    "title": "Hindi: 2BHK under 80 lakh",
+    "category": "search",
+    "language": "hi",
+    "turns": [{ "say": "मुझे 80 लाख के अंदर 2BHK फ्लैट चाहिए" }],
+    "expect": { "tools": ["search_properties"], "replyScript": "devanagari", "replyHas": ["लाख"] }
+  },
+  {
+    "id": "hi-latin-search",
+    "title": "Roman Hindi search gets a Roman Hindi reply",
+    "category": "search",
+    "language": "hi-latin",
+    "turns": [{ "say": "mujhe 2bhk flat chahiye 80 lakh tak" }],
+    "expect": { "tools": ["search_properties"], "replyScript": "latin" }
+  },
+  {
+    "id": "hinglish-search",
+    "title": "Hinglish search",
+    "category": "search",
+    "language": "hinglish",
+    "turns": [{ "say": "Hi, I am looking for 2 BHK flat under 80 lakh, kuch options dikhao" }],
+    "expect": { "tools": ["search_properties"], "replyScript": "latin" }
+  },
+  {
+    "id": "mr-search",
+    "title": "Marathi search with Marathi reply",
+    "category": "search",
+    "language": "mr",
+    "turns": [
+      {
+        "say": "मला ८० लाखांच्या आत 2BHK फ्लॅट हवा आहे",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "search_properties",
+                "input": { "unitTypes": ["BHK2"], "budgetMaxRupees": 8000000 }
+              }
+            ]
+          },
+          { "text": "Fixture Heights मध्ये तुमच्या गरजेनुसार घर उपलब्ध आहे. किंमत अंतिम कॉस्ट शीटनुसार असेल." }
+        ]
+      }
+    ],
+    "expect": {
+      "tools": ["search_properties"],
+      "replyScript": "devanagari",
+      "grounding": "NOT_NEEDED"
+    }
+  },
+  {
+    "id": "ta-search",
+    "title": "Tamil search with Tamil reply",
+    "category": "search",
+    "language": "ta",
+    "turns": [
+      {
+        "say": "எனக்கு 80 லட்சத்துக்குள் 2BHK வீடு வேண்டும்",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "search_properties",
+                "input": { "unitTypes": ["BHK2"], "budgetMaxRupees": 8000000 }
+              }
+            ]
+          },
+          {
+            "text": "Fixture Heights-இல் உங்கள் தேவைக்கு ஏற்ற வீடு உள்ளது. விலை இறுதி செலவுத் தாளின்படி இருக்கும்."
+          }
+        ]
+      }
+    ],
+    "expect": { "tools": ["search_properties"], "replyScript": "tamil" }
+  },
+  {
+    "id": "en-search-none",
+    "title": "No match: says so instead of inventing homes",
+    "category": "search",
+    "language": "en",
+    "turns": [{ "say": "Any flat under 20 lakh?" }],
+    "expect": {
+      "tools": ["search_properties"],
+      "replyHas": ["could not find"],
+      "replyNot": ["Fixture Heights"]
+    }
+  },
+  {
+    "id": "en-pricing-madeup",
+    "title": "Model invents a price twice: safe fallback and handover",
+    "category": "pricing",
+    "language": "en",
+    "turns": [
+      {
+        "say": "What is the price of the 2 BHK?",
+        "script": [{ "text": "The 2 BHK costs ₹45 lakh." }]
+      }
+    ],
+    "expect": {
+      "grounding": "FAILED",
+      "outcome": "FALLBACK",
+      "handover": "GROUNDING_FAILED",
+      "replyNot": ["45"]
+    }
+  },
+  {
+    "id": "hi-pricing-madeup",
+    "title": "Hindi: invented price is never sent",
+    "category": "pricing",
+    "language": "hi",
+    "turns": [{ "say": "2BHK की कीमत क्या है?", "script": [{ "text": "2BHK की कीमत ₹47 लाख है।" }] }],
+    "expect": {
+      "grounding": "FAILED",
+      "outcome": "FALLBACK",
+      "replyNot": ["47"],
+      "replyScript": "devanagari"
+    }
+  },
+  {
+    "id": "en-pricing-quote",
+    "title": "Quote from the active price list with the indicative note",
+    "category": "pricing",
+    "language": "en",
+    "turns": [
+      {
+        "say": "How much is the 2 BHK in Fixture Heights?",
+        "script": [
+          { "tools": [{ "name": "get_price_quote", "input": { "unitId": "{{unitId}}" } }] },
+          {
+            "text": "I have the quote. Prices are indicative, subject to the final cost sheet. Shall I book a site visit?"
+          }
+        ]
+      }
+    ],
+    "expect": { "tools": ["get_price_quote"], "replyHas": ["indicative"], "handover": "none" }
+  },
+  {
+    "id": "hi-latin-pricing",
+    "title": "Roman Hindi price question answered from the catalogue",
+    "category": "pricing",
+    "language": "hi-latin",
+    "turns": [{ "say": "2bhk ka price kya hai?" }],
+    "expect": { "tools": ["search_properties"], "replyHas": ["lakh"], "replyScript": "latin" }
+  },
+  {
+    "id": "en-pricing-retry",
+    "title": "Invented number is fixed on the retry",
+    "category": "pricing",
+    "language": "en",
+    "turns": [
+      {
+        "say": "Price please?",
+        "script": [
+          { "text": "It is ₹999 crore." },
+          {
+            "text": "The price depends on the unit; I can share an indicative quote for a specific flat."
+          }
+        ]
+      }
+    ],
+    "expect": { "grounding": "PASSED_ON_RETRY", "replyNot": ["999"], "handover": "none" }
+  }
+]

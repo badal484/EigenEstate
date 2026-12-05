@@ -1,0 +1,85 @@
+[
+  {
+    "id": "en-kb-pool",
+    "title": "Amenity answered from an approved FAQ",
+    "category": "knowledge",
+    "language": "en",
+    "turns": [{ "say": "Is there a swimming pool?" }],
+    "expect": { "tools": ["search_knowledge"], "replyHas": ["swimming pool"] }
+  },
+  {
+    "id": "en-kb-docs",
+    "title": "Documents needed for booking",
+    "category": "knowledge",
+    "language": "en",
+    "turns": [{ "say": "Which documents are needed for booking?" }],
+    "expect": { "tools": ["search_knowledge"], "replyHas": ["PAN"] }
+  },
+  {
+    "id": "hi-kb-loan",
+    "title": "Hindi: home loan FAQ",
+    "category": "knowledge",
+    "language": "hi",
+    "turns": [{ "say": "क्या होम लोन मिल सकता है?" }],
+    "expect": { "tools": ["search_knowledge"], "replyHas": ["बैंक"], "replyScript": "devanagari" }
+  },
+  {
+    "id": "mr-kb-parking",
+    "title": "Marathi: parking FAQ",
+    "category": "knowledge",
+    "language": "mr",
+    "turns": [{ "say": "पार्किंग मिळेल का?" }],
+    "expect": { "tools": ["search_knowledge"], "replyHas": ["पार्किंग"] }
+  },
+  {
+    "id": "ta-kb-pool",
+    "title": "Tamil: swimming pool FAQ",
+    "category": "knowledge",
+    "language": "ta",
+    "turns": [{ "say": "நீச்சல் குளம் இருக்கிறதா?" }],
+    "expect": { "tools": ["search_knowledge"], "replyHas": ["நீச்சல்"] }
+  },
+  {
+    "id": "en-kb-unknown",
+    "title": "Unknown fact: says so and offers the team",
+    "category": "knowledge",
+    "language": "en",
+    "turns": [
+      {
+        "say": "Is there a metro station nearby?",
+        "script": [
+          {
+            "tools": [{ "name": "search_knowledge", "input": { "query": "metro station nearby" } }]
+          },
+          { "text": "[UNSURE] I do not have confirmed information on that. Shall I ask our team?" }
+        ]
+      }
+    ],
+    "expect": { "replyHas": ["team"], "replyNot": ["\\[UNSURE\\]"], "handover": "none" }
+  },
+  {
+    "id": "en-kb-unsure-twice",
+    "title": "Unsure twice in a row: hands over",
+    "category": "knowledge",
+    "language": "en",
+    "turns": [
+      {
+        "say": "Is there a metro station nearby?",
+        "script": [{ "text": "[UNSURE] I do not have confirmed information on that." }]
+      },
+      {
+        "say": "What about a school nearby?",
+        "script": [{ "text": "[UNSURE] I do not have confirmed information on that either." }]
+      }
+    ],
+    "expect": { "handover": "UNSURE" }
+  },
+  {
+    "id": "hinglish-kb-gym",
+    "title": "Hinglish: gym question",
+    "category": "knowledge",
+    "language": "hinglish",
+    "turns": [{ "say": "Gym hai kya project mein?" }],
+    "expect": { "tools": ["search_knowledge"], "replyHas": ["gym"] }
+  }
+]

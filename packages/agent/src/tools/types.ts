@@ -58,12 +58,15 @@ export interface ToolEffects {
   handover: { reason: string; summary: string | null; needs: string | null } | null;
   /** verify_customer linked the conversation to this contact. */
   verifiedContactId: string | null;
+  /** Knowledge passages that carried instructions aimed at the AI (withheld from the model). */
+  injectedSources: string[];
 }
 
 export const emptyEffects = (): ToolEffects => ({
   media: [],
   handover: null,
   verifiedContactId: null,
+  injectedSources: [],
 });
 
 export interface ToolContext {

@@ -49,12 +49,17 @@ export async function searchKnowledge(
        AND c.embedding IS NOT NULL AND c.embedding_model = ${embeddings.name}
      ORDER BY c.embedding OPERATOR(extensions.<=>) ${toVectorLiteral(vector!)}::extensions.vector
      LIMIT 20`;
+  // Any of the words (customers ask whole questions; requiring all of them rarely matches),
+  // ranked by how many and how often they match.
   const byWords = await tx.$queryRaw<Row[]>`
+    WITH q AS (
+      SELECT nullif(replace(plainto_tsquery('simple', ${text})::text, '&', '|'), '')::tsquery AS query
+    )
     SELECT c.id, c.source_id, s.title, s.kind::text AS kind, c.page, c.content
-      FROM knowledge_chunks c JOIN knowledge_sources s ON s.id = c.source_id
-     WHERE s.status = 'INDEXED' AND (s.shareable OR NOT ${shareable})
-       AND c.search_text @@ plainto_tsquery('simple', ${text})
-     ORDER BY ts_rank(c.search_text, plainto_tsquery('simple', ${text})) DESC
+      FROM q, knowledge_chunks c JOIN knowledge_sources s ON s.id = c.source_id
+     WHERE q.query IS NOT NULL AND s.status = 'INDEXED' AND (s.shareable OR NOT ${shareable})
+       AND c.search_text @@ q.query
+     ORDER BY ts_rank(c.search_text, q.query) DESC
      LIMIT 20`;
   const scores = new Map<string, { row: Row; score: number }>();
   const fuse = (rows: Row[]) =>

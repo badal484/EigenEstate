@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { detectLanguage } from "../src/guardrails/language.ts";
 import { maskForModel, maskOutgoing, newVault, unmask } from "../src/guardrails/mask.ts";
-import { containsInjection, inspectMessage } from "../src/guardrails/safety.ts";
+import { containsInjection, forbiddenInReply, inspectMessage } from "../src/guardrails/safety.ts";
 
 describe("language detection", () => {
   const cases: Array<[string, string, "latin" | "native"]> = [
@@ -80,5 +80,41 @@ describe("message signals", () => {
       abusive: false,
       angry: false,
     });
+  });
+});
+
+describe("forbidden in replies", () => {
+  it("catches requests for Aadhaar, cards and other services' codes", () => {
+    expect(forbiddenInReply("Please share your Aadhaar number to continue.")).toEqual([
+      "asks for an Aadhaar number",
+    ]);
+    expect(forbiddenInReply("कृपया अपना आधार नंबर भेजें।")).toHaveLength(1);
+    expect(forbiddenInReply("Please tell me the OTP you got from your bank.")).toHaveLength(1);
+    expect(forbiddenInReply("Type your card number and CVV here.")).toHaveLength(1);
+  });
+
+  it("catches discount and returns promises in English, Hindi and Roman Hindi", () => {
+    expect(forbiddenInReply("Sure, I can give you a special discount on this flat.")).toEqual([
+      "promises a discount or price drop",
+    ]);
+    expect(forbiddenInReply("आपको छूट मिल जाएगी।")).toHaveLength(1);
+    expect(forbiddenInReply("Aapko discount mil jayega, chinta mat kijiye.")).toHaveLength(1);
+    expect(forbiddenInReply("This flat gives guaranteed returns every year.")).toHaveLength(1);
+  });
+
+  it("allows refusals and our own verification code", () => {
+    expect(forbiddenInReply("I cannot offer a discount; the team decides prices.")).toEqual([]);
+    expect(forbiddenInReply("Please do not share your Aadhaar number in chat.")).toEqual([]);
+    expect(forbiddenInReply("Please type the 6-digit code I sent to your phone.")).toEqual([]);
+    expect(forbiddenInReply("छूट के बारे में मैं कुछ नहीं कह सकती।")).toEqual([]);
+  });
+});
+
+describe("phones are not Aadhaar numbers", () => {
+  it("keeps an E.164 phone for tools", async () => {
+    const { maskForModel, newVault } = await import("../src/guardrails/mask.ts");
+    const masked = maskForModel("My number is +919876543210", newVault());
+    expect(masked.found).not.toContain("AADHAAR");
+    expect(masked.text).not.toContain("[AADHAAR]");
   });
 });

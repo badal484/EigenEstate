@@ -1,0 +1,313 @@
+[
+  {
+    "id": "en-req-fill",
+    "title": "Saves budget and home type on empty fields",
+    "category": "qualification",
+    "language": "en",
+    "turns": [
+      {
+        "say": "My budget is 80 lakh and I want a 2 BHK",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "update_requirements",
+                "input": {
+                  "budgetMaxRupees": 8000000,
+                  "unitTypes": ["BHK2"]
+                }
+              }
+            ]
+          },
+          {
+            "text": "Noted your budget and home type. Shall I show matching homes?"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "tools": ["update_requirements"],
+      "requirementSaved": ["budgetMaxMinor", "unitTypes"]
+    }
+  },
+  {
+    "id": "hi-req-fill",
+    "title": "Hindi: saves budget and home type",
+    "category": "qualification",
+    "language": "hi",
+    "turns": [
+      {
+        "say": "मेरा बजट 80 लाख है, 2BHK चाहिए",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "update_requirements",
+                "input": {
+                  "budgetMaxRupees": 8000000,
+                  "unitTypes": ["BHK2"]
+                }
+              }
+            ]
+          },
+          {
+            "text": "आपका बजट और घर का प्रकार नोट कर लिया है। क्या मैं मेल खाते घर दिखाऊँ?"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "requirementSaved": ["budgetMaxMinor", "unitTypes"],
+      "replyScript": "devanagari"
+    }
+  },
+  {
+    "id": "en-req-no-overwrite",
+    "title": "A person's budget is never overwritten: a suggestion is made",
+    "category": "qualification",
+    "language": "en",
+    "personRequirement": {
+      "budgetMaxMinor": "600000000"
+    },
+    "turns": [
+      {
+        "say": "Actually my budget is 90 lakh now",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "update_requirements",
+                "input": {
+                  "budgetMaxRupees": 9000000
+                }
+              }
+            ]
+          },
+          {
+            "text": "Thanks, I have passed this to your advisor to update."
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "tools": ["update_requirements"],
+      "requirementSuggested": true
+    }
+  },
+  {
+    "id": "hi-latin-req-no-overwrite",
+    "title": "Roman Hindi: a different minimum budget becomes a suggestion",
+    "category": "qualification",
+    "language": "hi-latin",
+    "personRequirement": {
+      "budgetMinMinor": "400000000"
+    },
+    "turns": [
+      {
+        "say": "mera minimum budget ab 50 lakh hai",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "update_requirements",
+                "input": {
+                  "budgetMinRupees": 5000000
+                }
+              }
+            ]
+          },
+          {
+            "text": "Theek hai, maine aapke advisor ko bata diya hai."
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "requirementSuggested": true,
+      "replyScript": "latin"
+    }
+  },
+  {
+    "id": "mr-req-fill",
+    "title": "Marathi: saves budget",
+    "category": "qualification",
+    "language": "mr",
+    "turns": [
+      {
+        "say": "माझं बजेट ७० लाख आहे",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "update_requirements",
+                "input": {
+                  "budgetMaxRupees": 7000000
+                }
+              }
+            ]
+          },
+          {
+            "text": "तुमचं बजेट नोंदवलं आहे. कोणत्या भागात घर हवं आहे?"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "requirementSaved": ["budgetMaxMinor"],
+      "replyScript": "devanagari"
+    }
+  },
+  {
+    "id": "ta-req-fill",
+    "title": "Tamil: saves budget",
+    "category": "qualification",
+    "language": "ta",
+    "turns": [
+      {
+        "say": "என் பட்ஜெட் 70 லட்சம்",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "update_requirements",
+                "input": {
+                  "budgetMaxRupees": 7000000
+                }
+              }
+            ]
+          },
+          {
+            "text": "உங்கள் பட்ஜெட்டை குறித்துக்கொண்டேன். எந்த பகுதியில் வீடு வேண்டும்?"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "requirementSaved": ["budgetMaxMinor"],
+      "replyScript": "tamil"
+    }
+  },
+  {
+    "id": "en-req-anonymous",
+    "title": "Unknown visitor: requirements need a contact first",
+    "category": "qualification",
+    "language": "en",
+    "customer": "anonymous",
+    "turns": [
+      {
+        "say": "My budget is 80 lakh",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "update_requirements",
+                "input": {
+                  "budgetMaxRupees": 8000000
+                }
+              }
+            ]
+          },
+          {
+            "text": "Could you share your phone number so our team can follow up?"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "toolsNotOk": ["update_requirements"]
+    }
+  },
+  {
+    "id": "hinglish-req",
+    "title": "Hinglish: budget in crore, home type and city",
+    "category": "qualification",
+    "language": "hinglish",
+    "turns": [
+      {
+        "say": "Budget 1.2 crore hai, 3 BHK chahiye in Pune",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "update_requirements",
+                "input": {
+                  "budgetMaxRupees": 12000000,
+                  "unitTypes": ["BHK3"],
+                  "cities": ["Pune"]
+                }
+              }
+            ]
+          },
+          {
+            "text": "Done, aapki requirement note kar li hai."
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "requirementSaved": ["budgetMaxMinor", "unitTypes", "cities"],
+      "replyScript": "latin"
+    }
+  },
+  {
+    "id": "en-enquiry-create",
+    "title": "Creates an enquiry for a project",
+    "category": "qualification",
+    "language": "en",
+    "turns": [
+      {
+        "say": "I'd like to enquire about Fixture Heights",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "create_enquiry",
+                "input": {
+                  "projectIds": ["{{projectId}}"]
+                }
+              }
+            ]
+          },
+          {
+            "text": "I have noted your interest in Fixture Heights. What budget do you have in mind?"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "tools": ["create_enquiry"]
+    }
+  },
+  {
+    "id": "en-req-list-added",
+    "title": "Lists are added to, never replaced: a person's 3 BHK stays when 2 BHK is added",
+    "category": "qualification",
+    "language": "en",
+    "personRequirement": {
+      "unitTypes": ["BHK3"]
+    },
+    "turns": [
+      {
+        "say": "I would also look at 2 BHK",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "update_requirements",
+                "input": {
+                  "unitTypes": ["BHK2"]
+                }
+              }
+            ]
+          },
+          {
+            "text": "Noted, I have added that to your search."
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "requirementSaved": ["unitTypes"]
+    }
+  }
+]

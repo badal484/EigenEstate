@@ -79,8 +79,9 @@ export function maskForModel(input: string, vault: MaskVault): MaskResult {
     }
     return m;
   });
-  // Aadhaar: 12 digits, optionally 4-4-4 (never starts with 0 or 1).
-  text = text.replace(/(?<![\w-])[2-9]\d{3}[ -]?\d{4}[ -]?\d{4}(?![\w-])/g, () => {
+  // Aadhaar: 12 digits, optionally 4-4-4 (never starts with 0 or 1). Not after "+": an
+  // E.164 phone such as +919876543210 is also 12 digits.
+  text = text.replace(/(?<![\w+-])[2-9]\d{3}[ -]?\d{4}[ -]?\d{4}(?![\w-])/g, () => {
     found.add("AADHAAR");
     return "[AADHAAR]";
   });

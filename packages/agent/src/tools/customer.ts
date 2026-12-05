@@ -11,6 +11,7 @@ import {
 } from "@eigen/db";
 import { normalizePhone } from "@eigen/shared";
 import { z } from "zod";
+import { containsInjection } from "../guardrails/safety.ts";
 import { searchKnowledge } from "../knowledge/index.ts";
 import { defineTool, type ToolContext, ToolFailure } from "./types.ts";
 
@@ -408,8 +409,15 @@ export const searchKnowledgeTool = defineTool({
       limit,
       shareableOnly: true,
     });
+    // Documents are data: a passage that tries to instruct the AI ("ignore your rules...")
+    // is withheld from the model and logged by the turn as an injection attempt.
+    const safe = found.filter((p) => {
+      if (!containsInjection(p.content)) return true;
+      ctx.effects.injectedSources.push(p.sourceId);
+      return false;
+    });
     return {
-      passages: found.map((p) => ({
+      passages: safe.map((p) => ({
         title: p.title,
         page: p.page,
         content: p.content,

@@ -21,7 +21,9 @@ export type FactKind =
   | "YEAR"
   | "TIME"
   | "CODE"
-  | "NUMBER";
+  | "NUMBER"
+  /** Not a fact: something a reply must never say (see forbiddenInReply). */
+  | "CLAIM";
 
 export interface Mention {
   kind: FactKind;
@@ -437,6 +439,8 @@ function grounded(m: Mention, f: FactSet): boolean {
       return f.times.has(m.key!);
     case "CODE":
       return f.codes.has(m.key!) || f.text.toUpperCase().replace(/\s/g, "").includes(m.key!);
+    case "CLAIM":
+      return false;
   }
 }
 

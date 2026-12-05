@@ -13,7 +13,7 @@ import { isSupportedLocale, ROLE_PERMISSIONS } from "@eigen/shared";
 import { buildFacts, checkGrounding, type GroundingReport } from "../guardrails/grounding.ts";
 import { describeStyle, detectLanguage } from "../guardrails/language.ts";
 import { maskForModel, maskOutgoing, newVault } from "../guardrails/mask.ts";
-import { inspectMessage, type MessageSignals } from "../guardrails/safety.ts";
+import { forbiddenInReply, inspectMessage, type MessageSignals } from "../guardrails/safety.ts";
 import { estimateCostPaise } from "../model/pricing.ts";
 import {
   addUsage,
@@ -306,6 +306,7 @@ export async function runTurn(engine: AdvisorEngine, request: TurnRequest): Prom
     handoverSummary: null as string | null,
     handoverNeeds: null as string | null,
     injection: false,
+    injectionInData: false,
     unsureStreak: session.unsureStreak,
     abuseWarnings: session.abuseWarnings,
     effects: emptyEffects(),
@@ -501,6 +502,14 @@ export async function runTurn(engine: AdvisorEngine, request: TurnRequest): Prom
           r.output = null;
         }
         state.toolCalls.push(r);
+        if (state.effects.injectedSources.length && !state.injectionInData) {
+          state.injectionInData = true;
+          state.injection = true;
+          log?.warn(
+            { turnId: turn.id, sources: state.effects.injectedSources },
+            "advisor: instructions found in knowledge passages were withheld",
+          );
+        }
         // A verified customer is linked for the rest of the turn.
         if (state.effects.verifiedContactId) {
           sessionInfo.contactId = state.effects.verifiedContactId;
@@ -535,7 +544,19 @@ export async function runTurn(engine: AdvisorEngine, request: TurnRequest): Prom
         ].join("\n"),
         context: [String(settings.humanReplyMinutes), workingHoursLabel(settings), istDate(now)],
       });
-    let report: GroundingReport = checkGrounding(reply, facts());
+    // Plus things a reply must never say (requests for Aadhaar or OTPs, discount promises).
+    const review = (draft: string): GroundingReport => {
+      const g = checkGrounding(draft, facts());
+      const claims = forbiddenInReply(draft);
+      return claims.length
+        ? {
+            ok: false,
+            checked: g.checked,
+            misses: [...g.misses, ...claims.map((c) => ({ kind: "CLAIM" as const, text: c }))],
+          }
+        : g;
+    };
+    let report = review(reply);
     if (report.checked > 0) state.grounding = "PASSED";
     if (!report.ok) {
       state.misses = report.misses.map((m) => m.text);
@@ -545,7 +566,7 @@ export async function runTurn(engine: AdvisorEngine, request: TurnRequest): Prom
         text: fill(prompts.correction, { misses: state.misses.join(", ") }),
       });
       const retry = await generateReply();
-      report = retry === null ? report : checkGrounding(retry, facts());
+      report = retry === null ? report : review(retry);
       if (retry !== null && report.ok) {
         reply = retry;
         state.grounding = "PASSED_ON_RETRY";
