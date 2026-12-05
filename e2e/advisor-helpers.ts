@@ -50,11 +50,12 @@ export async function turnOnAdvisor(
   }
   // Open all day, every day, so the tests do not depend on the time they run at (after
   // office hours the website chat shows the offline form instead).
+  const hours = page.getByRole("region", { name: "Office hours" });
   for (const day of ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]) {
-    await page.getByLabel(day, { exact: true }).check();
+    await hours.getByLabel(day, { exact: true }).check();
   }
-  await page.getByLabel("From", { exact: true }).fill("00:00");
-  await page.getByLabel("Until", { exact: true }).fill("23:59");
+  await hours.getByLabel("From", { exact: true }).fill("00:00");
+  await hours.getByLabel("Until", { exact: true }).fill("23:59");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Saved.").first()).toBeVisible();
   if (slots) {
