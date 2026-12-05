@@ -482,7 +482,7 @@ export const EVENT_DEFINITIONS = {
   "usage.recorded": {
     scope: "organization",
     payload: z.object({
-      kind: z.enum(["VOICE_MINUTES", "CAMPAIGN_CONTACTS", "JOURNEY_STEPS"]),
+      kind: z.enum(["VOICE_MINUTES", "CAMPAIGN_CONTACTS", "JOURNEY_STEPS", "DOCUMENT_PAGES"]),
       sourceId: id,
       quantity: z.number().int().nonnegative(),
       costMinor: z.string().regex(/^\d+$/),

@@ -96,6 +96,13 @@ export function parsePreviousMasterKeys(value: string | undefined): Record<numbe
 export interface EncryptionService {
   encrypt(tx: TenantTx, organizationId: string, plain: string): Promise<string>;
   decrypt(tx: TenantTx, organizationId: string, sealed: string): Promise<string>;
+  /**
+   * Files (documents, Prompt 8): AES-256-GCM with the company's data key. Format: "EEB1",
+   * key version (4 bytes), 12-byte IV, 16-byte tag, ciphertext. The company id is bound in
+   * as associated data, so a file cannot be decrypted as another company's.
+   */
+  encryptBytes(tx: TenantTx, organizationId: string, plain: Uint8Array): Promise<Buffer>;
+  decryptBytes(tx: TenantTx, organizationId: string, sealed: Uint8Array): Promise<Buffer>;
   /** New data key version for the company; re-encrypts every stored secret with it. */
   rotateDataKey(
     tx: TenantTx,
@@ -166,11 +173,38 @@ export function createEncryptionService(master: MasterKeyProvider): EncryptionSe
     return gcmOpen(key, parts.slice(3).join("."), organizationId).toString("utf8");
   }
 
+  const MAGIC = Buffer.from("EEB1", "ascii");
   return {
     async encrypt(tx, organizationId, plain) {
       return encryptWith(tx, organizationId, await activeVersion(tx, organizationId), plain);
     },
     decrypt,
+    async encryptBytes(tx, organizationId, plain) {
+      const version = await activeVersion(tx, organizationId);
+      const key = await loadKey(tx, organizationId, version);
+      const iv = randomBytes(12);
+      const cipher = createCipheriv("aes-256-gcm", key, iv);
+      cipher.setAAD(Buffer.from(organizationId, "utf8"));
+      const data = Buffer.concat([cipher.update(plain), cipher.final()]);
+      const head = Buffer.alloc(4);
+      head.writeUInt32BE(version);
+      return Buffer.concat([MAGIC, head, iv, cipher.getAuthTag(), data]);
+    },
+    async decryptBytes(tx, organizationId, sealed) {
+      const buf = Buffer.from(sealed);
+      if (buf.length < 36 || !buf.subarray(0, 4).equals(MAGIC))
+        throw new EncryptionError("BAD_FORMAT");
+      const version = buf.readUInt32BE(4);
+      const key = await loadKey(tx, organizationId, version);
+      const decipher = createDecipheriv("aes-256-gcm", key, buf.subarray(8, 20));
+      decipher.setAAD(Buffer.from(organizationId, "utf8"));
+      decipher.setAuthTag(buf.subarray(20, 36));
+      try {
+        return Buffer.concat([decipher.update(buf.subarray(36)), decipher.final()]);
+      } catch {
+        throw new EncryptionError("CANNOT_DECRYPT");
+      }
+    },
     async rotateDataKey(tx, organizationId) {
       const current = await activeVersion(tx, organizationId);
       const version = current + 1;

@@ -520,6 +520,9 @@ importers:
 
   packages/documents:
     dependencies:
+      '@aws-sdk/client-s3':
+        specifier: ^3.1184.0
+        version: 3.1184.0
       '@eigen/agent':
         specifier: workspace:*
         version: link:../agent
@@ -532,6 +535,9 @@ importers:
       '@napi-rs/canvas':
         specifier: ^1.2.1
         version: 1.2.1
+      '@prisma/client':
+        specifier: ~6.19.3
+        version: 6.19.3(prisma@6.19.3(typescript@5.9.3))(typescript@5.9.3)
       fflate:
         specifier: ^0.8.3
         version: 0.8.3
@@ -541,9 +547,15 @@ importers:
       jsqr:
         specifier: ^1.4.0
         version: 1.4.0
+      mammoth:
+        specifier: ^1.13.0
+        version: 1.13.0
       pdf-lib:
         specifier: ^1.17.1
         version: 1.17.1
+      qrcode:
+        specifier: ^1.5.4
+        version: 1.5.4
       sharp:
         specifier: ^0.35.6
         version: 0.35.6(@types/node@22.20.7)
@@ -563,6 +575,9 @@ importers:
       '@types/node':
         specifier: ^22.19.1
         version: 22.20.7
+      '@types/qrcode':
+        specifier: ^1.5.6
+        version: 1.5.6
       tsx:
         specifier: ^4.21.0
         version: 4.23.15
@@ -5902,6 +5917,7 @@ snapshots:
       '@napi-rs/canvas': 1.2.1
     transitivePeerDependencies:
       - '@noble/hashes'
+    optional: true
 
   jsesc@3.1.0: {}
 

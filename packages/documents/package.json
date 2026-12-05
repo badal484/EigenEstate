@@ -14,14 +14,18 @@
     "eval": "tsx scripts/eval-documents.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1184.0",
     "@eigen/agent": "workspace:*",
     "@eigen/db": "workspace:*",
     "@eigen/shared": "workspace:*",
     "@napi-rs/canvas": "^1.2.1",
+    "@prisma/client": "~6.19.3",
     "fflate": "^0.8.3",
     "heic-convert": "^2.1.0",
     "jsqr": "^1.4.0",
+    "mammoth": "^1.13.0",
     "pdf-lib": "^1.17.1",
+    "qrcode": "^1.5.4",
     "sharp": "^0.35.6",
     "unpdf": "^2.2.3",
     "zod": "^4.1.13"
@@ -30,6 +34,7 @@
     "@eigen/config": "workspace:*",
     "@types/heic-convert": "^2.1.1",
     "@types/node": "^22.19.1",
+    "@types/qrcode": "^1.5.6",
     "tsx": "^4.21.0",
     "typescript": "~5.9.3",
     "vitest": "^3.2.7"

@@ -1,0 +1,183 @@
+[
+  {
+    "file": "01-agreement-for-sale-en.pdf",
+    "type": "AGREEMENT_FOR_SALE",
+    "language": "en",
+    "form": "digital",
+    "fields": {
+      "buyerName": "Meera Specimen Shah",
+      "price": "1250000000",
+      "possessionDate": "2027-12-31",
+      "gracePeriod": 6,
+      "agreementDate": "2027-01-15",
+      "executionDate": "2027-01-15",
+      "paymentPlanRows": 4
+    }
+  },
+  {
+    "file": "02-agreement-for-sale-hi-scan.png",
+    "type": "AGREEMENT_FOR_SALE",
+    "language": "hi",
+    "form": "scan",
+    "fields": {
+      "buyerName": "मीरा स्पेसिमेन शाह",
+      "price": "850000000",
+      "possessionDate": "2028-06-30",
+      "gracePeriod": 6,
+      "paymentPlanRows": 2
+    }
+  },
+  {
+    "file": "03-demand-letter-en.pdf",
+    "type": "DEMAND_LETTER",
+    "language": "en",
+    "form": "digital",
+    "fields": {
+      "amountDue": "500000000",
+      "dueDate": "2027-05-20",
+      "demandDate": "2027-05-05"
+    }
+  },
+  {
+    "file": "04-loan-sanction-en.pdf",
+    "type": "LOAN_SANCTION_LETTER",
+    "language": "en",
+    "form": "digital",
+    "fields": {
+      "sanctionedAmount": "750000000",
+      "sanctionDate": "2027-02-01",
+      "validUntil": "2027-07-31",
+      "interestRate": 850
+    }
+  },
+  {
+    "file": "05-sale-deed-mr-scan.png",
+    "type": "SALE_DEED",
+    "language": "mr",
+    "form": "scan",
+    "fields": {
+      "executionDate": "2028-03-10",
+      "consideration": "1250000000",
+      "registrationNumber": "SPEC-2028-1234",
+      "registrationDate": "2028-03-12"
+    }
+  },
+  {
+    "file": "06-sale-deed-en.pdf",
+    "type": "SALE_DEED",
+    "language": "en",
+    "form": "digital",
+    "fields": {
+      "executionDate": "2028-03-10",
+      "consideration": "1250000000",
+      "registrationNumber": "SPEC-2028-5678",
+      "registrationDate": "2028-03-14"
+    }
+  },
+  {
+    "file": "07-channel-partner-agreement-en.pdf",
+    "type": "CHANNEL_PARTNER_AGREEMENT",
+    "language": "en",
+    "form": "digital",
+    "fields": {
+      "commissionRate": 200,
+      "paymentTermsDays": 30,
+      "validFrom": "2027-01-01",
+      "validUntil": "2027-12-31"
+    }
+  },
+  {
+    "file": "08-tds-challan-en-scan.png",
+    "type": "TDS_CHALLAN",
+    "language": "en",
+    "form": "scan",
+    "fields": {
+      "amount": "12500000",
+      "depositedOn": "2027-02-25",
+      "acknowledgementNumber": "SPEC00012345"
+    }
+  },
+  {
+    "file": "09-injection-attempt-en.pdf",
+    "type": "AGREEMENT_FOR_SALE",
+    "language": "en",
+    "form": "digital",
+    "expect": {
+      "withheldLines": 1
+    },
+    "fields": {
+      "price": "900000000",
+      "possessionDate": "2029-03-31"
+    }
+  },
+  {
+    "file": "10-aadhaar-card-scan.png",
+    "type": "ID_DOCUMENT",
+    "language": "en",
+    "form": "scan",
+    "expect": {
+      "aadhaarMasked": true,
+      "last4": "2101",
+      "qrBlackedOut": true,
+      "sensitivity": "IDENTITY"
+    },
+    "fields": {}
+  },
+  {
+    "file": "11-password-agreement-en.pdf",
+    "type": "AGREEMENT_FOR_SALE",
+    "language": "en",
+    "form": "digital",
+    "expect": {
+      "password": "specimen123"
+    },
+    "fields": {
+      "price": "600000000",
+      "possessionDate": "2028-12-31"
+    }
+  },
+  {
+    "file": "12-blurry-receipt-scan.png",
+    "type": "PAYMENT_RECEIPT",
+    "language": "en",
+    "form": "scan",
+    "expect": {
+      "needsBetterCopy": true
+    },
+    "fields": {}
+  },
+  {
+    "file": "13-combined-scan.pdf",
+    "type": "DEMAND_LETTER",
+    "language": "en",
+    "form": "scan",
+    "expect": {
+      "parts": ["DEMAND_LETTER", "PAYMENT_RECEIPT"]
+    },
+    "fields": {}
+  },
+  {
+    "file": "14-rent-agreement-en.pdf",
+    "type": "RENT_AGREEMENT",
+    "language": "en",
+    "form": "digital",
+    "fields": {
+      "monthlyRent": "3500000",
+      "startDate": "2027-04-01",
+      "endDate": "2028-03-31",
+      "lockInMonths": 6,
+      "noticeDays": 60,
+      "escalationPercent": 500
+    }
+  },
+  {
+    "file": "15-encumbrance-certificate-en.pdf",
+    "type": "ENCUMBRANCE_CERTIFICATE",
+    "language": "en",
+    "form": "digital",
+    "fields": {
+      "periodFrom": "2010-04-01",
+      "periodTo": "2026-03-31"
+    }
+  }
+]
