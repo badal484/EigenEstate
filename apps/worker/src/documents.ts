@@ -5,6 +5,7 @@ import {
   deadlinesToCheck,
   onPaymentRecorded,
   onPossessionRecorded,
+  startChecklists,
 } from "@eigen/documents";
 import type { Logger } from "@eigen/shared/node";
 import type { EventHandler } from "./handlers/types.ts";
@@ -20,6 +21,7 @@ export function createDocumentHandlers(): EventHandler[] {
     eventType: "booking.created",
     async handle({ tx, event, payload }) {
       await deadlinesForBooking(tx, event.organizationId!, payload.bookingId);
+      await startChecklists(tx, event.organizationId!, payload.bookingId);
     },
   };
   const paid: EventHandler<"booking.payment_recorded"> = {

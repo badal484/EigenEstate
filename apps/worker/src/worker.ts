@@ -27,7 +27,12 @@ import {
 import { type AdvisorWorkerDeps, runAdvisorTick } from "./advisor.ts";
 import { runVoiceTick, type VoiceWorkerDeps } from "./voice.ts";
 import { type CampaignWorkerDeps, newCampaignTickState, runCampaignTick } from "./campaigns.ts";
-import { type DocumentDeps, documentDepsFromEnv, runDocumentTick } from "@eigen/documents";
+import {
+  type DocumentDeps,
+  documentDepsFromEnv,
+  runDocumentTick,
+  runRetention,
+} from "@eigen/documents";
 import { DEADLINE_CRON, DEADLINE_QUEUE, runDeadlineTick } from "./documents.ts";
 
 /** New uploads are picked up within a few seconds. */
@@ -143,7 +148,11 @@ export async function startWorker(deps: {
   });
   await boss.schedule(CRM_TICK_QUEUE, CRM_TICK_CRON, {}, { tz: "UTC" });
   await boss.work(DEADLINE_QUEUE, async () => {
-    await runDeadlineTick(db, logger.child({ queue: DEADLINE_QUEUE }));
+    const log = logger.child({ queue: DEADLINE_QUEUE });
+    await runDeadlineTick(db, log);
+    // Retention runs with the deadline pass (documents whose keep-until date has passed).
+    const deleted = await runRetention(documents);
+    if (deleted) log.info({ deleted }, "documents deleted for retention");
   });
   await boss.schedule(DEADLINE_QUEUE, DEADLINE_CRON, {}, { tz: "Asia/Kolkata" });
   // 02:30 Asia/Kolkata by default.

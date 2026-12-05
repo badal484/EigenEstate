@@ -1,6 +1,8 @@
 import { emitEvent, type TenantTx } from "@eigen/db";
 import { isCalendarDate } from "@eigen/shared";
 import type { ExtractedField, Prisma } from "@prisma/client";
+import { refreshBrokerage, setBrokerage } from "./brokerage.ts";
+import { consistencyChecks } from "./checks.ts";
 import { applyConfirmedField } from "./deadlines.ts";
 import { activity } from "./pipeline.ts";
 
@@ -124,6 +126,29 @@ export async function reviewField(
     actor: { type: "USER", userId },
     entity: { type: "extracted_field", id: field.id },
   });
-  if (review.action !== "REJECT") await applyConfirmedField(tx, orgId, updated, userId);
+  if (review.action !== "REJECT") {
+    await applyConfirmedField(tx, orgId, updated, userId);
+    await consistencyChecks(tx, orgId, updated);
+    await feedBrokerage(tx, orgId, updated, userId);
+  }
   return updated;
+}
+
+/** Partner agreement terms set the deal's brokerage; a confirmed agreement for sale may make it due. */
+async function feedBrokerage(tx: TenantTx, orgId: string, field: ExtractedField, userId: string) {
+  const doc = await tx.document.findUnique({
+    where: { id: field.documentId },
+    select: { id: true, type: true, dealId: true },
+  });
+  if (!doc?.dealId) return;
+  const actor = { type: "USER" as const, userId };
+  if (
+    (doc.type === "CHANNEL_PARTNER_AGREEMENT" || doc.type === "BROKERAGE_MANDATE") &&
+    field.key.startsWith("commission")
+  ) {
+    const booking = await tx.booking.count({ where: { dealId: doc.dealId, status: "ACTIVE" } });
+    if (booking)
+      await setBrokerage(tx, orgId, doc.dealId, { source: "FIELDS", documentId: doc.id }, actor);
+  }
+  if (doc.type === "AGREEMENT_FOR_SALE") await refreshBrokerage(tx, orgId, doc.dealId, actor);
 }

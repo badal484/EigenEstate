@@ -208,6 +208,15 @@ async function load(deps: DocumentDeps, orgId: string, id: string) {
   return deps.db.withOrg(orgId, (tx) => tx.document.findUnique({ where: { id } }));
 }
 
+/** Reads and decrypts a stored file (the masked copy for people; the original only inside). */
+export async function readStoredFile(
+  deps: Pick<DocumentDeps, "db" | "store" | "encryption">,
+  orgId: string,
+  key: string,
+): Promise<Buffer> {
+  return readOriginal(deps as DocumentDeps, orgId, key);
+}
+
 async function readOriginal(deps: DocumentDeps, orgId: string, key: string): Promise<Buffer> {
   const sealed = await deps.store.get(key);
   return deps.db.withOrg(orgId, (tx) => deps.encryption.decryptBytes(tx, orgId, sealed));
