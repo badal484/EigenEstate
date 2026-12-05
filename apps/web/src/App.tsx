@@ -54,6 +54,11 @@ import { MessageDetailPage, MessagesPage } from "./pages/notify/MessagesPage.tsx
 import { NotificationsPage } from "./pages/notify/NotificationsPage.tsx";
 import { SimulatorPage } from "./pages/notify/SimulatorPage.tsx";
 import { TemplateDetailPage, TemplatesPage } from "./pages/notify/TemplatesPage.tsx";
+import { AdvisorDashboardPage } from "./pages/advisor/AdvisorDashboardPage.tsx";
+import { AdvisorSessionPage } from "./pages/advisor/AdvisorSessionPage.tsx";
+import { AdvisorSettingsPage } from "./pages/advisor/AdvisorSettingsPage.tsx";
+import { KnowledgePage } from "./pages/advisor/KnowledgePage.tsx";
+import { PlaygroundPage } from "./pages/advisor/PlaygroundPage.tsx";
 
 const guarded = (permission: Permission, element: ReactElement) => (
   <RequireCompany permission={permission}>{element}</RequireCompany>
@@ -92,6 +97,15 @@ const notifyRoutes = [
   ...(import.meta.env.DEV
     ? [{ path: "dev/simulator", element: guarded("channels.manage", <SimulatorPage />) }]
     : []),
+];
+
+/** AI advisor screens (Prompt 5). */
+const advisorRoutes = [
+  { path: "advisor", element: guarded("inbox.view", <AdvisorDashboardPage />) },
+  { path: "advisor/sessions/:id", element: guarded("inbox.view", <AdvisorSessionPage />) },
+  { path: "advisor/knowledge", element: guarded("advisor.knowledge.manage", <KnowledgePage />) },
+  { path: "advisor/playground", element: guarded("advisor.playground", <PlaygroundPage />) },
+  { path: "settings/advisor", element: guarded("advisor.dashboard.view", <AdvisorSettingsPage />) },
 ];
 
 export const routes = [
@@ -139,6 +153,7 @@ export const routes = [
               },
               ...crmRoutes,
               ...notifyRoutes,
+              ...advisorRoutes,
               { path: "settings/company", element: <CompanySettingsPage /> },
               {
                 path: "settings/security",

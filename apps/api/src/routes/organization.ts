@@ -43,13 +43,18 @@ interface ChecklistState {
 
 /** Checklist items the company has already completed (read inside its own context). */
 async function checklistDone(tx: TenantTx): Promise<ChecklistKey[]> {
-  const [projects, whatsapp] = await Promise.all([
+  const [projects, whatsapp, advisorOn] = await Promise.all([
     tx.project.count(),
     tx.channelConnection.count({ where: { channel: "WHATSAPP", status: { not: "DISCONNECTED" } } }),
+    tx.advisorSettings.count({
+      where: { OR: [{ whatsappMode: { not: "OFF" } }, { webChatMode: { not: "OFF" } }] },
+    }),
   ]);
   const done: ChecklistKey[] = [];
   if (projects > 0) done.push("add_project");
   if (whatsapp > 0) done.push("connect_whatsapp");
+  // The advisor is set up once it answers (or drafts) on at least one channel.
+  if (advisorOn > 0) done.push("setup_ai_advisor");
   return done;
 }
 

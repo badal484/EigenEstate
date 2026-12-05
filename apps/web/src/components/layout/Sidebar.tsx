@@ -60,6 +60,15 @@ const GROUPS: Array<{ heading?: NavKey; items: Item[] }> = [
     ],
   },
   {
+    heading: "advisor",
+    items: [
+      { key: "advisorConversations", to: "/advisor", permission: "inbox.view" },
+      { key: "knowledge", to: "/advisor/knowledge", permission: "advisor.knowledge.manage" },
+      { key: "playground", to: "/advisor/playground", permission: "advisor.playground" },
+      { key: "advisorSettings", to: "/settings/advisor", permission: "advisor.dashboard.view" },
+    ],
+  },
+  {
     heading: "properties",
     items: [
       { key: "projects", to: "/projects", permission: "properties.view" },

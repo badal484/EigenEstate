@@ -279,6 +279,11 @@ export const advisorDashboardSchema = z.object({
   budgetMinor: paise,
   turns: z.number(),
   conversations: z.number(),
+  /** Customer conversations this month the AI finished without a person. */
+  resolvedByAiPercent: z.number(),
+  handoverPercent: z.number(),
+  /** Average time to produce a reply (model + tools), in milliseconds. */
+  avgReplyMs: z.number(),
   handovers: z.number(),
   handoverReasons: z.array(z.object({ reason: z.string(), count: z.number() })),
   grounding: z.object({ passed: z.number(), retried: z.number(), failed: z.number() }),

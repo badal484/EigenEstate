@@ -30,6 +30,10 @@ export const SAME_IN_ALL_LANGUAGES = new Set([
   "crm.enums.channel.WHATSAPP",
   "crm.enums.channel.SMS",
   "crm.enums.costLine.GST",
+  "crm.enums.advisorChannel.WHATSAPP",
+  "crm.enums.knowledgeKind.FAQ",
+  "advisor.turn.ms",
+  "advisor.settings.whatsappMode",
 ]);
 
 type Tree = { [key: string]: string | Tree };

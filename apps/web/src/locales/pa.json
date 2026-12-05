@@ -58,7 +58,12 @@
     "messages": "Message log",
     "templates": "Message templates",
     "channels": "Channels",
-    "simulator": "Message simulator"
+    "simulator": "Message simulator",
+    "advisor": "AI advisor",
+    "advisorConversations": "AI conversations",
+    "knowledge": "Knowledge base",
+    "playground": "AI playground",
+    "advisorSettings": "Advisor settings"
   },
   "header": {
     "language": "Language",
@@ -248,6 +253,10 @@
         "connect_whatsapp": {
           "title": "Connect WhatsApp",
           "body": "Let the AI advisor answer buyers on WhatsApp."
+        },
+        "setup_ai_advisor": {
+          "title": "Set up the AI advisor",
+          "body": "Answer buyers on WhatsApp and your website, from your own project data."
         },
         "setup_voice_advisor": {
           "title": "Set up the voice advisor",
@@ -1621,6 +1630,80 @@
         "none": "Always succeed",
         "retryable": "Temporary failures",
         "permanent": "Always reject"
+      },
+      "grounding": {
+        "NOT_NEEDED": "No facts to check",
+        "PASSED": "Backed by data",
+        "PASSED_ON_RETRY": "Fixed on retry",
+        "FAILED": "Not backed by data"
+      },
+      "advisorRole": {
+        "CUSTOMER": "Customer",
+        "ADVISOR": "AI advisor",
+        "HUMAN": "Team member",
+        "SYSTEM": "System"
+      },
+      "advisorMessageStatus": {
+        "SENT": "Sent",
+        "DRAFT": "Draft",
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected",
+        "NOT_SENT": "Not sent"
+      },
+      "advisorSessionStatus": {
+        "AI_ACTIVE": "AI answering",
+        "HUMAN": "Person answering",
+        "CLOSED": "Closed"
+      },
+      "handoverReason": {
+        "CUSTOMER_ASKED": "Customer asked for a person",
+        "LEGAL_OR_TAX": "Legal or tax question",
+        "COMPLAINT": "Complaint or refund",
+        "ANGRY": "Customer upset",
+        "HIGH_VALUE": "High-value deal",
+        "UNSURE": "Advisor unsure",
+        "OUT_OF_SCOPE": "Outside what it can do",
+        "OTHER": "Other",
+        "ABUSE": "Abusive messages",
+        "BUDGET": "AI budget used up",
+        "LIMIT": "Conversation limit reached",
+        "GROUNDING_FAILED": "Could not back up its answer",
+        "MODEL_ERROR": "AI service error",
+        "TOOL_LIMIT": "Too many steps",
+        "TOOL_ERROR": "Tool error"
+      },
+      "advisorTone": {
+        "FRIENDLY": "Friendly",
+        "FORMAL": "Formal"
+      },
+      "advisorMode": {
+        "AI_REPLIES": "AI replies",
+        "AI_DRAFTS": "AI drafts",
+        "OFF": "Off"
+      },
+      "advisorChannel": {
+        "WHATSAPP": "WhatsApp",
+        "WEB_CHAT": "Website chat",
+        "PLAYGROUND": "Playground",
+        "VOICE": "Voice"
+      },
+      "knowledgeKind": {
+        "FAQ": "FAQ",
+        "FILE": "File",
+        "PROJECT": "Project facts"
+      },
+      "knowledgeStatus": {
+        "PENDING": "Indexing",
+        "INDEXED": "Ready",
+        "FAILED": "Failed"
+      },
+      "turnOutcome": {
+        "REPLIED": "Replied",
+        "DRAFTED": "Drafted",
+        "SILENT": "Silent",
+        "HANDED_OVER": "Handed over",
+        "FALLBACK": "Safe fallback",
+        "LIMITED": "Limit reached"
       }
     }
   },
@@ -1873,6 +1956,225 @@
       "title": "Send a message",
       "intro": "Sends a template through every check: permission, quiet hours, language and approved texts.",
       "result": "Result:"
+    }
+  },
+  "advisor": {
+    "days": {
+      "sun": "Sun",
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat"
+    },
+    "inbox": {
+      "label": "AI advisor",
+      "verified": "Verified customer",
+      "open": "Open AI conversation"
+    },
+    "turn": {
+      "noTools": "No tools used",
+      "tools": "Tools used",
+      "injection": "Instruction attempt ignored",
+      "meta": "{{model}} · prompt {{prompt}} · {{input}} in / {{output}} out tokens · {{cost}} · {{ms}} ms",
+      "misses": "Not backed by data: {{misses}}",
+      "ms": "{{ms}} ms"
+    },
+    "drafts": {
+      "edit": "Edit the draft",
+      "sendEdited": "Send edited reply",
+      "approve": "Approve and send",
+      "editButton": "Edit",
+      "reject": "Reject"
+    },
+    "feedback": {
+      "up": "Good answer",
+      "down": "Wrong or poor answer",
+      "makeFaq": "Turn into a FAQ",
+      "noteShown": "Correction note: {{note}}",
+      "note": "What should it have said?",
+      "noteHint": "Your note helps the team improve the knowledge base. It is never sent to the customer.",
+      "saveNote": "Save note",
+      "faqQuestion": "Question customers ask",
+      "saveFaq": "Save FAQ"
+    },
+    "dashboard": {
+      "title": "AI advisor",
+      "intro": "What the AI advisor did this month, what it cost, and every conversation it had.",
+      "month": "This month ({{month}})",
+      "spent": "Spent {{spent}} of {{budget}}",
+      "budget": "Monthly AI budget used",
+      "overBudget": "The monthly budget is used up. The advisor now only collects details and hands customers to the team.",
+      "nearBudget": "More than 80% of the monthly budget is used.",
+      "conversations": "Conversations",
+      "resolved": "Resolved by AI",
+      "handoverRate": "Handed to a person",
+      "replyTime": "Average reply time",
+      "seconds": "{{value}} s",
+      "turns": "Replies",
+      "avgCost": "Average cost per conversation",
+      "visits": "Site visits booked",
+      "handovers": "Handovers",
+      "pendingDrafts": "Drafts waiting",
+      "grounding": "Grounding failures",
+      "groundingHint": "{{passed}} passed, {{retried}} fixed on retry",
+      "injections": "Instruction attempts ignored",
+      "feedback": "Team ratings",
+      "byChannel": "By channel",
+      "handoverReasons": "Why it handed over",
+      "tools": "Tools used",
+      "toolCalls": "{{calls}} calls, {{failures}} failed"
+    },
+    "sessions": {
+      "title": "Conversations",
+      "status": "Status",
+      "any": "Any",
+      "channel": "Channel",
+      "onlyDrafts": "Only with drafts waiting",
+      "empty": "No AI conversations yet.",
+      "customer": "Customer",
+      "visitor": "Website visitor",
+      "drafts_one": "{{count}} draft",
+      "drafts_other": "{{count}} drafts",
+      "handover": "Handover",
+      "turns": "Replies",
+      "cost": "Cost",
+      "last": "Last message"
+    },
+    "session": {
+      "handedOver": "Handed to a person: {{reason}}",
+      "tookOver": "You now own this conversation. The AI stays silent.",
+      "takeOver": "Take over",
+      "gaveBack": "The AI advisor answers again.",
+      "giveBack": "Give back to the AI",
+      "openInbox": "Open in inbox",
+      "replied": "Reply sent.",
+      "reply": "Your reply",
+      "replyHint": "Sent to the visitor in the chat window.",
+      "send": "Send",
+      "transcript": "Conversation",
+      "details": "Details",
+      "customer": "Contact",
+      "verified": "Verified",
+      "language": "Language",
+      "actions": "Actions",
+      "turns": "What the advisor did"
+    },
+    "settings": {
+      "title": "AI advisor settings",
+      "intro": "How the advisor talks, where it answers, and what it may spend.",
+      "fakeModel": "No AI model key is set, so the advisor uses a scripted test model. Add ANTHROPIC_API_KEY to the server settings to use the real model.",
+      "behaviour": "Persona",
+      "name": "Advisor name",
+      "tone": "Tone",
+      "greetingEn": "Greeting (English)",
+      "greetingHint": "Leave empty for the standard greeting. The advisor always says it is an AI assistant.",
+      "greetingHi": "Greeting (Hindi)",
+      "languages": "Languages it may answer in",
+      "topics": "Topics to avoid",
+      "topicsHint": "One per line. The advisor politely declines these topics.",
+      "privacyUrl": "Privacy notice link",
+      "safetyFixed": "Safety rules (no made-up facts, no legal or tax advice, no discounts, privacy) are fixed and cannot be changed here.",
+      "channels": "Reply mode per channel",
+      "whatsappMode": "WhatsApp",
+      "webChatMode": "Website chat",
+      "voiceMode": "Voice calls",
+      "modesHint": "AI replies: sends by itself. AI drafts: a team member approves each reply. Off: the AI does not answer.",
+      "hours": "Office hours",
+      "days": "Working days",
+      "start": "From",
+      "end": "Until",
+      "replyMinutes": "Team replies within (minutes)",
+      "limits": "Costs and limits",
+      "budget": "Monthly AI budget (₹)",
+      "budgetHint": "At 80% admins are alerted; at 100% the advisor hands customers to the team.",
+      "perConversation": "Maximum cost per conversation (₹)",
+      "turnsPerHour": "Maximum replies per conversation per hour",
+      "handoverValue": "Hand over deals above (₹)",
+      "handoverValueHint": "Leave empty for no limit.",
+      "modelInfo": "Model: {{model}} · prompt version {{prompt}}"
+    },
+    "widget": {
+      "title": "Website chat widget",
+      "intro": "Add the AI advisor to your website with one line of code.",
+      "siteKey": "Website key",
+      "siteKeyHint": "The widget only works on the domains allowed for this key.",
+      "noKey": "No key chosen",
+      "color": "Colour",
+      "logo": "Logo link",
+      "save": "Save widget",
+      "snippet": "Code to paste on your website",
+      "copy": "Copy code",
+      "preview": "Preview",
+      "hidePreview": "Hide preview",
+      "previewHint": "The preview works only if {{domain}} is one of the key's allowed domains.",
+      "needKey": "Choose a website key first.",
+      "keysLink": "Manage website keys"
+    },
+    "slots": {
+      "title": "Site visit slots",
+      "intro": "When the advisor may book site visits for each project.",
+      "active": "Bookable",
+      "inactive": "Not bookable",
+      "enable": "Let the advisor book visits for this project",
+      "length": "Slot length (minutes)",
+      "perSlot": "Visits per slot",
+      "hosts": "Team members who host visits",
+      "save": "Save slots",
+      "noProjects": "Add a project first."
+    },
+    "knowledge": {
+      "pageTitle": "Knowledge base",
+      "intro": "What the advisor may quote: your FAQs, reference files and project facts.",
+      "faqAdded": "FAQ added.",
+      "question": "Question",
+      "answer": "Answer",
+      "language": "Language",
+      "shareable": "Shareable with customers",
+      "shareableShort": "Shareable",
+      "addFaq": "Add a FAQ",
+      "fileAdded": "File uploaded. It is being indexed.",
+      "file": "File",
+      "fileHint": "PDF, Word (DOCX) or plain text, up to 10 MB.",
+      "title": "Title",
+      "upload": "Upload",
+      "tryTitle": "Test a search",
+      "tryQuery": "What would a customer ask?",
+      "trySearch": "Search",
+      "noResults": "Nothing found.",
+      "page": "page {{page}}",
+      "refreshed": "Project facts updated.",
+      "refreshProjects": "Update project facts",
+      "add": "Add knowledge",
+      "addFile": "Upload a file",
+      "sources": "Sources",
+      "kind": "Type",
+      "empty": "No knowledge yet.",
+      "status": "Status",
+      "chunks": "Passages",
+      "actions": "Actions",
+      "reindexed": "Indexing again.",
+      "reindex": "Re-index",
+      "confirmDelete": "Delete this source? The advisor stops using it.",
+      "deleted": "Deleted.",
+      "delete": "Delete"
+    },
+    "playground": {
+      "title": "AI playground",
+      "intro": "Chat with the advisor as a test customer and see what it does.",
+      "dryRun": "Test mode: tools read real data, but nothing is saved and no message is sent to anyone.",
+      "setup": "Test customer",
+      "actAs": "Act as contact (optional)",
+      "language": "Language",
+      "restart": "Start again",
+      "start": "Start",
+      "chat": "Chat",
+      "you": "You (test customer)",
+      "advisor": "Advisor",
+      "message": "Message",
+      "messageHint": "Write as a customer would.",
+      "send": "Send"
     }
   },
   "widget": {

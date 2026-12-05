@@ -24,6 +24,7 @@ import { cn } from "../../lib/cn.ts";
 import { useAction } from "../../lib/forms.ts";
 import { useSession } from "../../lib/session.tsx";
 import { MessageText, newIdempotencyKey, Reasons, StatusBadge } from "../../notify/common.tsx";
+import { InboxAdvisorPanel } from "../../advisor/InboxAdvisorPanel.tsx";
 
 const INBOX_KEY = ["inbox"] as const;
 
@@ -224,6 +225,7 @@ function ConversationPanel({ id }: { id: string }) {
           </li>
         ))}
       </ol>
+      {c.channel === "WHATSAPP" && <InboxAdvisorPanel conversationId={c.id} invalidate={refresh} />}
       {can("inbox.reply") && <ReplyBox conversation={c} />}
       <div className="flex flex-col gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
         <h3 className="text-sm font-semibold">{t("notify.inbox.notes")}</h3>

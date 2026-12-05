@@ -262,17 +262,22 @@ export const advisorManageRoutes =
               injectionDetected: true,
               toolCalls: true,
               sessionId: true,
+              durationMs: true,
+              session: { select: { channel: true } },
             },
           });
           const sessions = await tx.advisorSession.findMany({
             where: { createdAt: { gte: since }, channel: { not: "PLAYGROUND" } },
             select: { id: true, channel: true },
           });
+          // The budget counts every turn (the playground costs real money too); the results
+          // below count real customer conversations only.
           const spent = turns.reduce((s, t) => s + t.costMinor, 0n);
+          const real = turns.filter((t) => t.session.channel !== "PLAYGROUND");
           const reasons = new Map<string, number>();
           const tools = new Map<string, { calls: number; failures: number }>();
           let visits = 0;
-          for (const t of turns) {
+          for (const t of real) {
             if (t.handoverReason)
               reasons.set(t.handoverReason, (reasons.get(t.handoverReason) ?? 0) + 1);
             for (const c of (t.toolCalls as Array<{ name: string; ok: boolean }>) ?? []) {
@@ -285,7 +290,13 @@ export const advisorManageRoutes =
           }
           const byChannel = new Map<string, number>();
           for (const s of sessions) byChannel.set(s.channel, (byChannel.get(s.channel) ?? 0) + 1);
-          const conversations = new Set(turns.map((t) => t.sessionId)).size;
+          const conversations = new Set(real.map((t) => t.sessionId)).size;
+          const handedOverSessions = new Set(
+            real.filter((t) => t.handoverReason).map((t) => t.sessionId),
+          ).size;
+          const avgReplyMs = real.length
+            ? Math.round(real.reduce((a, t) => a + t.durationMs, 0) / real.length)
+            : 0;
           const feedback = await tx.advisorMessage.groupBy({
             by: ["feedback"],
             where: { createdAt: { gte: since }, feedback: { not: null } },
@@ -296,18 +307,25 @@ export const advisorManageRoutes =
             month: istMonth(now),
             spentMinor: spent.toString(),
             budgetMinor: settings.monthlyBudgetMinor.toString(),
-            turns: turns.length,
+            turns: real.length,
             conversations,
+            resolvedByAiPercent: conversations
+              ? Math.round(((conversations - handedOverSessions) / conversations) * 100)
+              : 0,
+            handoverPercent: conversations
+              ? Math.round((handedOverSessions / conversations) * 100)
+              : 0,
+            avgReplyMs,
             handovers: [...reasons.values()].reduce((a, b) => a + b, 0),
             handoverReasons: [...reasons.entries()]
               .map(([reason, count]) => ({ reason, count }))
               .sort((a, b) => b.count - a.count),
             grounding: {
-              passed: turns.filter((t) => t.grounding === "PASSED").length,
-              retried: turns.filter((t) => t.grounding === "PASSED_ON_RETRY").length,
-              failed: turns.filter((t) => t.grounding === "FAILED").length,
+              passed: real.filter((t) => t.grounding === "PASSED").length,
+              retried: real.filter((t) => t.grounding === "PASSED_ON_RETRY").length,
+              failed: real.filter((t) => t.grounding === "FAILED").length,
             },
-            injectionAttempts: turns.filter((t) => t.injectionDetected).length,
+            injectionAttempts: real.filter((t) => t.injectionDetected).length,
             avgCostPerConversationMinor: conversations
               ? (spent / BigInt(conversations)).toString()
               : "0",
