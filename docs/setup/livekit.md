@@ -31,3 +31,11 @@ same call protocol over HTTP.
 
 Source: [LiveKit + Plivo quickstart](https://docs.livekit.io/telephony/start/providers/plivo/)
 (checked 5 December 2026).
+
+## Answering machines
+
+LiveKit does not tell us when an outgoing call reaches voicemail. The voice gateway listens to
+the first words, and if they sound like a voicemail greeting (English or Hindi) the agent hangs
+up without saying anything. The campaign then retries it like a no-answer. Details and the
+things to re-check with LiveKit and Plivo are in
+[ADR 0042](../adr/0042-call-retries-voicemail-wrong-number.md#voicemail-detection-how).

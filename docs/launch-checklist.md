@@ -133,7 +133,7 @@ repository. `.env.example` lists every setting with a safe placeholder.
 - [ ] **Demo login stays off** in production (`ENABLE_DEMO_LOGIN=false`; the apps refuse to
       start otherwise). → [.env.example](../.env.example)
 - [ ] **Create the first platform staff account** with `pnpm platform:create-admin` (there is no
-      way to do it from the website). → [README: staff](../README.md#13-eigen-estate-staff-platform-admin)
+      way to do it from the website). → [README: staff](../README.md#14-eigen-estate-staff-platform-admin)
 
 ## 7. Campaigns and follow-up journeys (Prompt 7)
 

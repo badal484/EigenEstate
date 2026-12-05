@@ -127,8 +127,33 @@ into `main` only when the owner says so.
     "Set up the voice advisor" checklist item
   - 21 scripted calls in `evals/voice` over the real gateway (fake model in CI, `pnpm eval:voice`
     for the real model), a browser test, setup guides and India calling rules with sources
-- [ ] Prompt 7: Advisor on more channels
-- [ ] Prompt 8: Advisor brain (matching and recommendations)
+- [x] **Prompt 7: Campaigns and journeys** (branch `phase-7-campaigns`)
+  - Audiences: live filters or CSV lists (quick match to existing contacts, or the Prompt 3
+    importer with consent evidence), always with the builder's record visibility; "who can be
+    reached" check with the same rules as a real send
+  - Campaigns on WhatsApp, SMS, email and AI calls: A/B variants, template values, schedule,
+    days, speed, budget; approval by a second person for every campaign (snapshot checked at
+    launch); test send to yourself; pause, resume, stop, change speed
+  - Calling window (09:00 to 21:00 India time at most) for every campaign channel, checked three
+    times; AI call campaigns are voice-only with concurrency, per-minute and daily caps, retries
+    after 4 hours, voicemail retried, wrong number and "don't call" handled
+  - Safety switches: company "stop all outbound", platform emergency stop (staff only),
+    auto-pause on opt-outs, failures, complaints, WhatsApp quality and budget
+  - Journeys with versions (people stay on theirs; admins can move them), 9 triggers, exit
+    rules, waits, templates, AI calls, conditions, tasks, tags, alerts; the people inside each
+    journey, with "take out" by hand; six starters in English and Hindi installed OFF
+  - Results: by status, channel, variant and language; delivery; why not reached; calls; cost
+    split (messages, telephony, speech, model) against budget; last-touch attribution of
+    replies, site visits and bookings; CSV export with masked phones (audited); payments
+    recorded against bookings
+  - Simulated AI calls for development and browser tests (`VOICE_SIMULATED_CALLS`, never in
+    production): the message simulator ends a call as answered, no answer, busy or voicemail
+  - Screens in English and Hindi; database, API and worker tests (a 10,000-contact campaign
+    with two worker copies finishes in about 2 minutes locally, no duplicates); three browser
+    flows; demo audiences, a finished campaign and starters
+  - Speed rules (owner, deadline): faster CI, `@smoke` browser set, slow tests behind
+    `RUN_SLOW_TESTS`; trimmed scope listed in `docs/later.md'
+- [ ] Prompt 8: Advisor brain (matching and recommendations; more channels)
 - [ ] Prompt 9: Document Intelligence
 - [ ] Prompt 10: Site visits, follow-ups and tasks
 - [ ] Prompt 11: Deals, bookings and commissions

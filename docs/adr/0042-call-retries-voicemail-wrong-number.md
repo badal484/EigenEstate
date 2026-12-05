@@ -16,6 +16,23 @@
 - Answered calls are COMPLETED; the after-call summary and CRM update are the same as for any
   AI call.
 
+## Voicemail detection (how)
+
+- We dial through LiveKit's SIP trunk to Plivo, so the first thing the AI hears is whatever
+  answered. LiveKit's outbound SIP call does not tell us whether a person or a machine answered,
+  and Plivo's own answering-machine detection belongs to its Make Call API, which this path does
+  not use. ⚠️ Re-check both providers before going live; if either offers detection on this
+  path, add it as a second signal (never as the only one).
+- So the **voice gateway** decides from the first words heard on an outgoing call
+  (`detectVoicemail` in `packages/agent/src/voice`): greetings such as "leave a message after the
+  beep", "the number you have dialled is switched off / not reachable", and the Hindi
+  equivalents ("बीप के बाद संदेश छोड़ें", "स्विच ऑफ है", "पहुँच से बाहर है"). The answer is
+  `END_VOICEMAIL`: the Python agent hangs up **without saying anything**, the call ends as
+  NO_ANSWER with reason VOICEMAIL, and the campaign retries it like a no-answer.
+- Nothing is ever said to a machine: no greeting, no company name beyond the caller ID, no
+  personal or booking details.
+- In development the message simulator has an "Answering machine" button for simulated calls.
+
 ## Consequences
 
 - Results show answered, placed and minutes per campaign; a voicemail never inflates them.

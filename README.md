@@ -240,7 +240,37 @@ Real phone calls need Plivo, LiveKit in the India region, and the calling rules 
 `plivo.md`, `sarvam.md`. `pnpm eval:voice` scores the real model on 21 scripted calls (needs
 `ANTHROPIC_API_KEY`; never in CI).
 
-### 13. Eigen Estate staff (platform admin)
+### 13. Try campaigns and follow-up journeys (no real accounts needed)
+
+The seed adds two sample audiences, one finished demo campaign with results ("Site visit
+reminders (demo)") and the six starter journeys, all switched **off**, for both demo companies.
+
+1. Log in as the Asha Realty owner and open **Campaigns**. Open the demo campaign to see the
+   results: delivery, why some contacts were not reached, cost split, attribution (the rule is
+   on the page) and the CSV export with partly hidden phone numbers.
+2. **Message simulator** (`/dev/simulator`) → **Connect simulated channels**. Then **Audiences
+   → Who can be reached?** shows, per channel, who can be reached and why not, with 20 examples.
+3. **New campaign**: pick an audience, WhatsApp, a template (for example `welcome`) and save.
+   Ask for approval. A **second person** with approval rights (the demo manager cannot; the
+   owner can) approves it, then **Launch**.
+4. Campaigns only send inside the calling window (default Monday to Saturday, 10:00 to 19:00
+   India time, never wider than 09:00 to 21:00). In the simulator, move the company clock to a
+   weekday morning: the message appears under **What the providers received**; mark it
+   delivered and watch the campaign page.
+5. **AI call campaigns**: set `VOICE_SIMULATED_CALLS=true` in `.env` (development only) and
+   restart `pnpm dev`. Add a service number under **Phone numbers** (tick "declared for AI
+   calls"), record call permission on a contact, build a campaign with **AI call**, approve and
+   launch. Placed calls appear under **Simulated calls** in the simulator: press **No answer**,
+   **Answered** or **Answering machine** and watch the retry 4 hours later (move the clock).
+6. **Journeys**: turn on **New lead follow-up**, send an enquiry from a website form
+   (**CRM settings → Website forms**), move the clock 6 minutes and see the welcome go out. The
+   journey page lists the people inside. Reply from the simulator as the customer and they
+   leave at once.
+7. **Outbound settings**: calling window, holidays, speed and call limits, retries, journey
+   limits, auto-pause thresholds and the **Stop everything now** switch. Staff have a platform
+   emergency stop under `/platform`.
+
+### 14. Eigen Estate staff (platform admin)
 
 Staff pages are at http://localhost:5173/platform. Nobody can become staff through the website;
 create the first staff account in the terminal:
@@ -280,6 +310,9 @@ log.
 | `pnpm platform:create-admin` | create an Eigen Estate staff account (terminal only)      |
 
 A piece of work counts as done only when `lint`, `typecheck`, `test` and `test:integration` all pass.
+While building, follow the speed rules in `CLAUDE.md`: `pnpm --filter @eigen/e2e exec playwright
+test --grep @smoke` runs the browser smoke set, and slow tests (10,000 contacts, evaluations)
+run only with `RUN_SLOW_TESTS=1` (CI sets it on main, nightly and by hand).
 
 **End-to-end tests** start their own API (port 4100), worker and web app (port 5180) on the test
 database, so they do not disturb `pnpm dev`. The first time, install the browser with
