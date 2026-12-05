@@ -21,3 +21,4 @@ export * from "./advisor-api.ts";
 export * from "./speakable.ts";
 export * from "./voice-api.ts";
 export * from "./campaigns/index.ts";
+export * from "./documents/index.ts";
