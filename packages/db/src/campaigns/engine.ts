@@ -3,6 +3,7 @@ import {
   autoPauseReason,
   type CallResult,
   callSlotsForNumber,
+  type EffectiveWindow,
   hasPermission,
   nextAllowedTime,
   pickVariant,
@@ -14,6 +15,7 @@ import {
   type Campaign,
   type CampaignEnrollment,
   type CampaignEnrollmentStatus,
+  type OutboundSettings,
   type PhoneNumber,
   Prisma,
 } from "@prisma/client";
@@ -25,9 +27,9 @@ import { emitEvent, type EventActor } from "../outbox.ts";
 import {
   type AudienceRef,
   audienceContactPage,
+  audienceMembersAmong,
   audienceSize,
   exclusionReason,
-  stillInAudience,
 } from "./audiences.ts";
 import { companyWindow, outboundGate, outboundSettings } from "./gate.ts";
 
@@ -36,6 +38,8 @@ export const ENROLL_BATCH = 500;
 export const STUCK_MINUTES = 15;
 /** How often the campaign worker runs; the pacing spreads each minute's sends over it. */
 export const CAMPAIGN_TICK_MS = 5_000;
+/** Claimed contacts one worker processes side by side (each in its own transaction). */
+export const CAMPAIGN_CONCURRENCY = 4;
 const FINAL: CampaignEnrollmentStatus[] = ["COMPLETED", "SKIPPED", "FAILED", "OPTED_OUT"];
 const OPEN: CampaignEnrollmentStatus[] = ["PENDING", "SCHEDULED", "IN_PROGRESS"];
 
@@ -407,6 +411,8 @@ export interface TickDeps {
   /** Tests: the clock the company sees (otherwise the server clock plus any dev offset). */
   base?: Date;
   tickMs?: number;
+  /** Contacts processed side by side (default CAMPAIGN_CONCURRENCY). */
+  concurrency?: number;
 }
 
 export interface TickResult {
@@ -546,6 +552,7 @@ export async function tickCampaign(
   result.claimed = work.claimed.length;
   if (!work.claimed.length) return result;
 
+  const ids = work.claimed.map((c) => c.contactId);
   const audiences = await db.withOrg(orgId, async (tx) => {
     const audience = await tx.audience.findUniqueOrThrow({
       where: { id: work.campaign.audienceId },
@@ -553,13 +560,28 @@ export async function tickCampaign(
     const excluded = audience.excludeAudienceIds.length
       ? await tx.audience.findMany({ where: { id: { in: audience.excludeAudienceIds } } })
       : [];
-    return { audience: audienceOf(audience), excluded: excluded.map(audienceOf) };
+    return {
+      audience: audienceOf(audience),
+      excluded: excluded.map(audienceOf),
+      window: await companyWindow(tx, orgId),
+      settings: await outboundSettings(tx, orgId),
+    };
   });
+  // The live filter and the exclusions are checked again for this batch, right before sending.
+  const inAudience = await audienceMembersAmong(db, orgId, audiences.audience, ids);
+  const excludedIds = new Set<string>();
+  for (const a of audiences.excluded) {
+    for (const id of await audienceMembersAmong(db, orgId, a, ids)) excludedIds.add(id);
+  }
 
-  for (const c of work.claimed) {
+  // Claimed rows belong to this worker alone (SKIP LOCKED) and each runs in its own
+  // transaction, so a few are processed side by side.
+  const one = async (c: Claimed) => {
     try {
       const outcome = await processEnrollment(db, orgId, work.campaign, c, {
         ...audiences,
+        inAudience,
+        excludedIds,
         number: work.number ?? null,
         hub: deps.hub,
         base: deps.base,
@@ -568,7 +590,7 @@ export async function tickCampaign(
       else if (outcome === "CALLED") result.called++;
       else result.skipped++;
     } catch (err) {
-      // The row stays IN_PROGRESS; the stuck-enrollment job releases it.
+      // The row stays IN_PROGRESS if this fails too; the stuck-enrollment job releases it.
       await db.withOrg(orgId, async (tx) => {
         await moveEnrollment(
           tx,
@@ -580,7 +602,14 @@ export async function tickCampaign(
       });
       result.skipped++;
     }
-  }
+  };
+  const queue = [...work.claimed];
+  const lanes = Math.max(1, Math.min(deps.concurrency ?? CAMPAIGN_CONCURRENCY, queue.length));
+  await Promise.all(
+    Array.from({ length: lanes }, async () => {
+      for (let c = queue.shift(); c; c = queue.shift()) await one(c);
+    }),
+  );
   return result;
 }
 
@@ -638,14 +667,18 @@ async function processEnrollment(
   ctx: {
     audience: AudienceRef;
     excluded: AudienceRef[];
+    inAudience: ReadonlySet<string>;
+    excludedIds: ReadonlySet<string>;
+    window: EffectiveWindow;
+    settings: OutboundSettings;
     number: PhoneNumber | null;
     hub: HubOptions;
     base?: Date;
   },
 ): Promise<Outcome> {
   const key: EnrollmentKey = { ...c, status: "IN_PROGRESS" };
-  // The live filter is checked again before each step.
-  if (!(await stillInAudience(db, orgId, ctx.audience, c.contactId))) {
+  // The live filter was checked again for this batch, just now.
+  if (!ctx.inAudience.has(c.contactId)) {
     await db.withOrg(orgId, (tx) => moveEnrollment(tx, key, "SKIPPED", {}, "NOT_IN_AUDIENCE"));
     return "SKIPPED";
   }
@@ -654,6 +687,7 @@ async function processEnrollment(
       window: true,
       extraDays: campaign.allowedDays,
       base: ctx.base,
+      loadedWindow: ctx.window,
     });
     const now = gate.now;
     if (!gate.open) {
@@ -672,6 +706,8 @@ async function processEnrollment(
       contactId: c.contactId,
       campaignId: campaign.id,
       excludeAudiences: ctx.excluded,
+      excludedIds: ctx.excludedIds,
+      settings: ctx.settings,
       now,
     });
     if (excluded) {

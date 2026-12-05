@@ -56,14 +56,20 @@ type WindowReason = Extract<WindowVerdict, { allowed: false }>["reason"];
 export async function outboundGate(
   tx: TenantTx,
   orgId: string,
-  options: { window: boolean; extraDays?: readonly number[]; base?: Date },
+  options: {
+    window: boolean;
+    extraDays?: readonly number[];
+    base?: Date;
+    /** The company's window, already loaded for this batch (the switches are always read fresh). */
+    loadedWindow?: EffectiveWindow;
+  },
 ): Promise<GateResult> {
   const now = await companyNowFor(tx, options.base);
   if (await emergencyStopOn(tx)) return { open: false, now, reason: "EMERGENCY_STOP" };
   const s = await outboundSettings(tx, orgId);
   if (s.stopAll) return { open: false, now, reason: "STOP_ALL" };
   if (options.window) {
-    const w = await companyWindow(tx, orgId);
+    const w = options.loadedWindow ?? (await companyWindow(tx, orgId));
     const days = options.extraDays ? w.days.filter((d) => options.extraDays!.includes(d)) : w.days;
     const verdict = checkWindow(now, { ...w, days });
     if (!verdict.allowed) return { open: false, now, reason: verdict.reason };

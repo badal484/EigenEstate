@@ -96,47 +96,45 @@ export async function campaignResults(
   const s = await outboundSettings(tx, orgId);
   const [status, channel, variant, locale, calls, attr, reasons, delivery, cost] =
     await Promise.all([
-    tx.campaignEnrollment.groupBy({
-      by: ["status"],
-      where: { campaignId },
-      _count: { _all: true },
-    }),
-    tx.campaignEnrollment.groupBy({
-      by: ["channel"],
-      where: { campaignId, channel: { not: null } },
-      _count: { _all: true },
-    }),
-    tx.campaignEnrollment.groupBy({
-      by: ["variant", "status"],
-      where: { campaignId },
-      _count: { _all: true },
-    }),
-    tx.campaignEnrollment.groupBy({
-      by: ["locale", "status"],
-      where: { campaignId },
-      _count: { _all: true },
-    }),
-    tx.$queryRaw<Array<{ placed: bigint; answered: bigint; seconds: bigint | null }>>`
+      tx.campaignEnrollment.groupBy({
+        by: ["status"],
+        where: { campaignId },
+        _count: { _all: true },
+      }),
+      tx.campaignEnrollment.groupBy({
+        by: ["channel"],
+        where: { campaignId, channel: { not: null } },
+        _count: { _all: true },
+      }),
+      tx.campaignEnrollment.groupBy({
+        by: ["variant", "status"],
+        where: { campaignId },
+        _count: { _all: true },
+      }),
+      tx.campaignEnrollment.groupBy({
+        by: ["locale", "status"],
+        where: { campaignId },
+        _count: { _all: true },
+      }),
+      tx.$queryRaw<Array<{ placed: bigint; answered: bigint; seconds: bigint | null }>>`
       SELECT count(*) AS placed,
              count(*) FILTER (WHERE k.answered_at IS NOT NULL) AS answered,
              COALESCE(SUM(EXTRACT(EPOCH FROM (k.ended_at - k.answered_at)))
                       FILTER (WHERE k.answered_at IS NOT NULL AND k.ended_at IS NOT NULL), 0)::bigint AS seconds
         FROM outbound_touches t JOIN calls k ON k.id = t.call_id
        WHERE t.campaign_id = ${campaignId}::uuid`,
-    attributed(tx, { campaignId }, s.attributionReplyDays, s.attributionBookingDays),
-    tx.campaignEnrollment.groupBy({
-      by: ["status", "reason"],
-      where: { campaignId, status: { in: ["SKIPPED", "FAILED", "OPTED_OUT"] } },
-      _count: { _all: true },
-    }),
-    tx.$queryRaw<Array<{ status: string; messages: bigint }>>`
+      attributed(tx, { campaignId }, s.attributionReplyDays, s.attributionBookingDays),
+      tx.campaignEnrollment.groupBy({
+        by: ["status", "reason"],
+        where: { campaignId, status: { in: ["SKIPPED", "FAILED", "OPTED_OUT"] } },
+        _count: { _all: true },
+      }),
+      tx.$queryRaw<Array<{ status: string; messages: bigint }>>`
       SELECT m.status::text AS status, count(*) AS messages
         FROM outbound_touches t JOIN messages m ON m.id = t.message_id
        WHERE t.campaign_id = ${campaignId}::uuid
        GROUP BY m.status`,
-    tx.$queryRaw<
-      Array<{ messages: bigint; telephony: bigint; speech: bigint; model: bigint }>
-    >`
+      tx.$queryRaw<Array<{ messages: bigint; telephony: bigint; speech: bigint; model: bigint }>>`
       SELECT COALESCE(SUM(m.cost_estimate_minor), 0)::bigint AS messages,
              COALESCE(SUM(k.telephony_minor), 0)::bigint AS telephony,
              COALESCE(SUM(k.stt_minor + k.tts_minor), 0)::bigint AS speech,
@@ -145,7 +143,7 @@ export async function campaignResults(
         LEFT JOIN messages m ON m.id = t.message_id
         LEFT JOIN calls k ON k.id = t.call_id
        WHERE t.campaign_id = ${campaignId}::uuid`,
-  ]);
+    ]);
 
   const variants = new Map<string, CampaignResults["byVariant"][number]>();
   for (const r of variant) {

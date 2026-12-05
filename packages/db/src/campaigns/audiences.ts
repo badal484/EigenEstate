@@ -5,7 +5,7 @@ import {
   type ContactDecisionReason,
   nextAllowedTime,
 } from "@eigen/shared";
-import type { Prisma } from "@prisma/client";
+import type { OutboundSettings, Prisma } from "@prisma/client";
 import type { Db, TenantTx } from "../client.ts";
 import { canContact, type DndRegistry } from "../crm/consent.ts";
 import { companyWindow, outboundSettings } from "./gate.ts";
@@ -119,6 +119,26 @@ export function stillInAudience(
   });
 }
 
+/**
+ * Which of these contacts are in the audience right now (one query for a batch). The live
+ * filter is checked again for every claimed batch, just before the contacts are messaged.
+ */
+export async function audienceMembersAmong(
+  db: Db,
+  orgId: string,
+  audience: AudienceRef,
+  contactIds: readonly string[],
+): Promise<Set<string>> {
+  if (!contactIds.length) return new Set();
+  return asBuilder(db, orgId, audience, new Set<string>(), async (tx) => {
+    const rows = await tx.contact.findMany({
+      where: { AND: [whereFor(audience), { id: { in: [...contactIds] } }] },
+      select: { id: true },
+    });
+    return new Set(rows.map((r) => r.id));
+  });
+}
+
 export type ExclusionReason =
   "NOT_IN_AUDIENCE" | "OPTED_OUT" | "ACTIVE_DEAL" | "RECENTLY_CONTACTED" | "EXCLUDED_AUDIENCE";
 
@@ -136,9 +156,12 @@ export async function exclusionReason(
     campaignId: string | null;
     excludeAudiences: AudienceRef[];
     now: Date;
+    /** Already known members of the excluded audiences (a batch), instead of asking per contact. */
+    excludedIds?: ReadonlySet<string>;
+    settings?: OutboundSettings;
   },
 ): Promise<ExclusionReason | null> {
-  const settings = await outboundSettings(tx, orgId);
+  const settings = input.settings ?? (await outboundSettings(tx, orgId));
   const contact = await tx.contact.findUnique({
     where: { id: input.contactId },
     select: { optedOutAll: true, mergedIntoId: true },
@@ -165,8 +188,12 @@ export async function exclusionReason(
     });
     if (recent) return "RECENTLY_CONTACTED";
   }
-  for (const a of input.excludeAudiences) {
-    if (await stillInAudience(db, orgId, a, input.contactId)) return "EXCLUDED_AUDIENCE";
+  if (input.excludedIds) {
+    if (input.excludedIds.has(input.contactId)) return "EXCLUDED_AUDIENCE";
+  } else {
+    for (const a of input.excludeAudiences) {
+      if (await stillInAudience(db, orgId, a, input.contactId)) return "EXCLUDED_AUDIENCE";
+    }
   }
   return null;
 }
