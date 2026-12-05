@@ -333,6 +333,46 @@ call the worker writes summary, outcome and next step and updates the CRM throug
 rules (test calls never touch the CRM). Outgoing calls ("Call with AI", callbacks) pass
 `canContact`, the number series rule and the A2P declaration in the API and again in the worker.
 
+## Campaigns and journeys (Prompt 7)
+
+Bulk messages and AI calls to many contacts (campaigns) and automatic follow-ups (journeys),
+built on the hub, `canContact` and the voice rules (ADR 0039 to 0045). Nothing new can send by
+itself: every message still goes through `sendNotification()` and every call through the
+voice dialler.
+
+```mermaid
+flowchart LR
+  Builder["Builder<br/>(campaigns.manage)"] -->|draft, submit| C[("campaigns")]
+  Approver["Second person<br/>(campaigns.approve)"] -->|approve: snapshot| C
+  C -->|launch| Tick["Worker campaign tick<br/>(every 5 s)"]
+  Tick -->|enroll in pages,<br/>builder's record scope| E[("campaign_enrollments")]
+  Tick -->|window, stop all,<br/>emergency stop, auto-pause| Gate["outboundGate"]
+  Gate --> Hub["sendNotification<br/>(priority BULK)"] --> Last["bulkSendVerdict<br/>right before the provider"]
+  Gate --> Dial["voice dialler<br/>(canContact, series, A2P, caps)"]
+  Events["CRM and hub events"] -->|triggers, exits| J[("journey_enrollments<br/>(on a version)")]
+  J --> Hub
+  J --> Dial
+  Hub --> T[("outbound_touches")] --> Results["results and<br/>last-touch attribution"]
+```
+
+| Area      | Tables (home of the fact)                                                  | Code                                                         |
+| --------- | -------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Audiences | `audiences`, `audience_members` (LIST)                                     | `routes/campaigns/audiences.ts`, `db/campaigns/audiences.ts` |
+| Campaigns | `campaigns`, `campaign_enrollments`, `campaign_enrollment_events`          | `routes/campaigns/campaigns.ts`, `db/campaigns/engine.ts`    |
+| Journeys  | `journeys`, `journey_versions`, `journey_enrollments`, `journey_step_runs` | `routes/campaigns/journeys.ts`, `db/campaigns/journeys.ts`   |
+| Rules     | `outbound_settings`, `company_holidays`, `platform_controls`               | `routes/campaigns/outbound.ts`, `db/campaigns/gate.ts`       |
+| Results   | `outbound_touches`, `booking_payments`                                     | `db/campaigns/results.ts`                                    |
+
+- **Audiences** are filters or uploaded lists, always read with the **builder's** record
+  scope (an agent's audience holds only their contacts; a builder who leaves makes it empty).
+- **Calling window** for every campaign channel: 09:00 to 21:00 India time at most, narrowed
+  by the company; checked when enrolling, when picking and right before sending.
+- **Switches**: company "stop all outbound", platform emergency stop (staff only, fail
+  closed), auto-pause on opt-outs, failures, complaints, quality and budget.
+- **Journeys** keep each person on the version they entered; starters are installed OFF.
+- **Nightly reconciliation** adds campaign checks (stuck enrollments, campaigns running past
+  their end, journeys stuck waiting).
+
 ## The five sync rules
 
 1. **One home per fact.** Every fact has exactly one home table. Other modules read it (via
@@ -393,8 +433,8 @@ This is the expected order; each prompt may refine it.
 | 3      | **CRM** (done)                              | contacts, consent and canContact, enquiries, deals, projects/units/prices, holds, bookings, partners, imports |
 | 4      | **Notification hub** (done)                 | one place for WhatsApp/SMS/email/in-app; templates per language, consent/DND, quiet hours, delivery status    |
 | 5      | **AI property advisor** (done)              | WhatsApp and web chat advisor, tools, grounding check, knowledge base, handover, widget, costs, evaluations   |
-| 6      | Voice AI agent                              | Python LiveKit agent in Indian languages, call records and transcripts, hand-off to people                    |
-| 7      | Advisor on more channels                    | richer conversations and lead creation from chats (core built in Prompt 5)                                    |
+| 6      | **Voice AI agent** (done)                   | Python LiveKit agent in Indian languages, call records and transcripts, hand-off to people                    |
+| 7      | **Campaigns and journeys** (done)           | approved bulk WhatsApp/SMS/email/AI-call campaigns, follow-up journeys, safety switches, attribution          |
 | 8      | Advisor brain: matching and recommendations | buyer requirements, property matching with pgvector, explanations in the buyer's language                     |
 | 9      | Document Intelligence                       | upload, OCR, data extraction, document Q&A with pgvector, review queue for disagreements (sync rule 4)        |
 | 10     | Site visits, follow-ups and tasks           | customer reminders via the hub, follow-up automation (visits and tasks built in Prompt 3)                     |
