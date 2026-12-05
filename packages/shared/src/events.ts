@@ -1,4 +1,10 @@
 import { z } from "zod";
+import {
+  CONVERSATION_STATUSES,
+  MESSAGE_CHANNELS,
+  NOTIFICATION_KINDS,
+  TEMPLATE_APPROVAL_STATUSES,
+} from "./notify/channels.ts";
 import { MEMBERSHIP_ROLES } from "./roles.ts";
 
 /**
@@ -335,6 +341,75 @@ export const EVENT_DEFINITIONS = {
     scope: "organization",
     payload: z.object({ entity: z.string(), rows: z.number().int(), fullPhones: z.boolean() }),
   },
+
+  // --- notification hub (Prompt 4) ---
+  "message.queued": { scope: "organization", payload: z.object({ messageId: id }) },
+  "message.blocked": {
+    scope: "organization",
+    payload: z.object({ messageId: id, reasons: z.array(z.string()) }),
+  },
+  "message.sent": {
+    scope: "organization",
+    payload: z.object({ messageId: id, channel: z.enum(MESSAGE_CHANNELS) }),
+  },
+  "message.failed": {
+    scope: "organization",
+    payload: z.object({ messageId: id, channel: z.enum(MESSAGE_CHANNELS), reason: z.string() }),
+  },
+  "message.received": {
+    scope: "organization",
+    payload: z.object({
+      messageId: id,
+      contactId: id,
+      conversationId: id,
+      channel: z.enum(MESSAGE_CHANNELS),
+      newContact: z.boolean(),
+    }),
+  },
+  "usage.message_sent": {
+    scope: "organization",
+    payload: z.object({
+      messageId: id,
+      channel: z.enum(MESSAGE_CHANNELS),
+      costMinor: z.string().regex(/^\d+$/),
+      currency: z.string().length(3),
+      month: z.string().regex(/^\d{4}-\d{2}$/),
+    }),
+  },
+  "webhook.received": { scope: "organization", payload: z.object({ webhookEventId: id }) },
+  "template.created": { scope: "organization", payload: z.object({ templateId: id }) },
+  "template.version_created": {
+    scope: "organization",
+    payload: z.object({ templateId: id, templateVersionId: id }),
+  },
+  "template.submitted": { scope: "organization", payload: z.object({ templateVersionId: id }) },
+  "template.status_changed": {
+    scope: "organization",
+    payload: z.object({ templateVersionId: id, status: z.enum(TEMPLATE_APPROVAL_STATUSES) }),
+  },
+  "connection.created": {
+    scope: "organization",
+    payload: z.object({ connectionId: id, channel: z.enum(MESSAGE_CHANNELS) }),
+  },
+  "connection.updated": { scope: "organization", payload: z.object({ connectionId: id }) },
+  "connection.disconnected": { scope: "organization", payload: z.object({ connectionId: id }) },
+  "connection.circuit_opened": {
+    scope: "organization",
+    payload: z.object({ connectionId: id, pausedUntil: z.iso.datetime() }),
+  },
+  "conversation.assigned": {
+    scope: "organization",
+    payload: z.object({ conversationId: id, assignedUserId: id.nullable() }),
+  },
+  "conversation.status_changed": {
+    scope: "organization",
+    payload: z.object({ conversationId: id, status: z.enum(CONVERSATION_STATUSES) }),
+  },
+  "notification.created": {
+    scope: "organization",
+    payload: z.object({ notificationId: id, userId: id, kind: z.enum(NOTIFICATION_KINDS) }),
+  },
+  "messaging_settings.updated": { scope: "organization", payload: z.object({}) },
 } as const satisfies Record<string, { scope: "user" | "organization"; payload: z.ZodType }>;
 
 type Defs = typeof EVENT_DEFINITIONS;

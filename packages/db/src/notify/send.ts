@@ -1,0 +1,641 @@
+import type {
+  ChannelConnection,
+  Message,
+  MessageChannel,
+  MessagePriority,
+  MessagePurpose,
+  Prisma,
+  TemplateVersion,
+} from "@prisma/client";
+import {
+  checkDltMatch,
+  consentChannelFor,
+  emailFromText,
+  estimateCostPaise,
+  insideSendingWindow,
+  isSupportedLocale,
+  languageChain,
+  type Locale,
+  nextSendingTime,
+  pickLanguage,
+  RenderError,
+  renderText,
+  type TemplateValues,
+  tooLongDltValues,
+  whatsappWindowOpen,
+} from "@eigen/shared";
+import type { TenantTx } from "../client.ts";
+import { canContact, contactRules, type DndRegistry } from "../crm/consent.ts";
+import { emitEvent } from "../outbox.ts";
+import { companyNow, hubSettings } from "./settings.ts";
+import { newestVersions, versionVariables } from "./templates.ts";
+
+export class HubError extends Error {
+  constructor(
+    readonly code:
+      "TEMPLATE_NOT_FOUND" | "PURPOSE_MISMATCH" | "RECIPIENT_NOT_FOUND" | "INVALID_REQUEST",
+    detail?: string,
+  ) {
+    super(detail ? `${code}: ${detail}` : code);
+    this.name = "HubError";
+  }
+}
+
+export type HubRecipient =
+  { type: "CONTACT"; contactId: string } | { type: "USER"; userId: string };
+
+/** Already-rendered text from a system catalogue (account and team emails). */
+export interface SystemContent {
+  locale: string;
+  subject: string;
+  text: string;
+  html: string;
+}
+
+export interface SendRequest {
+  /** Null only for account emails to a person outside any company. */
+  organizationId: string | null;
+  recipient: HubRecipient;
+  purpose: MessagePurpose;
+  /** A company template (customer messages). */
+  templateKey?: string;
+  variables?: TemplateValues;
+  /** Team and account messages: text already rendered in the person's language. */
+  content?: SystemContent;
+  /** An inbox reply typed by a person (WhatsApp: only inside the 24-hour window). */
+  freeText?: { text: string; subject?: string };
+  /** Channels to try in order; default: the template's channels. */
+  channels?: MessageChannel[] | "TEMPLATE_DEFAULT";
+  /** Required: the same key never creates a second message. */
+  idempotencyKey: string;
+  /** A repeat with the same key inside the window is recorded as SKIPPED. */
+  dedupe?: { key: string; windowMinutes: number };
+  scheduledFor?: Date | null;
+  priority?: MessagePriority;
+  related?: {
+    dealId?: string | null;
+    bookingId?: string | null;
+    siteVisitId?: string | null;
+    enquiryId?: string | null;
+    documentRef?: string | null;
+  };
+  createdByUserId?: string | null;
+  /** The text contains a one-time link: it is never stored and is delivered at once. */
+  hasSecret?: boolean;
+  /** Override "now" (tests). Otherwise the company clock (see companyNow). */
+  now?: Date;
+}
+
+export interface HubOptions {
+  dnd?: DndRegistry;
+  /** Signed link that withdraws email marketing consent without login. */
+  unsubscribeUrl?: (input: { organizationId: string; contactId: string }) => string;
+}
+
+export interface ChannelDecision {
+  channel: MessageChannel;
+  reason: string;
+  detail?: string;
+}
+
+export interface Rendered {
+  subject: string | null;
+  text: string;
+  html: string | null;
+}
+
+export interface SendResult {
+  message: Message;
+  /** False when the idempotency key already existed (nothing new was created). */
+  created: boolean;
+  /** The rendered content, returned only for messages whose text is not stored (hasSecret). */
+  content?: Rendered;
+}
+
+const UNSUBSCRIBE_LABEL: Partial<Record<Locale, string>> = {
+  en: "Unsubscribe from these emails",
+  hi: "इन ईमेल की सदस्यता छोड़ें",
+};
+
+/** Default dedupe-safe statuses: a repeat of these is a duplicate. */
+const LIVE_STATUSES = ["SCHEDULED", "QUEUED", "SENDING", "SENT", "DELIVERED", "READ"] as const;
+
+const preview = (text: string) => text.replace(/\s+/g, " ").trim().slice(0, 140);
+
+/**
+ * THE way every message leaves Eigen Estate. In order, all recorded on the message:
+ *  1. idempotency (same key: the existing message is returned);
+ *  2. dedupe (a repeat inside the window is stored as SKIPPED);
+ *  3. language: contact language, then company default, then English;
+ *  4. canContact for each channel in order; the first allowed channel is used; none: BLOCKED
+ *     with every reason (ACCOUNT messages need no consent);
+ *  5. timing: quiet hours move MARKETING and NORMAL SERVICE messages to the next allowed time;
+ *     URGENT SERVICE goes at once only if the company allows it; the weekly marketing limit;
+ *  6. rendering with Indian number and date formats;
+ *  7. queueing (message.queued for the worker, which checks canContact AGAIN right before it
+ *     calls the provider).
+ * Must run inside the company's transaction (withOrg / withMember).
+ */
+export async function sendNotification(
+  tx: TenantTx,
+  request: SendRequest,
+  options: HubOptions = {},
+): Promise<SendResult> {
+  const orgId = request.organizationId;
+  if (!request.idempotencyKey.trim()) throw new HubError("INVALID_REQUEST", "idempotencyKey");
+  const sources = [request.templateKey, request.content, request.freeText].filter(Boolean).length;
+  if (sources !== 1)
+    throw new HubError("INVALID_REQUEST", "exactly one of template, content, text");
+  if (request.recipient.type === "CONTACT" && (!orgId || request.purpose === "ACCOUNT")) {
+    throw new HubError(
+      "INVALID_REQUEST",
+      "customer messages need a company and SERVICE or MARKETING",
+    );
+  }
+  if (request.recipient.type === "USER" && !request.content) {
+    throw new HubError("INVALID_REQUEST", "team messages use system content");
+  }
+  if (!orgId && request.purpose !== "ACCOUNT") {
+    throw new HubError("INVALID_REQUEST", "only account messages may have no company");
+  }
+
+  // 1. Idempotency. The lock makes two concurrent calls with the same key wait for each other.
+  const lockKey = `${orgId ?? "-"}:${request.idempotencyKey}`;
+  await tx.$executeRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${lockKey}, 42))`;
+  const existing = await tx.message.findFirst({
+    where: { organizationId: orgId, idempotencyKey: request.idempotencyKey },
+  });
+  if (existing) return { message: existing, created: false };
+
+  const settings = orgId ? await hubSettings(tx) : null;
+  const now = request.now ?? (settings ? companyNow(settings) : new Date());
+  const base: Prisma.MessageUncheckedCreateInput = {
+    organizationId: orgId,
+    recipientType: request.recipient.type,
+    contactId: request.recipient.type === "CONTACT" ? request.recipient.contactId : null,
+    userId: request.recipient.type === "USER" ? request.recipient.userId : null,
+    purpose: request.purpose,
+    priority: request.priority ?? "NORMAL",
+    templateKey: request.templateKey ?? null,
+    requestedChannels: Array.isArray(request.channels) ? request.channels : [],
+    status: "QUEUED",
+    idempotencyKey: request.idempotencyKey,
+    dedupeKey: request.dedupe?.key ?? null,
+    hasSecret: request.hasSecret ?? false,
+    variables: request.hasSecret ? {} : jsonValues(request.variables ?? {}),
+    dealId: request.related?.dealId ?? null,
+    bookingId: request.related?.bookingId ?? null,
+    siteVisitId: request.related?.siteVisitId ?? null,
+    enquiryId: request.related?.enquiryId ?? null,
+    documentRef: request.related?.documentRef ?? null,
+    createdByUserId: request.createdByUserId ?? null,
+    // The company clock (moved forward by the simulator in development) so that dedupe
+    // windows, retention and history all use the same time.
+    createdAt: now,
+  };
+
+  // 2. Dedupe.
+  if (request.dedupe && orgId) {
+    const since = new Date(now.getTime() - request.dedupe.windowMinutes * 60_000);
+    const repeat = await tx.message.findFirst({
+      where: {
+        organizationId: orgId,
+        dedupeKey: request.dedupe.key,
+        createdAt: { gte: since },
+        status: { in: [...LIVE_STATUSES] },
+        ...(base.contactId ? { contactId: base.contactId } : {}),
+        ...(base.userId ? { userId: base.userId } : {}),
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    if (repeat) {
+      return finish(tx, {
+        ...base,
+        status: "SKIPPED",
+        reasons: [{ reason: "DUPLICATE", detail: repeat.id }],
+      });
+    }
+  }
+
+  // Team and account messages: system content, sent by email from the platform sender.
+  if (request.recipient.type === "USER") {
+    const content = request.content!;
+    const user = await tx.user.findUnique({ where: { id: request.recipient.userId } });
+    if (!user) throw new HubError("RECIPIENT_NOT_FOUND");
+    return finish(
+      tx,
+      {
+        ...base,
+        channel: "EMAIL",
+        locale: content.locale,
+        toAddress: user.email,
+        subject: request.hasSecret ? null : content.subject,
+        bodyText: request.hasSecret ? null : content.text,
+        bodyHtml: request.hasSecret ? null : content.html,
+        costEstimateMinor: estimateCostPaise("EMAIL", null),
+        queuedAt: now,
+      },
+      { subject: content.subject, text: content.text, html: content.html },
+    );
+  }
+
+  // Customer messages.
+  const contactId = request.recipient.contactId;
+  let contact = await tx.contact.findUnique({ where: { id: contactId } });
+  if (!contact) throw new HubError("RECIPIENT_NOT_FOUND");
+  if (contact.mergedIntoId) {
+    contact = await tx.contact.findUnique({ where: { id: contact.mergedIntoId } });
+    if (!contact) throw new HubError("RECIPIENT_NOT_FOUND");
+    base.contactId = contact.id;
+  }
+  const organization = await tx.organization.findUniqueOrThrow({ where: { id: orgId! } });
+
+  const template = request.templateKey
+    ? await tx.messageTemplate.findUnique({
+        where: { organizationId_key: { organizationId: orgId!, key: request.templateKey } },
+      })
+    : null;
+  if (request.templateKey && (!template || template.archivedAt)) {
+    throw new HubError("TEMPLATE_NOT_FOUND", request.templateKey);
+  }
+  if (template && template.purpose !== request.purpose) {
+    // A marketing template can never be sent as a service message (or the reverse).
+    throw new HubError("PURPOSE_MISMATCH", `${template.key} is ${template.purpose}`);
+  }
+
+  const candidates: MessageChannel[] =
+    Array.isArray(request.channels) && request.channels.length > 0
+      ? request.channels
+      : (template?.defaultChannels ?? ["WHATSAPP", "EMAIL"]);
+  base.requestedChannels = candidates;
+
+  // 3. Language chain.
+  const chain = languageChain(contact.preferredLocale, organization.defaultLocale);
+  const rules = await contactRules(tx);
+  const requestedAt =
+    request.scheduledFor && request.scheduledFor.getTime() > now.getTime()
+      ? request.scheduledFor
+      : now;
+  const values: TemplateValues = {
+    name: contact.name,
+    company: organization.name,
+    ...request.variables,
+  };
+
+  const decisions: ChannelDecision[] = [];
+  let chosen: {
+    channel: MessageChannel;
+    connection: ChannelConnection;
+    sendAt: Date;
+    address: string;
+    version: TemplateVersion | null;
+    locale: Locale;
+    fallbackFrom: Locale | null;
+    rendered: Rendered;
+    freeForm: boolean;
+    conversationId: string | null;
+  } | null = null;
+
+  for (const channel of candidates) {
+    if (chosen) break;
+    const no = (reason: string, detail?: string) => decisions.push({ channel, reason, detail });
+    const consentChannel = consentChannelFor(channel);
+    if (channel === "IN_APP" || !consentChannel) {
+      no("NOT_A_CUSTOMER_CHANNEL");
+      continue;
+    }
+    if (channel === "VOICE") {
+      no("VOICE_NOT_AVAILABLE");
+      continue;
+    }
+    const connection = await tx.channelConnection.findFirst({
+      where: { channel, status: "ACTIVE" },
+      orderBy: { createdAt: "asc" },
+    });
+    if (!connection) {
+      no("NO_CONNECTION");
+      continue;
+    }
+
+    // Content for this channel (template version in a language, or free text).
+    const conversation = await tx.conversation.findUnique({
+      where: {
+        organizationId_contactId_channel: {
+          organizationId: orgId!,
+          contactId: contact.id,
+          channel,
+        },
+      },
+    });
+    const windowOpen = whatsappWindowOpen(conversation?.lastInboundAt, now);
+    let version: TemplateVersion | null = null;
+    let picked: { locale: Locale; fallbackFrom: Locale | null } | null = null;
+    let freeForm = false;
+    if (template) {
+      const statuses =
+        channel === "WHATSAPP" && windowOpen
+          ? (["APPROVED", "SUBMITTED", "DRAFT"] as const) // inside the window any text may be sent
+          : (["APPROVED"] as const);
+      const versions = await newestVersions(tx, template.id, channel, [...statuses]);
+      if (channel === "SMS") {
+        for (const [locale, v] of versions)
+          if (!v.dltTemplateId || !v.dltText) versions.delete(locale);
+      }
+      if (channel === "WHATSAPP" && !windowOpen) {
+        for (const [locale, v] of versions) if (!v.waTemplateName) versions.delete(locale);
+      }
+      picked = pickLanguage(chain, new Set(versions.keys()));
+      if (!picked) {
+        no(channel === "SMS" ? "NO_DLT_TEMPLATE" : "NO_APPROVED_TEMPLATE");
+        continue;
+      }
+      version = versions.get(picked.locale)!;
+      // Inside the window a WhatsApp message is sent as normal text (free of charge).
+      freeForm = channel === "WHATSAPP" && windowOpen;
+    } else {
+      // Free text from the inbox.
+      if (channel === "SMS") {
+        no("NO_DLT_TEMPLATE", "SMS needs a registered template");
+        continue;
+      }
+      if (channel === "WHATSAPP" && !windowOpen) {
+        no("WINDOW_CLOSED", "more than 24 hours since the customer's last message");
+        continue;
+      }
+      freeForm = true;
+      picked = { locale: chain[0]!, fallbackFrom: null };
+    }
+
+    // 4 and 5. Permission, quiet hours, weekly limit.
+    let sendAt = requestedAt;
+    let decision = await canContact(
+      tx,
+      contact.id,
+      consentChannel,
+      request.purpose as "SERVICE" | "MARKETING",
+      sendAt,
+      {
+        dnd: options.dnd,
+      },
+    );
+    if (
+      !decision.allowed &&
+      (decision.reason === "QUIET_HOURS" || decision.reason === "AVOID_DAY")
+    ) {
+      const later = nextSendingTime(sendAt, rules);
+      const again = await canContact(
+        tx,
+        contact.id,
+        consentChannel,
+        request.purpose as "SERVICE" | "MARKETING",
+        later,
+        {
+          dnd: options.dnd,
+        },
+      );
+      if (again.allowed) {
+        decisions.push({
+          channel,
+          reason: "SCHEDULED_FOR_QUIET_HOURS",
+          detail: later.toISOString(),
+        });
+        sendAt = later;
+        decision = again;
+      }
+    }
+    if (!decision.allowed || !decision.address) {
+      no(decision.reason);
+      continue;
+    }
+    if (request.purpose === "SERVICE" && !insideSendingWindow(sendAt, rules)) {
+      if (request.priority === "URGENT" && settings?.allowUrgentInQuietHours) {
+        decisions.push({ channel, reason: "URGENT_IN_QUIET_HOURS" });
+      } else {
+        const later = nextSendingTime(sendAt, rules);
+        decisions.push({
+          channel,
+          reason: "SCHEDULED_FOR_QUIET_HOURS",
+          detail: later.toISOString(),
+        });
+        sendAt = later;
+      }
+    }
+
+    // 6. Render.
+    let rendered: Rendered;
+    try {
+      rendered = render(channel, version, request.freeText, values, picked.locale, {
+        companyName: organization.name,
+        unsubscribe:
+          channel === "EMAIL" && request.purpose === "MARKETING" && options.unsubscribeUrl
+            ? {
+                url: options.unsubscribeUrl({ organizationId: orgId!, contactId: contact.id }),
+                label: UNSUBSCRIBE_LABEL[picked.locale] ?? UNSUBSCRIBE_LABEL.en!,
+              }
+            : undefined,
+      });
+    } catch (error) {
+      if (error instanceof RenderError) {
+        no("RENDER_FAILED", `${error.code}: ${error.variable}`);
+        continue;
+      }
+      throw error;
+    }
+    if (channel === "SMS" && version) {
+      const match = checkDltMatch(version.body, version.dltText);
+      if (!match.ok) {
+        no(`DLT_${match.reason}`);
+        continue;
+      }
+      const stringValues = Object.fromEntries(
+        Object.entries(values).map(([k, v]) => [k, v === null || v === undefined ? "" : String(v)]),
+      );
+      const tooLong = tooLongDltValues(version.body, stringValues);
+      if (tooLong.length > 0) {
+        no("DLT_VARIABLE_TOO_LONG", tooLong.join(","));
+        continue;
+      }
+    }
+
+    chosen = {
+      channel,
+      connection,
+      sendAt,
+      address: decision.address,
+      version,
+      locale: picked.locale,
+      fallbackFrom: picked.fallbackFrom,
+      rendered,
+      freeForm,
+      conversationId: conversation?.id ?? null,
+    };
+  }
+
+  if (!chosen) {
+    return finish(tx, {
+      ...base,
+      status: "BLOCKED",
+      reasons: decisions as unknown as Prisma.InputJsonValue,
+    });
+  }
+
+  // Conversation (one per contact and channel), so replies and history appear in the inbox.
+  const conversationId =
+    chosen.conversationId ??
+    (
+      await tx.conversation.upsert({
+        where: {
+          organizationId_contactId_channel: {
+            organizationId: orgId!,
+            contactId: contact.id,
+            channel: chosen.channel,
+          },
+        },
+        create: {
+          organizationId: orgId!,
+          contactId: contact.id,
+          channel: chosen.channel,
+          connectionId: chosen.connection.id,
+          address: chosen.address,
+          assignedUserId: contact.ownerUserId,
+        },
+        update: {},
+      })
+    ).id;
+
+  const scheduled = chosen.sendAt.getTime() > now.getTime() + 1000;
+  return finish(
+    tx,
+    {
+      ...base,
+      status: scheduled ? "SCHEDULED" : "QUEUED",
+      scheduledFor: scheduled ? chosen.sendAt : null,
+      nextAttemptAt: scheduled ? chosen.sendAt : null,
+      queuedAt: scheduled ? null : now,
+      channel: chosen.channel,
+      locale: chosen.locale,
+      languageFallbackFrom: chosen.fallbackFrom,
+      templateVersionId: chosen.version?.id ?? null,
+      reasons: decisions as unknown as Prisma.InputJsonValue,
+      toAddress: chosen.address,
+      subject: request.hasSecret ? null : chosen.rendered.subject,
+      bodyText: request.hasSecret ? null : chosen.rendered.text,
+      bodyHtml: request.hasSecret ? null : chosen.rendered.html,
+      connectionId: chosen.connection.id,
+      provider: chosen.connection.provider,
+      conversationId,
+      waCategory:
+        chosen.channel === "WHATSAPP" && !chosen.freeForm
+          ? (chosen.version?.waCategory ?? null)
+          : null,
+      costEstimateMinor: estimateCostPaise(chosen.channel, chosen.version?.waCategory, {
+        freeForm: chosen.freeForm,
+      }),
+    },
+    chosen.rendered,
+  );
+}
+
+function render(
+  channel: MessageChannel,
+  version: TemplateVersion | null,
+  freeText: SendRequest["freeText"],
+  values: TemplateValues,
+  locale: Locale,
+  email: { companyName: string; unsubscribe?: { url: string; label: string } },
+): Rendered {
+  const text = version
+    ? renderText(version.body, values, versionVariables(version), locale)
+    : freeText!.text.trim();
+  if (channel !== "EMAIL") return { subject: null, text, html: null };
+  const subject = version?.subject
+    ? renderText(version.subject, values, versionVariables(version), locale)
+    : (freeText?.subject ?? email.companyName);
+  const built = emailFromText({
+    subject,
+    text,
+    locale: isSupportedLocale(locale) ? locale : "en",
+    companyName: email.companyName,
+    unsubscribe: email.unsubscribe,
+  });
+  return { subject: built.subject, text: built.text, html: built.html };
+}
+
+function jsonValues(values: TemplateValues): Prisma.InputJsonValue {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(values))
+    if (v !== undefined && v !== null) out[k] = String(v);
+  return out;
+}
+
+/** Saves the message with its first status event and announces it. */
+async function finish(
+  tx: TenantTx,
+  data: Prisma.MessageUncheckedCreateInput,
+  content?: Rendered,
+): Promise<SendResult> {
+  const saved = await tx.message.create({ data });
+  const steps = Array.isArray(data.reasons)
+    ? (data.reasons as Array<{ channel?: string; reason: string; detail?: string }>)
+        .map((r) => [r.channel, r.reason, r.detail].filter(Boolean).join(": "))
+        .join("; ")
+    : "";
+  const language = saved.languageFallbackFrom
+    ? `language ${saved.locale} (wanted ${saved.languageFallbackFrom})`
+    : saved.locale
+      ? `language ${saved.locale}`
+      : "";
+  await tx.messageStatusEvent.create({
+    data: {
+      organizationId: saved.organizationId,
+      messageId: saved.id,
+      status: saved.status,
+      detail:
+        [saved.channel ? `channel ${saved.channel}` : "", language, steps]
+          .filter(Boolean)
+          .join("; ") || null,
+      source: "hub",
+      occurredAt: saved.createdAt,
+    },
+  });
+  if (saved.organizationId && saved.recipientType === "CONTACT") {
+    if (saved.status === "QUEUED" && !saved.hasSecret) {
+      await emitEvent(tx, {
+        type: "message.queued",
+        organizationId: saved.organizationId,
+        payload: { messageId: saved.id },
+        actor: {
+          type: saved.createdByUserId ? "USER" : "SYSTEM",
+          userId: saved.createdByUserId ?? undefined,
+        },
+        entity: { type: "message", id: saved.id },
+      });
+    }
+    if (saved.status === "BLOCKED") {
+      await emitEvent(tx, {
+        type: "message.blocked",
+        organizationId: saved.organizationId,
+        payload: {
+          messageId: saved.id,
+          reasons: ((saved.reasons as Array<{ reason: string }>) ?? []).map((r) => r.reason),
+        },
+        actor: {
+          type: saved.createdByUserId ? "USER" : "SYSTEM",
+          userId: saved.createdByUserId ?? undefined,
+        },
+        entity: { type: "message", id: saved.id },
+      });
+    }
+    if (
+      saved.conversationId &&
+      (saved.status === "QUEUED" || saved.status === "SCHEDULED") &&
+      saved.bodyText
+    ) {
+      await tx.conversation.update({
+        where: { id: saved.conversationId },
+        data: { lastMessageAt: saved.createdAt, lastPreview: preview(saved.bodyText) },
+      });
+    }
+  }
+  return { message: saved, created: true, content: saved.hasSecret ? content : undefined };
+}

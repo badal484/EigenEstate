@@ -163,6 +163,30 @@ event below is in the company's audit log even when no worker handler listens to
 | `import.completed` | `importJobId`, `created`, `updated`, `skipped`, `failed` | no listener yet                                                                                      |
 | `export.created`   | `entity`, `rows`, `fullPhones`                           | no listener yet                                                                                      |
 
+## Notification hub (Prompt 4)
+
+| Event                         | Payload                                                             | Worker handlers                                                                                                  |
+| ----------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `message.queued`              | `messageId`                                                         | `notify.deliver`: claims the message, checks canContact again, sends through the channel adapter, records status |
+| `message.blocked`             | `messageId`, `reasons`                                              | no listener yet (shown in the messages log)                                                                      |
+| `message.sent`                | `messageId`, `channel`                                              | no listener yet                                                                                                  |
+| `message.failed`              | `messageId`, `channel`, `reason`                                    | `notify.failed-alert`: tells the sender (or the contact's owner) in the bell                                     |
+| `message.received`            | `messageId`, `contactId`, `conversationId`, `channel`, `newContact` | `notify.inbound-alert`: tells the conversation's assignee in the bell                                            |
+| `usage.message_sent`          | `messageId`, `channel`, `costMinor`, `currency`, `month`            | no listener yet (billing, Prompt 10)                                                                             |
+| `webhook.received`            | `webhookEventId`                                                    | `notify.webhook`: processes the stored provider call once (statuses, incoming messages, template status)         |
+| `template.created`            | `templateId`                                                        | no listener yet                                                                                                  |
+| `template.version_created`    | `templateId`, `templateVersionId`                                   | no listener yet                                                                                                  |
+| `template.submitted`          | `templateVersionId`                                                 | `notify.template-submit`: submits a WhatsApp template to the provider                                            |
+| `template.status_changed`     | `templateVersionId`, `status`                                       | no listener yet                                                                                                  |
+| `connection.created`          | `connectionId`, `channel`                                           | no listener yet                                                                                                  |
+| `connection.updated`          | `connectionId`                                                      | no listener yet                                                                                                  |
+| `connection.disconnected`     | `connectionId`                                                      | no listener yet                                                                                                  |
+| `connection.circuit_opened`   | `connectionId`, `pausedUntil`                                       | `notify.circuit-alert`: alerts owners and administrators in the bell                                             |
+| `conversation.assigned`       | `conversationId`, `assignedUserId`                                  | no listener yet                                                                                                  |
+| `conversation.status_changed` | `conversationId`, `status`                                          | no listener yet                                                                                                  |
+| `notification.created`        | `notificationId`, `userId`, `kind`                                  | no listener yet (the bell updates live through the database notification channel)                                |
+| `messaging_settings.updated`  | (none)                                                              | no listener yet                                                                                                  |
+
 ## Scheduled jobs (not events)
 
 | Job                      | When             | What it does                                                                                                                                                       |
