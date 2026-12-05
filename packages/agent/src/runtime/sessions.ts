@@ -221,3 +221,9 @@ export async function takeOver(
   }
   return updated.count === 1;
 }
+
+/** Advisor problems for the nightly reconciliation (ids only, across companies). */
+export async function advisorReconciliationReport(db: Db, limit = 50) {
+  return db.prisma.$queryRaw<Array<{ check: string; organization_id: string; entity_id: string }>>`
+    SELECT "check", organization_id, entity_id FROM advisor_reconciliation_report(${limit}::int)`;
+}

@@ -546,23 +546,27 @@ describe("knowledge base", () => {
   it("finds shareable answers of this company only", async () => {
     const other = await createTestOrganization(db, "Other Co");
     const make = (orgId: string, answer: string, shareable = true) =>
-      db.withOrg(orgId, async (tx) => {
-        const source = await tx.knowledgeSource.create({
-          data: {
-            organizationId: orgId,
-            kind: "FAQ",
-            title: "Club house",
-            question: "Is there a club house?",
-            answer,
-            shareable,
-          },
+      db
+        .withOrg(orgId, async (tx) => {
+          const source = await tx.knowledgeSource.create({
+            data: {
+              organizationId: orgId,
+              kind: "FAQ",
+              title: "Club house",
+              question: "Is there a club house?",
+              answer,
+              shareable,
+            },
+          });
+          return source;
+        })
+        .then(async (source) => {
+          await indexKnowledgeSource(db, orgId, source.id, {
+            embeddings: services.embeddings,
+            loadFile: async () => new Uint8Array(),
+          });
+          return source;
         });
-        await indexKnowledgeSource(tx, source.id, {
-          embeddings: services.embeddings,
-          loadFile: async () => new Uint8Array(),
-        });
-        return source;
-      });
     await make(O(), "Yes, the club house has a gym and a pool.");
     await make(O(), "Internal: club house opens late.", false);
     await make(other.organization.id, "Other company club house answer.");

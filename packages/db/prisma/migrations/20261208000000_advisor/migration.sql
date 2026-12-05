@@ -696,16 +696,39 @@ CREATE FUNCTION advisor_visit_slot_load(p_project uuid, p_from timestamptz, p_to
      GROUP BY v.scheduled_at
   $$;
 
--- Web chat: the company and visitor session for a token hash.
-CREATE FUNCTION widget_session_lookup(p_token_hash text)
-  RETURNS TABLE (organization_id uuid, widget_session_id uuid, site_key_id uuid)
+-- Nightly reconciliation: advisor problems for a person to look at (ids only).
+CREATE FUNCTION advisor_reconciliation_report(p_limit integer)
+  RETURNS TABLE ("check" text, organization_id uuid, entity_id uuid)
   LANGUAGE sql STABLE SECURITY DEFINER
   SET search_path = public, pg_temp
   AS $$
-    SELECT w.organization_id, w.id, w.site_key_id FROM widget_sessions w WHERE w.token_hash = p_token_hash
+    (SELECT 'TURN_STUCK', t.organization_id, t.id FROM advisor_turns t
+      WHERE t.status IN ('PENDING', 'RUNNING') AND t.updated_at < now() - interval '15 minutes'
+      LIMIT p_limit)
+    UNION ALL
+    (SELECT 'TURN_FAILED', t.organization_id, t.id FROM advisor_turns t
+      WHERE t.status = 'FAILED' AND t.updated_at > now() - interval '1 day' LIMIT p_limit)
+    UNION ALL
+    (SELECT 'KNOWLEDGE_FAILED', s.organization_id, s.id FROM knowledge_sources s
+      WHERE s.status = 'FAILED' LIMIT p_limit)
+    UNION ALL
+    (SELECT 'KNOWLEDGE_PENDING', s.organization_id, s.id FROM knowledge_sources s
+      WHERE s.status = 'PENDING' AND s.updated_at < now() - interval '1 hour' LIMIT p_limit)
+    UNION ALL
+    (SELECT 'HANDOVER_UNANSWERED', a.organization_id, a.id FROM advisor_sessions a
+      WHERE a.status = 'HUMAN' AND a.handed_over_at < now() - interval '1 day'
+        AND NOT EXISTS (SELECT 1 FROM advisor_messages m
+                         WHERE m.session_id = a.id AND m.role = 'HUMAN' AND m.created_at > a.handed_over_at)
+        AND (a.conversation_id IS NULL OR NOT EXISTS (
+              SELECT 1 FROM messages x WHERE x.conversation_id = a.conversation_id
+                 AND x.direction = 'OUTBOUND' AND x.created_by_user_id IS NOT NULL
+                 AND x.created_at > a.handed_over_at))
+      LIMIT p_limit)
   $$;
+REVOKE ALL ON FUNCTION advisor_reconciliation_report(integer) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION advisor_reconciliation_report(integer) TO eigen_app;
 
 REVOKE ALL ON FUNCTION advisor_pending_turns(integer), advisor_pending_knowledge(integer),
-  advisor_visit_slot_load(uuid, timestamptz, timestamptz), widget_session_lookup(text) FROM PUBLIC;
+  advisor_visit_slot_load(uuid, timestamptz, timestamptz) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION advisor_pending_turns(integer), advisor_pending_knowledge(integer),
-  advisor_visit_slot_load(uuid, timestamptz, timestamptz), widget_session_lookup(text) TO eigen_app;
+  advisor_visit_slot_load(uuid, timestamptz, timestamptz) TO eigen_app;

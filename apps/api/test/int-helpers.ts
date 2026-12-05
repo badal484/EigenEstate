@@ -34,7 +34,12 @@ export interface IntApp {
   app: FastifyInstance;
   db: Db;
   storage: ReturnType<typeof fakeStorage>;
-  limiters: { ip: MemoryRateLimiter; email: MemoryRateLimiter; lead: MemoryRateLimiter };
+  limiters: {
+    ip: MemoryRateLimiter;
+    email: MemoryRateLimiter;
+    lead: MemoryRateLimiter;
+    widget: MemoryRateLimiter;
+  };
   close(): Promise<void>;
 }
 
@@ -53,6 +58,7 @@ export async function intApp(
     ip: new MemoryRateLimiter(limit, 60_000),
     email: new MemoryRateLimiter(limit, 60_000),
     lead: new MemoryRateLimiter(options.leadLimit ?? limit, 60_000),
+    widget: new MemoryRateLimiter(limit, 60_000),
   };
   // The bell's live updates listen on the real test database.
   const bus = createNotificationBus(

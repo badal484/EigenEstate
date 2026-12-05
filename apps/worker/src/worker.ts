@@ -16,6 +16,8 @@ import { createMediaStore } from "./notify/media.ts";
 import { createSendRateLimiter } from "./notify/rate-limit.ts";
 import { newTickState, runNotifyTick } from "./notify/tick.ts";
 import type { NotifyHandlerDeps } from "./handlers/notify.ts";
+import { engineFromConfig, type ModelAdapter } from "@eigen/agent";
+import { type AdvisorWorkerDeps, runAdvisorTick } from "./advisor.ts";
 
 export interface Worker {
   boss: PgBoss;
@@ -23,6 +25,8 @@ export interface Worker {
   relayNow(): Promise<number>;
   /** Runs one notification tick now (scheduled messages, retries, summaries). */
   notifyNow(): Promise<unknown>;
+  /** Runs queued AI turns and knowledge indexing now. */
+  advisorNow(): Promise<{ turns: number; indexed: number }>;
   stop(): Promise<void>;
 }
 
@@ -34,15 +38,19 @@ export async function startWorker(deps: {
   registry?: HandlerRegistry;
   /** Set false in tests to drive the relay manually. */
   pollOutbox?: boolean;
+  /** Tests: a FAKE model instead of the one from the environment. */
+  advisorModel?: ModelAdapter;
 }): Promise<Worker> {
   const { env, db, logger } = deps;
   const notify = createNotifyDeps(env, db, logger);
+  const advisor = createAdvisorDeps(env, db, logger, notify, deps.advisorModel);
   const registry =
     deps.registry ??
     createHandlerRegistry({
       email: { sender: notify.platform, appBaseUrl: env.APP_BASE_URL },
       db,
       notify,
+      advisor,
     });
 
   if (await ensureJobSchema(env.DATABASE_URL)) logger.info("job queue tables installed");
@@ -104,6 +112,16 @@ export async function startWorker(deps: {
             .then(notifyNow)
             .catch((err) => logger.error({ err }, "notification tick failed"));
         }, env.NOTIFY_POLL_INTERVAL_MS);
+  let advising: Promise<unknown> = Promise.resolve();
+  const advisorNow = () => runAdvisorTick(advisor);
+  const advisorTimer =
+    deps.pollOutbox === false
+      ? undefined
+      : setInterval(() => {
+          advising = advising
+            .then(advisorNow)
+            .catch((err) => logger.error({ err }, "advisor tick failed"));
+        }, env.ADVISOR_POLL_INTERVAL_MS);
   let relaying: Promise<unknown> = Promise.resolve();
   const timer =
     deps.pollOutbox === false
@@ -123,11 +141,14 @@ export async function startWorker(deps: {
     boss,
     relayNow,
     notifyNow,
+    advisorNow,
     async stop() {
       if (timer) clearInterval(timer);
       if (notifyTimer) clearInterval(notifyTimer);
+      if (advisorTimer) clearInterval(advisorTimer);
       await relaying;
       await ticking;
+      await advising;
       // Lets running jobs finish (up to 30s) before closing.
       await boss.stop({ graceful: true, wait: true, timeout: 30_000 });
       logger.info("worker stopped");
@@ -154,5 +175,21 @@ export function createNotifyDeps(env: WorkerEnv, db: Db, logger: Logger): Notify
     unsubscribeKey: unsubscribeSigningKey(env.MASTER_ENCRYPTION_KEY),
     limiter: createSendRateLimiter(),
     media: createMediaStore(env, encryption),
+  };
+}
+
+/** The AI advisor in the worker: model and embeddings from the environment (FAKE without keys). */
+export function createAdvisorDeps(
+  env: WorkerEnv,
+  db: Db,
+  logger: Logger,
+  notify: NotifyHandlerDeps,
+  model?: ModelAdapter,
+): AdvisorWorkerDeps {
+  const log = logger.child({ module: "advisor" });
+  return {
+    engine: engineFromConfig(env, db, { log, model }),
+    loadFile: notify.media ? (key) => notify.media!.read(key) : null,
+    logger: log,
   };
 }

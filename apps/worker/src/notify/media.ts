@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import type { ChannelConnection } from "@prisma/client";
 import { type EncryptionService, isSealed, type TenantTx } from "@eigen/db";
 import type { WorkerEnv } from "@eigen/shared";
@@ -16,6 +16,8 @@ export interface MediaStore {
     mediaId: string,
     mimeType: string,
   ): Promise<{ key: string; type: string }>;
+  /** Reads a stored file (knowledge base documents). */
+  read(key: string): Promise<Uint8Array>;
 }
 
 const MAX_MEDIA_BYTES = 16 * 1024 * 1024;
@@ -30,6 +32,10 @@ export function createMediaStore(env: WorkerEnv, encryption: EncryptionService):
     maxAttempts: 2,
   });
   return {
+    async read(key) {
+      const res = await client.send(new GetObjectCommand({ Bucket: env.S3_BUCKET, Key: key }));
+      return new Uint8Array(await res.Body!.transformToByteArray());
+    },
     async storeWhatsappMedia(tx, connection, mediaId, mimeType) {
       const key = `orgs/${connection.organizationId}/messages/${randomUUID()}`;
       let body: Buffer;

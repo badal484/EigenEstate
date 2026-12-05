@@ -184,6 +184,9 @@ importers:
       '@aws-sdk/client-s3':
         specifier: ^3.1184.0
         version: 3.1184.0
+      '@eigen/agent':
+        specifier: workspace:*
+        version: link:../../packages/agent
       '@eigen/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -339,6 +342,9 @@ importers:
       '@aws-sdk/client-s3':
         specifier: ^3.1184.0
         version: 3.1184.0
+      '@eigen/agent':
+        specifier: workspace:*
+        version: link:../../packages/agent
       '@eigen/db':
         specifier: workspace:*
         version: link:../../packages/db

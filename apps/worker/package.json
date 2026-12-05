@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1184.0",
+    "@eigen/agent": "workspace:*",
     "@eigen/db": "workspace:*",
     "@eigen/shared": "workspace:*",
     "@prisma/client": "~6.19.3",

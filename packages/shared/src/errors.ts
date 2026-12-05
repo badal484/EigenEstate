@@ -50,6 +50,13 @@ export const ErrorCode = {
   CONNECTION_EXISTS: "CONNECTION_EXISTS",
   WEBHOOK_SIGNATURE_INVALID: "WEBHOOK_SIGNATURE_INVALID",
   LINK_INVALID: "LINK_INVALID",
+  ADVISOR_OFF: "ADVISOR_OFF",
+  WIDGET_TOKEN_INVALID: "WIDGET_TOKEN_INVALID",
+  ADVISOR_TOKEN_INVALID: "ADVISOR_TOKEN_INVALID",
+  UPLOAD_REJECTED: "UPLOAD_REJECTED",
+  KNOWLEDGE_FILE_INVALID: "KNOWLEDGE_FILE_INVALID",
+  DRAFT_NOT_PENDING: "DRAFT_NOT_PENDING",
+  CONSENT_REQUIRED: "CONSENT_REQUIRED",
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -99,6 +106,13 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   CONNECTION_EXISTS: 409,
   WEBHOOK_SIGNATURE_INVALID: 401,
   LINK_INVALID: 400,
+  ADVISOR_OFF: 409,
+  WIDGET_TOKEN_INVALID: 401,
+  ADVISOR_TOKEN_INVALID: 401,
+  UPLOAD_REJECTED: 400,
+  KNOWLEDGE_FILE_INVALID: 400,
+  DRAFT_NOT_PENDING: 409,
+  CONSENT_REQUIRED: 400,
 };
 
 /** The one error shape every API error uses. */
@@ -177,6 +191,15 @@ const en: Messages = {
   CONNECTION_EXISTS: "This channel is already connected. Disconnect the current connection first.",
   WEBHOOK_SIGNATURE_INVALID: "The request signature is not valid.",
   LINK_INVALID: "This link is not valid or has expired.",
+  ADVISOR_OFF:
+    "The AI assistant is not available right now. Please leave your details and our team will contact you.",
+  WIDGET_TOKEN_INVALID: "This chat has expired. Please reload the page to start again.",
+  ADVISOR_TOKEN_INVALID: "The advisor service token or conversation token is not valid.",
+  UPLOAD_REJECTED: "This file cannot be sent. Please send a JPG, PNG or PDF of up to 5 MB.",
+  KNOWLEDGE_FILE_INVALID:
+    "Only PDF, DOCX and TXT files of up to 10 MB can be added to the knowledge base.",
+  DRAFT_NOT_PENDING: "This draft was already handled by someone else.",
+  CONSENT_REQUIRED: "Please accept the chat terms to continue.",
 };
 
 const hi: Messages = {
@@ -225,6 +248,13 @@ const hi: Messages = {
   CONNECTION_EXISTS: "यह चैनल पहले से जुड़ा है। पहले मौजूदा कनेक्शन हटाएँ।",
   WEBHOOK_SIGNATURE_INVALID: "अनुरोध का हस्ताक्षर मान्य नहीं है।",
   LINK_INVALID: "यह लिंक मान्य नहीं है या इसकी समय-सीमा समाप्त हो गई है।",
+  ADVISOR_OFF: "एआई सहायक अभी उपलब्ध नहीं है। कृपया अपना विवरण छोड़ें, हमारी टीम आपसे संपर्क करेगी।",
+  WIDGET_TOKEN_INVALID: "यह चैट समाप्त हो गई है। फिर से शुरू करने के लिए पेज रीलोड करें।",
+  ADVISOR_TOKEN_INVALID: "सलाहकार सेवा टोकन या बातचीत टोकन मान्य नहीं है।",
+  UPLOAD_REJECTED: "यह फ़ाइल नहीं भेजी जा सकती। कृपया 5 MB तक की JPG, PNG या PDF भेजें।",
+  KNOWLEDGE_FILE_INVALID: "नॉलेज बेस में केवल 10 MB तक की PDF, DOCX और TXT फ़ाइलें जोड़ी जा सकती हैं।",
+  DRAFT_NOT_PENDING: "यह ड्राफ़्ट पहले ही किसी और ने संभाल लिया है।",
+  CONSENT_REQUIRED: "जारी रखने के लिए कृपया चैट की शर्तें स्वीकार करें।",
 };
 
 /**

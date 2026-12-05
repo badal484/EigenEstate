@@ -16,6 +16,7 @@ import { API_PREFIX, type ApiEnv } from "@eigen/shared";
 import type { Logger } from "@eigen/shared/node";
 import { type Db, encryptionFromEnv } from "@eigen/db";
 import { unsubscribeSigningKey } from "@eigen/shared/node";
+import { type AdvisorEngine, engineFromConfig } from "@eigen/agent";
 import type { AppContext } from "./lib/context.ts";
 import { PostgresRateLimiter } from "./lib/rate-limiter.ts";
 import { createSecretBox } from "./lib/security/secret-box.ts";
@@ -49,6 +50,11 @@ import { notificationRoutes } from "./routes/notify/notifications.ts";
 import { publicNotifyRoutes } from "./routes/notify/public.ts";
 import { simulatorRoutes } from "./routes/notify/simulator.ts";
 import { templateRoutes } from "./routes/notify/templates.ts";
+import { advisorManageRoutes } from "./routes/advisor/manage.ts";
+import { advisorKnowledgeRoutes } from "./routes/advisor/knowledge.ts";
+import { advisorSessionRoutes } from "./routes/advisor/sessions.ts";
+import { advisorPublicRoutes } from "./routes/advisor/public.ts";
+import { advisorInternalRoutes } from "./routes/advisor/internal.ts";
 
 export interface AppDeps {
   env: ApiEnv;
@@ -60,6 +66,8 @@ export interface AppDeps {
   limiters?: AppContext["limiters"];
   /** Override the bell's live-update bus (tests). */
   bus?: NotificationBus;
+  /** Override the AI advisor (tests use FAKE models). */
+  advisor?: AdvisorEngine;
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -72,6 +80,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     encryption: encryptionFromEnv(env),
     unsubscribeKey: unsubscribeSigningKey(env.MASTER_ENCRYPTION_KEY),
     bus: deps.bus ?? createNotificationBus(env.DATABASE_URL, deps.logger),
+    advisor:
+      deps.advisor ??
+      engineFromConfig(env, deps.db, { log: deps.logger.child({ module: "advisor" }) }),
     limiters: deps.limiters ?? {
       ip: new PostgresRateLimiter(deps.db, "ip", env.AUTH_RATE_LIMIT_PER_MINUTE, 60_000),
       email: new PostgresRateLimiter(deps.db, "who", env.AUTH_RATE_LIMIT_PER_MINUTE, 60_000),
@@ -126,7 +137,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(csrfPlugin, {
     secret: env.SESSION_SECRET,
     secureCookie: env.COOKIE_SECURE,
-    exemptPrefixes: [publicPrefix],
+    // Public widget/form routes (no cookies) and the voice gateway (service token) skip CSRF.
+    exemptPrefixes: [publicPrefix, `${API_PREFIX}/internal/`],
   });
   await app.register(sessionPlugin, { ctx });
 
@@ -172,6 +184,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     notificationRoutes,
     publicNotifyRoutes,
     simulatorRoutes,
+    advisorManageRoutes,
+    advisorKnowledgeRoutes,
+    advisorSessionRoutes,
+    advisorPublicRoutes,
+    advisorInternalRoutes,
   ]) {
     await app.register(routes(ctx), { prefix: API_PREFIX });
   }

@@ -3,6 +3,7 @@ import { importConfirmedHandler } from "./crm.ts";
 import { createNotifyHandlers, type NotifyHandlerDeps } from "./notify.ts";
 import { createEmailHandlers, type EmailDeps } from "./emails.ts";
 import { auditOrganizationCreated } from "./organization-created.ts";
+import { type AdvisorWorkerDeps, createAdvisorHandlers } from "../advisor.ts";
 import { HandlerRegistry } from "./types.ts";
 
 export * from "./types.ts";
@@ -10,7 +11,12 @@ export type { EmailDeps } from "./emails.ts";
 
 /** All event handlers. New modules register theirs here. */
 export function createHandlerRegistry(
-  deps: { email?: EmailDeps; db?: Db; notify?: NotifyHandlerDeps } = {},
+  deps: {
+    email?: EmailDeps;
+    db?: Db;
+    notify?: NotifyHandlerDeps;
+    advisor?: AdvisorWorkerDeps;
+  } = {},
 ): HandlerRegistry {
   const registry = new HandlerRegistry().register(auditOrganizationCreated);
   if (deps.email) {
@@ -20,5 +26,8 @@ export function createHandlerRegistry(
     for (const handler of createNotifyHandlers(deps.notify)) registry.register(handler);
   }
   if (deps.db) registry.register(importConfirmedHandler(deps.db));
+  if (deps.advisor) {
+    for (const handler of createAdvisorHandlers(deps.advisor)) registry.register(handler);
+  }
   return registry;
 }

@@ -5,6 +5,7 @@ import {
   type OutboxProblemReport,
   rateLimitPrune,
 } from "@eigen/db";
+import { advisorReconciliationReport } from "@eigen/agent";
 import type { Logger } from "@eigen/shared/node";
 
 export const RECONCILE_QUEUE = "nightly-reconciliation";
@@ -41,6 +42,19 @@ export async function runReconciliation(deps: {
     deps.logger.warn({ byCheck, samples: crm.slice(0, 20) }, "reconciliation: CRM problems found");
   } else {
     deps.logger.info("reconciliation: CRM consistent");
+  }
+  // AI advisor: stuck or failed turns, knowledge that could not be indexed, handovers nobody
+  // answered for a day. Reported only; a person decides.
+  const advisor = await advisorReconciliationReport(deps.db);
+  if (advisor.length) {
+    const byCheck: Record<string, number> = {};
+    for (const i of advisor) byCheck[i.check] = (byCheck[i.check] ?? 0) + 1;
+    deps.logger.warn(
+      { byCheck, samples: advisor.slice(0, 20) },
+      "reconciliation: advisor problems found",
+    );
+  } else {
+    deps.logger.info("reconciliation: advisor healthy");
   }
   // Housekeeping: rate-limit counters older than a day are no longer needed.
   const pruned = await rateLimitPrune(deps.db, 24 * 60);

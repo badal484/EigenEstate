@@ -19,7 +19,8 @@ function files(dir: string): string[] {
  * The stronger contexts are allowed only where they are needed:
  *  - withContext (system): sign-up, email links and invitation acceptance, where the
  *    person is not yet a member or not yet signed in; the public website form, where the
- *    visitor is nobody's member (the company comes from the site key);
+ *    visitor is nobody's member (the company comes from the site key); the web chat widget
+ *    (signed widget token) and the voice gateway (service token + signed call token);
  *  - withSupport: the platform support view;
  *  - withOrg: nowhere in the API.
  */
@@ -30,6 +31,8 @@ const ALLOWED: Record<string, string[]> = {
     "routes/invitations.ts",
     "routes/crm/lead-capture.ts",
     "routes/notify/public.ts",
+    "routes/advisor/public.ts",
+    "routes/advisor/internal.ts",
   ],
   ".withSupport(": ["routes/platform.ts"],
 };

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { TenantTx } from "@eigen/db";
+import { type Db, emitEvent, type TenantTx } from "@eigen/db";
 import { formatCalendarDate } from "@eigen/shared";
 import { type EmbeddingAdapter, toVectorLiteral } from "../embeddings/index.ts";
 import { chunkPages } from "./chunk.ts";
@@ -141,64 +141,106 @@ export interface IndexDeps {
 export type IndexOutcome = "INDEXED" | "UNCHANGED" | "FAILED" | "MISSING";
 
 /**
- * Indexes one source (system context, worker): text, chunks, vectors. Unchanged text with the
- * same embedding model is not embedded again. Running twice does no harm.
+ * Indexes one source: text, chunks, vectors. Reading and writing are two short transactions;
+ * the embedding call happens between them, outside any transaction. Unchanged text with the
+ * same embedding model is not embedded again. A source edited meanwhile is left PENDING for
+ * the next pass. Running twice does no harm.
  */
 export async function indexKnowledgeSource(
-  tx: TenantTx,
+  db: Db,
+  orgId: string,
   sourceId: string,
   deps: IndexDeps,
 ): Promise<IndexOutcome> {
-  const source = await tx.knowledgeSource.findUnique({ where: { id: sourceId } });
-  if (!source) return "MISSING";
+  const read = await db.withOrg(orgId, async (tx) => {
+    const source = await tx.knowledgeSource.findUnique({ where: { id: sourceId } });
+    if (!source) return null;
+    const chunks = await tx.knowledgeChunk.count({ where: { sourceId } });
+    const pages =
+      source.kind === "FAQ"
+        ? [{ page: null, text: `${source.question ?? source.title}\n${source.answer ?? ""}` }]
+        : source.kind === "PROJECT" && source.projectId
+          ? await projectKnowledgePages(tx, source.projectId)
+          : null;
+    return { source, chunks, pages };
+  });
+  if (!read) return "MISSING";
+  const { source } = read;
+  const fail = async (error: unknown) => {
+    const code = error instanceof ExtractError ? error.code : "UNREADABLE";
+    await db.withOrg(orgId, (tx) =>
+      tx.knowledgeSource.updateMany({
+        where: { id: sourceId, updatedAt: source.updatedAt },
+        data: { status: "FAILED", error: code },
+      }),
+    );
+    return "FAILED" as const;
+  };
   let pages: ExtractedPage[];
   try {
-    if (source.kind === "FAQ") {
-      pages = [{ page: null, text: `${source.question ?? source.title}\n${source.answer ?? ""}` }];
-    } else if (source.kind === "PROJECT") {
-      pages = source.projectId ? await projectKnowledgePages(tx, source.projectId) : [];
-      if (!pages.length) throw new ExtractError("NO_TEXT", "project not found");
+    if (read.pages) {
+      pages = read.pages;
     } else {
       if (!source.storageKey || !source.contentType)
         throw new ExtractError("UNREADABLE", "no file");
       pages = await extractText(await deps.loadFile(source.storageKey), source.contentType);
     }
+    if (!pages.length) throw new ExtractError("NO_TEXT", "nothing to index");
   } catch (error) {
-    const code = error instanceof ExtractError ? error.code : "UNREADABLE";
-    await tx.knowledgeSource.update({
-      where: { id: sourceId },
-      data: { status: "FAILED", error: code },
-    });
-    return "FAILED";
+    return fail(error);
   }
   const hash = createHash("sha256")
     .update(deps.embeddings.name)
     .update(JSON.stringify(pages))
     .digest("hex");
-  if (source.contentHash === hash && (await tx.knowledgeChunk.count({ where: { sourceId } })) > 0) {
+  if (source.contentHash === hash && read.chunks > 0) {
     if (source.status !== "INDEXED") {
-      await tx.knowledgeSource.update({
-        where: { id: sourceId },
-        data: { status: "INDEXED", error: null },
-      });
+      await db.withOrg(orgId, (tx) =>
+        tx.knowledgeSource.updateMany({
+          where: { id: sourceId, updatedAt: source.updatedAt },
+          data: { status: "INDEXED", error: null },
+        }),
+      );
     }
     return "UNCHANGED";
   }
   const chunks = chunkPages(pages);
-  const vectors = await deps.embeddings.embed(
-    chunks.map((c) => c.content),
-    "document",
-  );
-  await tx.knowledgeChunk.deleteMany({ where: { sourceId } });
-  for (const [i, c] of chunks.entries()) {
-    await tx.$executeRaw`
-      INSERT INTO knowledge_chunks (organization_id, source_id, locale, page, position, content, embedding, embedding_model)
-      VALUES (${source.organizationId}::uuid, ${sourceId}::uuid, ${source.locale}, ${c.page}, ${c.position},
-              ${c.content}, ${toVectorLiteral(vectors[i]!)}::extensions.vector, ${deps.embeddings.name})`;
+  let vectors: number[][];
+  try {
+    vectors = await deps.embeddings.embed(
+      chunks.map((c) => c.content),
+      "document",
+    );
+  } catch {
+    // The provider is down: stay PENDING and try again on the next pass.
+    return "FAILED";
   }
-  await tx.knowledgeSource.update({
-    where: { id: sourceId },
-    data: { status: "INDEXED", error: null, contentHash: hash, indexedAt: new Date() },
+  return db.withOrg(orgId, async (tx) => {
+    const current = await tx.knowledgeSource.findUnique({ where: { id: sourceId } });
+    if (!current || current.updatedAt.getTime() !== source.updatedAt.getTime()) return "MISSING";
+    await tx.knowledgeChunk.deleteMany({ where: { sourceId } });
+    for (const [i, c] of chunks.entries()) {
+      await tx.$executeRaw`
+        INSERT INTO knowledge_chunks (organization_id, source_id, locale, page, position, content, embedding, embedding_model)
+        VALUES (${source.organizationId}::uuid, ${sourceId}::uuid, ${source.locale}, ${c.page}, ${c.position},
+                ${c.content}, ${toVectorLiteral(vectors[i]!)}::extensions.vector, ${deps.embeddings.name})`;
+    }
+    await tx.knowledgeSource.update({
+      where: { id: sourceId },
+      data: { status: "INDEXED", error: null, contentHash: hash, indexedAt: new Date() },
+    });
+    await emitEvent(tx, {
+      type: "knowledge.source_indexed",
+      organizationId: orgId,
+      payload: { sourceId, status: "INDEXED" },
+      actor: { type: "SYSTEM", label: "knowledge indexer" },
+    });
+    return "INDEXED" as const;
   });
-  return "INDEXED";
+}
+
+/** Sources waiting to be indexed, across companies (narrow SECURITY DEFINER function). */
+export async function pendingKnowledge(db: Db, limit = 5) {
+  return db.prisma.$queryRaw<Array<{ organization_id: string; source_id: string }>>`
+    SELECT organization_id, source_id FROM advisor_pending_knowledge(${limit}::int)`;
 }

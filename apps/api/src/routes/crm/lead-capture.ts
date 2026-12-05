@@ -8,6 +8,7 @@ import {
   findDuplicateContact,
   pickAssignee,
   recordConsent,
+  type TenantTx,
 } from "@eigen/db";
 import type { Prisma } from "@prisma/client";
 import {
@@ -23,6 +24,7 @@ import {
   normalizePhone,
   okSchema,
   publicLeadBodySchema,
+  type Locale,
 } from "@eigen/shared";
 import { actorOf, requireMember } from "../../lib/auth.ts";
 import type { AppContext } from "../../lib/context.ts";
@@ -61,6 +63,111 @@ export function domainAllowed(host: string, allowed: readonly string[]): boolean
     if (d.startsWith("*.")) return host.endsWith(d.slice(1));
     return host === d || host === `www.${d}`;
   });
+}
+
+export interface WebsiteLeadKey {
+  key_id: string;
+  organization_id: string;
+  consent_text: Record<string, string>;
+  consent_version: string;
+  default_project_id: string | null;
+}
+
+/**
+ * Saves a website enquiry (contact, enquiry, SERVICE consent per channel, note, lead.captured)
+ * in the company's system context. Used by the website form and the chat widget's offline form.
+ */
+export async function saveWebsiteLead(
+  tx: TenantTx,
+  key: WebsiteLeadKey,
+  b: { name: string; locale: Locale; message: string },
+  phone: string,
+  email: string | null,
+  host: string,
+  actor: { type: "SYSTEM"; label: string },
+) {
+  const orgId = key.organization_id;
+  const existing = await findDuplicateContact(tx, [phone]);
+  const owner = await pickAssignee(tx, {
+    projectId: key.default_project_id,
+    locale: b.locale,
+    city: null,
+  });
+  const contactId =
+    existing?.contactId ??
+    (
+      await createContact(
+        tx,
+        orgId,
+        {
+          name: b.name,
+          phones: [{ e164: phone, isPrimary: true }],
+          emails: email ? [{ email }] : [],
+          preferredLocale: b.locale,
+          source: "WEBSITE_FORM",
+          sourceDetail: host,
+          ownerUserId: owner,
+        },
+        actor,
+      )
+    ).id;
+  const enquiry = await createEnquiry(
+    tx,
+    orgId,
+    {
+      contactId,
+      purpose: "BUY_SELF_USE",
+      source: "WEBSITE_FORM",
+      sourceDetail: host,
+      ownerUserId: owner,
+      channelPartnerFirmId: null,
+      requirement: { language: b.locale },
+      projectIds: key.default_project_id ? [key.default_project_id] : [],
+      listingIds: [],
+    },
+    actor,
+  );
+  const shown = key.consent_text[b.locale]?.trim() || key.consent_text.en || "";
+  for (const channel of ["CALL", "WHATSAPP", "SMS", "EMAIL"] as const) {
+    await recordConsent(
+      tx,
+      orgId,
+      {
+        contactId,
+        channel,
+        purpose: "SERVICE",
+        status: "GRANTED",
+        source: `website form ${host} (consent ${key.consent_version}, ${b.locale})`,
+        evidence: `Checkbox ticked. Text shown: "${shown}"`,
+      },
+      actor,
+    );
+  }
+  if (b.message) {
+    await tx.activity.create({
+      data: {
+        organizationId: orgId,
+        type: "NOTE",
+        contactId,
+        enquiryId: enquiry.id,
+        body: b.message,
+        metadata: { from: "website form" },
+      },
+    });
+  }
+  await emitEvent(tx, {
+    type: "lead.captured",
+    organizationId: orgId,
+    payload: {
+      contactId,
+      enquiryId: enquiry.id,
+      siteKeyId: key.key_id,
+      newContact: !existing,
+      assignedUserId: owner,
+    },
+    actor,
+  });
+  return { contactId, enquiryId: enquiry.id, newContact: !existing };
 }
 
 export const leadCaptureRoutes =
@@ -251,88 +358,9 @@ export const leadCaptureRoutes =
         const orgId = key.organization_id;
         const actor = { type: "SYSTEM" as const, label: "website form" };
         // A visitor is nobody's member: the lead is saved in the company's system context.
-        await db.withContext({ actor: "system", orgId }, async (tx) => {
-          const existing = await findDuplicateContact(tx, [phone!]);
-          const owner = await pickAssignee(tx, {
-            projectId: key.default_project_id,
-            locale: b.locale,
-            city: null,
-          });
-          const contactId =
-            existing?.contactId ??
-            (
-              await createContact(
-                tx,
-                orgId,
-                {
-                  name: b.name,
-                  phones: [{ e164: phone!, isPrimary: true }],
-                  emails: email ? [{ email }] : [],
-                  preferredLocale: b.locale,
-                  source: "WEBSITE_FORM",
-                  sourceDetail: host,
-                  ownerUserId: owner,
-                },
-                actor,
-              )
-            ).id;
-          const enquiry = await createEnquiry(
-            tx,
-            orgId,
-            {
-              contactId,
-              purpose: "BUY_SELF_USE",
-              source: "WEBSITE_FORM",
-              sourceDetail: host,
-              ownerUserId: owner,
-              channelPartnerFirmId: null,
-              requirement: { language: b.locale },
-              projectIds: key.default_project_id ? [key.default_project_id] : [],
-              listingIds: [],
-            },
-            actor,
-          );
-          const shown = key.consent_text[b.locale]?.trim() || key.consent_text.en || "";
-          for (const channel of ["CALL", "WHATSAPP", "SMS", "EMAIL"] as const) {
-            await recordConsent(
-              tx,
-              orgId,
-              {
-                contactId,
-                channel,
-                purpose: "SERVICE",
-                status: "GRANTED",
-                source: `website form ${host} (consent ${key.consent_version}, ${b.locale})`,
-                evidence: `Checkbox ticked. Text shown: "${shown}"`,
-              },
-              actor,
-            );
-          }
-          if (b.message) {
-            await tx.activity.create({
-              data: {
-                organizationId: orgId,
-                type: "NOTE",
-                contactId,
-                enquiryId: enquiry.id,
-                body: b.message,
-                metadata: { from: "website form" },
-              },
-            });
-          }
-          await emitEvent(tx, {
-            type: "lead.captured",
-            organizationId: orgId,
-            payload: {
-              contactId,
-              enquiryId: enquiry.id,
-              siteKeyId: key.key_id,
-              newContact: !existing,
-              assignedUserId: owner,
-            },
-            actor,
-          });
-        });
+        await db.withContext({ actor: "system", orgId }, (tx) =>
+          saveWebsiteLead(tx, key, b, phone!, email, host, actor),
+        );
         return { ok: true as const };
       },
     );

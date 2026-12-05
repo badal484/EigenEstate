@@ -1,3 +1,4 @@
+import type { AdvisorEngine } from "@eigen/agent";
 import type { Db, EncryptionService } from "@eigen/db";
 import type { ApiEnv } from "@eigen/shared";
 import type { NotificationBus } from "./notification-bus.ts";
@@ -19,5 +20,12 @@ export interface AppContext {
   /** Wakes open bell streams when a notification arrives. */
   bus: NotificationBus;
   /** Sign-in/sign-up/reset attempts per IP address and per email (or person). */
-  limiters: { ip: AttemptLimiter; email: AttemptLimiter; lead?: AttemptLimiter };
+  limiters: {
+    ip: AttemptLimiter;
+    email: AttemptLimiter;
+    lead?: AttemptLimiter;
+    widget?: AttemptLimiter;
+  };
+  /** The AI advisor (model, embeddings, signed links); FAKE model without an API key. */
+  advisor: AdvisorEngine;
 }

@@ -1,4 +1,5 @@
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
+import { takeOver } from "@eigen/agent";
 import { emitEvent, HubError, sendNotification, type TenantTx } from "@eigen/db";
 import type { Conversation, Prisma } from "@prisma/client";
 import {
@@ -202,6 +203,10 @@ export const inboxRoutes =
               },
               apiHubOptions(ctx),
             );
+            // A person answered: the AI advisor stays silent until someone gives it back.
+            const session = await tx.advisorSession.findUnique({ where: { conversationId: c.id } });
+            if (session)
+              await takeOver(tx, { orgId: m.orgId, sessionId: session.id, userId: m.userId });
             if (c.status !== "OPEN" || !c.assignedUserId) {
               await tx.conversation.update({
                 where: { id: c.id },
