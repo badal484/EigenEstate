@@ -60,8 +60,12 @@ describe("EncryptionService", () => {
     await expect(db.withOrg(B, (tx) => service.decrypt(tx, B, sealed))).rejects.toMatchObject({
       code: "CANNOT_DECRYPT",
     });
-    // A tampered value fails too.
-    const tampered = sealed.slice(0, -2) + (sealed.endsWith("A") ? "BB" : "AA");
+    // A tampered value fails too: flip one bit of the encrypted bytes (changing base64 letters
+    // can leave the bytes unchanged, because the last letter has unused bits).
+    const parts = sealed.split(":");
+    const data = Buffer.from(parts.at(-1)!, "base64url");
+    data[0] = data[0]! ^ 1;
+    const tampered = [...parts.slice(0, -1), data.toString("base64url")].join(":");
     await expect(db.withOrg(A, (tx) => service.decrypt(tx, A, tampered))).rejects.toBeInstanceOf(
       EncryptionError,
     );
