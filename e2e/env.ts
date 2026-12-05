@@ -53,5 +53,6 @@ export const serverEnv: Record<string, string> = {
   ADVISOR_SECRET: "local-dev-only-advisor-secret-for-e2e-tests",
   ADVISOR_MODEL_PROVIDER: "fake",
   EMBEDDING_PROVIDER: "fake",
+  VOICE_SIMULATED_CALLS: "true",
   MESSAGE_FILE_DIR: join(REPO_ROOT, ".data", "e2e-messages"),
 };

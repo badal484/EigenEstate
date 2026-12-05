@@ -379,6 +379,20 @@ export const simulatorStateSchema = z.object({
   ),
 });
 export type SimulatorState = z.infer<typeof simulatorStateSchema>;
+
+/** Simulated AI calls (development only, VOICE_SIMULATED_CALLS in the worker). */
+export const SIMULATED_CALL_RESULTS = ["ANSWERED", "NO_ANSWER", "BUSY", "VOICEMAIL"] as const;
+export const simulatorCallSchema = z.object({
+  id,
+  to: z.string(),
+  contactName: z.string().nullable(),
+  status: z.string(),
+  failureReason: z.string().nullable(),
+  dialled: z.boolean(),
+  createdAt: iso,
+});
+export const simulatorCallResultBodySchema = z.object({ result: z.enum(SIMULATED_CALL_RESULTS) });
+export type SimulatorCall = z.infer<typeof simulatorCallSchema>;
 export type NotificationView = z.infer<typeof notificationSchema>;
 export type NotificationPreferences = z.infer<typeof notificationPreferencesSchema>;
 export type MessagingSettingsView = z.infer<typeof messagingSettingsSchema>;

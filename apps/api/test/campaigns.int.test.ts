@@ -4,7 +4,12 @@
  * past the law, CSV export needs its permission and hides phone numbers, and audiences of
  * another company are never found.
  */
-import { installStarterTemplates } from "@eigen/db";
+import {
+  createJourneyVersion,
+  enterJourney,
+  installStarterTemplates,
+  SYSTEM_ACTOR,
+} from "@eigen/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   api,
@@ -271,5 +276,107 @@ describe("audiences, results and export", () => {
       200,
     ) as { status: string };
     expect(results).toBeTruthy();
+  });
+});
+
+describe("people inside a journey and simulated calls", () => {
+  it("lists the people inside, a person can take one out (once), other companies get 404", async () => {
+    const c = await createContact(a.owner.browser, { name: "Journey Person" });
+    const journey = await t.db.withOrg(a.orgId, async (tx) => {
+      const j = await tx.journey.create({
+        data: {
+          organizationId: a.orgId,
+          name: "Hand test",
+          trigger: "LEAD_CAPTURED",
+          status: "ON",
+        },
+      });
+      await createJourneyVersion(
+        tx,
+        j,
+        [{ id: "wait", type: "WAIT", minutes: 60 }],
+        ["REPLIED"],
+        null,
+        SYSTEM_ACTOR,
+      );
+      const on = await tx.journey.findUniqueOrThrow({ where: { id: j.id } });
+      await enterJourney(tx, on, {
+        contactId: c.id,
+        triggerKey: `lead:${c.id}`,
+        context: {},
+        now: new Date(),
+      });
+      return on;
+    });
+    const people = expectStatus(
+      await a.owner.browser.get(api(`/journeys/${journey.id}/people`)),
+      200,
+    );
+    expect(people).toHaveLength(1);
+    expect(people[0]).toMatchObject({
+      contactName: "Journey Person",
+      status: "ACTIVE",
+      version: 1,
+    });
+    expect((await b.owner.browser.get(api(`/journeys/${journey.id}/people`))).statusCode).toBe(404);
+    // A viewer may look but not take anyone out.
+    expect(
+      (
+        await a.viewer.browser.post(
+          api(`/journeys/${journey.id}/people/${people[0].id}/remove`),
+          {},
+        )
+      ).statusCode,
+    ).toBe(403);
+    const removed = expectStatus(
+      await a.owner.browser.post(api(`/journeys/${journey.id}/people/${people[0].id}/remove`), {}),
+      200,
+    );
+    expect(removed).toEqual({ removed: true });
+    const again = expectStatus(
+      await a.owner.browser.post(api(`/journeys/${journey.id}/people/${people[0].id}/remove`), {}),
+      200,
+    );
+    expect(again).toEqual({ removed: false });
+    const after = expectStatus(
+      await a.owner.browser.get(api(`/journeys/${journey.id}/people`)),
+      200,
+    );
+    expect(after[0]).toMatchObject({ status: "EXITED", exitReason: "REMOVED_BY_HAND" });
+    expect(await eventTypes({ organizationId: a.orgId })).toContain("journey.person_removed");
+  });
+
+  it("the simulator ends a dialled call as voicemail, once", async () => {
+    const call = await t.db.withOrg(a.orgId, (tx) =>
+      tx.call.create({
+        data: {
+          organizationId: a.orgId,
+          direction: "OUTBOUND",
+          mode: "PHONE",
+          status: "RINGING",
+          fromNumber: "+919000000001",
+          toNumber: "+919000000002",
+          roomName: `call-sim-${Date.now()}`,
+          providerCallId: `fake-sip-${Date.now()}-${Math.random()}`,
+        },
+      }),
+    );
+    const listed = expectStatus(await a.owner.browser.get(api("/simulator/calls")), 200);
+    expect(listed.find((x: { id: string }) => x.id === call.id)).toMatchObject({ dialled: true });
+    expectStatus(
+      await a.owner.browser.post(api(`/simulator/calls/${call.id}/end`), { result: "VOICEMAIL" }),
+      200,
+    );
+    const ended = await t.db.withOrg(a.orgId, (tx) =>
+      tx.call.findUniqueOrThrow({ where: { id: call.id } }),
+    );
+    expect(ended).toMatchObject({ status: "NO_ANSWER", failureReason: "VOICEMAIL" });
+    expect(
+      (await a.owner.browser.post(api(`/simulator/calls/${call.id}/end`), { result: "ANSWERED" }))
+        .statusCode,
+    ).toBe(409);
+    expect((await b.owner.browser.get(api("/simulator/calls"))).json()).not.toContainEqual(
+      expect.objectContaining({ id: call.id }),
+    );
   });
 });

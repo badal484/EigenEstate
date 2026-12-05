@@ -284,10 +284,23 @@ export const workerEnvSchema = z
     ...voice,
     /** How often (ms) the worker runs queued AI turns (WhatsApp). */
     ADVISOR_POLL_INTERVAL_MS: z.coerce.number().int().min(250).default(2000),
+    /**
+     * Development and tests only: AI calls are "dialled" without LiveKit or Plivo and the
+     * message simulator reports how they ended (answered, no answer, voicemail).
+     */
+    VOICE_SIMULATED_CALLS: booleanFlag(false),
   })
   .superRefine((env, ctx) => {
     refineDemoLogin(env, ctx);
     refineAdvisorModel(env, ctx);
+    if (env.NODE_ENV === "production" && env.VOICE_SIMULATED_CALLS) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["VOICE_SIMULATED_CALLS"],
+        message:
+          "Must be false when NODE_ENV=production. Simulated calls are for development only.",
+      });
+    }
     for (const key of [
       "MASTER_ENCRYPTION_KEY",
       "ADVISOR_SERVICE_TOKEN",

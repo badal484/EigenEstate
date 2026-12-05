@@ -2049,6 +2049,15 @@
         "delivered": "Delivered",
         "read": "Read",
         "failed": "Failed"
+      },
+      "calls": "Simulated calls",
+      "callsIntro": "With simulated calls on in the worker (VOICE_SIMULATED_CALLS=true), AI calls are not really dialled. Say how each one ended.",
+      "noCalls": "No AI calls yet.",
+      "callResult": {
+        "ANSWERED": "Answered",
+        "NO_ANSWER": "No answer",
+        "BUSY": "Busy",
+        "VOICEMAIL": "Answering machine"
       }
     },
     "unsubscribe": {
@@ -2874,7 +2883,11 @@
         "DEAL_STAGE_CHANGED": "The deal moves to another stage",
         "OPTED_OUT": "They opt out",
         "BOOKING_MADE": "They book",
-        "PAYMENT_RECORDED": "The payment is recorded"
+        "PAYMENT_RECORDED": "The payment is recorded",
+        "REMOVED_BY_HAND": "Taken out by a person",
+        "REPLACED_BY_PRIORITY": "A more important journey started",
+        "JOURNEY_STOPPED": "The journey was turned off",
+        "STEP_REMOVED": "Their step was removed"
       },
       "steps": "Steps",
       "stepsHint": "Steps run from top to bottom. Exit rules are checked before every step.",
@@ -2935,7 +2948,19 @@
       "exitReasons": "Why people left",
       "outcome": "Outcome",
       "step": "Step",
-      "purposeHint": "Marketing journeys need marketing permission and send nothing to people who have not given it."
+      "purposeHint": "Marketing journeys need marketing permission and send nothing to people who have not given it.",
+      "people": "People in this journey",
+      "nobody": "Nobody has entered yet.",
+      "nextStep": "Next step at",
+      "leftBecause": "Left because",
+      "removePerson": "Take out",
+      "removed": "Taken out of the journey",
+      "personStatus": {
+        "ACTIVE": "Inside",
+        "COMPLETED": "Finished",
+        "EXITED": "Left",
+        "FAILED": "Failed"
+      }
     },
     "outbound": {
       "title": "Outbound settings",

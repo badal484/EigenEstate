@@ -17,7 +17,13 @@ import { createSendRateLimiter } from "./notify/rate-limit.ts";
 import { newTickState, runNotifyTick } from "./notify/tick.ts";
 import { hubOptions } from "./notify/deliver.ts";
 import type { NotifyHandlerDeps } from "./handlers/notify.ts";
-import { engineFromConfig, liveKitRooms, type ModelAdapter, type VoiceRooms } from "@eigen/agent";
+import {
+  engineFromConfig,
+  fakeVoiceRooms,
+  liveKitRooms,
+  type ModelAdapter,
+  type VoiceRooms,
+} from "@eigen/agent";
 import { type AdvisorWorkerDeps, runAdvisorTick } from "./advisor.ts";
 import { runVoiceTick, type VoiceWorkerDeps } from "./voice.ts";
 import { type CampaignWorkerDeps, newCampaignTickState, runCampaignTick } from "./campaigns.ts";
@@ -55,7 +61,8 @@ export async function startWorker(deps: {
   const advisor = createAdvisorDeps(env, db, logger, notify, deps.advisorModel);
   const voice: VoiceWorkerDeps = {
     engine: advisor.engine,
-    rooms: deps.voiceRooms ?? liveKitRooms(env),
+    // Development and tests: calls are "dialled" without a provider; the simulator ends them.
+    rooms: deps.voiceRooms ?? (env.VOICE_SIMULATED_CALLS ? fakeVoiceRooms() : liveKitRooms(env)),
     removeFile: notify.media ? (key) => notify.media!.remove(key) : null,
     logger: logger.child({ module: "voice" }),
   };

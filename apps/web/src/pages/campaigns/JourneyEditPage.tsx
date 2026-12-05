@@ -8,6 +8,7 @@ import {
   JOURNEY_TRIGGERS,
   type JourneyBody,
   type JourneyExit,
+  type JourneyPersonView,
   type JourneyResultsView,
   type JourneyStep,
   type JourneyView,
@@ -30,7 +31,7 @@ import {
 } from "../../components/ui/index.ts";
 import { JOURNEYS_KEY, useCampaignT, useTemplateOptions } from "../../campaigns/common.tsx";
 import { useFmt } from "../../crm/format.ts";
-import { useMemberOptions, useRun } from "../../crm/ui.tsx";
+import { TextLink, useMemberOptions, useRun } from "../../crm/ui.tsx";
 import { api } from "../../lib/api.ts";
 import { useAction, useDynamicT } from "../../lib/forms.ts";
 import { useSession } from "../../lib/session.tsx";
@@ -658,6 +659,86 @@ export function JourneyEditPage() {
           </div>
         </Card>
       )}
+      {id && <JourneyPeople journeyId={id} />}
     </div>
+  );
+}
+
+/** The people inside the journey (newest first, in your scope); a person can take one out. */
+function JourneyPeople({ journeyId }: { journeyId: string }) {
+  const { t } = useTranslation();
+  const { can } = useSession();
+  const dt = useDynamicT();
+  const fmt = useFmt();
+  const run = useRun();
+  const key = [...JOURNEYS_KEY, journeyId, "people"] as const;
+  const people = useQuery({
+    queryKey: key,
+    queryFn: () => api.get<JourneyPersonView[]>(`/journeys/${journeyId}/people`),
+    refetchInterval: 5_000,
+  });
+  if (!people.data) return null;
+  return (
+    <Card title={t("campaigns.journeys.people")}>
+      {people.data.length === 0 ? (
+        <p className="text-sm text-slate-500">{t("campaigns.journeys.nobody")}</p>
+      ) : (
+        <Table<JourneyPersonView>
+          caption={t("campaigns.journeys.people")}
+          rowKey={(p) => p.id}
+          rows={people.data}
+          columns={[
+            {
+              key: "c",
+              header: t("campaigns.detail.contact"),
+              cell: (p) => <TextLink to={`/contacts/${p.contactId}`}>{p.contactName}</TextLink>,
+            },
+            {
+              key: "s",
+              header: t("campaigns.journeys.status"),
+              cell: (p) => dt(`campaigns.journeys.personStatus.${p.status}`, p.status),
+            },
+            { key: "st", header: t("campaigns.journeys.step"), cell: (p) => p.stepId ?? "—" },
+            {
+              key: "v",
+              header: t("campaigns.journeys.version"),
+              numeric: true,
+              cell: (p) => fmt.number(p.version),
+            },
+            {
+              key: "n",
+              header: t("campaigns.journeys.nextStep"),
+              cell: (p) => (p.nextRunAt ? fmt.dateTime(p.nextRunAt) : "—"),
+            },
+            {
+              key: "x",
+              header: t("campaigns.journeys.leftBecause"),
+              cell: (p) =>
+                p.exitReason ? dt(`campaigns.journeys.exit.${p.exitReason}`, p.exitReason) : "—",
+            },
+            {
+              key: "a",
+              header: t("campaigns.detail.actions"),
+              cell: (p) =>
+                p.status === "ACTIVE" && can("journeys.manage") ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() =>
+                      void run(
+                        () => api.post(`/journeys/${journeyId}/people/${p.id}/remove`, {}),
+                        t("campaigns.journeys.removed"),
+                        [key],
+                      )
+                    }
+                  >
+                    {t("campaigns.journeys.removePerson")}
+                  </Button>
+                ) : null,
+            },
+          ]}
+        />
+      )}
+    </Card>
   );
 }

@@ -1,9 +1,11 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
+import { z } from "zod";
 import {
   approveStarterTemplatesForLocalUse,
   companyNow,
   emitEvent,
+  endCall,
   hubSettings,
   installStarterTemplates,
   type TenantTx,
@@ -12,8 +14,11 @@ import type { ChannelConnection } from "@prisma/client";
 import {
   AppError,
   ErrorCode,
+  idParamsSchema,
   normalizePhone,
   okSchema,
+  simulatorCallResultBodySchema,
+  simulatorCallSchema,
   simulatorClockBodySchema,
   simulatorInboundBodySchema,
   simulatorStateSchema,
@@ -137,6 +142,92 @@ export const simulatorRoutes =
       async (req) => {
         const m = requireMember(req, "channels.manage");
         return db.withMember(m, state);
+      },
+    );
+
+    app.get(
+      "/simulator/calls",
+      {
+        schema: {
+          tags,
+          summary: "Recent outbound AI calls (the simulated phone network reports how they end)",
+          response: { 200: z.array(simulatorCallSchema) },
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "channels.manage");
+        return db.withMember(m, async (tx) => {
+          const calls = await tx.call.findMany({
+            where: { direction: "OUTBOUND", mode: "PHONE", testMode: false },
+            orderBy: { createdAt: "desc" },
+            take: 20,
+          });
+          const ids = calls.map((c) => c.contactId).filter((x): x is string => Boolean(x));
+          const people = await tx.contact.findMany({
+            where: { id: { in: ids } },
+            select: { id: true, name: true },
+          });
+          const names = new Map(people.map((p) => [p.id, p.name]));
+          return calls.map((c) => ({
+            id: c.id,
+            to: c.toNumber ?? "",
+            contactName: (c.contactId && names.get(c.contactId)) || null,
+            status: c.status,
+            failureReason: c.failureReason,
+            dialled: Boolean(c.providerCallId) && !c.endedAt,
+            createdAt: c.createdAt.toISOString(),
+          }));
+        });
+      },
+    );
+
+    app.post(
+      "/simulator/calls/:id/end",
+      {
+        schema: {
+          tags,
+          summary:
+            "The simulated phone network ends a dialled call: answered, no answer, busy or voicemail",
+          params: idParamsSchema,
+          body: simulatorCallResultBodySchema,
+          response: { 200: okSchema },
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "channels.manage");
+        return db.withMember(m, async (tx) => {
+          const call = found(await tx.call.findUnique({ where: { id: req.params.id } }));
+          if (call.direction !== "OUTBOUND" || call.endedAt || !call.providerCallId) {
+            throw new AppError(ErrorCode.CONFLICT);
+          }
+          const actor = actorOf(m.auth);
+          // The company clock (moved forward by the simulator), so retries follow it.
+          const now = companyNow(await hubSettings(tx));
+          switch (req.body.result) {
+            case "ANSWERED":
+              await tx.call.update({
+                where: { id: call.id },
+                data: { status: "IN_PROGRESS", answeredAt: new Date(now.getTime() - 60_000) },
+              });
+              await endCall(tx, call.id, "COMPLETED", { at: now, actor });
+              break;
+            case "NO_ANSWER":
+              await endCall(tx, call.id, "NO_ANSWER", { at: now, actor });
+              break;
+            case "BUSY":
+              await endCall(tx, call.id, "BUSY", { at: now, actor });
+              break;
+            case "VOICEMAIL":
+              // An answering machine: the call is dropped without a message (ADR 0042).
+              await endCall(tx, call.id, "NO_ANSWER", {
+                at: now,
+                actor,
+                failureReason: "VOICEMAIL",
+              });
+              break;
+          }
+          return { ok: true as const };
+        });
       },
     );
 

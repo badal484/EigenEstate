@@ -565,6 +565,10 @@ export const EVENT_DEFINITIONS = {
     scope: "organization",
     payload: z.object({ journeyId: id, enrollmentId: id, reason: z.string().max(60) }),
   },
+  "journey.person_removed": {
+    scope: "organization",
+    payload: z.object({ journeyId: id, enrollmentId: id }),
+  },
   "journey.enrollments_moved": {
     scope: "organization",
     payload: z.object({ journeyId: id, toVersionId: id, count: z.number().int().nonnegative() }),

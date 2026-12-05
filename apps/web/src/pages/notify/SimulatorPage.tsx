@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { SimulatorState } from "@eigen/shared";
+import { SIMULATED_CALL_RESULTS, type SimulatorCall, type SimulatorState } from "@eigen/shared";
 import {
   Alert,
   Button,
@@ -19,6 +19,70 @@ import { useAction } from "../../lib/forms.ts";
 import { MessageText, StatusBadge } from "../../notify/common.tsx";
 
 const SIM_KEY = ["simulator"] as const;
+const SIM_CALLS_KEY = ["simulator", "calls"] as const;
+
+/**
+ * Simulated phone network (worker setting VOICE_SIMULATED_CALLS): AI calls are "dialled" without
+ * a provider; here you say how each one ended, and it goes through the normal call-ended work.
+ */
+function SimulatedCalls() {
+  const { t } = useTranslation();
+  const fmt = useFmt();
+  const run = useRun();
+  const calls = useQuery({
+    queryKey: SIM_CALLS_KEY,
+    queryFn: () => api.get<SimulatorCall[]>("/simulator/calls"),
+    refetchInterval: 3_000,
+  });
+  return (
+    <Card title={t("notify.sim.calls")}>
+      <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
+        {t("notify.sim.callsIntro")}
+      </p>
+      {!calls.data?.length ? (
+        <p className="text-sm text-slate-500">{t("notify.sim.noCalls")}</p>
+      ) : (
+        <ul
+          className="flex flex-col divide-y divide-slate-100 dark:divide-slate-800"
+          data-testid="sim-calls"
+        >
+          {calls.data.map((c) => (
+            <li key={c.id} className="flex flex-col gap-1 py-3">
+              <span className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="font-medium">{c.contactName ?? c.to}</span>
+                <span className="text-slate-500">→ {c.to}</span>
+                <span className="text-xs text-slate-500">{fmt.dateTime(c.createdAt)}</span>
+                <StatusBadge group="callStatus" value={c.status} />
+                {c.failureReason && <span className="text-xs">{c.failureReason}</span>}
+                <TextLink to={`/voice/calls/${c.id}`}>{t("notify.sim.open")}</TextLink>
+              </span>
+              {c.dialled && (
+                <span className="flex flex-wrap gap-2">
+                  {SIMULATED_CALL_RESULTS.map((result) => (
+                    <Button
+                      key={result}
+                      size="sm"
+                      variant="secondary"
+                      onClick={() =>
+                        void run(
+                          () => api.post(`/simulator/calls/${c.id}/end`, { result }),
+                          t("notify.sim.reported"),
+                          [SIM_CALLS_KEY],
+                        )
+                      }
+                    >
+                      {t(`notify.sim.callResult.${result}`)}
+                    </Button>
+                  ))}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
 
 /**
  * Development only: be the customer and the providers. Messages "sent" by the fake providers
@@ -230,6 +294,7 @@ export function SimulatorPage() {
           </ul>
         )}
       </Card>
+      <SimulatedCalls />
     </div>
   );
 }

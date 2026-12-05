@@ -4,6 +4,7 @@ import {
   companyNowFor,
   createJourneyVersion,
   emitEvent,
+  exitEnrollment,
   journeyResults,
   journeyStepsSchema,
   moveEnrollmentsToCurrent,
@@ -18,6 +19,7 @@ import {
   type JourneyExit,
   type JourneyStep,
   journeyBodySchema,
+  journeyPersonSchema,
   journeyResultsSchema,
   journeySchema,
   type JourneyTrigger,
@@ -313,6 +315,86 @@ export const journeyRoutes =
         return db.withMember(m, async (tx) => {
           const j = await load(tx, req.params.id);
           return journeyResults(tx, m.orgId, j.id);
+        });
+      },
+    );
+
+    app.get(
+      "/journeys/:id/people",
+      {
+        schema: {
+          tags,
+          summary: "People inside the journey (and the last who left), newest first, in your scope",
+          params: idParamsSchema,
+          response: { 200: z.array(journeyPersonSchema) },
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "campaigns.view");
+        return db.withMember(m, async (tx) => {
+          const j = await load(tx, req.params.id);
+          const rows = await tx.journeyEnrollment.findMany({
+            where: { journeyId: j.id },
+            orderBy: [{ status: "asc" }, { enteredAt: "desc" }],
+            take: 100,
+          });
+          const [people, versions] = await Promise.all([
+            tx.contact.findMany({
+              where: { id: { in: rows.map((r) => r.contactId) } },
+              select: { id: true, name: true },
+            }),
+            tx.journeyVersion.findMany({
+              where: { journeyId: j.id },
+              select: { id: true, version: true },
+            }),
+          ]);
+          const names = new Map(people.map((p) => [p.id, p.name]));
+          const numbers = new Map(versions.map((v) => [v.id, v.version]));
+          return rows.map((r) => ({
+            id: r.id,
+            contactId: r.contactId,
+            contactName: names.get(r.contactId) ?? "",
+            status: r.status,
+            stepId: r.stepId,
+            version: numbers.get(r.versionId) ?? 1,
+            nextRunAt: r.nextRunAt?.toISOString() ?? null,
+            exitReason: r.exitReason,
+            enteredAt: r.enteredAt.toISOString(),
+          }));
+        });
+      },
+    );
+
+    app.post(
+      "/journeys/:id/people/:enrollmentId/remove",
+      {
+        schema: {
+          tags,
+          summary: "Take a person out of the journey by hand (recorded as REMOVED_BY_HAND)",
+          params: z.object({ id: z.uuid(), enrollmentId: z.uuid() }),
+          response: { 200: z.object({ removed: z.boolean() }) },
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "journeys.manage");
+        return db.withMember(m, async (tx) => {
+          const j = await load(tx, req.params.id);
+          const e = found(
+            await tx.journeyEnrollment.findFirst({
+              where: { id: req.params.enrollmentId, journeyId: j.id },
+            }),
+          );
+          const removed = await exitEnrollment(tx, e, "REMOVED_BY_HAND", await companyNowFor(tx));
+          if (removed) {
+            await emitEvent(tx, {
+              type: "journey.person_removed",
+              organizationId: m.orgId,
+              payload: { journeyId: j.id, enrollmentId: e.id },
+              actor: actorOf(m.auth),
+              entity: { type: "journey", id: j.id },
+            });
+          }
+          return { removed };
         });
       },
     );

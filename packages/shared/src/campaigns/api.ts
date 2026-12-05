@@ -294,6 +294,20 @@ export type AudienceView = z.infer<typeof audienceSchema>;
 export type EligibilityView = z.infer<typeof eligibilitySchema>;
 export type CampaignBody = z.input<typeof campaignBodySchema>;
 export type CampaignView = z.infer<typeof campaignSchema>;
+/** A person inside a journey (newest first). */
+export const journeyPersonSchema = z.object({
+  id: z.uuid(),
+  contactId: z.uuid(),
+  contactName: z.string(),
+  status: z.enum(["ACTIVE", "COMPLETED", "EXITED", "FAILED"]),
+  stepId: z.string().nullable(),
+  version: z.number().int(),
+  nextRunAt: z.string().nullable(),
+  exitReason: z.string().nullable(),
+  enteredAt: z.string(),
+});
+export type JourneyPersonView = z.infer<typeof journeyPersonSchema>;
+
 export type CampaignResultsView = z.infer<typeof campaignResultsSchema>;
 export type OutboundSettingsBody = z.infer<typeof outboundSettingsSchema>;
 export type JourneyBody = z.input<typeof journeyBodySchema>;
