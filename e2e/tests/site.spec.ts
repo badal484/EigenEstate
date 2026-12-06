@@ -43,6 +43,8 @@ test.describe("Public marketing website (@site)", () => {
 
     for (const locale of ["en", "hi"] as const) {
       for (const slug of PAGE_SLUGS) {
+        // The home page is English only (owner's choice); /hi redirects to /en.
+        if (locale === "hi" && slug === "") continue;
         const path = slug ? `/${locale}/${slug}` : `/${locale}`;
         const res = await page.goto(`${SITE_URL}${path}`);
         expect(res?.status(), `GET ${path}`).toBe(200);
@@ -65,27 +67,83 @@ test.describe("Public marketing website (@site)", () => {
     }
   });
 
-  test("root redirects by browser language and language switcher works", async ({
+  test("root and /hi go to the English home page; the language link works", async ({
     browser,
     page,
   }) => {
-    // Default English redirect
     await page.goto(`${SITE_URL}/`);
     await expect(page).toHaveURL(/\/en\/?$/);
 
-    // Hindi browser preference redirects to /hi
+    // The home page is English only, whatever the browser language.
     const hiContext = await browser.newContext({ locale: "hi-IN" });
     const hiPage = await hiContext.newPage();
     await hiPage.goto(`${SITE_URL}/`);
-    await expect(hiPage).toHaveURL(/\/hi\/?$/);
+    await expect(hiPage).toHaveURL(/\/en\/?$/);
+    await hiPage.goto(`${SITE_URL}/hi`);
+    await expect(hiPage).toHaveURL(/\/en\/?$/);
     await hiContext.close();
 
-    // Language switcher on pricing page
+    // The language link on an inner page
     await page.goto(`${SITE_URL}/en/pricing`);
-    await page.getByTestId("language-switcher-toggle").click();
     await page.getByTestId("switch-lang-hi").click();
     await expect(page).toHaveURL(/\/hi\/pricing\/?$/);
     await expect(page.locator("main h1")).toContainText("सरल प्लान");
+  });
+
+  test("home page: hero, rotating language name, FAQ by keyboard, demo button", async ({
+    page,
+  }) => {
+    await page.goto(`${SITE_URL}/en`);
+    await expect(page).toHaveTitle("Eigen Estate — AI property advisor for Indian real estate");
+    const h1 = page.locator("main h1");
+    await expect(h1).toContainText("now fluent in 11 Indian languages");
+
+    // The word changes every 2.2 seconds, without moving the page.
+    const word = page.locator("[data-rotating-word]");
+    const first = await word.textContent();
+    const before = await page.locator(".hero-lead").boundingBox();
+    await expect(word).not.toHaveText(first ?? "", { timeout: 5_000 });
+    const after = await page.locator(".hero-lead").boundingBox();
+    expect(after?.y).toBe(before?.y);
+
+    // FAQ opens with the keyboard.
+    const faq = page.locator("section.faq details").first();
+    await faq.locator("summary").focus();
+    await page.keyboard.press("Enter");
+    await expect(faq).toHaveAttribute("open", "");
+
+    // Voice samples: disabled until generated, playable once they exist.
+    const samples = page.locator("[data-voice-sample]");
+    const count = await samples.count();
+    expect(count).toBe(4);
+    if (await samples.first().isDisabled()) {
+      await expect(page.getByText("Sample coming soon").first()).toBeVisible();
+    } else {
+      await samples.first().click();
+      // A sample that fails to play resets the button, so a pressed button means it is playing.
+      await page.waitForTimeout(500);
+      await expect(samples.first()).toHaveAttribute("aria-pressed", "true");
+    }
+
+    // "Book a demo" reaches the form.
+    await page
+      .locator("main")
+      .getByRole("link", { name: /book a demo/i })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/\/en\/demo\/?$/);
+    await expect(page.locator("#demo-form")).toBeVisible();
+  });
+
+  test("home page: the language name stays still with reduced motion", async ({ browser }) => {
+    const context = await browser.newContext({ reducedMotion: "reduce" });
+    const page = await context.newPage();
+    await page.goto(`${SITE_URL}/en`);
+    const word = page.locator("[data-rotating-word]");
+    const first = await word.textContent();
+    await page.waitForTimeout(5_000);
+    await expect(word).toHaveText(first ?? "");
+    await context.close();
   });
 
   test("demo form creates a lead in the Eigen Estate CRM with consent evidence", async ({
@@ -165,14 +223,22 @@ test.describe("Public marketing website (@site)", () => {
     const xml = await sitemap.text();
     expect(xml).toContain("<urlset");
     expect(xml).toContain("/en</loc>");
-    expect(xml).toContain("/hi</loc>");
+    expect(xml).toContain("/hi/pricing</loc>");
+    expect(xml).not.toContain("/hi</loc>");
     expect(xml).toContain('hreflang="hi"');
   });
 
   test("pages pass axe accessibility checks with no serious or critical issues", async ({
     page,
   }) => {
-    for (const path of ["/en", "/hi", "/en/features", "/en/pricing", "/en/demo"]) {
+    for (const path of [
+      "/en",
+      "/hi/features",
+      "/en/features",
+      "/en/pricing",
+      "/en/demo",
+      "/en/legal/terms",
+    ]) {
       await page.goto(`${SITE_URL}${path}`);
       const results = await new AxeBuilder({ page })
         .exclude("div[data-eigen-chat]")

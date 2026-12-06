@@ -378,6 +378,20 @@ The public marketing website (`apps/site`) is a static Astro site in English and
 - Run locally: `pnpm --filter @eigen/site dev` (opens on `http://localhost:4321`, proxying `/api` to `http://localhost:4000`)
 - Build static output: `pnpm --filter @eigen/site build` (outputs to `apps/site/dist/`)
 - Run unit tests: `pnpm --filter @eigen/site test`
+- The home page is English only (`/hi` opens `/en`); the other pages are in English and Hindi. The
+  home page text lives in `apps/site/src/content/home.en.ts`; the approved design it copies is
+  `brand/landing/landing-design.dc.html`.
+- Styles: edit `apps/site/src/styles/site.src.css` (exact sizes), then run
+  `pnpm --filter @eigen/site styles:build`; it writes `site.css` with design tokens and adds any new
+  size to `brand/tokens.json` with `--sync` (then run `pnpm brand:build`). The site's
+  `typecheck` fails if `site.css` is out of date.
+- Fonts are self-hosted: `pnpm --filter @eigen/site fonts` downloads them once and cuts the Indian
+  scripts to the characters the home page uses (needs `pip install fonttools brotli`). Run it
+  again after changing the language names on the home page.
+- Voice samples: with `SARVAM_API_KEY` in `.env`, `pnpm site:voices` writes
+  `apps/site/public/voices/*.ogg` (needs `ffmpeg`). Without them the buttons show "Sample coming
+  soon".
+- Social preview images: `node apps/site/scripts/generate-og.mjs` (uses Playwright from `e2e/`).
 
 ## Brand & design tokens (`brand/tokens.json` & `@eigen/ui`)
 

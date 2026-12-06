@@ -18,20 +18,26 @@ const SLUGS = [
   "legal/cookies",
 ];
 
+/** Pages that exist in English only (owner's choice: the home page). */
+const ENGLISH_ONLY = new Set([""]);
+
 export const GET: APIRoute = () => {
-  const urls = SLUGS.flatMap((slug) =>
-    SITE_LOCALES.map((locale) => {
+  const urls = SLUGS.flatMap((slug) => {
+    const locales = ENGLISH_ONLY.has(slug) ? (["en"] as const) : SITE_LOCALES;
+    return locales.map((locale) => {
       const loc = `${SITE_URL}${localizedPath(locale, slug)}`;
       const enHref = `${SITE_URL}${localizedPath("en", slug)}`;
       const hiHref = `${SITE_URL}${localizedPath("hi", slug)}`;
+      const hiLink = ENGLISH_ONLY.has(slug)
+        ? ""
+        : `\n    <xhtml:link rel="alternate" hreflang="hi" href="${hiHref}" />`;
       return `  <url>
     <loc>${loc}</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="${enHref}" />
-    <xhtml:link rel="alternate" hreflang="hi" href="${hiHref}" />
+    <xhtml:link rel="alternate" hreflang="en" href="${enHref}" />${hiLink}
     <xhtml:link rel="alternate" hreflang="x-default" href="${enHref}" />
   </url>`;
-    }),
-  ).join("\n");
+    });
+  }).join("\n");
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">

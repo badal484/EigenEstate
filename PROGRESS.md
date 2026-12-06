@@ -223,6 +223,10 @@ into `main` only when the owner says so.
   - Versioned call playbooks (8 goals, 8 tracked stages) & 11-language objection library (`en`/`hi` complete, 9 drafted for native review)
   - Speech naturalness (`prepareSpeakableSentence`, Sarvam speed/warmth/VAD/noise tuning), smart barge-in (ignores backchannels like `haan`/`ji`/`ok`), 67-scenario voice eval suite
   - Post-call quality scoring (0–100 across 7 dimensions), coaching flags, p50/p95 latency tracking, and Voice Settings / Call Detail UI updates
+- [x] **Landing page build** (branch `phase-landing`)
+  - Home page rebuilt from the approved design (`brand/landing/landing-design.dc.html`): header and 12 sections, typed content (`home.en.ts`), every size and colour a design token, rotating language name (stops for reduced motion), native FAQ, voice sample buttons (`pnpm site:voices`), English only
+  - Google's own font files self-hosted, Indian scripts cut to the characters used; new social preview images
+  - Inner pages restyled to match; Playwright tests for the rotation, reduced motion, keyboard FAQ, demo button, voice buttons, links and axe; Lighthouse mobile 98/100/96/100 on the home page; screenshots in `docs/ui-screenshots/landing/`
 - [ ] **Prompt 13: Full test, staging in AWS Mumbai & go-live readiness** (branch `phase-13-launch`)
 - [ ] Prompt 10: Site visits, follow-ups and tasks
 - [ ] Prompt 11: Deals, bookings and commissions

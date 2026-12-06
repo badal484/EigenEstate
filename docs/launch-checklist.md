@@ -298,6 +298,27 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       [`docs/runbooks/first-deploy.md`](runbooks/first-deploy.md) so the Book a Demo form and AI
       chat widget point to the live `PUBLIC_SITE_KEY`.
 
+### New home page (landing page build)
+
+- [ ] **Put your real prices on the home page**: the three plan cards show "[YOUR PRICE]" until you
+      set the final figures in `PRICING_CONFIG` in `apps/site/src/config/site.ts` and switch
+      `isPlaceholder` off (the Pricing page reads the same file). Guide: [README, Marketing
+      website](../README.md#marketing-website-appssite).
+- [ ] **Make the "Hear the advisor" voice samples**: add your Sarvam key as `SARVAM_API_KEY` in
+      `.env` yourself (never paste it in chat), then run `pnpm site:voices` and commit
+      `apps/site/public/voices/`. Until then the four buttons say "Sample coming soon". Guide:
+      [README, Marketing website](../README.md#marketing-website-appssite).
+- [ ] **Native-speaker check of the sample lines**: have a Hindi, a Marathi and a Tamil speaker read
+      `apps/site/src/content/voice-samples.json` before you generate the samples.
+- [ ] **Check the home page text**: every word is in `apps/site/src/content/home.en.ts` (English
+      only, by your choice; `/hi` now opens the English home page).
+- [ ] **Decide the contact email shown on the site**: the footer and demo band show
+      `badalkumar@eigenestate.com`; change `footer.email` in `home.en.ts` and the i18n files if you
+      want a team address instead.
+- [ ] **⚖️ Final legal pages before launch**: the Privacy, Terms, Grievance Officer and Cookie pages
+      keep their DRAFT banner until a lawyer replaces the text (same item as above, now also linked
+      from the new footer on every page).
+
 ## After launch (trimmed for the deadline)
 
 Not built now so the core can ship on time; the details are in [later.md](later.md).
