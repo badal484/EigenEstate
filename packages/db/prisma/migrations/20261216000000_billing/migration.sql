@@ -727,3 +727,16 @@ CREATE FUNCTION billing_pending_work(p_limit integer)
   $$;
 REVOKE ALL ON FUNCTION billing_pending_work(integer) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION billing_pending_work(integer) TO eigen_app;
+
+-- Staff billing actions written by the app itself (plan versions, settings, credit notes):
+-- checks the caller is platform staff and records the action, for billing actions only.
+CREATE FUNCTION billing_staff_audit(p_action text, p_org uuid, p_metadata jsonb) RETURNS void
+  LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+  BEGIN
+    IF p_action !~ '^platform\.billing\.[a-z_]+$' THEN
+      RAISE EXCEPTION 'not a billing action' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    PERFORM platform_require_admin(p_action, p_org, p_metadata);
+  END $$;
+REVOKE ALL ON FUNCTION billing_staff_audit(text, uuid, jsonb) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION billing_staff_audit(text, uuid, jsonb) TO eigen_app;

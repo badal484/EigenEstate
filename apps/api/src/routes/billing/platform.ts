@@ -188,7 +188,7 @@ export const platformBillingRoutes =
         await db.withUser(
           auth.user.id,
           (tx) =>
-            tx.$queryRaw`SELECT platform_require_admin('platform.billing.credit_note', ${orgId}::uuid,
+            tx.$executeRaw`SELECT billing_staff_audit('platform.billing.credit_note', ${orgId}::uuid,
             ${JSON.stringify({ invoiceId: req.body.invoiceId, taxableMinor: req.body.taxableMinor })}::jsonb)`,
         );
         const note = await db
@@ -287,7 +287,7 @@ export const platformBillingRoutes =
         const auth = requirePlatformAdmin(req);
         const b = req.body;
         const saved = await db.withUser(auth.user.id, async (tx) => {
-          await tx.$queryRaw`SELECT platform_require_admin('platform.billing.config_saved', NULL,
+          await tx.$executeRaw`SELECT billing_staff_audit('platform.billing.config_saved', NULL,
             ${JSON.stringify({ provider: b.provider })}::jsonb)`;
           const current = await platformBillingConfig(tx);
           const keySecret = b.razorpayKeySecret

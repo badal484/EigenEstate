@@ -105,7 +105,7 @@ export interface PlanInput {
  * plan). The previous version stops being offered.
  */
 export async function platformSavePlan(tx: Tx, input: PlanInput): Promise<BillingPlan> {
-  await tx.$queryRaw`SELECT platform_require_admin('platform.billing.plan_saved', NULL,
+  await tx.$executeRaw`SELECT billing_staff_audit('platform.billing.plan_saved', NULL,
     ${JSON.stringify({ code: input.code })}::jsonb)`;
   const latest = await tx.billingPlan.findFirst({
     where: { code: input.code },
