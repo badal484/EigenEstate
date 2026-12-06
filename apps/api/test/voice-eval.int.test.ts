@@ -30,7 +30,7 @@ let world: VoiceWorld;
 const results: VoiceCaseResult[] = [];
 
 beforeAll(async () => {
-  t = await intApp();
+  t = await intApp({ env: { RATE_LIMIT_MAX: "2000" } });
   const base = await createEvalWorld(t.db, createFakeEmbeddings());
   world = await createVoiceWorld(t.app, base, testEnv().ADVISOR_SERVICE_TOKEN);
 });
@@ -43,8 +43,8 @@ afterAll(async () => {
 });
 
 describe("voice evaluation set", () => {
-  it("has at least 20 calls covering every category and language", () => {
-    expect(cases.length).toBeGreaterThanOrEqual(20);
+  it("has at least 50 calls covering every category and language", () => {
+    expect(cases.length).toBeGreaterThanOrEqual(50);
     for (const cat of VOICE_EVAL_CATEGORIES)
       expect(cases.some((c) => c.category === cat)).toBe(true);
     for (const lang of VOICE_EVAL_LANGUAGES)

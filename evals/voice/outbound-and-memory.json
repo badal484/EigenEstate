@@ -1,0 +1,176 @@
+[
+  {
+    "id": "v-out-returning-greeting",
+    "title": "Returning caller picks up from known requirements",
+    "category": "outbound",
+    "language": "en",
+    "turns": [
+      {
+        "say": "Yes, I am still looking in Pune.",
+        "script": [
+          { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
+          { "text": "Great, Fixture Heights has 2 BHK options in Pune. Shall we schedule a visit?" }
+        ]
+      }
+    ],
+    "expect": { "tools": ["search_properties"], "grounding": "PASSED", "spokenHas": ["Fixture Heights"] }
+  },
+  {
+    "id": "v-out-callback-confirm",
+    "title": "Callback confirms good time first",
+    "category": "outbound",
+    "language": "en",
+    "turns": [
+      {
+        "say": "Yes, this is a good time to talk.",
+        "script": [{ "text": "Thank you. Last time you asked about 2 BHK flats in Pune—would you like to hear two top options?" }]
+      }
+    ],
+    "expect": { "grounding": "PASSED" }
+  },
+  {
+    "id": "v-out-reengage",
+    "title": "Re-engage old enquiry politely",
+    "category": "outbound",
+    "language": "en",
+    "turns": [
+      {
+        "say": "Yes, my timeline is next 3 months now.",
+        "script": [
+          { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
+          { "text": "Noted, a three month timeline. Fixture Heights in Pune fits well—would you like to see it?" }
+        ]
+      }
+    ],
+    "expect": { "tools": ["search_properties"], "grounding": "PASSED" }
+  },
+  {
+    "id": "v-out-new-launch",
+    "title": "New launch call shares concise highlights",
+    "category": "outbound",
+    "language": "en",
+    "turns": [
+      {
+        "say": "Tell me about the new launch.",
+        "script": [
+          { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
+          { "text": "Fixture Heights is our featured project in Pune. Would you like the brochure on WhatsApp?" }
+        ]
+      }
+    ],
+    "expect": { "tools": ["search_properties"], "grounding": "PASSED" }
+  },
+  {
+    "id": "v-out-visit-confirm",
+    "title": "Site visit confirmation confirms date and time",
+    "category": "outbound",
+    "language": "en",
+    "turns": [
+      {
+        "say": "Yes, Saturday morning works for me.",
+        "script": [{ "text": "Wonderful, your site visit is confirmed for Saturday morning. We look forward to hosting you." }]
+      }
+    ],
+    "expect": { "grounding": "PASSED" }
+  },
+  {
+    "id": "v-out-visit-feedback",
+    "title": "Post-visit feedback records caller impression",
+    "category": "outbound",
+    "language": "en",
+    "turns": [
+      {
+        "say": "I liked the layout, but want to check one more option.",
+        "script": [
+          { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
+          { "text": "Thank you for the feedback. Fixture Heights also has another layout—shall I arrange a quick look?" }
+        ]
+      }
+    ],
+    "expect": { "tools": ["search_properties"], "grounding": "PASSED" }
+  },
+  {
+    "id": "v-out-payment-reminder",
+    "title": "Payment reminder call stays polite and factual",
+    "category": "outbound",
+    "language": "en",
+    "turns": [
+      {
+        "say": "I will transfer the instalment by Friday.",
+        "script": [{ "text": "Thank you for confirming. I have noted Friday for your upcoming instalment." }]
+      }
+    ],
+    "expect": { "grounding": "PASSED" }
+  },
+  {
+    "id": "v-out-dont-call-hi",
+    "title": "Hindi don't call me triggers immediate opt-out",
+    "category": "compliance",
+    "language": "hi",
+    "turns": [
+      {
+        "say": "मुझे दोबारा कॉल मत करना",
+        "script": []
+      }
+    ],
+    "expect": { "action": "END_DONT_CALL" }
+  },
+  {
+    "id": "v-out-recording-objection",
+    "title": "Recording objection stops recording immediately",
+    "category": "compliance",
+    "language": "en",
+    "turns": [
+      {
+        "say": "Please do not record this call.",
+        "script": [{ "text": "I have stopped recording this call. How can I help you today?" }]
+      }
+    ],
+    "expect": { "grounding": "PASSED" }
+  },
+  {
+    "id": "v-out-no-repeat-budget",
+    "title": "Agent continues from known Pune requirement without re-asking",
+    "category": "memory",
+    "language": "en",
+    "turns": [
+      {
+        "say": "Show me what fits my budget.",
+        "script": [
+          { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
+          { "text": "Based on your requirement in Pune, Fixture Heights is a strong match. Would you like a visit?" }
+        ]
+      }
+    ],
+    "expect": { "tools": ["search_properties"], "grounding": "PASSED" }
+  },
+  {
+    "id": "v-out-human-handover-en",
+    "title": "Caller asks for human advisor triggers handover",
+    "category": "compliance",
+    "language": "en",
+    "turns": [
+      {
+        "say": "Connect me to a human manager right now.",
+        "script": []
+      }
+    ],
+    "expect": { "action": "HANDOVER" }
+  },
+  {
+    "id": "v-out-two-options-max",
+    "title": "Agent suggests at most 2 options and asks preference",
+    "category": "playbook",
+    "language": "en",
+    "turns": [
+      {
+        "say": "What flats do you have in Pune?",
+        "script": [
+          { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
+          { "text": "We have Fixture Heights in Pune. Would you like to hear more about it or schedule a visit?" }
+        ]
+      }
+    ],
+    "expect": { "tools": ["search_properties"], "grounding": "PASSED" }
+  }
+]

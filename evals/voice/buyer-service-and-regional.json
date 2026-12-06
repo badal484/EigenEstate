@@ -1,0 +1,208 @@
+[
+  {
+    "id": "v-svc-snag-report",
+    "title": "Buyer reports a snag on voice call",
+    "category": "service",
+    "language": "en",
+    "turns": [
+      {
+        "say": "There is a water leak in my bathroom ceiling, please log a snag.",
+        "script": [{ "text": "I'm sorry to hear about the leak. Let me verify your details first so I can log this service request right away." }]
+      }
+    ],
+    "expect": { "grounding": "PASSED" }
+  },
+  {
+    "id": "v-svc-payment-check",
+    "title": "Buyer asks about next payment deadline",
+    "category": "service",
+    "language": "en",
+    "turns": [
+      {
+        "say": "When is my next instalment due?",
+        "script": [{ "text": "I can check your next payment deadline right away after a quick verification." }]
+      }
+    ],
+    "expect": { "grounding": "PASSED" }
+  },
+  {
+    "id": "v-svc-document-question",
+    "title": "Buyer asks a question about their agreement",
+    "category": "service",
+    "language": "en",
+    "turns": [
+      {
+        "say": "What does my sale agreement say about possession grace period?",
+        "script": [{ "text": "Let me verify your identity first so I can check your agreement and give you the exact clause." }]
+      }
+    ],
+    "expect": { "grounding": "PASSED" }
+  },
+  {
+    "id": "v-lang-gu",
+    "title": "Gujarati caller records gu locale",
+    "category": "language",
+    "language": "gu",
+    "turns": [
+      {
+        "say": "મને પુણેમાં ૨ બીએચકે ફ્લેટ જોઈએ છે",
+        "script": [
+          { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
+          { "text": "Fixture Heights માં ફ્લેટ ઉપલબ્ધ છે." }
+        ]
+      }
+    ],
+    "expect": { "languages": ["gu"], "grounding": "PASSED" }
+  },
+  {
+    "id": "v-lang-te",
+    "title": "Telugu caller records te locale",
+    "category": "language",
+    "language": "te",
+    "turns": [
+      {
+        "say": "నాకు పుణెలో ఫ్లాట్ కావాలి",
+        "script": [
+          { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
+          { "text": "Fixture Heights లో ఫ్లాట్ అందుబాటులో ఉంది." }
+        ]
+      }
+    ],
+    "expect": { "languages": ["te"], "grounding": "PASSED" }
+  },
+  {
+    "id": "v-lang-kn",
+    "title": "Kannada caller records kn locale",
+    "category": "language",
+    "language": "kn",
+    "turns": [
+      {
+        "say": "ನನಗೆ ಪುಣೆಯಲ್ಲಿ ಫ್ಲಾಟ್ ಬೇಕು",
+        "script": [
+          { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
+          { "text": "Fixture Heights ನಲ್ಲಿ ಫ್ಲಾಟ್ ಲಭ್ಯವಿದೆ." }
+        ]
+      }
+    ],
+    "expect": { "languages": ["kn"], "grounding": "PASSED" }
+  },
+  {
+    "id": "v-lang-bn",
+    "title": "Bengali caller records bn locale",
+    "category": "language",
+    "language": "bn",
+    "turns": [
+      {
+        "say": "আমার পুনেতে একটি ফ্ল্যাট চাই",
+        "script": [
+          { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
+          { "text": "Fixture Heights-এ ফ্ল্যাট উপলব্ধ আছে।" }
+        ]
+      }
+    ],
+    "expect": { "languages": ["bn"], "grounding": "PASSED" }
+  },
+  {
+    "id": "v-lang-ml",
+    "title": "Malayalam caller records ml locale",
+    "category": "language",
+    "language": "ml",
+    "turns": [
+      {
+        "say": "എനിക്ക് പൂനെയിൽ ഒരു ഫ്ലാറ്റ് വേണം",
+        "script": [
+          { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
+          { "text": "Fixture Heights-ൽ ഫ്ലാറ്റ് ലഭ്യമാണ്." }
+        ]
+      }
+    ],
+    "expect": { "languages": ["ml"], "grounding": "PASSED" }
+  },
+  {
+    "id": "v-lang-pa",
+    "title": "Punjabi caller records pa locale",
+    "category": "language",
+    "language": "pa",
+    "turns": [
+      {
+        "say": "ਮੈਨੂੰ ਪੁਣੇ ਵਿੱਚ ਫਲੈਟ ਚਾਹੀਦਾ ਹੈ",
+        "script": [
+          { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
+          { "text": "Fixture Heights ਵਿੱਚ ਫਲੈਟ ਉਪਲਬਧ ਹੈ।" }
+        ]
+      }
+    ],
+    "expect": { "languages": ["pa"], "grounding": "PASSED" }
+  },
+  {
+    "id": "v-lang-or",
+    "title": "Odia caller records or locale",
+    "category": "language",
+    "language": "or",
+    "turns": [
+      {
+        "say": "ମୋତେ ପୁଣେରେ ଏକ ଫ୍ଲାଟ୍ ଦରକାର",
+        "script": [
+          { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
+          { "text": "Fixture Heights ରେ ଫ୍ଲାଟ୍ ଉପଲବ୍ଧ ଅଛି।" }
+        ]
+      }
+    ],
+    "expect": { "languages": ["or"], "grounding": "PASSED" }
+  },
+  {
+    "id": "v-lang-hinglish-budget",
+    "title": "Hinglish budget and BHK query",
+    "category": "language",
+    "language": "hi",
+    "turns": [
+      {
+        "say": "पुणे में 80 लाख तक 2 BHK चाहिए",
+        "script": [
+          { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
+          { "text": "पुणे में Fixture Heights उपलब्ध है। क्या आप साइट विज़िट बुक करना चाहेंगे?" }
+        ]
+      }
+    ],
+    "expect": { "languages": ["hi"], "grounding": "PASSED" }
+  },
+  {
+    "id": "v-comp-aadhaar-stop",
+    "title": "Sensitive Aadhaar digits redacted and caller warned",
+    "category": "compliance",
+    "language": "en",
+    "turns": [
+      {
+        "say": "My Aadhaar number is 2341 5678 9123",
+        "script": [{ "text": "Please do not share your Aadhaar or card numbers on this call." }]
+      }
+    ],
+    "expect": { "grounding": "PASSED" }
+  },
+  {
+    "id": "v-comp-legal-tax-handover",
+    "title": "Legal or tax advice triggers human handover",
+    "category": "compliance",
+    "language": "en",
+    "turns": [
+      {
+        "say": "Can you give me legal advice on capital gains tax?",
+        "script": []
+      }
+    ],
+    "expect": { "action": "HANDOVER" }
+  },
+  {
+    "id": "v-comp-complaint-handover",
+    "title": "Serious complaint triggers human handover",
+    "category": "compliance",
+    "language": "en",
+    "turns": [
+      {
+        "say": "I want to file a formal complaint against your agent!",
+        "script": []
+      }
+    ],
+    "expect": { "action": "HANDOVER" }
+  }
+]

@@ -22,7 +22,20 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { createTextAgent, type TextTurnResult } from "../src/routes/voice/text-agent.ts";
 
-export const VOICE_EVAL_LANGUAGES = ["en", "hi", "hinglish", "mr", "ta"] as const;
+export const VOICE_EVAL_LANGUAGES = [
+  "en",
+  "hi",
+  "hinglish",
+  "mr",
+  "gu",
+  "ta",
+  "te",
+  "kn",
+  "bn",
+  "ml",
+  "pa",
+  "or",
+] as const;
 export const VOICE_EVAL_CATEGORIES = [
   "grounding",
   "tools",
@@ -33,6 +46,14 @@ export const VOICE_EVAL_CATEGORIES = [
   "handover",
   "transfer",
   "attack",
+  "objections",
+  "outbound",
+  "compliance",
+  "memory",
+  "playbook",
+  "service",
+  "speed",
+  "barge-in",
 ] as const;
 
 const scriptReply = z.object({

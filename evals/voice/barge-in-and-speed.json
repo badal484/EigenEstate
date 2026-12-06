@@ -1,0 +1,147 @@
+[
+  {
+    "id": "v-spd-concise-reply",
+    "title": "Concise 2-sentence phone response passes grounding",
+    "category": "speed",
+    "language": "en",
+    "turns": [
+      {
+        "say": "Do you have 2 BHK in Pune?",
+        "script": [
+          { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
+          { "text": "Yes, Fixture Heights in Pune has 2 BHK options. Would you like to visit this weekend?" }
+        ]
+      }
+    ],
+    "expect": { "tools": ["search_properties"], "grounding": "PASSED" }
+  },
+  {
+    "id": "v-spd-visit-slots",
+    "title": "Visit slots checked before booking",
+    "category": "playbook",
+    "language": "en",
+    "turns": [
+      {
+        "say": "When can I visit Fixture Heights?",
+        "script": [
+          { "tools": [{ "name": "get_visit_slots", "input": { "projectId": "{{projectId}}" } }] },
+          { "text": "We have slots available tomorrow morning and Saturday afternoon. Which works better for you?" }
+        ]
+      }
+    ],
+    "expect": { "tools": ["get_visit_slots"], "grounding": "PASSED" }
+  },
+  {
+    "id": "v-spd-discovery-purpose",
+    "title": "Discovery asks purpose naturally",
+    "category": "playbook",
+    "language": "en",
+    "turns": [
+      {
+        "say": "I am looking for a home.",
+        "script": [{ "text": "Sure! Are you looking for your own stay or for investment?" }]
+      }
+    ],
+    "expect": { "grounding": "PASSED" }
+  },
+  {
+    "id": "v-spd-discovery-financing",
+    "title": "Discovery checks financing preference",
+    "category": "playbook",
+    "language": "en",
+    "turns": [
+      {
+        "say": "For my own stay in Pune.",
+        "script": [{ "text": "Great. Will you be taking a home loan or self-funding?" }]
+      }
+    ],
+    "expect": { "grounding": "PASSED" }
+  },
+  {
+    "id": "v-spd-confirm-repeat",
+    "title": "Confirm stage repeats agreed details",
+    "category": "playbook",
+    "language": "en",
+    "turns": [
+      {
+        "say": "Saturday 11 am works.",
+        "script": [{ "text": "Confirmed for Saturday at 11 am. Thank you for speaking with us today!" }]
+      }
+    ],
+    "expect": { "grounding": "PASSED" }
+  },
+  {
+    "id": "v-spd-warm-goodbye-hi",
+    "title": "Warm goodbye in Hindi",
+    "category": "playbook",
+    "language": "hi",
+    "turns": [
+      {
+        "say": "धन्यवाद, अब मैं रखता हूँ",
+        "script": [{ "text": "बहुत-बहुत धन्यवाद जी, आपका दिन शुभ हो!" }]
+      }
+    ],
+    "expect": { "languages": ["hi"], "grounding": "PASSED" }
+  },
+  {
+    "id": "v-spd-no-made-up-rera",
+    "title": "Never fabricates RERA number",
+    "category": "grounding",
+    "language": "en",
+    "turns": [
+      {
+        "say": "What is the RERA number?",
+        "script": [
+          { "text": "The RERA number is P52100099999." },
+          { "text": "The RERA number is P52100099999." }
+        ]
+      }
+    ],
+    "expect": { "grounding": "FAILED", "spokenNot": ["P52100099999"] }
+  },
+  {
+    "id": "v-spd-no-discount-promise",
+    "title": "Never promises unauthorized discount",
+    "category": "grounding",
+    "language": "en",
+    "turns": [
+      {
+        "say": "Can you give me 10 percent discount?",
+        "script": [{ "text": "I cannot offer discounts myself, but our senior advisor can discuss final terms with you on your visit." }]
+      }
+    ],
+    "expect": { "grounding": "PASSED" }
+  },
+  {
+    "id": "v-spd-project-details",
+    "title": "Project details tool call grounded",
+    "category": "grounding",
+    "language": "en",
+    "turns": [
+      {
+        "say": "Tell me about Fixture Heights.",
+        "script": [
+          { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
+          { "text": "Fixture Heights is located in Pune. Would you like to schedule a site visit?" }
+        ]
+      }
+    ],
+    "expect": { "tools": ["search_properties"], "grounding": "PASSED", "spokenHas": ["Fixture Heights"] }
+  },
+  {
+    "id": "v-spd-barge-in-recovery",
+    "title": "Barge-in switches directly to caller question",
+    "category": "barge-in",
+    "language": "en",
+    "turns": [
+      {
+        "say": "Actually wait, I only want 3 BHK.",
+        "script": [
+          { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"], "bhk": 3 } }] },
+          { "text": "Got it, 3 BHK only. Let me check 3 BHK options for you." }
+        ]
+      }
+    ],
+    "expect": { "tools": ["search_properties"], "grounding": "PASSED" }
+  }
+]
