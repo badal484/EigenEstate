@@ -24,8 +24,8 @@ export function testDatabaseUrls(): { app: string; owner: string } {
   return { app, owner };
 }
 
-export function createTestDb(): Db {
-  return createDb({ url: testDatabaseUrls().app, poolSize: 5 });
+export function createTestDb(options: { transactionTimeoutMs?: number } = {}): Db {
+  return createDb({ url: testDatabaseUrls().app, poolSize: 5, ...options });
 }
 
 /** Creates a company with a random slug and an owner (fake data). */

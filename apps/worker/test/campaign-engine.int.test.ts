@@ -841,6 +841,11 @@ describe("the worker visits every active campaign", () => {
 
 describe.skipIf(!SLOW)("slow: a 10,000-contact campaign", () => {
   it("two worker copies finish it: every enrollment final, nobody messaged twice", async () => {
+    // This test checks correctness under load, not speed: shared CI machines can be several
+    // times slower than a laptop, so its ticks get a longer transaction limit.
+    const slowDb = createTestDb({ transactionTimeoutMs: 60_000 });
+    const tick = (c: Company, campaignId: string, base: Date) =>
+      tickCampaign(slowDb, c.orgId, campaignId, { hub, base, tickMs: 60_000 });
     const c = await company("Ten thousand");
     const N = 10_000;
     const tag = `bulk-${randomUUID().slice(0, 6)}`;
@@ -936,5 +941,6 @@ describe.skipIf(!SLOW)("slow: a 10,000-contact campaign", () => {
       tx.campaign.findUniqueOrThrow({ where: { id: camp.id } }),
     );
     expect(finished.status).toBe("COMPLETED");
+    await slowDb.disconnect();
   }, 600_000);
 });

@@ -23,6 +23,7 @@ import type { Db, TenantTx } from "../client.ts";
 import { canContact } from "../crm/consent.ts";
 import { notifyUser } from "../notify/in-app.ts";
 import { type HubOptions, sendNotification } from "../notify/send.ts";
+import { companyNowFor } from "../notify/settings.ts";
 import { emitEvent, type EventActor } from "../outbox.ts";
 import {
   type AudienceRef,
@@ -964,7 +965,11 @@ export async function campaignCallEnded(tx: TenantTx, callId: string): Promise<s
   const now = call.endedAt ?? new Date();
   if (call.failureReason?.startsWith(NOT_DIALLED)) {
     // The third check stopped it: wait for the next allowed time, the attempt does not count.
-    const at = nextAllowedTime(now, await campaignWindow(tx, e.organizationId, campaign));
+    // Measured on the company clock, the same clock the dialler checked (real time in production).
+    const at = nextAllowedTime(
+      await companyNowFor(tx, now),
+      await campaignWindow(tx, e.organizationId, campaign),
+    );
     await moveEnrollment(
       tx,
       e,
