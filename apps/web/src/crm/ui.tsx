@@ -157,7 +157,7 @@ export function Disclosure({
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
-          className="rounded-md border border-border-control px-3 py-1.5 text-sm font-medium hover:bg-surface-200 focus-visible:outline-2 focus-visible:outline-focus-ring "
+          className="min-h-control-md md:min-h-control-sm rounded-md border border-border-control px-3 py-1.5 text-sm font-medium hover:bg-surface-200 focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer"
         >
           {open ? "−" : "+"} {label}
         </button>

@@ -17,7 +17,7 @@ export function UserMenu() {
       trigger={
         <button
           type="button"
-          className="inline-flex min-h-control-md md:min-h-control-sm items-center gap-space-2 rounded-pill border border-border-control bg-surface-100 px-2 py-1 hover:bg-surface-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+          className="inline-flex min-h-control-md min-w-control-md md:min-h-control-sm md:min-w-0 items-center justify-center gap-space-2 rounded-pill border border-border-control bg-surface-100 px-2 py-1 hover:bg-surface-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
         >
           <Avatar name={session.user.name} size="sm" />
           <span className="hidden body text-ink md:inline">{session.user.name}</span>

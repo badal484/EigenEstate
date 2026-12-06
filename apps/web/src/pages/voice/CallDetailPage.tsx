@@ -181,7 +181,10 @@ export function CallDetailPage() {
       </div>
       <Card title={t("voice.detail.speed")}>
         {agentTurns.length ? (
-          <div className="overflow-x-auto">
+          <div
+            tabIndex={0}
+            className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-focus-ring"
+          >
             <table className="w-full text-sm">
               <caption className="sr-only">{t("voice.detail.speed")}</caption>
               <thead>

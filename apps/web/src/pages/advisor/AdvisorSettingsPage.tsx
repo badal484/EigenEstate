@@ -346,7 +346,8 @@ function WidgetCard({ s }: { s: AdvisorSettings }) {
         {snippet.data?.html ? (
           <>
             <pre
-              className="overflow-x-auto rounded bg-surface-200 p-3 text-xs "
+              tabIndex={0}
+              className="overflow-x-auto rounded bg-surface-200 p-3 text-xs focus-visible:outline-2 focus-visible:outline-focus-ring"
               data-testid="widget-snippet"
             >
               {snippet.data.html}
@@ -372,7 +373,7 @@ function WidgetCard({ s }: { s: AdvisorSettings }) {
                 <iframe
                   title={t("advisor.widget.preview")}
                   className="h-[36rem] w-full rounded border border-border bg-surface-100 "
-                  sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                  sandbox="allow-scripts allow-forms allow-popups"
                   srcDoc={`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="font-family:sans-serif;margin:16px;color:#334155">${snippet.data.html}</body></html>`}
                 />
               </>

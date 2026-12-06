@@ -83,7 +83,7 @@ export function SegmentedControl({
             aria-pressed={active}
             onClick={() => onChange(item.id)}
             className={cn(
-              "min-h-control-sm rounded-pill px-space-3 caption transition-colors duration-150 cursor-pointer",
+              "min-h-control-md md:min-h-control-sm rounded-pill px-space-3 caption transition-colors duration-150 cursor-pointer",
               active ? "bg-primary text-on-primary font-semibold" : "text-ink-muted hover:text-ink",
             )}
           >

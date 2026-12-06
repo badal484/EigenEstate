@@ -122,7 +122,7 @@ export function AppLayout() {
     theme === "dark" ? "/brand/eigen-estate-mark-white.png" : "/brand/eigen-estate-mark-black.png";
 
   return (
-    <div className="min-h-screen bg-surface-0 text-ink">
+    <div className="min-h-screen overflow-x-clip bg-surface-0 text-ink">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-pill focus:bg-primary focus:px-4 focus:py-2 focus:text-on-primary focus:shadow-2"

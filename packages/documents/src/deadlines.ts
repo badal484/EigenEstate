@@ -36,8 +36,21 @@ type Title = { en: string; hi: string };
 /** "YYYY-MM-DD" (checked) to the Date Prisma writes into a DATE column. */
 const toDb = (date: string) => calendarDateToDb(calendarDate(date));
 
-const TITLES: Record<DeadlineKind, (x: Record<string, string>) => Title> = {
-  INSTALMENT: (x) => ({ en: `Instalment: ${x.name}`, hi: `किस्त: ${x.name}` }),
+const labelOf = (v: unknown, lang: "en" | "hi"): string => {
+  if (typeof v === "string") return v;
+  if (v && typeof v === "object") {
+    const rec = v as Record<string, unknown>;
+    if (typeof rec[lang] === "string") return rec[lang];
+    if (typeof rec.en === "string") return rec.en;
+  }
+  return "";
+};
+
+const TITLES: Record<DeadlineKind, (x: Record<string, unknown>) => Title> = {
+  INSTALMENT: (x) => ({
+    en: `Instalment: ${labelOf(x.name, "en")}`,
+    hi: `किस्त: ${labelOf(x.name, "hi")}`,
+  }),
   TDS_DEPOSIT: (x) => ({
     en: `Deposit TDS (${x.form ?? "Form 141"})`,
     hi: `TDS जमा करें (${x.form ?? "Form 141"})`,
@@ -55,7 +68,7 @@ const TITLES: Record<DeadlineKind, (x: Record<string, string>) => Title> = {
   RENT_LOCK_IN_END: () => ({ en: "Rent lock-in ends", hi: "किराया लॉक-इन समाप्त" }),
   RENT_NOTICE: () => ({ en: "Last day to give notice", hi: "नोटिस देने का अंतिम दिन" }),
   RENT_RENEWAL: () => ({ en: "Rent agreement ends (renewal)", hi: "किराया अनुबंध समाप्त (नवीनीकरण)" }),
-  OTHER: (x) => ({ en: x.en ?? "Due", hi: x.hi ?? "देय" }),
+  OTHER: (x) => ({ en: labelOf(x.en, "en") || "Due", hi: labelOf(x.hi, "hi") || "देय" }),
 };
 
 export interface DeadlineInput {

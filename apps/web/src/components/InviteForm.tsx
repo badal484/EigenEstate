@@ -32,7 +32,7 @@ export function InviteForm({ onInvited }: { onInvited?: (email: string) => void 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3" aria-label={t("team.invite.title")}>
       {action.error && <Alert tone="error">{action.error}</Alert>}
-      <div className="grid items-end gap-3 sm:grid-cols-[1fr_12rem_auto]">
+      <div className="grid min-w-0 items-end gap-3 lg:grid-cols-[minmax(0,1fr)_12rem_auto]">
         <Input
           label={t("team.invite.email")}
           type="email"
