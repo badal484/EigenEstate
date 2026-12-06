@@ -18,6 +18,8 @@ export const ADVISOR_PERMISSIONS = [
   "advisor.customer.verify",
   "advisor.customer.read",
   "advisor.handover",
+  // Buyer service requests (Prompt 10)
+  "advisor.service.manage",
 ] as const;
 export type AdvisorPermission = (typeof ADVISOR_PERMISSIONS)[number];
 

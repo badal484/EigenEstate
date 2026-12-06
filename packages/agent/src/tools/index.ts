@@ -18,6 +18,7 @@ import {
   sendMedia,
   verifyCustomer,
 } from "./customer.ts";
+import { createServiceRequestTool, getServiceRequestStatus } from "./service.ts";
 import {
   ADVISOR_CHANNEL_PERMISSIONS,
   type AdvisorChannel,
@@ -51,6 +52,8 @@ export const ADVISOR_TOOLS: readonly ToolDefinition<never, unknown>[] = [
   getMyBookingSummary,
   getMyDocumentAnswer,
   getNextPayment,
+  createServiceRequestTool,
+  getServiceRequestStatus,
 ] as unknown as ToolDefinition<never, unknown>[];
 
 export const TOOL_NAMES = ADVISOR_TOOLS.map((t) => t.name);

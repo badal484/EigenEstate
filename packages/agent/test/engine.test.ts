@@ -42,6 +42,8 @@ describe("tool registry", () => {
         "get_my_booking_summary",
         "get_next_payment",
         "search_knowledge",
+        "create_service_request",
+        "get_service_request_status",
       ]),
     );
     for (const spec of toolSpecs("WEB_CHAT")) {
@@ -54,7 +56,13 @@ describe("tool registry", () => {
   it("personal tools need a verified customer", () => {
     const personal = ADVISOR_TOOLS.filter((t) => t.needsVerified).map((t) => t.name);
     expect(personal).toEqual(
-      expect.arrayContaining(["get_my_booking_summary", "get_next_payment", "cancel_site_visit"]),
+      expect.arrayContaining([
+        "get_my_booking_summary",
+        "get_next_payment",
+        "cancel_site_visit",
+        "create_service_request",
+        "get_service_request_status",
+      ]),
     );
     for (const channel of Object.keys(ADVISOR_CHANNEL_PERMISSIONS)) {
       expect(toolSpecs(channel as never).length).toBeGreaterThan(0);
