@@ -17,7 +17,12 @@ export interface GeminiOptions {
   baseUrl?: string;
 }
 
-export const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+/**
+ * Google stopped offering gemini-2.5-flash to new users (its API answers 404 "no longer available
+ * to new users"); its error names gemini-3.5-flash-lite as the replacement, which is fast enough
+ * for voice and has a published price (see pricing.ts).
+ */
+export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 interface GeminiPart {
   text?: string;
@@ -83,6 +88,7 @@ function toGeminiContents(messages: readonly ChatMessage[]): GeminiContent[] {
                       ? (b.input as Record<string, unknown>)
                       : {},
                 },
+                ...(b.signature ? { thoughtSignature: b.signature } : {}),
               },
         ),
       };
@@ -101,6 +107,16 @@ function toGeminiContents(messages: readonly ChatMessage[]): GeminiContent[] {
       ),
     };
   });
+}
+
+/** The "message" of a Gemini error body, cut short; never the request or the key. */
+function errorMessage(body: string): string {
+  try {
+    const message = (JSON.parse(body) as { error?: { message?: unknown } }).error?.message;
+    return typeof message === "string" ? message.slice(0, 300) : "";
+  } catch {
+    return "";
+  }
 }
 
 function thinkingBudgetFor(model: string, effort: GeminiOptions["effort"]): number | undefined {
@@ -225,7 +241,12 @@ export function createGeminiModel(options: GeminiOptions): ModelAdapter {
               `model rejected the request: ${text || res.statusText}`,
             );
           }
-          throw new ModelError("UNAVAILABLE", `model error ${res.status}`.trim());
+          // Keep Google's reason (for example "model ... is no longer available") for the logs.
+          const reason = errorMessage(text);
+          throw new ModelError(
+            "UNAVAILABLE",
+            `model error ${res.status}${reason ? `: ${reason}` : ""}`,
+          );
         }
 
         if (!res.body) {
@@ -278,6 +299,7 @@ export function createGeminiModel(options: GeminiOptions): ModelAdapter {
                 id: part.functionCall.id || `gemini_call_${++callSeq}`,
                 name: part.functionCall.name,
                 input: part.functionCall.args ?? {},
+                ...(part.thoughtSignature ? { signature: part.thoughtSignature } : {}),
               });
             }
           }

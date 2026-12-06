@@ -29,6 +29,8 @@ class ToolCall:
     id: str
     name: str
     input: dict[str, Any]
+    # Gemini's "thought signature" for this call; sent back with it on the next request.
+    signature: str | None = None
 
 
 @dataclass(frozen=True)
@@ -53,7 +55,11 @@ def assistant_message(text: str, calls: list[ToolCall]) -> Message:
     if text.strip():
         content.append({"type": "text", "text": text})
     for c in calls:
-        content.append({"type": "tool_use", "id": c.id, "name": c.name, "input": c.input})
+        block: dict[str, Any] = {"type": "tool_use", "id": c.id, "name": c.name, "input": c.input}
+        if c.signature:
+            # Gemini 3+ refuses the next request unless its "thought signature" comes back.
+            block["signature"] = c.signature
+        content.append(block)
     return {"role": "assistant", "content": content}
 
 
@@ -222,7 +228,12 @@ class GeminiModel:
                     parts.append({"text": b.get("text", "")})
                 elif btype == "tool_use":
                     args = b.get("input") if isinstance(b.get("input"), dict) else {}
-                    parts.append({"functionCall": {"name": b.get("name", ""), "args": args}})
+                    part: dict[str, Any] = {
+                        "functionCall": {"name": b.get("name", ""), "args": args}
+                    }
+                    if b.get("signature"):
+                        part["thoughtSignature"] = b["signature"]
+                    parts.append(part)
                 elif btype == "tool_result":
                     raw = b.get("content", "")
                     if b.get("isError"):
@@ -304,6 +315,7 @@ class GeminiModel:
                                 id=fc.get("id") or f"gemini_call_{call_seq}",
                                 name=fc.get("name", ""),
                                 input=fc.get("args") if isinstance(fc.get("args"), dict) else {},
+                                signature=part.get("thoughtSignature"),
                             )
         yield Finished(model=self.name, input_tokens=input_tokens, output_tokens=output_tokens)
 

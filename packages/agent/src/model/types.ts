@@ -12,6 +12,11 @@ export interface ToolUseBlock {
   id: string;
   name: string;
   input: unknown;
+  /**
+   * The provider's opaque token for this call (Gemini's "thought signature"). Gemini 3 and later
+   * refuse the next request if it is not sent back with the call, so it travels with the block.
+   */
+  signature?: string;
 }
 export interface ToolResultBlock {
   type: "tool_result";

@@ -3,6 +3,8 @@ import {
   FILLER_AFTER_MS,
   fill,
   type ModelAdapter,
+  ModelError,
+  type ModelResponse,
   pickFiller,
   splitSentences,
   type TextBlock,
@@ -29,7 +31,7 @@ export interface StartInfo {
   correction: string;
   opening: string;
   tools: Array<{ name: string; description: string; inputSchema: Record<string, unknown> }>;
-  model: { provider: "anthropic" | "fake"; name: string; maxTokens: number };
+  model: { provider: "anthropic" | "gemini" | "fake"; name: string; maxTokens: number };
   phrases: Record<string, Record<string, string>>;
   fillers: Record<string, string[]>;
 }
@@ -180,12 +182,26 @@ export function createTextAgent(app: FastifyInstance, serviceToken: string, mode
       let retried = false;
       for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
         const started = performance.now();
-        const response = await model.generate({
-          system: s.start.system,
-          messages: s.messages,
-          tools: s.start.tools,
-          maxTokens: s.start.model.maxTokens,
-        });
+        let response: ModelResponse;
+        try {
+          response = await model.generate({
+            system: s.start.system,
+            messages: s.messages,
+            tools: s.start.tools,
+            maxTokens: s.start.model.maxTokens,
+          });
+        } catch (error) {
+          if (!(error instanceof ModelError)) throw error;
+          // The model is down or refused: say the fixed fallback line, as a real call would,
+          // instead of failing the whole turn. The reason goes to the log, not to the caller.
+          app.log.warn({ callId, code: error.code, reason: error.message }, "voice model failed");
+          await say(s, phrase(s, "fallback"), lines, "PHRASE");
+          s.messages.push({
+            role: "assistant",
+            content: [{ type: "text", text: phrase(s, "fallback") }],
+          });
+          return result(grounding);
+        }
         const firstTokenMs = Math.round(performance.now() - started);
         const textOut = response.content
           .filter((b): b is TextBlock => b.type === "text")

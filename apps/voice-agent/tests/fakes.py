@@ -127,6 +127,7 @@ class FakeGateway:
         outside_hours: bool = False,
         model_script: list[dict[str, Any]] | None = None,
         model_delays_s: list[float] | None = None,
+        model_errors: int = 0,
     ) -> None:
         self.calls: list[tuple[str, Any]] = []
         self.lines: list[dict[str, Any]] = []
@@ -145,6 +146,7 @@ class FakeGateway:
         self.outside_hours = outside_hours
         self.model_script = list(model_script or [])
         self.model_delays_s = list(model_delays_s or [])
+        self.model_errors = model_errors
         self.model_requests: list[dict[str, Any]] = []
 
     # --- protocol -----------------------------------------------------------------------
@@ -298,6 +300,9 @@ class FakeGateway:
         self.model_requests.append({"system": system, "messages": copy.deepcopy(messages)})
         if self.model_delays_s:
             await asyncio.sleep(self.model_delays_s.pop(0))
+        if self.model_errors:
+            self.model_errors -= 1
+            raise RuntimeError("model error 404: no longer available")
         if self.model_script:
             return {"content": self.model_script.pop(0)["content"], "model": "fake-advisor"}
         return {"content": scripted_reply(messages), "model": "fake-advisor"}

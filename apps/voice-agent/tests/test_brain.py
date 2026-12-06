@@ -221,6 +221,13 @@ async def test_model_failing_twice_hands_over() -> None:
     assert ("transfer", "MODEL_FAILED") in gw.calls
 
 
+async def test_model_error_hands_over_instead_of_going_silent() -> None:
+    brain, gw = make(FakeGateway(model_errors=1))
+    await said(brain, "Hello there")
+    assert gw.events == ["MODEL_FAILED"]
+    assert ("transfer", "MODEL_FAILED") in gw.calls
+
+
 async def test_silence_and_length_lines() -> None:
     brain, gw = make()
     assert (await brain.silence_prompt()).text == PHRASES["en"]["silencePrompt"]

@@ -198,4 +198,106 @@ describe("createGeminiModel", () => {
       code: "UNAVAILABLE",
     } satisfies Partial<ModelError>);
   });
+
+  it("keeps Google's reason when a model is retired, and the default is a current model", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 404,
+              message: "This model models/gemini-2.5-flash is no longer available to new users.",
+            },
+          }),
+          { status: 404 },
+        ),
+      ),
+    );
+    const model = createGeminiModel({
+      apiKey: "test-gemini-key",
+      model: "gemini-2.5-flash",
+      maxTokens: 1024,
+      effort: "low",
+    });
+    await expect(
+      model.generate({
+        system: "sys",
+        messages: [{ role: "user", content: [{ type: "text", text: "hi" }] }],
+        tools: [],
+      }),
+    ).rejects.toMatchObject({
+      code: "UNAVAILABLE",
+      message: expect.stringMatching(/no longer available/),
+    });
+    expect(DEFAULT_GEMINI_MODEL).not.toBe("gemini-2.5-flash");
+    // The default has a real price, not the "unknown model" worst case.
+    const paise = estimateCostPaise(
+      `gemini:${DEFAULT_GEMINI_MODEL}`,
+      { inputTokens: 1_000_000, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 },
+      85,
+    );
+    expect(paise).toBe(2550n); // $0.30 * 85 * 100
+  });
+
+  it("sends each tool call's thought signature back on the next request (Gemini 3+)", async () => {
+    const sse = (chunk: unknown) =>
+      new Response(`data: ${JSON.stringify(chunk)}\n\n`, { status: 200 });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        sse({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    functionCall: { name: "search_projects", args: { city: "Pune" } },
+                    thoughtSignature: "sig-abc",
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(sse({ candidates: [{ content: { parts: [{ text: "Done." }] } }] }));
+    vi.stubGlobal("fetch", fetchMock);
+    const model = createGeminiModel({
+      apiKey: "test-gemini-key",
+      model: DEFAULT_GEMINI_MODEL,
+      maxTokens: 1024,
+      effort: "low",
+    });
+    const first = await model.generate({
+      system: "sys",
+      messages: [{ role: "user", content: [{ type: "text", text: "Pune?" }] }],
+      tools: [],
+    });
+    const call = first.content.find((b) => b.type === "tool_use");
+    expect(call).toMatchObject({ signature: "sig-abc" });
+    // Stored without the raw reply (as the voice text mode does): the signature still goes back.
+    await model.generate({
+      system: "sys",
+      messages: [
+        { role: "user", content: [{ type: "text", text: "Pune?" }] },
+        { role: "assistant", content: first.content },
+        {
+          role: "user",
+          content: [
+            {
+              type: "tool_result",
+              toolUseId: call!.type === "tool_use" ? call!.id : "",
+              content: "{}",
+            },
+          ],
+        },
+      ],
+      tools: [],
+    });
+    const body = JSON.parse(fetchMock.mock.calls[1]![1].body as string) as {
+      contents: Array<{ role: string; parts: Array<Record<string, unknown>> }>;
+    };
+    expect(body.contents[1]!.parts[0]!.thoughtSignature).toBe("sig-abc");
+  });
 });

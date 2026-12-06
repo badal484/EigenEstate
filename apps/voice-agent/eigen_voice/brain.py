@@ -80,6 +80,10 @@ class _ModelTimeout(Exception):
     pass
 
 
+class _ModelFailed(Exception):
+    """The model answered with an error (for example a retired model or a refused key)."""
+
+
 class CallBrain:
     def __init__(
         self,
@@ -331,6 +335,12 @@ class CallBrain:
                 async for say in self.handover("MODEL_FAILED"):
                     yield say
                 return
+            except _ModelFailed:
+                # Retrying will not help (wrong model name, refused key...): hand over at once.
+                await self.gateway.event("MODEL_FAILED")
+                async for say in self.handover("MODEL_FAILED"):
+                    yield say
+                return
             finally:
                 await _aclose(stream)
 
@@ -389,12 +399,18 @@ class CallBrain:
                 return
 
     async def _next(self, stream: AsyncIterator[ModelEvent], first: bool) -> ModelEvent:
-        if not first:
-            return await anext(stream)
         try:
+            if not first:
+                return await anext(stream)
             return await asyncio.wait_for(anext(stream), timeout=self.model_timeout_s)
         except TimeoutError as exc:
+            if not first:
+                raise _ModelFailed(str(exc)) from exc
             raise _ModelTimeout() from exc
+        except StopAsyncIteration:
+            raise
+        except Exception as exc:  # noqa: BLE001 - any model error ends the same safe way
+            raise _ModelFailed(str(exc)) from exc
 
     async def _checked(
         self,
