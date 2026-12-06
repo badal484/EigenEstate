@@ -280,6 +280,7 @@ call" stops every campaign and journey for that contact) and `booking.payment_re
 | `document.classified`         | `documentId`, `type`, `confidence`  | no listener yet                                                                                       |
 | `document.linked`             | `documentId`, `dealId`, `contactId` | worker: checklist items and consistency checks for the deal                                           |
 | `document.extracted`          | `documentId`, `runId`, `fields`     | worker: tells the deal owner that values are waiting for review                                       |
+| `document.original_viewed`    | `documentId`, `reason`              | no listener (the audit row is the record: someone with `documents.view_identity` opened a kept unmasked original) |
 | `document.needs_attention`    | `documentId`, `reason`              | worker: password, better copy or held email; asks a WhatsApp sender for a better copy through the hub |
 | `field.confirmed`             | `documentId`, `fieldId`, `key`      | worker: legal rule engine (deadlines), brokerage terms, completes deadlines, consistency checks       |
 | `field.rejected`              | `documentId`, `fieldId`, `key`      | no listener yet                                                                                       |

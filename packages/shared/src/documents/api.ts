@@ -46,6 +46,8 @@ export const extractedFieldSchema = z.object({
 });
 export type ExtractedFieldView = z.infer<typeof extractedFieldSchema>;
 
+const boxSchema = z.object({ x1: z.number(), y1: z.number(), x2: z.number(), y2: z.number() });
+
 export const documentDetailSchema = documentSummarySchema.extend({
   pages: z.array(
     z.object({
@@ -53,8 +55,15 @@ export const documentDetailSchema = documentSummarySchema.extend({
       text: z.string(),
       language: z.string().nullable(),
       method: z.string(),
+      /** A masked page image exists (GET /documents/:id/pages/:n/image). */
+      hasImage: z.boolean(),
+      /** Masked areas and text blocks on the image (boxes scaled 0..1), for highlighting. */
+      maskedBoxes: z.array(boxSchema),
+      blocks: z.array(z.object({ text: z.string(), box: boxSchema.nullable() })),
     }),
   ),
+  /** The unmasked original may be opened by this person (kept with a reason; audited). */
+  originalViewable: z.boolean(),
   fields: z.array(extractedFieldSchema),
   activity: z.array(
     z.object({

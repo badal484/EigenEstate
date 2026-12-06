@@ -47,8 +47,12 @@ const doc = {
       text: "SPECIMEN. Please pay the amount on or before 20 May 2027.",
       language: "en",
       method: "TEXT_LAYER",
+      hasImage: false,
+      maskedBoxes: [],
+      blocks: [],
     },
   ],
+  originalViewable: false,
   fields: [
     {
       id: fieldId,
@@ -91,6 +95,57 @@ describe("document screens", () => {
     await userEvent.click(screen.getByRole("button", { name: "Accept" }));
     const review = calls.find((c) => c.path === `/documents/fields/${fieldId}/review`);
     expect(review?.body).toEqual({ action: "ACCEPT" });
+  });
+
+  it("the masked page image shows the selected value's quote; no original button by default", async () => {
+    const withImage = {
+      ...doc,
+      pages: [
+        {
+          ...doc.pages[0],
+          hasImage: true,
+          blocks: [
+            { text: "SPECIMEN.", box: { x1: 0.05, y1: 0.1, x2: 0.5, y2: 0.13 } },
+            {
+              text: "Please pay the amount on or before 20 May 2027.",
+              box: { x1: 0.05, y1: 0.2, x2: 0.9, y2: 0.23 },
+            },
+          ],
+        },
+      ],
+    };
+    fakeApi({
+      "GET /auth/session": {
+        status: 200,
+        body: sessionFor({ permissions: [...ROLE_PERMISSIONS.AGENT] }),
+      },
+      [`GET /documents/${docId}`]: { status: 200, body: withImage },
+    });
+    const { container } = renderApp(`/documents/${docId}`);
+    const img = await screen.findByRole("img", { name: "Masked image of page 1" });
+    expect(img.getAttribute("src")).toBe(`/api/v1/documents/${docId}/pages/1/image`);
+    expect(container.querySelectorAll("[data-quote-box]")).toHaveLength(0);
+    await userEvent.click(screen.getByText("20 May 2027"));
+    const boxes = container.querySelectorAll<HTMLElement>("[data-quote-box]");
+    expect(boxes).toHaveLength(1);
+    expect(boxes[0]!.style.top).toBe("20%");
+    expect(screen.queryByRole("button", { name: "Open the unmasked original" })).toBeNull();
+  });
+
+  it("someone allowed sees the audited original button", async () => {
+    const calls = fakeApi({
+      "GET /auth/session": {
+        status: 200,
+        body: sessionFor({ permissions: [...ROLE_PERMISSIONS.OWNER] }),
+      },
+      [`GET /documents/${docId}`]: { status: 200, body: { ...doc, originalViewable: true } },
+    });
+    renderApp(`/documents/${docId}`);
+    expect(
+      await screen.findByRole("button", { name: "Open the unmasked original" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(/recorded in the audit log/).length).toBeGreaterThan(0);
+    expect(calls.some((c) => c.path.endsWith("/original"))).toBe(false);
   });
 
   it("a viewer sees the list but not the upload box", async () => {

@@ -21,6 +21,10 @@ export async function deleteForRetention(
   const keys = await deps.db.withOrg(orgId, async (tx) => {
     const doc = await tx.document.findUnique({ where: { id: documentId } });
     if (!doc || !doc.retentionUntil) return null;
+    const pages = await tx.documentPage.findMany({
+      where: { documentId },
+      select: { imageKey: true },
+    });
     await tx.documentChunk.deleteMany({ where: { documentId } });
     await tx.documentPage.deleteMany({ where: { documentId } });
     await tx.extractedField.deleteMany({ where: { documentId } });
@@ -35,7 +39,22 @@ export async function deleteForRetention(
       },
     });
     await activity(tx, doc, "RETENTION_DELETED", { retentionUntil: doc.retentionUntil });
-    return [doc.originalKey, doc.maskedKey].filter((k): k is string => !!k);
+    const keys = [doc.originalKey, doc.maskedKey, ...pages.map((p) => p.imageKey)].filter(
+      (k): k is string => !!k,
+    );
+    // A split part shares its parent's files: keep any file another record still uses.
+    const used = new Set<string>();
+    for (const key of keys) {
+      const elsewhere =
+        (await tx.document.count({
+          where: { id: { not: documentId }, OR: [{ maskedKey: key }, { originalKey: key }] },
+        })) +
+        (await tx.documentPage.count({
+          where: { imageKey: key, documentId: { not: documentId } },
+        }));
+      if (elsewhere) used.add(key);
+    }
+    return keys.filter((k) => !used.has(k));
   });
   // Files go after the record says so (a failed removal is retried by storage cleanup, and
   // nothing can read them any more: the keys are gone from the record).

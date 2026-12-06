@@ -73,10 +73,11 @@ export async function buildEvidencePack(
     checks: [],
   };
   for (const [i, d] of docs.entries()) {
-    const key = d.maskedKey ?? d.originalKey;
+    // Only the generated masked copy, never an original file.
+    const key = d.maskedKey && d.maskedKey !== d.originalKey ? d.maskedKey : null;
     if (!key) continue;
     const bytes = new Uint8Array(await readStoredFile(deps, input.orgId, key));
-    const ext = d.maskedKey && d.maskedKey !== d.originalKey ? "pdf" : extensionOf(d.fileName);
+    const ext = "pdf";
     const path = `files/${String(i + 1).padStart(2, "0")}-${d.type.toLowerCase()}.${ext}`;
     files[path] = bytes;
     manifest.files.push({
@@ -135,8 +136,6 @@ export async function buildEvidencePack(
   });
   return { zip, manifest, manifestSha256 };
 }
-
-const extensionOf = (name: string) => /\.([a-z0-9]{2,5})$/i.exec(name)?.[1]?.toLowerCase() ?? "bin";
 
 export type EvidenceVerdict =
   | { ok: true; files: number }

@@ -249,3 +249,123 @@ describe("document API", () => {
     expect(saved.idRetentionDays).toBe(30);
   });
 });
+
+describe("masked page images and originals", () => {
+  let scanId: string;
+  let originalBytes: Buffer;
+
+  it("every page has a masked image; it is shown only to people who may see the document", async () => {
+    originalBytes = readFileSync(join(FIXTURES, "02-agreement-for-sale-hi-scan.png"));
+    scanId = (
+      await uploadAndProcess(co.agent1.browser, co.orgId, "02-agreement-for-sale-hi-scan.png", {
+        dealId,
+      })
+    ).id;
+    const detail = expectStatus(await co.agent1.browser.get(api(`/documents/${scanId}`)), 200);
+    expect(detail.pages[0]).toMatchObject({ hasImage: true });
+    expect(detail.pages[0].blocks.length).toBeGreaterThan(0);
+    expect(detail.originalViewable).toBe(false);
+
+    const img = await co.agent1.browser.get(api(`/documents/${scanId}/pages/1/image`));
+    expect(img.statusCode).toBe(200);
+    expect(img.headers["content-type"]).toBe("image/png");
+    expect(img.headers["cache-control"]).toContain("no-store");
+    expect(img.rawPayload.subarray(1, 4).toString()).toBe("PNG");
+    // A new image (re-encoded, no test text riding along), never the uploaded file.
+    expect(img.rawPayload.equals(originalBytes)).toBe(false);
+    expect(img.rawPayload.includes(Buffer.from("eigen-fake-text"))).toBe(false);
+
+    expect(
+      (await co.agent2.browser.get(api(`/documents/${scanId}/pages/1/image`))).statusCode,
+    ).toBe(404);
+    expect(
+      (await other.owner.browser.get(api(`/documents/${scanId}/pages/1/image`))).statusCode,
+    ).toBe(404);
+    expect(
+      (await co.agent1.browser.get(api(`/documents/${scanId}/pages/9/image`))).statusCode,
+    ).toBe(404);
+  });
+
+  it("an identity document's page image needs documents.view_identity", async () => {
+    // The Aadhaar specimen uploaded above (a second upload would be a duplicate).
+    const id = await t.db.withOrg(co.orgId, (tx) =>
+      tx.document.findFirstOrThrow({ where: { sensitivity: "IDENTITY", duplicateOfId: null } }),
+    );
+    expect((await co.owner.browser.get(api(`/documents/${id.id}/pages/1/image`))).statusCode).toBe(
+      200,
+    );
+    expect(
+      (await co.manager.browser.get(api(`/documents/${id.id}/pages/1/image`))).statusCode,
+    ).toBe(404);
+  });
+
+  it("the download is always the generated masked PDF, never the original file", async () => {
+    const { url } = expectStatus(
+      await co.agent1.browser.post(api(`/documents/${scanId}/download-link`), {}),
+      200,
+    ) as { url: string };
+    const res = await co.agent1.browser.get(url.slice(url.indexOf("/api/v1/")));
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["content-type"]).toContain("application/pdf");
+    expect(res.headers["content-disposition"]).toContain(".pdf");
+    expect(res.rawPayload.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(res.rawPayload.includes(originalBytes.subarray(0, 64))).toBe(false);
+  });
+
+  it("nobody can open an original unless it is kept with a reason AND they may see identity documents; each opening is audited", async () => {
+    // Not kept (the default): nobody, not even the owner.
+    expect(errorCode(await co.owner.browser.post(api(`/documents/${scanId}/original`), {}))).toBe(
+      "ORIGINAL_NOT_AVAILABLE",
+    );
+    // Kept with a reason, from now on.
+    expectStatus(
+      await co.owner.browser.patch(api("/documents/settings"), {
+        keepOriginals: true,
+        keepOriginalsReason: "Bank asks for the original scans of loan files",
+      }),
+      200,
+    );
+    const scan = await uploadAndProcess(co.agent1.browser, co.orgId, "05-sale-deed-mr-scan.png", {
+      dealId,
+    });
+    // An agent (no documents.view_identity) is refused, and cannot see the button.
+    expect(
+      (await co.agent1.browser.post(api(`/documents/${scan.id}/original`), {})).statusCode,
+    ).toBe(403);
+    const agentView = expectStatus(await co.agent1.browser.get(api(`/documents/${scan.id}`)), 200);
+    expect(agentView.originalViewable).toBe(false);
+    // The owner may: the exact uploaded file, recorded in the activity and the audit log.
+    const ownerView = expectStatus(await co.owner.browser.get(api(`/documents/${scan.id}`)), 200);
+    expect(ownerView.originalViewable).toBe(true);
+    const res = await co.owner.browser.post(api(`/documents/${scan.id}/original`), {});
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["cache-control"]).toBe("no-store");
+    expect(res.rawPayload.equals(readFileSync(join(FIXTURES, "05-sale-deed-mr-scan.png")))).toBe(
+      true,
+    );
+    const audit = await t.db.withOrg(co.orgId, (tx) =>
+      Promise.all([
+        tx.documentActivity.count({ where: { documentId: scan.id, action: "ORIGINAL_VIEWED" } }),
+        tx.outboxEvent.count({
+          where: {
+            type: "document.original_viewed",
+            payload: { path: ["documentId"], equals: scan.id },
+          },
+        }),
+      ]),
+    );
+    expect(audit).toEqual([1, 1]);
+    // Another company: not found.
+    expect(
+      (await other.owner.browser.post(api(`/documents/${scan.id}/original`), {})).statusCode,
+    ).toBe(404);
+    // Keeping switched off again: refused at once.
+    expectStatus(
+      await co.owner.browser.patch(api("/documents/settings"), { keepOriginals: false }),
+      200,
+    );
+    expect(errorCode(await co.owner.browser.post(api(`/documents/${scan.id}/original`), {}))).toBe(
+      "ORIGINAL_NOT_AVAILABLE",
+    );
+  });
+});

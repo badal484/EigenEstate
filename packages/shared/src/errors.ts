@@ -73,6 +73,7 @@ export const ErrorCode = {
   DOCUMENT_TYPE_NOT_ALLOWED: "DOCUMENT_TYPE_NOT_ALLOWED",
   DOCUMENT_NOT_READY: "DOCUMENT_NOT_READY",
   DOCUMENT_BLOCKED: "DOCUMENT_BLOCKED",
+  ORIGINAL_NOT_AVAILABLE: "ORIGINAL_NOT_AVAILABLE",
   DOCUMENT_PASSWORD_WRONG: "DOCUMENT_PASSWORD_WRONG",
   QUOTE_NOT_FOUND: "QUOTE_NOT_FOUND",
   FIELD_ALREADY_REVIEWED: "FIELD_ALREADY_REVIEWED",
@@ -154,6 +155,7 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   DOCUMENT_TYPE_NOT_ALLOWED: 415,
   DOCUMENT_NOT_READY: 409,
   DOCUMENT_BLOCKED: 423,
+  ORIGINAL_NOT_AVAILABLE: 409,
   DOCUMENT_PASSWORD_WRONG: 400,
   QUOTE_NOT_FOUND: 400,
   FIELD_ALREADY_REVIEWED: 409,
@@ -273,6 +275,8 @@ const en: Messages = {
     "This file type is not accepted. Use PDF, JPG, PNG, HEIC, TIFF or DOCX.",
   DOCUMENT_NOT_READY: "This document is not ready yet (it is being checked or read).",
   DOCUMENT_BLOCKED: "This document cannot be opened: the virus check did not pass.",
+  ORIGINAL_NOT_AVAILABLE:
+    "The unmasked original is not kept. Only the masked copy can be viewed or downloaded.",
   DOCUMENT_PASSWORD_WRONG: "That password did not open the file. Try again.",
   QUOTE_NOT_FOUND: "The value must match words on the page, or add a note explaining the change.",
   FIELD_ALREADY_REVIEWED: "This value was already reviewed.",
@@ -359,6 +363,8 @@ const hi: Messages = {
     "यह फ़ाइल प्रकार स्वीकार नहीं है। PDF, JPG, PNG, HEIC, TIFF या DOCX का उपयोग करें।",
   DOCUMENT_NOT_READY: "यह दस्तावेज़ अभी तैयार नहीं है (इसकी जाँच या पढ़ाई चल रही है)।",
   DOCUMENT_BLOCKED: "यह दस्तावेज़ नहीं खोला जा सकता: वायरस जाँच पास नहीं हुई।",
+  ORIGINAL_NOT_AVAILABLE:
+    "बिना छिपाई गई मूल फ़ाइल रखी नहीं जाती। केवल छिपाई गई प्रति ही देखी या डाउनलोड की जा सकती है।",
   DOCUMENT_PASSWORD_WRONG: "इस पासवर्ड से फ़ाइल नहीं खुली। फिर से कोशिश करें।",
   QUOTE_NOT_FOUND: "मान पेज पर लिखे शब्दों से मेल खाना चाहिए, या बदलाव समझाने वाला नोट जोड़ें।",
   FIELD_ALREADY_REVIEWED: "इस मान की समीक्षा पहले ही हो चुकी है।",

@@ -84,6 +84,26 @@ const proposedCount = {
 } as const;
 
 /** Identity documents (Aadhaar, PAN cards) need their own permission, even to be listed. */
+interface Box {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
+type Tx = Parameters<Parameters<AppContext["db"]["withMember"]>[1]>[0];
+
+/**
+ * The unmasked original can be opened only when the company keeps originals WITH a reason and
+ * the person has documents.view_identity (every opening is audited). Otherwise nobody can.
+ */
+async function originalViewable(tx: Tx, m: MemberAuth, d: Document): Promise<boolean> {
+  if (!d.originalKey || !hasPermission(m.role, "documents.view_identity")) return false;
+  if (["PENDING_SCAN", "INFECTED", "HELD"].includes(d.status)) return false;
+  const s = await tx.documentSettings.findUnique({ where: { organizationId: m.orgId } });
+  return Boolean(s?.keepOriginals && s.keepOriginalsReason?.trim());
+}
+
 function identityFilter(m: MemberAuth): Prisma.DocumentWhereInput {
   return hasPermission(m.role, "documents.view_identity")
     ? {}
@@ -252,7 +272,11 @@ export const documentRoutes =
               text: p.text,
               language: p.language,
               method: p.method,
+              hasImage: Boolean(p.imageKey),
+              maskedBoxes: p.maskedBoxes as unknown as Box[],
+              blocks: p.blocks as unknown as Array<{ text: string; box: Box | null }>,
             })),
+            originalViewable: await originalViewable(tx, m, d),
             fields: fields.map(fieldView),
             activity: activity.map((a) => ({
               action: a.action,
@@ -383,7 +407,8 @@ export const documentRoutes =
           ),
         );
         if (d.status === "INFECTED") throw new AppError(ErrorCode.DOCUMENT_BLOCKED);
-        if (!d.maskedKey) throw new AppError(ErrorCode.DOCUMENT_NOT_READY);
+        if (!d.maskedKey || d.maskedKey === d.originalKey)
+          throw new AppError(ErrorCode.DOCUMENT_NOT_READY);
         const token = signToken(
           ctx.env.DOCUMENT_LINK_SECRET,
           LINK_PURPOSE,
@@ -419,15 +444,99 @@ export const documentRoutes =
             tx.document.findFirst({ where: { id: data.d, ...identityFilter(m) } }),
           ),
         );
-        if (!d.maskedKey || d.status === "INFECTED") throw new AppError(ErrorCode.DOCUMENT_BLOCKED);
+        if (d.status === "INFECTED") throw new AppError(ErrorCode.DOCUMENT_BLOCKED);
+        // Only the generated masked copy is ever downloaded, never the original file.
+        if (!d.maskedKey || d.maskedKey === d.originalKey)
+          throw new AppError(ErrorCode.DOCUMENT_NOT_READY);
         const bytes = await readStoredFile(deps, m.orgId, d.maskedKey);
-        const pdf = d.maskedKey !== d.originalKey;
-        const name = pdf ? d.fileName.replace(/\.[a-z0-9]+$/i, "") + ".pdf" : d.fileName;
+        const name = d.fileName.replace(/\.[a-z0-9]+$/i, "") + ".pdf";
         return reply
-          .header("content-type", pdf ? "application/pdf" : d.contentType)
+          .header("content-type", "application/pdf")
           .header(
             "content-disposition",
             `attachment; filename="${name.replace(/[^\w.\- ]/g, "_")}"`,
+          )
+          .header("x-content-type-options", "nosniff")
+          .header("cache-control", "no-store")
+          .send(bytes);
+      },
+    );
+
+    app.get(
+      "/documents/:id/pages/:page/image",
+      {
+        schema: {
+          tags,
+          summary: "A masked page image (black boxes over Aadhaar numbers and QR codes)",
+          params: z.object({ id: z.uuid(), page: z.coerce.number().int().min(1).max(10_000) }),
+        },
+      },
+      async (req, reply) => {
+        const m = requireMember(req, "documents.view");
+        const page = await db.withMember(m, async (tx) => {
+          const d = found(
+            await tx.document.findFirst({ where: { id: req.params.id, ...identityFilter(m) } }),
+          );
+          if (["PENDING_SCAN", "INFECTED", "HELD"].includes(d.status))
+            throw new AppError(ErrorCode.DOCUMENT_BLOCKED);
+          return found(
+            await tx.documentPage.findFirst({
+              where: { documentId: d.id, pageNumber: req.params.page, imageKey: { not: null } },
+            }),
+          );
+        });
+        const bytes = await readStoredFile(deps, m.orgId, page.imageKey!);
+        return reply
+          .header("content-type", "image/png")
+          .header("x-content-type-options", "nosniff")
+          .header("cache-control", "private, no-store")
+          .send(bytes);
+      },
+    );
+
+    app.post(
+      "/documents/:id/original",
+      {
+        schema: {
+          tags,
+          summary:
+            "The unmasked original (only when kept with a reason; needs documents.view_identity; audited)",
+          params: idParamsSchema,
+        },
+      },
+      async (req, reply) => {
+        const m = requireMember(req, "documents.view_identity");
+        const d = await db.withMember(m, async (tx) => {
+          const doc = found(await tx.document.findFirst({ where: { id: req.params.id } }));
+          if (!(await originalViewable(tx, m, doc)))
+            throw new AppError(ErrorCode.ORIGINAL_NOT_AVAILABLE);
+          const s = await tx.documentSettings.findUniqueOrThrow({
+            where: { organizationId: m.orgId },
+          });
+          await tx.documentActivity.create({
+            data: {
+              organizationId: m.orgId,
+              documentId: doc.id,
+              action: "ORIGINAL_VIEWED",
+              detail: {},
+              actorUserId: m.userId,
+            },
+          });
+          await emitEvent(tx, {
+            type: "document.original_viewed",
+            organizationId: m.orgId,
+            payload: { documentId: doc.id, reason: (s.keepOriginalsReason ?? "").slice(0, 300) },
+            actor: actorOf(m.auth),
+            entity: { type: "document", id: doc.id },
+          });
+          return doc;
+        });
+        const bytes = await readStoredFile(deps, m.orgId, d.originalKey!);
+        return reply
+          .header("content-type", d.contentType)
+          .header(
+            "content-disposition",
+            `attachment; filename="${d.fileName.replace(/[^\w.\- ]/g, "_")}"`,
           )
           .header("x-content-type-options", "nosniff")
           .header("cache-control", "no-store")
@@ -714,10 +823,7 @@ async function tx_activity(ctx: AppContext, m: MemberAuth, documentId: string, a
   );
 }
 
-async function settingsView(
-  tx: Parameters<Parameters<AppContext["db"]["withMember"]>[1]>[0],
-  orgId: string,
-) {
+async function settingsView(tx: Tx, orgId: string) {
   const s =
     (await tx.documentSettings.findUnique({ where: { organizationId: orgId } })) ??
     (await tx.documentSettings.create({ data: { organizationId: orgId } }));

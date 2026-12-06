@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams, useSearchParams } from "react-router";
-import type { DocumentDetail, ExtractedFieldView } from "@eigen/shared";
+import { API_PREFIX, type DocumentDetail, type ExtractedFieldView } from "@eigen/shared";
 import {
   Alert,
   Button,
@@ -38,6 +38,47 @@ function PageText({ text, quote }: { text: string; quote?: string }) {
       <mark className="rounded bg-amber-200 px-0.5 dark:bg-amber-700/60">{quote}</mark>
       {text.slice(at + quote.length)}
     </>
+  );
+}
+
+type DocPage = DocumentDetail["pages"][number];
+const squash = (x: string) => x.replace(/\s+/g, " ").trim();
+
+/**
+ * The masked page image (black boxes are burned into it) with the selected value's quote
+ * highlighted where its text blocks are on the page.
+ */
+function PageImage({ docId, page, quote }: { docId: string; page: DocPage; quote?: string }) {
+  const { t } = useTranslation();
+  const q = quote ? squash(quote) : "";
+  const hits = q
+    ? page.blocks.filter((b) => {
+        const text = squash(b.text);
+        return b.box && text.length >= 3 && (text.includes(q) || q.includes(text));
+      })
+    : [];
+  return (
+    <div className="relative w-full overflow-hidden rounded-md border border-slate-200 dark:border-slate-800">
+      <img
+        src={`${API_PREFIX}/documents/${docId}/pages/${page.pageNumber}/image`}
+        alt={t("documents.detail.pageImage", { page: page.pageNumber })}
+        className="block w-full"
+      />
+      {hits.map((b, i) => (
+        <span
+          key={i}
+          data-quote-box=""
+          aria-hidden="true"
+          className="pointer-events-none absolute rounded-sm bg-amber-300/40 ring-2 ring-amber-500"
+          style={{
+            left: `${b.box!.x1 * 100}%`,
+            top: `${b.box!.y1 * 100}%`,
+            width: `${(b.box!.x2 - b.box!.x1) * 100}%`,
+            height: `${(b.box!.y2 - b.box!.y1) * 100}%`,
+          }}
+        />
+      ))}
+    </div>
   );
 }
 
@@ -385,6 +426,21 @@ export function DocumentDetailPage() {
       setLinkError(errorText(e));
     }
   };
+  const openOriginal = async () => {
+    setLinkError(null);
+    try {
+      const blob = await api.download(`/documents/${d.id}/original`);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = d.fileName;
+      a.click();
+      URL.revokeObjectURL(url);
+      void doc.refetch();
+    } catch (e) {
+      setLinkError(errorText(e));
+    }
+  };
   const facts: Array<[string, ReactNode]> = [
     [t("documents.detail.type"), dt("type", d.type)],
     [t("documents.list.status"), <DocumentStatusBadge key="s" status={d.status} />],
@@ -408,13 +464,31 @@ export function DocumentDetailPage() {
         title={d.fileName}
         intro={dt("type", d.type)}
         actions={
-          d.status === "READY" ? (
-            <Button variant="secondary" onClick={() => void download()}>
-              {t("documents.detail.download")}
-            </Button>
+          d.status === "READY" || d.originalViewable ? (
+            <div className="flex flex-wrap gap-2">
+              {d.status === "READY" && (
+                <Button variant="secondary" onClick={() => void download()}>
+                  {t("documents.detail.download")}
+                </Button>
+              )}
+              {d.originalViewable && (
+                <Button
+                  variant="ghost"
+                  title={t("documents.detail.originalNotice")}
+                  onClick={() => void openOriginal()}
+                >
+                  {t("documents.detail.openOriginal")}
+                </Button>
+              )}
+            </div>
           ) : undefined
         }
       />
+      {d.originalViewable && (
+        <p className="text-xs text-slate-600 dark:text-slate-400">
+          {t("documents.detail.originalNotice")}
+        </p>
+      )}
       {linkError && <Alert tone="error">{linkError}</Alert>}
       <NeedsAction d={d} invalidate={key} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -441,6 +515,19 @@ export function DocumentDetailPage() {
                     </Button>
                   ))}
                 </div>
+                {shown?.hasImage && (
+                  <>
+                    <PageImage
+                      docId={d.id}
+                      page={shown}
+                      quote={current?.page === shown.pageNumber ? current.quote : undefined}
+                    />
+                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                      {t("documents.detail.imageNotice")}
+                    </p>
+                    <h3 className="text-sm font-medium">{t("documents.detail.showText")}</h3>
+                  </>
+                )}
                 <p className="text-xs text-slate-600 dark:text-slate-400">
                   {t("documents.detail.maskedNotice")}
                 </p>

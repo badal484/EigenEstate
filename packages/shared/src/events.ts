@@ -603,6 +603,10 @@ export const EVENT_DEFINITIONS = {
     scope: "organization",
     payload: z.object({ documentId: id, runId: id, fields: z.number().int().nonnegative() }),
   },
+  "document.original_viewed": {
+    scope: "organization",
+    payload: z.object({ documentId: id, reason: z.string().max(300) }),
+  },
   "document.needs_attention": {
     scope: "organization",
     payload: z.object({ documentId: id, reason: z.string().max(60) }),

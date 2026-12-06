@@ -3106,7 +3106,12 @@
       "suggestions": "Possible deals",
       "linkThis": "Link to this deal",
       "linkSaved": "Saved.",
-      "changeType": "Change type"
+      "changeType": "Change type",
+      "pageImage": "Masked image of page {{page}}",
+      "imageNotice": "Black boxes hide Aadhaar numbers and QR codes. The highlighted area is the quote of the selected value.",
+      "showText": "Page text",
+      "openOriginal": "Open the unmasked original",
+      "originalNotice": "Kept because of your company's reason. Opening it is recorded in the audit log."
     },
     "review": {
       "title": "Values to check",

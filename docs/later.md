@@ -18,8 +18,6 @@ rule, the grounding check, payment correctness and security.
 - Deal documents kept for "N years after the deal closes": the setting is saved, but only identity
   documents are deleted on their date today.
 - Page allowance alerts at 80% and 100%. Today documents simply wait once the allowance is used.
-- Page images with black boxes over masked numbers. The review screen shows the masked page text
-  with the quote highlighted.
 - Keyboard shortcuts on the review screen are J and K only (next and previous value).
 - Browser test for the full partner journey (booking, confirmed agreement, invoiceable brokerage)
   and for the buyer asking on WhatsApp; both are covered by integration tests and advisor evals.

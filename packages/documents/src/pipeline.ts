@@ -885,6 +885,9 @@ export async function understand(
               quality: p.quality,
               language: p.language,
               maskedBoxes: p.maskedBoxes as Prisma.InputJsonValue,
+              // The part shows the parent's masked page image (never removed while used).
+              imageKey: p.imageKey,
+              blocks: p.blocks as Prisma.InputJsonValue,
             },
           });
         }
