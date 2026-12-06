@@ -1020,6 +1020,10 @@ model Contact {
   preferredLocale       String     @default("en") @map("preferred_locale")
   /// Who set the language: DEFAULT (never chosen), USER, IMPORT, AI_ADVISOR (from the first clear messages).
   preferredLocaleSource String     @default("DEFAULT") @map("preferred_locale_source")
+  relationshipSummary   String?    @map("relationship_summary")
+  relationshipSummaryVersion Int   @default(0) @map("relationship_summary_version")
+  relationshipSummaryUpdatedAt DateTime? @map("relationship_summary_updated_at") @db.Timestamptz(3)
+  formOfAddress         String?    @map("form_of_address")
   city                  String?
   source                LeadSource @default(OTHER)
   sourceDetail          String?    @map("source_detail")
@@ -2560,6 +2564,10 @@ model VoiceSettings {
   pronunciations         Json     @default("[]")
   /// [{ name, phone, userId, teamId, locales, hours }]: people calls can be transferred to.
   transferList           Json     @default("[]") @map("transfer_list")
+  speechSpeed            Float    @default(1.0) @map("speech_speed")
+  speechWarmth           String   @default("warm") @map("speech_warmth")
+  vadSensitivity         String   @default("normal") @map("vad_sensitivity")
+  noiseProfile           String   @default("phone") @map("noise_profile")
   createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt              DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -2612,6 +2620,15 @@ model Call {
   /// company key; erased when the call ends.
   sealedVault       String?         @map("sealed_vault")
   afterCallDoneAt   DateTime?       @map("after_call_done_at") @db.Timestamptz(3)
+  playbookGoal      String?         @map("playbook_goal")
+  playbookStage     String?         @map("playbook_stage")
+  briefing          Json?
+  qualityScore      Int?            @map("quality_score")
+  qualityBreakdown  Json?           @map("quality_breakdown")
+  coachingNotes     String?         @map("coaching_notes")
+  needsCoaching     Boolean         @default(false) @map("needs_coaching")
+  latencyP50Ms      Int?            @map("latency_p50_ms")
+  latencyP95Ms      Int?            @map("latency_p95_ms")
   createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -2641,6 +2658,8 @@ model CallTurn {
   groundingMs     Int?        @map("grounding_ms")
   ttsFirstAudioMs Int?        @map("tts_first_audio_ms")
   totalMs         Int?        @map("total_ms")
+  playbookStage   String?     @map("playbook_stage")
+  bargeIn         Boolean     @default(false) @map("barge_in")
   /// PASSED, PASSED_ON_RETRY, FAILED, NOT_NEEDED (agent lines).
   grounding       String?
   groundingMisses Json        @default("[]") @map("grounding_misses")

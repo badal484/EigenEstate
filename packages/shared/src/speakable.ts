@@ -641,3 +641,42 @@ export function addSpeakable<T>(value: T, locale: string, now: Date = new Date()
   }
   return out as T;
 }
+
+const SQFT_LABEL: Record<string, string> = {
+  en: "square feet",
+  hi: "वर्ग फुट",
+  mr: "चौरस फूट",
+  gu: "ચોરસ ફૂટ",
+  ta: "சதுர அடி",
+  te: "చదరపు అడుగులు",
+  kn: "ಚದರ ಅಡಿ",
+  bn: "বর্গফুট",
+  ml: "ചതുരശ്ര അടി",
+  pa: "ਵਰਗ ਫੁੱਟ",
+  or: "ବର୍ଗ ଫୁଟ",
+};
+
+/**
+ * Formats an agent sentence for natural speech before TTS: expands abbreviations (`BHK`,
+ * `RERA`, `OC`, `EMI`, `sq ft`) and ₹ amounts written in digits so TTS reads them naturally.
+ */
+export function prepareSpeakableSentence(text: string, locale: string): string {
+  const sqft = SQFT_LABEL[locale] ?? SQFT_LABEL.en;
+  let out = text
+    .replace(/\b(\d+)\s*BHK\b/gi, "$1 B H K")
+    .replace(/\bBHK\b/gi, "B H K")
+    .replace(/\bRERA\b/g, "R E R A")
+    .replace(/\bEMI\b/g, "E M I")
+    .replace(/\bOC\b/g, "O C")
+    .replace(/\bCC\b/g, "C C")
+    .replace(/\bsq\.?\s*ft\.?\b/gi, sqft);
+  out = out.replace(/₹\s*([\d,]+(?:\.\d+)?)\s*(crore|lakh|cr|L)?/gi, (_m, numStr: string, unit?: string) => {
+    const clean = Number(numStr.replace(/,/g, ""));
+    if (!Number.isFinite(clean)) return _m;
+    const u = unit?.toLowerCase();
+    if (u === "crore" || u === "cr") return speakMoney(String(Math.round(clean * 10_000_000 * 100)), locale);
+    if (u === "lakh" || u === "l") return speakMoney(String(Math.round(clean * 100_000 * 100)), locale);
+    return speakMoney(String(Math.round(clean * 100)), locale);
+  });
+  return out.replace(/\s+/g, " ").trim();
+}

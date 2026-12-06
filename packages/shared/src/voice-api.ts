@@ -208,6 +208,10 @@ export const DEFAULT_VOICES: Record<string, string> = {
   or: "ishita",
 };
 
+export const SPEECH_WARMTH_VALUES = ["calm", "warm", "energetic"] as const;
+export const VAD_SENSITIVITY_VALUES = ["low", "normal", "high"] as const;
+export const NOISE_PROFILE_VALUES = ["quiet", "phone", "noisy"] as const;
+
 export const voiceSettingsSchema = z.object({
   /** Voice name per language (Sarvam Bulbul speakers). */
   voices: z.partialRecord(z.enum(LOCALE_CODES), z.string()),
@@ -220,6 +224,10 @@ export const voiceSettingsSchema = z.object({
   silenceMaxPrompts: z.number().int(),
   pronunciations: z.array(pronunciationSchema),
   transferList: z.array(transferTargetSchema),
+  speechSpeed: z.number().min(0.75).max(1.3).default(1.0),
+  speechWarmth: z.enum(SPEECH_WARMTH_VALUES).default("warm"),
+  vadSensitivity: z.enum(VAD_SENSITIVITY_VALUES).default("normal"),
+  noiseProfile: z.enum(NOISE_PROFILE_VALUES).default("phone"),
   /** Read-only: the fillers per language (prompts/advisor/<version>/voice/fillers). */
   fillers: z.record(z.string(), z.array(z.string())),
   /** Read-only: what the voice agent uses. */
@@ -238,6 +246,10 @@ export const voiceSettingsBodySchema = z.object({
   silenceMaxPrompts: z.number().int().min(1).max(5),
   pronunciations: z.array(pronunciationSchema).max(200),
   transferList: z.array(transferTargetSchema).max(50),
+  speechSpeed: z.number().min(0.75).max(1.3).default(1.0),
+  speechWarmth: z.enum(SPEECH_WARMTH_VALUES).default("warm"),
+  vadSensitivity: z.enum(VAD_SENSITIVITY_VALUES).default("normal"),
+  noiseProfile: z.enum(NOISE_PROFILE_VALUES).default("phone"),
 });
 
 export const turnMetricsSchema = z.object({
@@ -258,6 +270,8 @@ export const callTurnSchema = z.object({
   atMs: z.number().int(),
   metrics: turnMetricsSchema.nullable(),
   grounding: z.string().nullable(),
+  playbookStage: z.string().nullable().optional(),
+  bargeIn: z.boolean().optional(),
   tools: z.array(z.object({ name: z.string(), ok: z.boolean(), ms: z.number().int() })),
 });
 
@@ -284,8 +298,21 @@ export const callSummarySchema = z.object({
   languages: z.array(z.string()),
   testMode: z.boolean(),
   costMinor: paise,
+  qualityScore: z.number().int().nullable().optional(),
+  needsCoaching: z.boolean().optional(),
 });
 export type CallSummary = z.infer<typeof callSummarySchema>;
+
+export const qualityBreakdownSchema = z.object({
+  greetingAndDisclosure: z.number().int().min(0).max(15),
+  noRepeatQuestions: z.number().int().min(0).max(15),
+  languageMatch: z.number().int().min(0).max(15),
+  groundingAndAccuracy: z.number().int().min(0).max(20),
+  clearNextStep: z.number().int().min(0).max(15),
+  warmthAndConciseness: z.number().int().min(0).max(10),
+  compliance: z.number().int().min(0).max(10),
+});
+export type QualityBreakdown = z.infer<typeof qualityBreakdownSchema>;
 
 export const callDetailSchema = callSummarySchema.extend({
   endedAt: iso.nullable(),
@@ -305,6 +332,15 @@ export const callDetailSchema = callSummarySchema.extend({
   failureReason: z.string().nullable(),
   afterCallDone: z.boolean(),
   advisorSessionId: z.uuid().nullable(),
+  playbookGoal: z.string().nullable().optional(),
+  playbookStage: z.string().nullable().optional(),
+  briefing: z.record(z.string(), z.unknown()).nullable().optional(),
+  qualityScore: z.number().int().nullable().optional(),
+  qualityBreakdown: qualityBreakdownSchema.nullable().optional(),
+  coachingNotes: z.string().nullable().optional(),
+  needsCoaching: z.boolean().optional(),
+  latencyP50Ms: z.number().int().nullable().optional(),
+  latencyP95Ms: z.number().int().nullable().optional(),
 });
 export type CallDetail = z.infer<typeof callDetailSchema>;
 
@@ -347,5 +383,5 @@ export const voiceHealthSchema = z.object({
 });
 export type VoiceHealth = z.infer<typeof voiceHealthSchema>;
 
-/** Latency targets for "caller stops talking -> agent starts talking". */
-export const VOICE_LATENCY_TARGETS = { p50Ms: 1500, p95Ms: 2500 } as const;
+/** Latency targets for "caller stops talking -> agent starts talking" (Prompt 12: <800ms target). */
+export const VOICE_LATENCY_TARGETS = { p50Ms: 800, p95Ms: 1200 } as const;
