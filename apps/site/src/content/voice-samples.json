@@ -1,0 +1,25 @@
+{
+  "note": "Text of the four 'Hear the advisor' samples on the home page. Fake demo data only. The Hindi, Marathi and Tamil lines need a native speaker's review. Regenerate with: pnpm site:voices",
+  "samples": [
+    {
+      "id": "hi",
+      "locale": "hi",
+      "text": "नमस्ते, मैं Riverside Greens की AI सहायक हूँ। वाकड में 2BHK घर अठहत्तर लाख रुपये से शुरू होते हैं, और कब्ज़ा दिसंबर दो हज़ार सत्ताईस में मिलेगा। क्या मैं शनिवार सुबह ग्यारह बजे आपकी साइट विज़िट बुक कर दूँ?"
+    },
+    {
+      "id": "mr",
+      "locale": "mr",
+      "text": "नमस्कार, मी Riverside Greens ची AI सहाय्यक आहे. वाकडमध्ये 2BHK घरे अठ्ठ्याहत्तर लाख रुपयांपासून सुरू होतात, आणि ताबा डिसेंबर दोन हजार सत्तावीसमध्ये मिळेल. शनिवारी सकाळी अकरा वाजता तुमची साइट भेट बुक करू का?"
+    },
+    {
+      "id": "ta",
+      "locale": "ta",
+      "text": "வணக்கம், நான் Riverside Greens இன் AI உதவியாளர். உங்கள் அடுத்த தவணை ஜனவரி பன்னிரண்டு அன்று, இரண்டு லட்சத்து ஐம்பதாயிரம் ரூபாய். இது உங்கள் ஒப்பந்தத்தின் பதினான்காம் பக்கத்தில் உள்ளது. ரசீது வந்தவுடன் நினைவூட்டல்கள் நின்றுவிடும்."
+    },
+    {
+      "id": "en",
+      "locale": "en",
+      "text": "Hello, I'm the AI assistant for Riverside Greens. Two-bedroom homes in Wakad start at seventy-eight lakh rupees, with possession in December twenty twenty-seven. Shall I book a site visit for Saturday at eleven in the morning?"
+    }
+  ]
+}

@@ -1,59 +1,89 @@
-import { mkdirSync } from "node:fs";
+/**
+ * Builds the Open Graph images (1200 x 630) from the home page hero: the lockup, the headline and
+ * the peach glow, in the site's own fonts and design tokens. Renders with Playwright (from e2e).
+ *
+ *   node apps/site/scripts/generate-og.mjs
+ *
+ * og-en.png: English (home and English pages). og-hi.png: the Hindi pages.
+ */
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-
-const require = createRequire(import.meta.url);
-const astroRequire = createRequire(require.resolve("astro/package.json"));
-const sharp = astroRequire("sharp");
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const outDir = resolve(here, "../public/og");
+const site = resolve(here, "..");
+const root = resolve(site, "../..");
+const require = createRequire(resolve(root, "e2e/package.json"));
+const { chromium } = require("@playwright/test");
+
+const outDir = resolve(site, "public/og");
 mkdirSync(outDir, { recursive: true });
+const tokens = readFileSync(resolve(root, "packages/ui/src/tokens.css"), "utf8");
+const fonts = readFileSync(resolve(site, "src/styles/fonts.css"), "utf8").replaceAll(
+  'url("/fonts/',
+  `url("${pathToFileURL(resolve(site, "public/fonts")).href}/`,
+);
+const logo = pathToFileURL(resolve(site, "public/brand/eigen-estate-lockup-black.png")).href;
 
-function svgCard({ title, subtitle, badge }) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#f0fdfa" />
-      <stop offset="100%" stop-color="#ffffff" />
-    </linearGradient>
-  </defs>
-  <rect width="1200" height="630" fill="url(#bg)" />
-  <rect x="0" y="0" width="1200" height="10" fill="#0d9488" />
-  <rect x="80" y="80" width="64" height="64" rx="14" fill="#0d9488" />
-  <text x="112" y="124" font-family="Inter, sans-serif" font-size="36" font-weight="700" fill="#ffffff" text-anchor="middle">E</text>
-  <text x="164" y="124" font-family="Inter, sans-serif" font-size="32" font-weight="700" fill="#0f172a">Eigen Estate</text>
-  <rect x="80" y="185" width="440" height="38" rx="19" fill="#ccfbf1" />
-  <text x="102" y="210" font-family="Inter, sans-serif" font-size="18" font-weight="600" fill="#115e59">${badge}</text>
-  <text x="80" y="300" font-family="Inter, sans-serif" font-size="52" font-weight="700" fill="#0f172a">${title}</text>
-  <text x="80" y="370" font-family="Inter, sans-serif" font-size="28" font-weight="400" fill="#334155">${subtitle}</text>
-  <text x="80" y="545" font-family="Inter, sans-serif" font-size="22" font-weight="600" fill="#0f766e">11 Indian Languages · Voice, WhatsApp &amp; Web Chat · Data in India</text>
-</svg>`;
+const CARDS = [
+  {
+    file: "og-en.png",
+    lang: "en",
+    line1: "Your sales team,",
+    line2: "now fluent in",
+    word: "11 Indian languages",
+    sub: "The AI property advisor for Indian real estate",
+  },
+  {
+    file: "og-hi.png",
+    lang: "hi",
+    line1: "आपकी सेल्स टीम,",
+    line2: "अब बोले",
+    word: "11 भारतीय भाषाएँ",
+    sub: "भारतीय रियल एस्टेट के लिए AI प्रॉपर्टी एडवाइज़र",
+  },
+];
+
+const html = (c) => `<!doctype html><html lang="${c.lang}"><head><meta charset="utf-8"><style>
+${tokens}
+${fonts}
+html, body { margin: 0; }
+body {
+  width: 1200px; height: 630px; box-sizing: border-box; padding: var(--space-16) var(--space-20, 80px);
+  background: radial-gradient(var(--site-size-900) var(--site-size-520) at 85% 15%, var(--brand-peach) 0%,
+    color-mix(in srgb, var(--brand-peach) 45%, transparent) 34%,
+    color-mix(in srgb, var(--brand-sand) 35%, transparent) 58%, transparent 78%), var(--surface-0);
+  color: var(--ink); font-family: var(--font-site-sans);
+  display: flex; flex-direction: column; justify-content: space-between;
 }
+img { height: var(--site-size-44); width: auto; align-self: flex-start; }
+h1 { margin: 0; font-family: var(--font-site-display); font-weight: 600;
+  font-size: var(--site-text-68); line-height: var(--site-leading-70); letter-spacing: -0.03em; }
+h1 span { color: var(--brand-marigold); display: block; }
+p { margin: 0; font-size: var(--site-text-24); color: var(--ink-muted); }
+</style></head><body>
+<img src="${logo}" alt="">
+<h1>${c.line1}<br>${c.line2}<span>${c.word}</span></h1>
+<p>${c.sub}</p>
+</body></html>`;
 
-await sharp(
-  Buffer.from(
-    svgCard({
-      badge: "AI Property Advisor &amp; Real Estate CRM",
-      title: "Talk to every buyer in their language.",
-      subtitle: "Voice calls, WhatsApp, CRM, and Document Intelligence in one workspace.",
-    }),
-  ),
-)
-  .png()
-  .toFile(resolve(outDir, "og-en.png"));
-
-await sharp(
-  Buffer.from(
-    svgCard({
-      badge: "Eigen Estate — Indian Real Estate SaaS",
-      title: "Eigen Estate (Hindi &amp; 11 Languages)",
-      subtitle: "AI Property Advisor on Calls &amp; WhatsApp + CRM + Document Intelligence.",
-    }),
-  ),
-)
-  .png()
-  .toFile(resolve(outDir, "og-hi.png"));
-
+// Opened as a file page (not setContent), so the file:// fonts and logo are allowed to load.
+const tmp = mkdtempSync(join(tmpdir(), "eigen-og-"));
+const browser = await chromium.launch();
+try {
+  for (const c of CARDS) {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+    const file = join(tmp, `${c.lang}.html`);
+    writeFileSync(file, html(c));
+    await page.goto(pathToFileURL(file).href, { waitUntil: "load" });
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: resolve(outDir, c.file) });
+    await page.close();
+  }
+} finally {
+  await browser.close();
+  rmSync(tmp, { recursive: true, force: true });
+}
 console.log(`Generated OG images in ${outDir}`);

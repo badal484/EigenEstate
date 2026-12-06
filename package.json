@@ -24,6 +24,7 @@
     "voice:livekit": "livekit-server --config infra/livekit/livekit.native.yaml",
     "voice:dev": "cd apps/voice-agent && uv run --env-file ../../.env python -m eigen_voice.main dev",
     "voice:download-files": "cd apps/voice-agent && uv run --env-file ../../.env python -m eigen_voice.main download-files",
+    "site:voices": "cd apps/voice-agent && uv run --env-file ../../.env python -m eigen_voice.make_site_samples",
     "test:voice": "cd apps/voice-agent && uv run ruff check . && uv run ruff format --check . && uv run pyright && uv run pytest -q",
     "infra:up": "docker compose up -d --wait postgres minio mailpit && docker compose --profile init run --rm minio-init",
     "infra:down": "docker compose --profile init down",
