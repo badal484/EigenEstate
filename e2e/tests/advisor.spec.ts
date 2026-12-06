@@ -87,6 +87,15 @@ test("a WhatsApp customer asks in Hindi for a 2 BHK under ₹80 lakh and books a
 
   // The visit is in the CRM, and the confirmation went through the notification hub.
   await page.goto("/visits");
+  if (
+    !(await page
+      .getByText("Sunita Advisor Buyer")
+      .first()
+      .isVisible()
+      .catch(() => false))
+  ) {
+    await page.getByRole("button", { name: "Next week" }).click();
+  }
   await expect(page.getByText("Sunita Advisor Buyer").first()).toBeVisible();
   await expect(async () => {
     await page.goto("/messages");

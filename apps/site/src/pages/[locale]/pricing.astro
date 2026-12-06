@@ -1,0 +1,153 @@
+---
+import { PRICING_CONFIG } from "../../config/site";
+import { getCopy, localeStaticPaths, localizedPath, type SiteLocale } from "../../i18n";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+export const getStaticPaths = localeStaticPaths;
+
+const locale = Astro.params.locale as SiteLocale;
+const t = getCopy(locale);
+const p = t.pricing;
+const formatInr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+---
+
+<BaseLayout
+  locale={locale}
+  slug="pricing"
+  title={p.title}
+  description={p.description}
+  faqSchema={p.faqs}
+>
+  <section class="bg-brand-50/60 py-14">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <span class="inline-flex rounded-full bg-brand-100 px-3 py-1 text-xs font-semibold text-brand-800">
+        {p.badge}
+      </span>
+      <h1 class="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">{p.headline}</h1>
+      <p class="mt-3 max-w-2xl text-lg text-slate-700">{p.subheadline}</p>
+      {
+        PRICING_CONFIG.isPlaceholder ? (
+          <div class="mt-6 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+            {p.placeholderBanner}
+          </div>
+        ) : null
+      }
+    </div>
+  </section>
+
+  <section class="py-14">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="grid gap-6 lg:grid-cols-3">
+        {
+          PRICING_CONFIG.plans.map((plan) => (
+            <div
+              class={`flex flex-col rounded-2xl border p-6 ${
+                plan.highlighted
+                  ? "border-brand-600 bg-brand-50/30 shadow-md"
+                  : "border-slate-200 bg-white"
+              }`}
+            >
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="text-xl font-bold text-slate-900">{plan.name[locale]}</h2>
+                <span class="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                  {plan.code}
+                </span>
+              </div>
+              <p class="mt-2 text-sm text-slate-700">{plan.tagline[locale]}</p>
+
+              <div class="mt-6">
+                {plan.customPricing || plan.monthlyInr === null ? (
+                  <div class="text-2xl font-bold text-slate-900">{p.customLabel}</div>
+                ) : (
+                  <div>
+                    <span class="text-3xl font-bold text-slate-900">
+                      {formatInr(plan.monthlyInr)}
+                    </span>
+                    <span class="text-sm text-slate-600">{p.perMonth}</span>
+                    {plan.yearlyInr !== null ? (
+                      <div class="mt-1 text-xs text-slate-600">
+                        {formatInr(plan.yearlyInr)}
+                        {p.perYear}
+                      </div>
+                    ) : null}
+                  </div>
+                )}
+                <div class="mt-1 text-xs font-medium text-slate-700">{p.gstNote}</div>
+              </div>
+
+              <div class="mt-6 border-t border-slate-200 pt-5 text-sm text-slate-700 space-y-2">
+                <div class="font-semibold text-slate-900">{p.monthlyAllowances}</div>
+                <div class="flex justify-between">
+                  <span>{p.aiTurns}</span>
+                  <span class="font-medium text-slate-900">{plan.allowances.aiTurns}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span>{p.voiceMinutes}</span>
+                  <span class="font-medium text-slate-900">{plan.allowances.voiceMinutes}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span>{p.documentPages}</span>
+                  <span class="font-medium text-slate-900">{plan.allowances.documentPages}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span>{p.campaignSends}</span>
+                  <span class="font-medium text-slate-900">{plan.allowances.campaignSends}</span>
+                </div>
+                {plan.includedSeats !== null ? (
+                  <div class="flex justify-between pt-2 border-t border-slate-100">
+                    <span>{p.includedSeats}</span>
+                    <span class="font-medium text-slate-900">{plan.includedSeats}</span>
+                  </div>
+                ) : null}
+                {plan.extraSeatInr !== null ? (
+                  <div class="flex justify-between">
+                    <span>{p.extraSeat}</span>
+                    <span class="font-medium text-slate-900">{formatInr(plan.extraSeatInr)}</span>
+                  </div>
+                ) : null}
+              </div>
+
+              <ul class="mt-6 flex-1 space-y-2 border-t border-slate-200 pt-5 text-sm text-slate-700">
+                {plan.features[locale].map((feat) => (
+                  <li class="flex items-start gap-2">
+                    <span class="text-brand-700 font-bold" aria-hidden="true">✓</span>
+                    <span>{feat}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div class="mt-8">
+                <a
+                  href={localizedPath(locale, "demo")}
+                  class={`block w-full rounded-lg px-4 py-2.5 text-center text-sm font-semibold ${
+                    plan.highlighted
+                      ? "bg-brand-700 text-white hover:bg-brand-800"
+                      : "border border-slate-300 bg-white text-slate-900 hover:bg-slate-50"
+                  }`}
+                >
+                  {plan.customPricing ? p.talkToUs : p.startTrial}
+                </a>
+              </div>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="border-t border-slate-100 bg-slate-50 py-14">
+    <div class="mx-auto max-w-4xl px-4 sm:px-6">
+      <h2 class="text-2xl font-bold text-slate-900">{p.faqHeading}</h2>
+      <dl class="mt-6 space-y-6">
+        {
+          p.faqs.map((faq) => (
+            <div class="rounded-xl border border-slate-200 bg-white p-5">
+              <dt class="text-base font-semibold text-slate-900">{faq.q}</dt>
+              <dd class="mt-2 text-sm leading-relaxed text-slate-700">{faq.a}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+  </section>
+</BaseLayout>

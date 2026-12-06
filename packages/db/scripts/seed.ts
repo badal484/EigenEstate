@@ -61,9 +61,25 @@ const DEMO_COMPANIES = [
   },
 ];
 
+const PLATFORM_MARKETING_COMPANY = {
+  id: "0a6b1c3e-0000-4000-8000-00000000e001",
+  name: "Eigen Estate",
+  slug: "eigen-estate",
+  type: "BROKERAGE" as const,
+  city: "Mumbai",
+  state: "MH",
+  defaultLocale: "en" as const,
+  languages: ["en" as const, "hi" as const],
+  owner: {
+    id: "0a6b1c3e-0000-4000-8000-0000000e0001",
+    email: "team@eigenestate.example.com",
+    name: "Eigen Estate Team",
+  },
+};
+
 const db = createDb({ url: env.DATABASE_URL });
 try {
-  for (const company of DEMO_COMPANIES) {
+  for (const company of [...DEMO_COMPANIES, PLATFORM_MARKETING_COMPANY]) {
     const exists = await db.withOrg(company.id, (tx) =>
       tx.organization.findUnique({ where: { id: company.id } }),
     );

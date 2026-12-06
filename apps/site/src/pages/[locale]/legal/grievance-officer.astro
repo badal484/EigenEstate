@@ -1,0 +1,47 @@
+---
+import { getCopy, localeStaticPaths, type SiteLocale } from "../../../i18n";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+
+export const getStaticPaths = localeStaticPaths;
+
+const locale = Astro.params.locale as SiteLocale;
+const t = getCopy(locale);
+---
+
+<BaseLayout
+  locale={locale}
+  slug="legal/grievance-officer"
+  title={t.legal.grievanceTitle}
+  description={t.legal.draftBanner}
+>
+  <article class="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+    <div class="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm font-medium text-amber-950">
+      {t.legal.draftBanner}
+    </div>
+
+    {
+      locale === "hi" ? (
+        <div class="mt-8 space-y-4 text-sm leading-relaxed text-slate-700">
+          <h1 class="text-3xl font-bold text-slate-900">शिकायत अधिकारी (ड्राफ़्ट)</h1>
+          <p>
+            डिजिटल पर्सनल डेटा प्रोटेक्शन अधिनियम, 2023 (DPDP) और लागू भारतीय नियमों के अंतर्गत,
+            व्यावसायिक लॉन्च से पहले यहाँ एक नामित शिकायत अधिकारी का नाम, संपर्क ईमेल और डाक पता प्रकाशित किया जाएगा।
+          </p>
+          <p><strong>नाम:</strong> लॉन्च से पहले नामित किया जाएगा</p>
+          <p><strong>संपर्क:</strong> लॉन्च से पहले प्रकाशित किया जाएगा</p>
+        </div>
+      ) : (
+        <div class="mt-8 space-y-4 text-sm leading-relaxed text-slate-700">
+          <h1 class="text-3xl font-bold text-slate-900">Grievance Officer (DRAFT)</h1>
+          <p>
+            In accordance with the Digital Personal Data Protection Act, 2023 (DPDP) and applicable
+            Indian rules, a designated Grievance Officer's full name, email address, and postal
+            address will be published here before commercial launch.
+          </p>
+          <p><strong>Name:</strong> To be designated before launch</p>
+          <p><strong>Contact:</strong> To be published before launch</p>
+        </div>
+      )
+    }
+  </article>
+</BaseLayout>

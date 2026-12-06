@@ -1,0 +1,28 @@
+---
+import { SITE_URL } from "../config/site";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Eigen Estate</title>
+    <meta http-equiv="refresh" content="0;url=/en" />
+    <link rel="canonical" href={`${SITE_URL}/en`} />
+    <script is:inline>
+      (function () {
+        var langs = navigator.languages || [navigator.language || "en"];
+        var first = String(langs[0] || "en").toLowerCase();
+        var target = first.startsWith("hi") ? "/hi" : "/en";
+        window.location.replace(target);
+      })();
+    </script>
+  </head>
+  <body style="font-family: system-ui, sans-serif; padding: 2rem; text-align: center;">
+    <p>Redirecting to Eigen Estate...</p>
+    <p>
+      <a href="/en">English</a> · <a href="/hi">हिन्दी</a>
+    </p>
+  </body>
+</html>

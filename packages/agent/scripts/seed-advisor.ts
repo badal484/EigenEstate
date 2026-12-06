@@ -93,6 +93,60 @@ const COMPANIES = [
     languages: ["hi", "en"],
     color: "#0f766e",
   },
+  {
+    id: "0a6b1c3e-0000-4000-8000-00000000e001",
+    slug: "eigen-estate",
+    advisorName: "Eigen Advisor",
+    siteKey: "sk_eigen_estate_site_localhost",
+    mode: "AI_REPLIES" as const,
+    languages: ["en", "hi"],
+    color: "#0d9488",
+  },
+];
+
+const SITE_FAQS: Array<{ question: string; answer: string; locale: string; tags: string[] }> = [
+  {
+    question: "What does Eigen Estate do?",
+    answer:
+      "Eigen Estate is a multi-tenant B2B SaaS platform for Indian real estate brokerages, channel partners, and developers. It combines an AI Property Advisor (across voice calls, WhatsApp, and web chat in 11 Indian languages), a Real Estate CRM, Document Intelligence, Automated Campaigns, Billing, and a Buyer Service Desk — all isolated per company at the database level.",
+    locale: "en",
+    tags: ["overview"],
+  },
+  {
+    question: "Which languages does Eigen Estate support?",
+    answer:
+      "The AI Property Advisor supports 11 Indian languages for voice and chat: English, Hindi, Marathi, Gujarati, Tamil, Telugu, Kannada, Bengali, Malayalam, Punjabi, and Odia. The web app is complete in English and Hindi, with core strings translated across the other 9 regional languages.",
+    locale: "en",
+    tags: ["languages"],
+  },
+  {
+    question: "How does Eigen Estate protect company data and buyer privacy?",
+    answer:
+      "Every company's data is isolated using PostgreSQL Row-Level Security (FORCE ROW LEVEL SECURITY). Credentials are encrypted with AWS KMS (Mumbai region, ap-south-1), Aadhaar numbers are masked locally before any AI model sees document text, calling hours are enforced between 09:00 and 21:00 IST, and consent is recorded per channel and purpose.",
+    locale: "en",
+    tags: ["security", "privacy"],
+  },
+  {
+    question: "What is Document Intelligence?",
+    answer:
+      "Document Intelligence runs a fail-closed pipeline: virus scan, company-key encryption, local Aadhaar and QR masking, OCR and extraction where every value requires an exact page quote, and human confirmation before creating payment or registration deadlines.",
+    locale: "en",
+    tags: ["documents"],
+  },
+  {
+    question: "Does Eigen Estate have a free trial and how does pricing work?",
+    answer:
+      "Every new company starts with a 14-day free trial and ₹500 in message wallet credit (no card required). Paid plans are Starter and Growth, plus custom Enterprise plans. GST is charged extra as applicable.",
+    locale: "en",
+    tags: ["pricing"],
+  },
+  {
+    question: "Eigen Estate क्या करता है?",
+    answer:
+      "Eigen Estate भारतीय रियल एस्टेट ब्रोकरेज, चैनल पार्टनर्स और डेवलपर्स के लिए एक B2B SaaS प्लेटफ़ॉर्म है। इसमें 11 भारतीय भाषाओं में AI प्रॉपर्टी एडवाइज़र (कॉल, WhatsApp और वेब चैट), रियल एस्टेट CRM, डॉक्यूमेंट इंटेलिजेंस, ऑटोमेटेड कैंपेन और सर्विस डेस्क शामिल हैं।",
+    locale: "hi",
+    tags: ["overview"],
+  },
 ];
 
 const db = createDb({ url: env.DATABASE_URL });
@@ -114,12 +168,18 @@ try {
             organizationId: company.id,
             siteKey: company.siteKey,
             name: "Local test page",
-            allowedDomains: ["localhost"],
-            consentText: {
-              en: "I agree to be contacted about properties on WhatsApp, SMS, email and calls.",
-              hi: "मैं प्रॉपर्टी के बारे में WhatsApp, SMS, ईमेल और कॉल से संपर्क के लिए सहमत हूँ।",
-            },
-            consentVersion: "demo-1",
+            allowedDomains: ["localhost", "127.0.0.1"],
+            consentText:
+              company.slug === "eigen-estate"
+                ? {
+                    en: "I agree to be contacted by Eigen Estate about a product demo and onboarding on phone, WhatsApp, SMS, and email.",
+                    hi: "मैं प्रोडक्ट डेमो और ऑनबोर्डिंग के बारे में Eigen Estate द्वारा फ़ोन, WhatsApp, SMS और ईमेल पर संपर्क किए जाने से सहमत हूँ।",
+                  }
+                : {
+                    en: "I agree to be contacted about properties on WhatsApp, SMS, email and calls.",
+                    hi: "मैं प्रॉपर्टी के बारे में WhatsApp, SMS, ईमेल और कॉल से संपर्क के लिए सहमत हूँ।",
+                  },
+            consentVersion: company.slug === "eigen-estate" ? "2026-12-06-v1" : "demo-1",
           },
         }));
       await tx.advisorSettings.upsert({
@@ -137,7 +197,8 @@ try {
         update: {},
       });
       const ids: string[] = [];
-      for (const faq of COMMON_FAQS) {
+      const faqsToSeed = company.slug === "eigen-estate" ? SITE_FAQS : COMMON_FAQS;
+      for (const faq of faqsToSeed) {
         const existing = await tx.knowledgeSource.findFirst({
           where: { kind: "FAQ", question: faq.question },
         });

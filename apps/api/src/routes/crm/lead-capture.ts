@@ -80,7 +80,15 @@ export interface WebsiteLeadKey {
 export async function saveWebsiteLead(
   tx: TenantTx,
   key: WebsiteLeadKey,
-  b: { name: string; locale: Locale; message: string },
+  b: {
+    name: string;
+    locale: Locale;
+    message: string;
+    company?: string;
+    role?: string;
+    city?: string;
+    teamSize?: string;
+  },
   phone: string,
   email: string | null,
   host: string,
@@ -143,15 +151,28 @@ export async function saveWebsiteLead(
       actor,
     );
   }
-  if (b.message) {
+  const extraLines = [
+    b.company ? `Company: ${b.company}` : "",
+    b.role ? `Role: ${b.role}` : "",
+    b.city ? `City: ${b.city}` : "",
+    b.teamSize ? `Team size: ${b.teamSize}` : "",
+    b.message ? `Message: ${b.message}` : "",
+  ].filter(Boolean);
+  if (extraLines.length) {
     await tx.activity.create({
       data: {
         organizationId: orgId,
         type: "NOTE",
         contactId,
         enquiryId: enquiry.id,
-        body: b.message,
-        metadata: { from: "website form" },
+        body: extraLines.join("\n"),
+        metadata: {
+          from: "website form",
+          ...(b.company ? { company: b.company } : {}),
+          ...(b.role ? { role: b.role } : {}),
+          ...(b.city ? { city: b.city } : {}),
+          ...(b.teamSize ? { teamSize: b.teamSize } : {}),
+        },
       },
     });
   }
@@ -352,7 +373,16 @@ export const leadCaptureRoutes =
         }
         if (!b.consent) problems.push({ path: "consent", message: "REQUIRED" });
         if (problems.length) throw new AppError(ErrorCode.VALIDATION_FAILED, { details: problems });
-        if (fieldsWithAadhaar({ name: b.name, message: b.message }).length) {
+        if (
+          fieldsWithAadhaar({
+            name: b.name,
+            company: b.company,
+            role: b.role,
+            city: b.city,
+            teamSize: b.teamSize,
+            message: b.message,
+          }).length
+        ) {
           throw new AppError(ErrorCode.AADHAAR_NOT_ALLOWED);
         }
         const orgId = key.organization_id;

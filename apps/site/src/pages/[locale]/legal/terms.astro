@@ -1,0 +1,53 @@
+---
+import { LEGAL_VERSIONS } from "@eigen/shared";
+import { getCopy, localeStaticPaths, type SiteLocale } from "../../../i18n";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+
+export const getStaticPaths = localeStaticPaths;
+
+const locale = Astro.params.locale as SiteLocale;
+const t = getCopy(locale);
+---
+
+<BaseLayout
+  locale={locale}
+  slug="legal/terms"
+  title={t.legal.termsTitle}
+  description={t.legal.draftBanner}
+>
+  <article class="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+    <div class="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm font-medium text-amber-950">
+      {t.legal.draftBanner} (version {LEGAL_VERSIONS.terms})
+    </div>
+
+    {
+      locale === "hi" ? (
+        <div class="mt-8 space-y-4 text-sm leading-relaxed text-slate-700">
+          <h1 class="text-3xl font-bold text-slate-900">सेवा की शर्तें: ड्राफ़्ट ({LEGAL_VERSIONS.terms})</h1>
+          <ol class="list-decimal pl-5 space-y-2">
+            <li><strong>हम कौन हैं:</strong> Eigen Estate भारत में रियल एस्टेट व्यवसायों के लिए सॉफ्टवेयर प्रदान करता है।</li>
+            <li><strong>आपका खाता:</strong> अपना पासवर्ड और दो-चरणीय कोड निजी रखें।</li>
+            <li><strong>आपकी कंपनी का डेटा:</strong> आपकी कंपनी उस डेटा की मालिक है जो वह Eigen Estate में डालती है।</li>
+            <li><strong>स्वीकार्य उपयोग:</strong> अनचाहे संदेश भेजने, कानून तोड़ने या किसी अन्य कंपनी के डेटा तक पहुँचने की कोशिश करने के लिए सेवा का उपयोग न करें।</li>
+            <li><strong>सपोर्ट एक्सेस:</strong> हमारा स्टाफ़ आपकी कंपनी का डेटा तभी देख सकता है जब आपके ओनर या एडमिन ने सपोर्ट एक्सेस दिया हो।</li>
+            <li><strong>परिवर्तन:</strong> इन शर्तों के बदलने से पहले हम आपको सूचित करेंगे।</li>
+            <li><strong>कानून:</strong> ये शर्तें भारत के कानूनों द्वारा शासित होंगी।</li>
+          </ol>
+        </div>
+      ) : (
+        <div class="mt-8 space-y-4 text-sm leading-relaxed text-slate-700">
+          <h1 class="text-3xl font-bold text-slate-900">Terms of Service: DRAFT ({LEGAL_VERSIONS.terms})</h1>
+          <ol class="list-decimal pl-5 space-y-2">
+            <li><strong>Who we are.</strong> Eigen Estate provides software for real estate businesses in India.</li>
+            <li><strong>Your account.</strong> Keep your password and two-step codes private. You are responsible for what happens under your account.</li>
+            <li><strong>Your company's data.</strong> Your company owns the data it puts into Eigen Estate. We process it only to provide the service, as described in the Privacy Notice.</li>
+            <li><strong>Acceptable use.</strong> Do not use the service to send unsolicited messages, break the law, or try to access another company's data.</li>
+            <li><strong>Support access.</strong> Our staff can see your company's data only while your owner or admin has granted support access, and every such access is logged.</li>
+            <li><strong>Changes.</strong> We will tell you before these terms change.</li>
+            <li><strong>Law.</strong> These terms will be governed by the laws of India (courts to be decided).</li>
+          </ol>
+        </div>
+      )
+    }
+  </article>
+</BaseLayout>
