@@ -276,11 +276,22 @@ class HttpGateway:
         self.bind(start)
         return start
 
-    async def caller(self, text: str, stt_final_ms: int | None, locale: str | None) -> CallerResult:
+    async def caller(
+        self,
+        text: str,
+        stt_final_ms: int | None,
+        locale: str | None,
+        barge_in: bool = False,
+    ) -> CallerResult:
         return CallerResult.model_validate(
             await self._post(
                 self._call("/caller"),
-                {"text": text[:2000], "sttFinalMs": stt_final_ms, "locale": locale},
+                {
+                    "text": text[:2000],
+                    "sttFinalMs": stt_final_ms,
+                    "locale": locale,
+                    "bargeIn": barge_in,
+                },
             )
         )
 

@@ -7,6 +7,7 @@ import {
   callListQuerySchema,
   callSummarySchema,
   canCallResultSchema,
+  DEFAULT_VOICES,
   ErrorCode,
   LOCALE_CODES,
   NUMBER_SERIES,
@@ -16,6 +17,7 @@ import {
   PHONE_NUMBER_STATUSES,
   phoneNumberSchema,
   purposeForCall,
+  qualityBreakdownSchema,
   seriesFits,
   VOICE_LATENCY_TARGETS,
   voiceHealthSchema,
@@ -93,6 +95,10 @@ export const voiceManageRoutes =
         silenceMaxPrompts: v.silenceMaxPrompts,
         pronunciations: (v.pronunciations ?? []) as Array<{ term: string; say: string }>,
         transferList: z.array(z.any()).catch([]).parse(v.transferList),
+        speechSpeed: v.speechSpeed ?? 1.0,
+        speechWarmth: (v.speechWarmth as "calm" | "warm" | "energetic") ?? "warm",
+        vadSensitivity: (v.vadSensitivity as "low" | "normal" | "high") ?? "normal",
+        noiseProfile: (v.noiseProfile as "quiet" | "phone" | "noisy") ?? "phone",
         fillers: loadVoicePrompts(ctx.advisor.promptVersion).fillers,
         usingFakeSpeech: usingFakeSpeech(),
         liveKitConfigured: ctx.voiceRooms.configured,
@@ -176,6 +182,10 @@ export const voiceManageRoutes =
               silenceMaxPrompts: b.silenceMaxPrompts,
               pronunciations: json(b.pronunciations),
               transferList: json(b.transferList),
+              speechSpeed: b.speechSpeed,
+              speechWarmth: b.speechWarmth,
+              vadSensitivity: b.vadSensitivity,
+              noiseProfile: b.noiseProfile,
             },
           });
           await emitEvent(tx, {
@@ -186,6 +196,48 @@ export const voiceManageRoutes =
           });
           return settingsView(tx, m.orgId);
         });
+      },
+    );
+
+    app.post(
+      "/voice/settings/preview",
+      {
+        schema: {
+          tags,
+          summary: "Preview a voice and speech settings in a chosen language",
+          body: z.object({
+            locale: z.string().min(2).max(10).default("en"),
+            voice: z.string().min(1).max(60).optional(),
+            speed: z.number().min(0.75).max(1.3).default(1.0),
+            warmth: z.enum(["calm", "warm", "energetic"]).default("warm"),
+          }),
+          response: {
+            200: z.object({
+              locale: z.string(),
+              voice: z.string(),
+              sampleText: z.string(),
+              provider: z.enum(["sarvam", "fake"]),
+              speed: z.number(),
+              warmth: z.string(),
+            }),
+          },
+        },
+      },
+      async (req) => {
+        requireMember(req, "voice.manage");
+        const { locale, voice, speed, warmth } = req.body;
+        const sampleByLocale: Record<string, string> = {
+          en: "Hello, I am Priya, the AI property advisor. How can I help you find the right home today?",
+          hi: "नमस्ते, मैं प्रिया बोल रही हूँ, आपकी एआई प्रॉपर्टी एडवाइज़र। आज मैं आपकी किस प्रकार सहायता कर सकती हूँ?",
+        };
+        return {
+          locale,
+          voice: voice ?? DEFAULT_VOICES[locale] ?? "priya",
+          sampleText: sampleByLocale[locale] ?? sampleByLocale.en!,
+          provider: usingFakeSpeech() ? ("fake" as const) : ("sarvam" as const),
+          speed,
+          warmth,
+        };
       },
     );
 
@@ -389,6 +441,8 @@ export const voiceManageRoutes =
       languages: c.languages,
       testMode: c.testMode,
       costMinor: callTotalMinor(c).toString(),
+      qualityScore: c.qualityScore ?? null,
+      needsCoaching: c.needsCoaching ?? false,
     });
 
     /** Contact names for calls (only contacts this person may see). */
@@ -508,6 +562,8 @@ export const voiceManageRoutes =
                 }
               : null,
           grounding: t.grounding,
+          playbookStage: t.playbookStage ?? null,
+          bargeIn: t.bargeIn ?? false,
           tools: toolsFor.get(t.seq) ?? [],
         })),
         handover: h?.reason
@@ -523,6 +579,15 @@ export const voiceManageRoutes =
         failureReason: c.failureReason,
         afterCallDone: Boolean(c.afterCallDoneAt),
         advisorSessionId: c.advisorSessionId,
+        playbookGoal: c.playbookGoal ?? null,
+        playbookStage: c.playbookStage ?? null,
+        briefing: (c.briefing as Record<string, unknown> | null) ?? null,
+        qualityScore: c.qualityScore ?? null,
+        qualityBreakdown: (c.qualityBreakdown as z.infer<typeof qualityBreakdownSchema> | null) ?? null,
+        coachingNotes: c.coachingNotes ?? null,
+        needsCoaching: c.needsCoaching ?? false,
+        latencyP50Ms: c.latencyP50Ms ?? null,
+        latencyP95Ms: c.latencyP95Ms ?? null,
       };
     }
 

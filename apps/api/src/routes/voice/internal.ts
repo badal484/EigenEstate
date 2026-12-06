@@ -1,7 +1,10 @@
 import {
+  advancePlaybookStage,
+  buildCallBriefing,
   checkSpokenSentence,
   campaignGoalBlock,
   detectDontCall,
+  detectObjection,
   detectVoicemail,
   detectLanguage,
   detectRecordingObjection,
@@ -9,7 +12,9 @@ import {
   estimateCostPaise,
   executeTool,
   fill,
+  formatBriefingForPrompt,
   inspectMessage,
+  loadObjections,
   loadVoicePrompts,
   maskForModel,
   type MaskVault,
@@ -18,6 +23,7 @@ import {
   redactAgentLine,
   redactForTranscript,
   safeSetting,
+  scoreCallQuality,
   signToken,
   verifyToken,
   voicePhrase,
@@ -27,6 +33,7 @@ import {
   withinHours,
   loadSettings,
   type ChatMessage,
+  type PlaybookStage,
 } from "@eigen/agent";
 import {
   appendCallTurn,
@@ -101,7 +108,14 @@ const startSchema = z.object({
   speech: z.object({
     provider: z.enum(["sarvam", "fake"]),
     voices: z.record(z.string(), z.string()),
+    speed: z.number().optional(),
+    warmth: z.string().optional(),
+    vadSensitivity: z.string().optional(),
+    noiseProfile: z.string().optional(),
   }),
+  playbookGoal: z.string().optional(),
+  playbookStage: z.string().optional(),
+  briefing: z.record(z.string(), z.unknown()).optional(),
   phrases: z.record(z.string(), z.record(z.string(), z.string())),
   fillers: z.record(z.string(), z.array(z.string())),
   pronunciations: z.array(z.object({ term: z.string(), say: z.string() })),
@@ -221,7 +235,31 @@ export const voiceInternalRoutes =
         /\bAI\b/.test(custom) &&
         custom.toLowerCase().includes(org.name.toLowerCase()) &&
         (!recording || /record|रिकॉर्ड|रेकॉर्ड/i.test(custom));
-      const opening = customOk ? safeSetting(custom, 300) : builtIn;
+      const baseOpening = customOk ? safeSetting(custom, 300) : builtIn;
+      const outBrief = await outboundCallBrief(tx, call.id);
+      const briefing = await buildCallBriefing(tx, {
+        organizationId: orgId,
+        contactId: call.contactId,
+        direction: call.direction,
+        campaignGoal: outBrief?.goal ?? null,
+        locale,
+      });
+      let opening = baseOpening;
+      if (!customOk && briefing.contact?.isReturning && briefing.knownRequirements.length > 0) {
+        const reqSummary = briefing.knownRequirements[0]!.text;
+        opening =
+          locale === "hi"
+            ? `${baseOpening} ${briefing.contact.name} जी, पिछली बार आप ${reqSummary} देख रहे थे—क्या अभी भी वही देख रहे हैं?`
+            : `${baseOpening} ${briefing.contact.name}, last time you were looking at ${reqSummary}—are you still looking there?`;
+      }
+      await tx.call.update({
+        where: { id: call.id },
+        data: {
+          playbookGoal: briefing.playbookGoal,
+          playbookStage: "opening",
+          briefing: briefing as unknown as Prisma.InputJsonValue,
+        },
+      });
       const system = [
         prompts.system,
         fill(prompts.persona, {
@@ -234,11 +272,9 @@ export const voiceInternalRoutes =
           topicsToAvoid: advisor.topicsToAvoid.map((t) => safeSetting(t, 60)).join("; ") || "none",
           greeting: "(already said at the start of the call)",
         }),
+        formatBriefingForPrompt(briefing),
         // Campaign and journey calls: why we are calling (versioned goal block).
-        await (async () => {
-          const brief = await outboundCallBrief(tx, call.id);
-          return brief ? (campaignGoalBlock(prompts, brief.goal, brief.context) ?? "") : "";
-        })(),
+        outBrief ? (campaignGoalBlock(prompts, outBrief.goal, outBrief.context) ?? "") : "",
       ]
         .filter(Boolean)
         .join("\n\n");
@@ -265,7 +301,17 @@ export const voiceInternalRoutes =
           name: usingFake ? ctx.advisor.model.name : env.ADVISOR_MODEL,
           maxTokens: Math.min(env.ADVISOR_MAX_TOKENS, 1024),
         },
-        speech: { provider: call.mode === "BROWSER_TEXT" ? "fake" : speechProvider(), voices },
+        speech: {
+          provider: call.mode === "BROWSER_TEXT" ? "fake" : speechProvider(),
+          voices,
+          speed: voice.speechSpeed,
+          warmth: voice.speechWarmth,
+          vadSensitivity: voice.vadSensitivity,
+          noiseProfile: voice.noiseProfile,
+        },
+        playbookGoal: briefing.playbookGoal,
+        playbookStage: "opening",
+        briefing: briefing as unknown as Record<string, unknown>,
         phrases: Object.fromEntries(
           Object.keys(prompts.phrases).map((l) => [
             l,
@@ -467,6 +513,7 @@ export const voiceInternalRoutes =
             text: z.string().trim().min(1).max(2000),
             sttFinalMs: z.number().int().min(0).max(600_000).nullable().default(null),
             locale: z.string().max(10).nullable().default(null),
+            bargeIn: z.boolean().default(false),
           }),
           response: {
             200: z.object({
@@ -474,6 +521,8 @@ export const voiceInternalRoutes =
               locale: z.string(),
               action: z.enum(["RESPOND", "HANDOVER", "END_DONT_CALL", "END_VOICEMAIL"]),
               reason: z.string().nullable(),
+              playbookStage: z.string().optional(),
+              objectionHint: z.string().nullable().optional(),
               /** Say this first (sensitive number warning, recording stopped). */
               sayFirst: z.array(z.string()),
               stopRecording: z.boolean(),
@@ -507,11 +556,23 @@ export const voiceInternalRoutes =
             session?.locale ??
             org.defaultLocale;
 
+          const nextStage = advancePlaybookStage({
+            currentStage: (call.playbookStage as PlaybookStage | null) ?? "opening",
+            direction: call.direction,
+            callerText: text,
+            toolsExecuted: [],
+            hasNextStep: Boolean(call.nextStep),
+          });
+          const objKey = detectObjection(text);
+          const objectionHint = objKey ? (loadObjections(locale).objections[objKey] ?? null) : null;
+
           const seq = await appendCallTurn(tx, call, {
             speaker: "CALLER",
             text: redacted.text,
             locale,
             sttFinalMs: req.body.sttFinalMs,
+            playbookStage: nextStage,
+            bargeIn: req.body.bargeIn,
           });
           const languages = call.languages.includes(locale)
             ? call.languages
@@ -596,6 +657,7 @@ export const voiceInternalRoutes =
             where: { id: call.id },
             data: {
               languages,
+              playbookStage: nextStage,
               sealedVault: await ctx.encryption.encrypt(tx, c.orgId, sealVault(vault)),
             },
           });
@@ -650,6 +712,8 @@ export const voiceInternalRoutes =
             requirement: enquiry ? JSON.stringify(enquiry.requirement ?? {}) : "nothing yet",
             notes: [
               call.contactId ? "" : "The caller is not identified yet.",
+              `Current playbook stage: ${nextStage}.`,
+              objectionHint ? `Suggested gentle objection response: "${objectionHint}"` : "",
               redacted.found.some((k) => k !== "OTP")
                 ? "The caller started saying a sensitive number; it was removed and they were asked not to share it."
                 : "",
@@ -658,7 +722,17 @@ export const voiceInternalRoutes =
               .join("\n"),
             message: masked.text,
           });
-          return { seq, locale, action, reason, sayFirst, stopRecording, modelMessage };
+          return {
+            seq,
+            locale,
+            action,
+            reason,
+            playbookStage: nextStage,
+            objectionHint,
+            sayFirst,
+            stopRecording,
+            modelMessage,
+          };
         });
       },
     );
@@ -1252,6 +1326,42 @@ export const voiceInternalRoutes =
               },
             });
           }
+          const turns = await tx.callTurn.findMany({
+            where: { callId: call.id },
+            orderBy: { seq: "asc" },
+            select: { speaker: true, text: true, locale: true, grounding: true, totalMs: true },
+          });
+          const latencies = turns
+            .map((t) => t.totalMs)
+            .filter((n): n is number => typeof n === "number" && n >= 0)
+            .sort((a, b) => a - b);
+          const pct = (p: number) =>
+            latencies.length ? latencies[Math.min(latencies.length - 1, Math.floor(latencies.length * p))]! : null;
+          const briefingJson = (call.briefing ?? {}) as {
+            contact?: { preferredLocale?: string };
+            doNotAskAgain?: string[];
+          };
+          const quality = scoreCallQuality({
+            direction: call.direction,
+            durationSeconds: call.durationSeconds,
+            preferredLocale: briefingJson.contact?.preferredLocale ?? call.languages[0] ?? "en",
+            languagesUsed: call.languages,
+            nextStep: call.nextStep,
+            outcome: call.outcome,
+            turns,
+            doNotAskAgain: briefingJson.doNotAskAgain ?? [],
+          });
+          await tx.call.update({
+            where: { id: call.id },
+            data: {
+              latencyP50Ms: pct(0.5),
+              latencyP95Ms: pct(0.95),
+              qualityScore: quality.score,
+              qualityBreakdown: quality.breakdown as unknown as Prisma.InputJsonValue,
+              coachingNotes: quality.coachingNotes,
+              needsCoaching: quality.needsCoaching,
+            },
+          });
           await endCall(tx, call.id, req.body.status, {
             failureReason: req.body.reason,
             actor: SYSTEM_ACTOR,

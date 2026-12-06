@@ -63,8 +63,29 @@ _MARKDOWN = [
     (re.compile(r"\*\*|__|`"), ""),
     (re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+", re.M), ""),
     (re.compile(r"\[UNSURE\]\s*"), ""),
+    (re.compile(r"\b(\d+)\s*BHK\b", re.I), r"\1 B H K"),
+    (re.compile(r"\bBHK\b", re.I), "B H K"),
+    (re.compile(r"\bRERA\b"), "R E R A"),
+    (re.compile(r"\bEMI\b"), "E M I"),
+    (re.compile(r"\bOC\b"), "O C"),
+    (re.compile(r"\bsq\.?\s*ft\.?\b", re.I), "square feet"),
     (re.compile(r"\s+"), " "),
 ]
+
+
+@dataclass(frozen=True)
+class TtsTuning:
+    speed: float = 1.0
+    warmth: str = "warm"
+    pause_ms: int = 180
+
+
+def tts_tuning_for(locale: str, speed: float = 1.0, warmth: str = "warm") -> TtsTuning:
+    # Slightly slower pace for dense scripts / regional clarity, clamped to [0.75, 1.3].
+    base = 0.96 if locale in {"ta", "te", "kn", "ml"} else 1.0
+    clamped = max(0.75, min(1.3, round(speed * base, 2)))
+    pause_ms = 220 if warmth == "calm" else 140 if warmth == "energetic" else 180
+    return TtsTuning(speed=clamped, warmth=warmth, pause_ms=pause_ms)
 
 
 def for_speech(text: str, pronouncer: Pronouncer | None = None) -> str:

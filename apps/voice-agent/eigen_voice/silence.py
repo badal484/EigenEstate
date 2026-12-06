@@ -72,3 +72,35 @@ class CallClock:
             self.warned = True
             return LengthAction.WARN
         return LengthAction.NONE
+
+
+_BACKCHANNELS = {
+    "hmm", "hm", "uh huh", "uh-huh", "mm", "ok", "okay", "yes", "yeah", "right", "sure",
+    "haan", "ha", "ji", "achha", "accha", "theek hai", "thik hai", "sahi",
+    "हूँ", "हाँ", "हा", "जी", "अच्छा", "ठीक है", "सही", "ओके",
+}
+
+
+def is_backchannel(text: str) -> bool:
+    """Short acknowledgement words that should not interrupt an agent mid-sentence."""
+    cleaned = text.strip().lower().rstrip(".!?।,")
+    if not cleaned:
+        return True
+    return cleaned in _BACKCHANNELS
+
+
+def vad_thresholds(sensitivity: str = "normal", noise_profile: str = "phone") -> dict[str, int | float]:
+    """Returns tunable VAD parameters (min_speech_ms, silence_hangover_ms, energy_threshold)."""
+    sens_map = {"low": (320, 700, 0.65), "normal": (220, 520, 0.5), "high": (140, 380, 0.35)}
+    min_ms, hang_ms, thresh = sens_map.get(sensitivity, sens_map["normal"])
+    if noise_profile == "noisy":
+        min_ms += 80
+        thresh = min(0.85, thresh + 0.15)
+    elif noise_profile == "quiet":
+        hang_ms = max(320, hang_ms - 80)
+        thresh = max(0.25, thresh - 0.1)
+    return {
+        "min_speech_ms": min_ms,
+        "silence_hangover_ms": hang_ms,
+        "energy_threshold": round(thresh, 2),
+    }
