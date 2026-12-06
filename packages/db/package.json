@@ -22,7 +22,8 @@
     "backup:db": "tsx scripts/backup-db.ts",
     "restore:check": "tsx scripts/restore-check.ts",
     "migration:sql": "prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script",
-    "keys:rotate": "tsx scripts/rotate-keys.ts"
+    "keys:rotate": "tsx scripts/rotate-keys.ts",
+    "demo:company": "tsx scripts/demo-company.ts"
   },
   "dependencies": {
     "@eigen/shared": "workspace:*",
