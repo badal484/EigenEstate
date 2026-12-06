@@ -37,10 +37,13 @@ try {
           features: a.features,
           screens: a.screens,
           status: "PUBLISHED",
-          lastReviewedOn: new Date(Date.UTC(2026, 11, 17)),
+          lastReviewedOn: new Date(Date.UTC(2026, 11, 6)),
         },
       });
-      for (const [locale, t] of [["en", a.en], ["hi", a.hi]] as const) {
+      for (const [locale, t] of [
+        ["en", a.en],
+        ["hi", a.hi],
+      ] as const) {
         await tx.helpArticleTranslation.create({
           data: { articleId: row.id, locale, title: t.title, bodyMd: t.body },
         });
