@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "seed": "tsx scripts/seed-advisor.ts",
-    "eval": "tsx scripts/eval-advisor.ts"
+    "eval": "tsx scripts/eval-advisor.ts",
+    "help:install": "tsx scripts/install-help.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

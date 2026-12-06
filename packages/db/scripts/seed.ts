@@ -16,6 +16,7 @@ import { seedBilling } from "./seed-billing.ts";
 import { seedCampaigns } from "./seed-campaigns.ts";
 import { seedCrm } from "./seed-crm.ts";
 import { seedNotify } from "./seed-notify.ts";
+import { seedSupport } from "./seed-support.ts";
 import { seedVoice } from "./seed-voice.ts";
 
 loadDotEnv();
@@ -92,6 +93,10 @@ try {
   // A plan, a paid top-up, two invoices, a credit note and some usage (FAKE payments only).
   for (const [i, company] of DEMO_COMPANIES.entries()) {
     console.log(`billing  ${company.slug}: ${await seedBilling(db, company, i)}`);
+  }
+  // Support tickets, buyer service requests, snags and dashboard numbers.
+  for (const company of DEMO_COMPANIES) {
+    console.log(`support  ${company.slug}: ${await seedSupport(db, company)}`);
   }
   // Show isolation: each company sees only itself.
   for (const company of DEMO_COMPANIES) {
