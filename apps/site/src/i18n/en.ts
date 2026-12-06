@@ -35,7 +35,8 @@ export const en = {
     description:
       "An AI property advisor that talks to buyers in 11 Indian languages on voice calls, WhatsApp, and web chat — backed by a real estate CRM and Document Intelligence.",
     heroBadge: "Built for Indian Brokerages, Channel Partners & Developers",
-    heroHeadline: "An AI property advisor that talks to buyers in their language — with CRM and documents built in.",
+    heroHeadline:
+      "An AI property advisor that talks to buyers in their language — with CRM and documents built in.",
     heroSubheadline:
       "Answer every enquiry on voice calls, WhatsApp, and web chat in 11 Indian languages, qualify requirements, book site visits, and keep every deal, document, and deadline in one isolated workspace.",
     heroCtaPrimary: "Book a Demo",
@@ -221,7 +222,8 @@ export const en = {
       {
         title: "CRM & Enquiry Pipeline",
         body: "Track enquiries, versioned buyer requirements, site visits, and deals with database-enforced record visibility for agents, teams, and channel partners.",
-        imageAlt: "Eigen Estate CRM dashboard showing leads, enquiries, and pipeline views with demo data",
+        imageAlt:
+          "Eigen Estate CRM dashboard showing leads, enquiries, and pipeline views with demo data",
         caption: "Demo screenshot (fictional data: Asha Realty Demo)",
       },
       {
@@ -250,8 +252,7 @@ export const en = {
       "Transparent plans for Indian brokerages, channel partners, and developers. Start with a 14-day free trial and ₹500 message credit.",
     badge: "Pricing",
     headline: "Simple plans that scale with your team.",
-    subheadline:
-      "Start with a 14-day free trial and ₹500 wallet credit — no card required.",
+    subheadline: "Start with a 14-day free trial and ₹500 wallet credit — no card required.",
     placeholderBanner:
       "Placeholder pricing: These starting figures match our internal billing catalogue and are subject to final confirmation before commercial launch. All prices are exclusive of 18% GST.",
     perMonth: "/month",
@@ -302,7 +303,13 @@ export const en = {
       preferredLanguage: "Preferred language",
       message: "What would you like to see?",
     },
-    roleOptions: ["Owner / Founder", "Sales Head / Director", "Channel Partner", "Operations / CRM Lead", "Other"],
+    roleOptions: [
+      "Owner / Founder",
+      "Sales Head / Director",
+      "Channel Partner",
+      "Operations / CRM Lead",
+      "Other",
+    ],
     teamSizeOptions: ["1–5", "6–20", "21–50", "51–200", "200+"],
     submit: "Request Demo",
     submitting: "Submitting...",

@@ -21,6 +21,8 @@ function required(name: string): string {
 export const API_PORT = Number(process.env.E2E_API_PORT || 4100);
 export const WEB_PORT = Number(process.env.E2E_WEB_PORT || 5180);
 export const WEB_URL = `http://localhost:${WEB_PORT}`;
+export const SITE_PORT = Number(process.env.E2E_SITE_PORT || 4322);
+export const SITE_URL = `http://localhost:${SITE_PORT}`;
 /** Emails are saved here as JSON files unless E2E_MAILPIT_URL is set. */
 export const EMAIL_DIR = join(REPO_ROOT, ".data", "e2e-emails");
 export const MAILPIT_URL = process.env.E2E_MAILPIT_URL || "";
@@ -40,7 +42,7 @@ export const serverEnv: Record<string, string> = {
   API_PORT: String(API_PORT),
   APP_BASE_URL: WEB_URL,
   API_PUBLIC_URL: `http://127.0.0.1:${API_PORT}`,
-  CORS_ORIGINS: WEB_URL,
+  CORS_ORIGINS: `${WEB_URL},${SITE_URL}`,
   ENABLE_DEMO_LOGIN: "false",
   AUTH_RATE_LIMIT_PER_MINUTE: "500",
   RATE_LIMIT_MAX: "5000",

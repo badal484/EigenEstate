@@ -61,6 +61,17 @@ The owner is non-technical: work independently, make sensible decisions, record 
   calling window, Aadhaar masking, the quote rule, the grounding check, payment correctness or
   security.
 
+## Marketing website honesty rules (Prompt 11B)
+
+- **No fake social proof**: never add fake testimonials, reviews, customer logos, star ratings,
+  user counts, or fabricated case-study results. Leave clearly marked empty slots for real
+  testimonials and logos to be added only with written customer permission.
+- **No invented statistics**: only publish numbers with a cited public source or factual
+  descriptions of our own product.
+- **No unheld certifications**: never claim certifications or compliance we do not hold ("built
+  with DPDP principles in mind" is fine; "DPDP certified" or "ISO certified" is not).
+- **Legal notices stay marked DRAFT** until a qualified lawyer replaces them.
+
 ## Folder map
 
 ```
@@ -68,6 +79,7 @@ apps/
   api/           Fastify REST API under /api/v1 (Zod validation, OpenAPI at /api/docs in dev)
   worker/        Background jobs with pg-boss: outbox dispatcher, nightly reconciliation
   web/           React + Vite + Tailwind + TanStack Query + React Router + i18next
+  site/          Public marketing website (Astro static build, EN & HI, shares brand tokens with web)
   voice-agent/   Python LiveKit voice agent (uv): speech only; rules via the API voice gateway
 packages/
   agent/         AI advisor brain shared by chat and voice: turn loop, tools, guardrails, models

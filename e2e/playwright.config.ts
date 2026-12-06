@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { API_PORT, serverEnv, WEB_PORT, WEB_URL } from "./env.ts";
+import { API_PORT, serverEnv, SITE_PORT, SITE_URL, WEB_PORT, WEB_URL } from "./env.ts";
 
 const env = (extra: Record<string, string> = {}) => ({
   ...(process.env as Record<string, string>),
@@ -51,6 +51,18 @@ export default defineConfig({
       cwd: "..",
       url: WEB_URL,
       env: env({ WEB_PORT: String(WEB_PORT), API_PROXY_TARGET: `http://127.0.0.1:${API_PORT}` }),
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+    {
+      name: "site",
+      command: `pnpm --filter @eigen/site exec astro dev --port ${SITE_PORT}`,
+      cwd: "..",
+      url: `${SITE_URL}/en`,
+      env: env({
+        PUBLIC_APP_URL: WEB_URL,
+        API_PROXY_TARGET: `http://127.0.0.1:${API_PORT}`,
+      }),
       reuseExistingServer: false,
       timeout: 60_000,
     },

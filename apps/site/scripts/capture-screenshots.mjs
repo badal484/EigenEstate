@@ -13,14 +13,16 @@ const BASE_URL = "http://localhost:5173";
 const OWNER_EMAIL = "owner@asha-realty.example.com";
 const PASSWORD = "Sunlit-Courtyard-2026";
 
-function findLatestResetLink(sinceMs) {
+function findLatestResetLink() {
   const files = readdirSync(emailDir)
     .filter((f) => f.endsWith(".json"))
     .sort();
   for (let i = files.length - 1; i >= 0; i -= 1) {
     const raw = JSON.parse(readFileSync(resolve(emailDir, files[i]), "utf8"));
     if (raw.to === OWNER_EMAIL && /reset/i.test(raw.subject)) {
-      const match = String(raw.text).match(/https?:\/\/\S+/g)?.find((u) => u.includes("reset-password"));
+      const match = String(raw.text)
+        .match(/https?:\/\/\S+/g)
+        ?.find((u) => u.includes("reset-password"));
       if (match) return match;
     }
   }
@@ -39,7 +41,7 @@ try {
   let resetUrl = null;
   const deadline = Date.now() + 20_000;
   while (Date.now() < deadline && !resetUrl) {
-    resetUrl = findLatestResetLink(Date.now() - 30_000);
+    resetUrl = findLatestResetLink();
     if (!resetUrl) await new Promise((r) => setTimeout(r, 500));
   }
   if (!resetUrl) throw new Error("Could not find password reset link in .data/emails");

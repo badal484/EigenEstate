@@ -1,4 +1,5 @@
 import { SITE_LOCALES, type SiteLocale } from "../config/site";
+export type { SiteLocale };
 import { en, type SiteCopy } from "./en";
 import { hi } from "./hi";
 

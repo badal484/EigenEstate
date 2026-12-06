@@ -207,6 +207,11 @@ into `main` only when the owner says so.
   - Backups & monitoring: `pnpm backup:db` & `pnpm restore:check` drill, W3C `traceparent`/OTel spans, Prometheus `/platform/metrics`, `/platform/system-health`, PII-scrubbed Sentry adapter, alert thresholds & runbook
   - Performance & Docker: 100k contacts / 1M messages DB benchmark + performance indexes, `k6` load scripts, multi-stage Dockerfiles for api/worker/web/voice-agent, production refusal of fake adapters
   - Translations & accessibility: `scripts/translate-all.ts`, 11-language locale sync, Noto fonts, staff Translation Review page (`/platform/translations`), 11-language glyph & `axe-core` accessibility Playwright tests
+- [x] **Prompt 11B: Public marketing website** (branch `phase-11b-website`)
+  - Astro static site (`apps/site`) sharing Tailwind design tokens with `apps/web`, subsetted Inter & Noto Sans Devanagari fonts, root browser-language redirect, EN & HI routes (`/en/...`, `/hi/...`), and 9 regional languages marked "coming soon"
+  - All marketing pages (Home, Channel Partners, Developers, Features with real demo screenshots from `apps/web`, Pricing from plan catalogue, Book a Demo form with consent + honeypot + rate limit, embedded AI chat widget with product FAQs, Security & Privacy, DRAFT Legal pages, Contact, About, 404)
+  - Platform "Eigen Estate" organization + `sk_eigen_estate_site_localhost` seeded in `packages/db` and `packages/agent`
+  - SEO (`sitemap.xml`, `robots.txt`, `hreflang`, canonical URLs, generated OG/Twitter PNGs, `schema.org` Organization/SoftwareApplication/FAQPage), Playwright E2E + axe + link checker, `infra/terraform/site.tf`, and honesty rules in `CLAUDE.md`
 - [x] **Prompt 12: Voice AI quality** (branch `phase-12-voice-quality`)
   - Pre-call briefing & cross-channel rolling `relationship_summary` on `Contact`, `doNotAskAgain` tracking, speculative pre-fetch, returning-caller personalized greetings
   - Versioned call playbooks (8 goals, 8 tracked stages) & 11-language objection library (`en`/`hi` complete, 9 drafted for native review)

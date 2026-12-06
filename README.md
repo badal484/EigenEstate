@@ -371,6 +371,14 @@ If you already run Postgres 16 with the pgvector extension, point the URLs in `.
 database logins (`eigen_owner`, `eigen_app`), the databases and the extensions. Then continue with
 `pnpm db:migrate`.
 
+## Marketing website (`apps/site`)
+
+The public marketing website (`apps/site`) is a static Astro site in English and Hindi (`/en/...` and `/hi/...`) with an embedded AI chat widget and demo request form:
+
+- Run locally: `pnpm --filter @eigen/site dev` (opens on `http://localhost:4321`, proxying `/api` to `http://localhost:4000`)
+- Build static output: `pnpm --filter @eigen/site build` (outputs to `apps/site/dist/`)
+- Run unit tests: `pnpm --filter @eigen/site test`
+
 ## Troubleshooting
 
 - **"Invalid configuration. Fix these environment variables"**: a value in `.env` is missing or

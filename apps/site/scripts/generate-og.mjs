@@ -4,7 +4,8 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
-const sharp = require("sharp");
+const astroRequire = createRequire(require.resolve("astro/package.json"));
+const sharp = astroRequire("sharp");
 
 const here = dirname(fileURLToPath(import.meta.url));
 const outDir = resolve(here, "../public/og");

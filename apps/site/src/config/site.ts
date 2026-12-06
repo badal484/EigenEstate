@@ -170,7 +170,7 @@ export interface LanguageEntry {
 
 export const LANGUAGE_LIST: LanguageEntry[] = SUPPORTED_LOCALES.map((l) => ({
   code: l.code,
-  name: l.name,
+  name: l.englishName,
   nativeName: l.nativeName,
   siteAvailable: l.code === "en" || l.code === "hi",
 }));

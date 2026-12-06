@@ -6,3 +6,5 @@ apps/voice-agent
 CLAUDE.local.md
 .plan
 packages/shared/data
+apps/site/.astro
+apps/site/public/widget

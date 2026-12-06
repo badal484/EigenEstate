@@ -193,8 +193,22 @@ try {
           widgetColor: company.color,
           widgetSiteKeyId: key.id,
           monthlyBudgetMinor: 500_000n, // ₹5,000
+          ...(company.slug === "eigen-estate"
+            ? {
+                workingDays: [0, 1, 2, 3, 4, 5, 6],
+                workStartMinute: 0,
+                workEndMinute: 1440,
+              }
+            : {}),
         },
-        update: {},
+        update:
+          company.slug === "eigen-estate"
+            ? {
+                workingDays: [0, 1, 2, 3, 4, 5, 6],
+                workStartMinute: 0,
+                workEndMinute: 1440,
+              }
+            : {},
       });
       const ids: string[] = [];
       const faqsToSeed = company.slug === "eigen-estate" ? SITE_FAQS : COMMON_FAQS;

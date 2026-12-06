@@ -8,6 +8,8 @@ build/
 coverage/
 *.tsbuildinfo
 .vite/
+.astro/
+apps/site/public/widget/
 
 # environment (only .env.example is committed)
 .env

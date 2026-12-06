@@ -1,3 +1,6 @@
 import { createEslintConfig } from "@eigen/config/eslint";
 
-export default createEslintConfig({ reactDirs: ["apps/web/src"] });
+export default [
+  { ignores: ["apps/site/.astro/**", "apps/site/public/widget/**"] },
+  ...createEslintConfig({ reactDirs: ["apps/web/src"] }),
+];

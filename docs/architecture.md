@@ -38,6 +38,11 @@ flowchart LR
 Shared code: `packages/shared` (types, Zod schemas, error codes, money/time/phone/locale helpers,
 log redaction) and `packages/db` (Prisma schema, migrations, `withOrg`, outbox helpers).
 
+The public marketing website (`apps/site`) is a standalone Astro static site deployed to its own S3
+bucket + CloudFront distribution (`infra/terraform/site.tf`) at the root domain, while the product
+web app (`apps/web`) runs at `app.<domain>`. It submits demo requests to `POST /api/v1/public/leads`
+and embeds the compiled `eigen-chat.js` widget against the platform "Eigen Estate" organization.
+
 ## Company isolation
 
 ```mermaid

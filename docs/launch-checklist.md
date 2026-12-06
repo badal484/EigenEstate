@@ -281,6 +281,23 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
 - [ ] **Run `pnpm eval:voice` with real `ANTHROPIC_API_KEY` and `SARVAM_API_KEY`** before live voice
       traffic to measure real-provider latency against the 800 ms p50 target.
 
+## 11B. Public marketing website (`apps/site`)
+
+- [ ] **Set real pricing** in `apps/site/src/config/site.ts` (`PRICING_CONFIG`) to match the final
+      `billing_plans` catalogue and remove the `isPlaceholder` banner.
+- [ ] **Final copy review** of all English and Hindi pages in `apps/site/src/i18n/en.ts` and `hi.ts`
+      (plus native translations when enabling the 9 regional languages).
+- [ ] **Real testimonials & customer logos only with written permission**: replace the empty
+      placeholder slots on the Home page only after obtaining written approval from real customers.
+- [ ] **Choose and configure the marketing domain** (e.g. `eigenestate.in` / `www.eigenestate.in` for
+      `apps/site` and `app.eigenestate.in` for `apps/web`) in `infra/terraform/site.tf` and DNS.
+- [ ] **⚖️ Lawyer-approved legal pages**: replace the DRAFT Privacy Notice, Terms of Service,
+      Grievance Officer details, and Cookie Notice in `apps/site/src/pages/[locale]/legal/` and
+      `docs/legal/`.
+- [ ] **Create the production "Eigen Estate" company & site key**: follow
+      [`docs/runbooks/first-deploy.md`](runbooks/first-deploy.md) so the Book a Demo form and AI
+      chat widget point to the live `PUBLIC_SITE_KEY`.
+
 ## After launch (trimmed for the deadline)
 
 Not built now so the core can ship on time; the details are in [later.md](later.md).
