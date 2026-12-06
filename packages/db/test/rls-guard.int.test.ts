@@ -21,6 +21,14 @@ const GLOBAL_TABLES = new Set([
   "legal_rules",
   "billing_plans",
   "platform_billing_config",
+  // Support (Prompt 10): platform-wide help centre, canned replies, incidents and settings.
+  "help_articles",
+  "help_article_translations",
+  "support_canned_replies",
+  "platform_incidents",
+  "platform_support_settings",
+  // A person's feedback on a help article (organization_id is optional context, staff-read only).
+  "help_feedback",
 ]);
 /** Tables whose rows belong to a company OR to one person (organization_id may be null). */
 const MIXED_TABLES = new Set([

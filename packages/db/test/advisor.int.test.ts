@@ -33,6 +33,14 @@ const ADVISOR_SCOPED_TABLES = [
   "billing_webhook_events",
   "usage_records",
   "wallet_entries",
+  // Support (Prompt 10): the advisor reads its verified buyer's own service requests and their
+  // non-internal messages, may report snags, reads but never changes the desk settings; help
+  // feedback is insert-by-own-user and staff-read only (the advisor has no user).
+  "help_feedback",
+  "service_desk_settings",
+  "service_request_messages",
+  "service_requests",
+  "snags",
   "bookings",
   "consent_records",
   "contact_emails",

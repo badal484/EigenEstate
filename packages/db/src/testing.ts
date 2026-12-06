@@ -6,6 +6,14 @@ import { randomUUID } from "node:crypto";
 import { loadDotEnv } from "@eigen/shared/node";
 import { createDb, type Db } from "./client.ts";
 import { createOrganizationWithOwner, createUser } from "./organizations.ts";
+import { SYSTEM_ACTOR } from "./outbox.ts";
+import {
+  addSnag,
+  addTicketMessage,
+  createServiceRequest,
+  createTicket,
+  reconcileAlerts,
+} from "./support/index.ts";
 
 export { createUser };
 
@@ -735,6 +743,82 @@ export async function seedCrmFixture(db: Db, orgId: string, userId: string) {
         sourceEventId: randomUUID(),
         occurredAt: new Date("2026-12-07T05:30:00Z"),
       },
+    });
+    // Support and service desk (Prompt 10).
+    const ticket = await createTicket(tx, {
+      orgId,
+      subject: "Fixture ticket",
+      body: "Fixture question",
+      category: "OTHER",
+      priority: "NORMAL",
+      source: "FORM",
+      requesterUserId: userId,
+      actor: SYSTEM_ACTOR,
+    });
+    await addTicketMessage(tx, {
+      ticketId: ticket.id,
+      author: "CUSTOMER",
+      authorUserId: userId,
+      body: "More detail",
+      internal: false,
+      actor: SYSTEM_ACTOR,
+    });
+    await tx.supportAttachment.create({
+      data: {
+        organizationId: orgId,
+        ticketId: ticket.id,
+        fileName: "screen.png",
+        contentType: "image/png",
+        sizeBytes: 10,
+      },
+    });
+    await tx.supportCallback.create({
+      data: { organizationId: orgId, ticketId: ticket.id, phone: "+919990000000" },
+    });
+    await tx.supportAccessRequest.create({
+      data: {
+        organizationId: orgId,
+        ticketId: ticket.id,
+        requestedByUserId: userId,
+        reason: "Fixture",
+      },
+    });
+    await tx.supportAssistantTurn.create({
+      data: {
+        organizationId: orgId,
+        userId,
+        sessionId: randomUUID(),
+        question: "Why?",
+        promptVersion: "v1",
+      },
+    });
+    await reconcileAlerts(tx, orgId, [{ kind: "WALLET_LOW", facts: { balance: "1" } }]);
+    const request = await createServiceRequest(tx, {
+      orgId,
+      contactId: contact.id,
+      category: "SNAG_DEFECT",
+      subject: "Fixture snag list",
+      source: "STAFF",
+      actor: SYSTEM_ACTOR,
+    });
+    await tx.serviceRequestMessage.create({
+      data: { organizationId: orgId, requestId: request.id, author: "STAFF", body: "Noted" },
+    });
+    await addSnag(tx, {
+      orgId,
+      requestId: request.id,
+      room: "KITCHEN",
+      category: "PLUMBING",
+      description: "Fixture leak",
+      actor: SYSTEM_ACTOR,
+    });
+    await tx.serviceDeskSettings.upsert({
+      where: { organizationId: orgId },
+      create: { organizationId: orgId, referencePrefix: "SR" },
+      update: {},
+    });
+    await tx.dashboardDailyStat.create({
+      data: { organizationId: orgId, day: new Date("2026-12-05T00:00:00Z"), metric: "leads_new" },
     });
     return {
       document,
