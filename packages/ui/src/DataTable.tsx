@@ -131,7 +131,7 @@ export function DataTable<T>({
               <button
                 type="button"
                 onClick={() => setColMenuOpen((o) => !o)}
-                className="inline-flex h-control-sm items-center gap-1.5 rounded-pill border border-border-control bg-surface-100 px-3 caption text-ink hover:bg-surface-200 cursor-pointer"
+                className="inline-flex h-control-md md:h-control-sm items-center gap-1.5 rounded-pill border border-border-control bg-surface-100 px-3 caption text-ink hover:bg-surface-200 cursor-pointer"
               >
                 <Columns3 className="h-3.5 w-3.5" strokeWidth={1.5} />
                 <span>{columnToggleLabel}</span>
@@ -322,7 +322,7 @@ export function DataTable<T>({
               type="button"
               disabled={pagination.page <= 1}
               onClick={() => pagination.onPageChange(pagination.page - 1)}
-              className="h-control-sm rounded-pill border border-border-control bg-surface-100 px-3 caption text-ink hover:bg-surface-200 disabled:opacity-40 cursor-pointer"
+              className="h-control-md md:h-control-sm rounded-pill border border-border-control bg-surface-100 px-3 caption text-ink hover:bg-surface-200 disabled:opacity-40 cursor-pointer"
             >
               {pagination.prevLabel ?? "Prev"}
             </button>
@@ -330,7 +330,7 @@ export function DataTable<T>({
               type="button"
               disabled={pagination.page * pagination.pageSize >= pagination.total}
               onClick={() => pagination.onPageChange(pagination.page + 1)}
-              className="h-control-sm rounded-pill border border-border-control bg-surface-100 px-3 caption text-ink hover:bg-surface-200 disabled:opacity-40 cursor-pointer"
+              className="h-control-md md:h-control-sm rounded-pill border border-border-control bg-surface-100 px-3 caption text-ink hover:bg-surface-200 disabled:opacity-40 cursor-pointer"
             >
               {pagination.nextLabel ?? "Next"}
             </button>

@@ -14,4 +14,8 @@
 @import "@fontsource/noto-sans-devanagari/devanagari-700.css";
 @import "@eigen/ui/theme.css";
 
+/* The shared components live in a workspace package (node_modules is never scanned), so
+   Tailwind must be told to read them, or classes used only there are never generated. */
+@source "../../../packages/ui/src";
+
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *));

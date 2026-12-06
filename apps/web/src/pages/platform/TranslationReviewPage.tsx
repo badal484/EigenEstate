@@ -88,13 +88,19 @@ export function TranslationReviewPage() {
             return (
               <Card key={row.key} title={`${row.key} (${row.status})`}>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="rounded bg-surface-200 p-2 text-sm ">{row.en}</div>
-                  <div className="flex items-end gap-2">
-                    <Input
-                      label={locale.toUpperCase()}
-                      value={val}
-                      onChange={(e) => setEdits((prev) => ({ ...prev, [row.key]: e.target.value }))}
-                    />
+                  <div className="min-w-0 break-words rounded bg-surface-200 p-2 text-sm">
+                    {row.en}
+                  </div>
+                  <div className="flex min-w-0 flex-wrap items-end gap-2">
+                    <div className="min-w-0 flex-1">
+                      <Input
+                        label={locale.toUpperCase()}
+                        value={val}
+                        onChange={(e) =>
+                          setEdits((prev) => ({ ...prev, [row.key]: e.target.value }))
+                        }
+                      />
+                    </div>
                     <Button loading={save.busy} onClick={() => void save.run(row.key, val)}>
                       {t("platform.translations.approve")}
                     </Button>

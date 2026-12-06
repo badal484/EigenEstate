@@ -115,7 +115,7 @@ export function Tabs<K extends string>({
           aria-pressed={tab.key === value}
           onClick={() => onChange(tab.key)}
           className={cn(
-            "-mb-px border-b-2 px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-focus-ring",
+            "-mb-px min-h-control-md border-b-2 px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-focus-ring md:min-h-0",
             tab.key === value
               ? "border-brand-marigold text-brand-marigold "
               : "border-transparent text-ink-muted hover:text-ink ",

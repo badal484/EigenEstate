@@ -2304,6 +2304,7 @@
       "save": "Save widget",
       "snippet": "Code to paste on your website",
       "copy": "Copy code",
+      "copied": "Copied",
       "preview": "Preview",
       "hidePreview": "Hide preview",
       "previewHint": "The preview works only if {{domain}} is one of the key's allowed domains.",

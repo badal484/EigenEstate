@@ -27,7 +27,7 @@ import { Badge, Disclosure, TextArea, TextLink, useRun } from "../../crm/ui.tsx"
 import { api } from "../../lib/api.ts";
 import { useAction } from "../../lib/forms.ts";
 import { useSession } from "../../lib/session.tsx";
-import { localeName, MessageText, StatusBadge } from "../../notify/common.tsx";
+import { localeName, MessageText, StatusBadge, TemplateText } from "../../notify/common.tsx";
 
 type EditChannel = "EMAIL" | "WHATSAPP" | "SMS";
 const EDIT_CHANNELS: EditChannel[] = ["WHATSAPP", "SMS", "EMAIL"];
@@ -453,9 +453,15 @@ function VersionCard({
           <Badge tone="red">{enumT("dltMatch", version.dltMatch)}</Badge>
         )}
       </div>
-      {version.subject && <p className="font-medium">{version.subject}</p>}
+      {version.subject && (
+        <p className="font-medium">
+          <TemplateText text={version.subject} />
+        </p>
+      )}
       <div lang={version.locale}>
-        <MessageText>{version.body}</MessageText>
+        <MessageText>
+          <TemplateText text={version.body} />
+        </MessageText>
       </div>
       {version.rejectionReason && (
         <Alert tone="error">

@@ -190,7 +190,7 @@ function ImportWizard() {
       <p className="text-sm">
         {t("crm.import.fileSummary", { name: preview.job.fileName, rows: preview.job.totalRows })}
       </p>
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="text-xs" data-testid="import-sample">
           <caption className="sr-only">{t("crm.import.sample")}</caption>
           <thead>

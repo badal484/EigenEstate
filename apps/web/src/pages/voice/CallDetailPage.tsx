@@ -183,7 +183,7 @@ export function CallDetailPage() {
         {agentTurns.length ? (
           <div
             tabIndex={0}
-            className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-focus-ring"
+            className="relative overflow-x-auto focus-visible:outline-2 focus-visible:outline-focus-ring"
           >
             <table className="w-full text-sm">
               <caption className="sr-only">{t("voice.detail.speed")}</caption>

@@ -287,8 +287,11 @@ function WidgetCard({ s }: { s: AdvisorSettings }) {
     queryFn: () => api.get<{ html: string; siteKey: string | null }>("/advisor/widget/snippet"),
   });
   const [preview, setPreview] = useState(false);
+  const [copied, setCopied] = useState(false);
   const copy = useAction(async () => {
     await navigator.clipboard.writeText(snippet.data?.html ?? "");
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
   });
   return (
     <Card title={t("advisor.widget.title")}>
@@ -354,8 +357,9 @@ function WidgetCard({ s }: { s: AdvisorSettings }) {
             </pre>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="ghost" onClick={() => void copy.run()}>
-                {t("advisor.widget.copy")}
+                {copied ? t("advisor.widget.copied") : t("advisor.widget.copy")}
               </Button>
+              {copy.error && <span className="text-sm text-danger">{copy.error}</span>}
               <Button
                 size="sm"
                 variant="secondary"
@@ -370,10 +374,12 @@ function WidgetCard({ s }: { s: AdvisorSettings }) {
                 <p className="text-xs text-ink-muted">
                   {t("advisor.widget.previewHint", { domain: window.location.hostname })}
                 </p>
+                {/* No sandbox: the frame holds only our own script tag, built by our server, and
+                    it must run on this site's address, or the site-key domain check refuses it.
+                    A sandbox with scripts and same-origin protects nothing and makes Chrome warn. */}
                 <iframe
                   title={t("advisor.widget.preview")}
                   className="h-[36rem] w-full rounded border border-border bg-surface-100 "
-                  sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
                   srcDoc={`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="font-family:sans-serif;margin:16px;color:#334155">${snippet.data.html}</body></html>`}
                 />
               </>

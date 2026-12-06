@@ -52,7 +52,14 @@ export function ContactPicker({
             }
           }}
         />
-        <Button type="button" size="sm" variant="secondary" onClick={() => setSearch(q.trim())}>
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          // A search needs at least 2 characters; until then the button cannot do anything.
+          disabled={q.trim().length < 2}
+          onClick={() => setSearch(q.trim())}
+        >
           {t("crm.common.searchButton")}
         </Button>
       </div>

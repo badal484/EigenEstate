@@ -507,6 +507,7 @@ export function DocumentDetailPage() {
                       size="sm"
                       variant={p.pageNumber === shown?.pageNumber ? "primary" : "ghost"}
                       aria-pressed={p.pageNumber === shown?.pageNumber}
+                      className="min-w-control-md md:min-w-0"
                       onClick={() => setPage(p.pageNumber)}
                     >
                       {fmt.number(p.pageNumber)}

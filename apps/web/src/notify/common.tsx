@@ -61,6 +61,32 @@ export function MessageText({ children }: { children: ReactNode }) {
   return <p className="text-sm break-words whitespace-pre-wrap">{children}</p>;
 }
 
+const PLACEHOLDER = /(\{\{\s*[A-Za-z0-9_.]+\s*\}\})/;
+
+/**
+ * Template text with each fill-in slot ({{name}}) shown as a small tag, so a slot reads as
+ * "filled in when sent", not as broken text.
+ */
+export function TemplateText({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(PLACEHOLDER).map((part, i) =>
+        i % 2 === 1 ? (
+          <span
+            key={i}
+            data-placeholder
+            className="rounded-sm bg-surface-300 px-1 font-mono text-xs text-ink-muted"
+          >
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
+}
+
 /** A language shown in its own script (हिन्दी, मराठी...), as in the language switcher. */
 export const localeName = (code: string | null | undefined) =>
   code ? (SUPPORTED_LOCALES.find((l) => l.code === code)?.nativeName ?? code) : "—";

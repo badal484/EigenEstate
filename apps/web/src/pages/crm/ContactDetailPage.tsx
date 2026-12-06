@@ -113,7 +113,7 @@ function ConsentPanel({ contact }: { contact: ContactDto }) {
           {t("crm.consent.optedOutAt", { time: fmt.dateTime(contact.optedOutAt) })}
         </Alert>
       )}
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full text-sm" data-testid="consent-grid">
           <caption className="sr-only">{t("crm.consent.title")}</caption>
           <thead>

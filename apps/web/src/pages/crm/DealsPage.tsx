@@ -152,7 +152,7 @@ function Board({ deals, stages }: { deals: DealDto[]; stages: Stage[] }) {
   const active = stages.filter((s) => s.isActive);
   return (
     <div
-      className="flex gap-3 overflow-x-auto pb-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+      className="relative flex gap-3 overflow-x-auto pb-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       data-testid="kanban"
       tabIndex={0}
       role="region"
@@ -277,7 +277,7 @@ function ListView({ deals, stages }: { deals: DealDto[]; stages: Stage[] }) {
           </Button>
         </form>
       )}
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full text-sm">
           <caption className="sr-only">{t("crm.deals.title")}</caption>
           <thead>
@@ -438,6 +438,8 @@ export function DealsPage() {
             <Button
               type="button"
               variant="ghost"
+              // Nothing typed or applied: there is nothing to clear.
+              disabled={[draft, filters].every((f) => Object.values(f).every((v) => !v))}
               onClick={() => {
                 setDraft(EMPTY);
                 setFilters(EMPTY);

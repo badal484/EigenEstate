@@ -67,7 +67,7 @@ export function VoiceHealthPage() {
                 turns: health.data.turns,
               })}
             </p>
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full text-sm" data-testid="voice-health">
                 <caption className="sr-only">{t("voice.health.speed")}</caption>
                 <thead>

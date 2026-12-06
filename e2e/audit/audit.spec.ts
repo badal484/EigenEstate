@@ -354,18 +354,26 @@ async function deadButtons(page: Page, url: string): Promise<Finding[]> {
     const role = await b.getAttribute("role", { timeout: 1_500 }).catch(() => null);
     const type = await b.getAttribute("type", { timeout: 1_500 }).catch(() => null);
     if (role === "tab" || type === "submit") continue;
+    // Already the chosen filter or view: pressing it again rightly changes nothing.
+    const on = await b
+      .evaluate((el) =>
+        ["aria-pressed", "aria-selected", "aria-current"].some(
+          (a) => el.getAttribute(a) === "true" || el.getAttribute(a) === "page",
+        ),
+      )
+      .catch(() => false);
+    if (on) continue;
     labels.push(label);
   }
   const targetPath = new URL(url, "http://x").pathname;
   for (const label of labels.slice(0, 6)) {
     const before = {
       url: page.url(),
-      html: (
-        await page
-          .locator("body")
-          .innerHTML({ timeout: 2_000 })
-          .catch(() => "")
-      ).length,
+      // The whole page, not its length: swapping one "on" marker for another keeps the length.
+      html: await page
+        .locator("body")
+        .innerHTML({ timeout: 2_000 })
+        .catch(() => ""),
     };
     let requested = false;
     const onReq = (r: { url: () => string }) => {
@@ -382,12 +390,11 @@ async function deadButtons(page: Page, url: string): Promise<Finding[]> {
     if (!clicked) continue;
     const after = {
       url: page.url(),
-      html: (
-        await page
-          .locator("body")
-          .innerHTML({ timeout: 2_000 })
-          .catch(() => "")
-      ).length,
+      // The whole page, not its length: swapping one "on" marker for another keeps the length.
+      html: await page
+        .locator("body")
+        .innerHTML({ timeout: 2_000 })
+        .catch(() => ""),
     };
     const dialog = await page
       .locator("[role=dialog]:visible, [role=menu]:visible, [role=listbox]:visible")

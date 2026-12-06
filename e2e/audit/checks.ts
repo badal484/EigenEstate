@@ -50,7 +50,11 @@ export function pageChecks(input: { keys: string[]; phone: boolean }): Finding[]
   const seen = new Set<string>();
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const parent = node.parentElement;
-    if (!parent || !visible(parent) || parent.closest("script,style,code,pre,[data-audit-ignore]"))
+    if (
+      !parent ||
+      !visible(parent) ||
+      parent.closest("script,style,code,pre,[data-audit-ignore],[data-placeholder]")
+    )
       continue;
     const text = (node.textContent ?? "").trim();
     if (!text) continue;
@@ -83,6 +87,11 @@ export function pageChecks(input: { keys: string[]; phone: boolean }): Finding[]
       el.getAttribute("title") ||
       el.getAttribute("aria-labelledby") ||
       (el.textContent ?? "").trim() ||
+      // A <label for=...> names a button or switch for screen readers too.
+      [...((el as HTMLButtonElement).labels ?? [])]
+        .map((l) => l.textContent ?? "")
+        .join(" ")
+        .trim() ||
       el.querySelector("img[alt]")?.getAttribute("alt") ||
       el.querySelector("[aria-label]")?.getAttribute("aria-label");
     if (!name) add("raw-text", `${el.tagName.toLowerCase()} without a name`);
