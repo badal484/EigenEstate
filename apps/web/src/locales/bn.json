@@ -425,7 +425,7 @@
   },
   "twoStep": {
     "title": "Two-step login",
-    "intro": "After your password, also enter a code from an authenticator app on your phone. This protects your account even if your password leaks.",
+    "intro": "After you sign in with Google, also enter a code from an authenticator app on your phone. This keeps your Eigen Estate account safe even if someone gets into your Google account.",
     "required": "Two-step login is required for your account. Set it up to continue.",
     "enabled": "Two-step login is on.",
     "setup": {
