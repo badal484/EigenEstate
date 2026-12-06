@@ -55,7 +55,7 @@ test.describe("Public marketing website (@site)", () => {
           .evaluateAll((els) => els.map((e) => e.getAttribute("href") || ""));
         for (const href of hrefs) {
           if (href.startsWith("/") && !href.startsWith("//")) {
-            discoveredLinks.add(href.split("#")[0]);
+            discoveredLinks.add(href.split("#")[0] ?? href);
           }
         }
       }

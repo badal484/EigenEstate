@@ -309,4 +309,38 @@ describe("export, search and home counts", () => {
     expect(owner.contacts).toBeGreaterThan(after.contacts);
     expect(owner.projects).toBeGreaterThan(0);
   });
+
+  it("recent activity follows the scope and today's tasks never include overdue ones", async () => {
+    const mine = await createContact(a.agent1.browser);
+    const note = expectStatus(
+      await a.agent1.browser.post(api("/crm/activities"), {
+        type: "NOTE",
+        contactId: mine.id,
+        body: "Asked for a corner flat",
+      }),
+      201,
+    ) as { id: string };
+    type Home = {
+      recentActivity: Array<{ id: string; contactName: string | null }>;
+      tasksDueToday: number;
+      myOverdueTasks: number;
+      unassignedEnquiries: number;
+    };
+    const own = expectStatus(await a.agent1.browser.get(api("/crm/home")), 200) as Home;
+    expect(own.recentActivity.find((r) => r.id === note.id)?.contactName).toBe(mine.name);
+    const other = expectStatus(await a.agent2.browser.get(api("/crm/home")), 200) as Home;
+    expect(other.recentActivity.some((r) => r.id === note.id)).toBe(false);
+    // An agent cannot assign, so the unassigned count is not theirs to see.
+    expect(other.unassignedEnquiries).toBe(0);
+
+    const before = expectStatus(await a.agent1.browser.get(api("/crm/home")), 200) as Home;
+    const yesterday = new Date(Date.now() - 86_400_000 + 5.5 * 3_600_000).toISOString().slice(0, 10);
+    expectStatus(
+      await a.agent1.browser.post(api("/crm/tasks"), { title: "Call back", dueDate: yesterday }),
+      201,
+    );
+    const after = expectStatus(await a.agent1.browser.get(api("/crm/home")), 200) as Home;
+    expect(after.myOverdueTasks).toBe(before.myOverdueTasks + 1);
+    expect(after.tasksDueToday).toBe(before.tasksDueToday);
+  });
 });

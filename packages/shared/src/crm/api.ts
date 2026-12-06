@@ -943,6 +943,21 @@ export const crmHomeSchema = z.object({
   /** Scheduled visits from Monday to Sunday of this week (India time). */
   visitsThisWeek: z.number().int(),
   myOverdueTasks: z.number().int(),
+  /** Active holds that lapse within the next 24 hours. */
+  holdsExpiringSoon: z.number().int(),
+  /** Open enquiries nobody owns yet (only counted for people who see all or team records). */
+  unassignedEnquiries: z.number().int(),
+  /** The latest timeline entries I may see (newest first, at most 6). No message bodies. */
+  recentActivity: z.array(
+    z.object({
+      id: z.uuid(),
+      type: z.enum(ACTIVITY_TYPES),
+      occurredAt: z.iso.datetime({ offset: true }),
+      contactId: z.uuid().nullable(),
+      contactName: z.string().nullable(),
+      dealId: z.uuid().nullable(),
+    }),
+  ),
   /** Open-pipeline deals per active stage, in stage order. */
   dealsByStage: z.array(
     z.object({

@@ -122,19 +122,79 @@ describe("CRM screens", () => {
           newEnquiriesToday: 2,
           visitsThisWeek: 4,
           myOverdueTasks: 1,
+          holdsExpiringSoon: 0,
+          unassignedEnquiries: 0,
+          recentActivity: [],
           dealsByStage: [],
         },
       },
     });
     renderApp("/");
     const counts = await screen.findByTestId("crm-counts");
-    expect(within(counts).getByText("Site visits this week").previousSibling).toHaveTextContent(
-      "4",
-    );
+    const visits = within(counts).getByTestId("stat-visitsThisWeek");
+    expect(visits).toHaveTextContent("Site visits this week");
+    expect(visits).toHaveTextContent("4");
+    expect(visits).toHaveAttribute("href", "/visits");
+    // Overdue tasks show under "Needs your attention", linking to the task list.
+    expect(
+      within(screen.getByTestId("needs-attention")).getByRole("link", {
+        name: "1 of your tasks is overdue",
+      }),
+    ).toHaveAttribute("href", "/tasks");
+    // The checklist shows the first open step; the rest on request.
+    expect(
+      screen.getAllByRole("link", { name: "Start" }).map((l) => l.getAttribute("href")),
+    ).toEqual(["/projects"]);
+    await userEvent.click(screen.getByRole("button", { name: "Show all steps" }));
     const starts = screen
       .getAllByRole("link", { name: "Start" })
       .map((l) => l.getAttribute("href"));
     expect(starts).toEqual(["/projects", "/documents"]);
+  });
+
+  it("home deal stages are shares of all open deals, with only the largest highlighted", async () => {
+    const stage = (n: number, key: string, count: number) => ({
+      stageId: `5a6b1c3e-0000-4000-8000-00000000000${n}`,
+      key,
+      name: { en: key },
+      type: "OPEN",
+      count,
+    });
+    fakeApi({
+      "GET /auth/session": { status: 200, body: ownerSession },
+      "GET /organization": { status: 200, body: organization },
+      "GET /health": healthy,
+      "GET /crm/pipeline": empty,
+      "GET /crm/home": {
+        status: 200,
+        body: {
+          projects: 1,
+          units: 1,
+          availableUnits: 1,
+          contacts: 10,
+          openEnquiries: 3,
+          openDeals: 10,
+          tasksDueToday: 0,
+          visitsToday: 0,
+          activeHolds: 0,
+          bookingsThisMonth: 0,
+          newEnquiriesToday: 0,
+          visitsThisWeek: 0,
+          myOverdueTasks: 0,
+          holdsExpiringSoon: 0,
+          unassignedEnquiries: 0,
+          recentActivity: [],
+          dealsByStage: [stage(1, "a", 6), stage(2, "b", 3), stage(3, "c", 1)],
+        },
+      },
+    });
+    renderApp("/");
+    const list = await screen.findByTestId("deal-stages");
+    const bars = [...list.querySelectorAll<HTMLElement>("li span[style]")];
+    expect(bars.map((b) => b.style.width)).toEqual(["60%", "30%", "10%"]);
+    expect(bars.map((b) => b.dataset.top ?? "")).toEqual(["true", "", ""]);
+    expect(list).toHaveTextContent("60%");
+    expect(screen.getByText("Nothing needs your attention right now.")).toBeInTheDocument();
   });
 
   it("a payment plan can only be saved when the milestones add up to exactly 100%", async () => {

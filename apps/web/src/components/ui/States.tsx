@@ -8,7 +8,7 @@ import { Button } from "./Button.tsx";
 export function Spinner({ label }: { label?: string }) {
   const { t } = useTranslation();
   return (
-    <div role="status" className="space-y-space-3 py-space-4">
+    <div role="status" data-testid="loading" className="space-y-space-3 py-space-4">
       <span className="sr-only">{label ?? t("common.loading")}</span>
       <Skeleton className="h-8 w-48" />
       <Skeleton className="h-row-height w-full" />
@@ -21,7 +21,11 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
   const { t } = useTranslation();
   const errorText = useErrorText();
   return (
-    <Alert tone="error" className="flex flex-wrap items-center justify-between gap-space-3">
+    <Alert
+      tone="error"
+      data-testid="error-state"
+      className="flex flex-wrap items-center justify-between gap-space-3"
+    >
       <span>{errorText(error)}</span>
       {onRetry && (
         <Button size="sm" variant="secondary" onClick={onRetry}>
@@ -34,7 +38,10 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
 
 export function EmptyState({ children }: { children: ReactNode }) {
   return (
-    <p className="rounded-lg border border-border bg-surface-100 p-space-6 text-center body text-ink-muted">
+    <p
+      data-testid="empty-state"
+      className="rounded-lg border border-border bg-surface-100 p-space-6 text-center body text-ink-muted"
+    >
       {children}
     </p>
   );

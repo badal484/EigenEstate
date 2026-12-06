@@ -17,6 +17,7 @@ import { seedCampaigns } from "./seed-campaigns.ts";
 import { seedCrm } from "./seed-crm.ts";
 import { seedNotify } from "./seed-notify.ts";
 import { seedSupport } from "./seed-support.ts";
+import { seedTeam } from "./seed-team.ts";
 import { seedVoice } from "./seed-voice.ts";
 
 loadDotEnv();
@@ -113,6 +114,10 @@ try {
   // Support tickets, buyer service requests, snags and dashboard numbers.
   for (const company of DEMO_COMPANIES) {
     console.log(`support  ${company.slug}: ${await seedSupport(db, company)}`);
+  }
+  // One person for every other role (admin, agent, channel partner, viewer).
+  for (const [i, company] of DEMO_COMPANIES.entries()) {
+    console.log(`team     ${company.slug}: ${await seedTeam(db, company, i)}`);
   }
   // Show isolation: each company sees only itself.
   for (const company of DEMO_COMPANIES) {

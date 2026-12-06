@@ -199,6 +199,7 @@ export interface EmptyStateProps {
 export function EmptyState({ message, action, className }: EmptyStateProps) {
   return (
     <div
+      data-testid="empty-state"
       className={cn(
         "flex flex-col items-center justify-center gap-3 rounded-lg border border-border bg-surface-100 px-space-6 py-space-8 text-center",
         className,

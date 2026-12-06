@@ -550,6 +550,9 @@ export const dataRoutes =
             myOverdueTasks,
             stages,
             stageCounts,
+            holdsExpiringSoon,
+            unassignedEnquiries,
+            recent,
           ] = await Promise.all([
             props ? tx.project.count() : zero,
             props ? tx.unit.count() : zero,
@@ -557,9 +560,10 @@ export const dataRoutes =
             crm ? tx.contact.count({ where: { mergedIntoId: null } }) : zero,
             crm ? tx.enquiry.count({ where: { status: { in: ["NEW", "ACTIVE"] } } }) : zero,
             deals ? tx.deal.count({ where: { stage: { type: "OPEN" } } }) : zero,
+            // Due today only: overdue tasks are counted separately, so the two never overlap.
             crm
               ? tx.crmTask.count({
-                  where: { ownerUserId: m.userId, status: "OPEN", dueDate: { lte: today } },
+                  where: { ownerUserId: m.userId, status: "OPEN", dueDate: today },
                 })
               : zero,
             crm
@@ -593,7 +597,35 @@ export const dataRoutes =
             deals
               ? tx.deal.groupBy({ by: ["stageId"], _count: { _all: true } })
               : Promise.resolve([]),
+            props
+              ? tx.hold.count({
+                  where: {
+                    status: "ACTIVE",
+                    expiresAt: { gte: new Date(), lt: new Date(Date.now() + 86_400_000) },
+                  },
+                })
+              : zero,
+            crm && hasPermission(m.role, "crm.assign")
+              ? tx.enquiry.count({
+                  where: { status: { in: ["NEW", "ACTIVE"] }, ownerUserId: null },
+                })
+              : zero,
+            crm
+              ? tx.activity.findMany({ orderBy: { occurredAt: "desc" }, take: 6 })
+              : Promise.resolve([]),
           ]);
+          const contactIds = [
+            ...new Set(recent.map((a) => a.contactId).filter((id): id is string => !!id)),
+          ];
+          const names = new Map(
+            (contactIds.length
+              ? await tx.contact.findMany({
+                  where: { id: { in: contactIds } },
+                  select: { id: true, name: true },
+                })
+              : []
+            ).map((c) => [c.id, c.name]),
+          );
           const countByStage = new Map(stageCounts.map((c) => [c.stageId, c._count._all]));
           return {
             projects,
@@ -609,6 +641,16 @@ export const dataRoutes =
             newEnquiriesToday,
             visitsThisWeek,
             myOverdueTasks,
+            holdsExpiringSoon,
+            unassignedEnquiries,
+            recentActivity: recent.map((a) => ({
+              id: a.id,
+              type: a.type,
+              occurredAt: a.occurredAt.toISOString(),
+              contactId: a.contactId,
+              contactName: a.contactId ? (names.get(a.contactId) ?? null) : null,
+              dealId: a.dealId,
+            })),
             dealsByStage: stages.map((st) => ({
               stageId: st.id,
               key: st.key,

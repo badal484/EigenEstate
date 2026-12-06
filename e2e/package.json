@@ -8,7 +8,8 @@
     "test": "echo 'end-to-end tests run with pnpm test:e2e'",
     "test:integration": "echo 'no integration tests in @eigen/e2e'",
     "test:e2e": "playwright test",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "audit:app": "node audit/prepare.ts && playwright test -c playwright.audit.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

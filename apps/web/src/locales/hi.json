@@ -283,7 +283,10 @@
         }
       },
       "done": "पूरा",
-      "start": "शुरू करें"
+      "start": "शुरू करें",
+      "progress": "{{done}} of {{total}} done",
+      "showAll": "Show all steps",
+      "showLess": "Show fewer steps"
     },
     "status": {
       "heading": "सिस्टम की स्थिति",
@@ -306,7 +309,34 @@
       "availableUnits": "उपलब्ध यूनिट",
       "activeHolds": "होल्ड पर यूनिट",
       "bookingsThisMonth": "इस महीने की बुकिंग",
-      "dealsByStage": "चरण के अनुसार खुली डील"
+      "dealsByStage": "चरण के अनुसार खुली डील",
+      "contacts": "Contacts",
+      "noOpenDeals": "No open deals yet.",
+      "percent": "{{value}}%"
+    },
+    "viewAll": "View all",
+    "attention": {
+      "heading": "Needs your attention",
+      "none": "Nothing needs your attention right now.",
+      "overdueTasks_one": "{{count}} of your tasks is overdue",
+      "overdueTasks_other": "{{count}} of your tasks are overdue",
+      "holdsExpiring_one": "{{count}} unit hold ends within 24 hours",
+      "holdsExpiring_other": "{{count}} unit holds end within 24 hours",
+      "unassigned_one": "{{count}} open enquiry has no owner",
+      "unassigned_other": "{{count}} open enquiries have no owner",
+      "visitsToday_one": "{{count}} site visit today",
+      "visitsToday_other": "{{count}} site visits today"
+    },
+    "activity": {
+      "heading": "Recent activity",
+      "none": "No activity yet. Notes, calls and visits show here."
+    },
+    "quick": {
+      "heading": "Quick actions",
+      "contact": "Add a contact",
+      "deal": "Add a deal",
+      "visit": "Book a site visit",
+      "document": "Upload a document"
     }
   },
   "team": {
