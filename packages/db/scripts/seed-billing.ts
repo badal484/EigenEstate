@@ -5,6 +5,7 @@
  * verified-webhook processor calls, as a FAKE provider event; nothing reaches Razorpay.
  * Safe to run again: skips a company that has already left its trial.
  */
+import { createHash } from "node:crypto";
 import { calendarDateFromDb, todayIn } from "@eigen/shared";
 import type { Db } from "../src/client.ts";
 import {
@@ -29,6 +30,12 @@ const USAGE = [
   { AI_TURNS: 240, VOICE_MINUTES: 35, DOCUMENT_PAGES: 60, CAMPAIGN_SENDS: 120 },
   { AI_TURNS: 820, VOICE_MINUTES: 140, DOCUMENT_PAGES: 310, CAMPAIGN_SENDS: 900 },
 ] as const;
+
+/** A stable UUID from a name, so a re-run finds the same usage source. */
+function stableUuid(name: string): string {
+  const h = createHash("sha256").update(name).digest("hex");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
 
 async function pay(db: Db, orgId: string, paymentId: string) {
   await db.withOrg(orgId, async (tx) => {
@@ -100,7 +107,7 @@ export async function seedBilling(db: Db, company: DemoCompany, index: number): 
         orgId,
         meter: meter as keyof (typeof USAGE)[0],
         quantity,
-        sourceEventId: `seed-usage-${orgId}-${meter}`,
+        sourceEventId: stableUuid(`seed-usage-${orgId}-${meter}`),
         occurredAt: now,
         allowances: facts.allowances,
       });
