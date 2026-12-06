@@ -5,3 +5,5 @@ export * from "./dashboards.ts";
 export * from "./hours.ts";
 export * from "./reference.ts";
 export * from "./service-desk.ts";
+export * from "./texts.ts";
+export * from "./reasons.ts";

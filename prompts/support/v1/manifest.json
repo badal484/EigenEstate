@@ -1,0 +1,8 @@
+{
+  "version": "v1",
+  "description": "Eigen Estate Help assistant, first version (Prompt 10). Answers company users about their own account using read-only diagnostic tools and help articles; never changes anything.",
+  "files": {
+    "system": "system.md",
+    "correction": "correction.md"
+  }
+}

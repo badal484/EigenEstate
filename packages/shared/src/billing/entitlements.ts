@@ -29,6 +29,8 @@ export const ENTITLEMENT_ACTIONS = [
   "DOCUMENT_PROCESS",
   /** A campaign picks its next contacts. */
   "CAMPAIGN_RUN",
+  /** A buyer service request (Prompt 10): needs the plan's service desk; never blocked for late payment. */
+  "SERVICE_DESK",
 ] as const;
 export type EntitlementAction = (typeof ENTITLEMENT_ACTIONS)[number];
 
@@ -90,12 +92,14 @@ const ACTION_FEATURE: Partial<Record<EntitlementAction, PlanFeature>> = {
   DOCUMENT_PROCESS: "documents",
   CAMPAIGN_RUN: "campaigns",
   MESSAGE_BULK: "campaigns",
+  SERVICE_DESK: "serviceDesk",
 };
 
 /** Kept working while restricted: people can still talk to their customers. */
 const KEEPS_WORKING_WHEN_RESTRICTED: ReadonlySet<EntitlementAction> = new Set([
   "MESSAGE_SERVICE",
   "HUMAN_REPLY",
+  "SERVICE_DESK",
 ]);
 /** Actions that cost pass-through money and may use the small grace credit below zero. */
 const SERVICE_ACTIONS: ReadonlySet<EntitlementAction> = new Set(["MESSAGE_SERVICE", "HUMAN_REPLY"]);

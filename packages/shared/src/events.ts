@@ -759,7 +759,11 @@ export const EVENT_DEFINITIONS = {
   },
   "proactive_alert.opened": {
     scope: "organization",
-    payload: z.object({ alertId: id, kind: z.string().max(60), severity: z.enum(["INFO", "WARNING", "SERIOUS"]) }),
+    payload: z.object({
+      alertId: id,
+      kind: z.string().max(60),
+      severity: z.enum(["INFO", "WARNING", "SERIOUS"]),
+    }),
   },
   "proactive_alert.resolved": {
     scope: "organization",

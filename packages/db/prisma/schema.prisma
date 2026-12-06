@@ -3959,6 +3959,7 @@ model HelpArticleTranslation {
   title     String
   bodyMd    String                                  @map("body_md")
   embedding Unsupported("extensions.vector(1024)")?
+  embeddingModel String?                          @map("embedding_model")
   createdAt DateTime                                @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime                                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 

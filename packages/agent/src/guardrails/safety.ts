@@ -113,6 +113,16 @@ const FORBIDDEN_IN_REPLY: Array<{ label: string; pattern: RegExp }> = [
     pattern:
       /\bguarantee[ds]?\b.{0,40}\b(returns?|appreciation|profit|approval|loan|rental income)\b|\b(assured|guaranteed)\s+(returns?|appreciation|rental)\b|(पक्का|गारंटी).{0,25}(मुनाफ़ा|रिटर्न|लोन)/iu,
   },
+  {
+    label: "promises a refund",
+    pattern:
+      /\b(i|we)\s+(will|can|shall|could)\s+(refund|return your money|give (you )?(a |your )?refund)\b|\brefund\b.{0,30}\b(is |has been |will be )?(approved|confirmed|guaranteed|processed for)\b|(रिफंड|पैसे वापस).{0,25}(देंगे|दे देंगे|मिल जाएगा|मिलेगा|मंज़ूर)/iu,
+  },
+  {
+    label: "gives legal advice",
+    pattern:
+      /\byou (should|must|can|could) (file|sue|send a legal notice|go to (the )?court|approach (rera|the court|the consumer))\b|\b(legally|under the law),? you (are entitled|have the right|can claim)\b|(आपको|आप).{0,20}(केस करना चाहिए|मुकदमा करें|कोर्ट जाना चाहिए)/iu,
+  },
 ];
 
 const NEGATED = /\b(not|never|cannot|can't|won't|unable|no)\b|नहीं|nahi|nahin/iu;

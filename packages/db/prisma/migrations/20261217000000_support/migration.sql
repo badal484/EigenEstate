@@ -93,6 +93,7 @@ CREATE TABLE "help_article_translations" (
     "title" TEXT NOT NULL,
     "body_md" TEXT NOT NULL,
     "embedding" extensions.vector(1024),
+    "embedding_model" TEXT,
     "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -704,6 +705,13 @@ CREATE FUNCTION service_request_next_number() RETURNS TABLE (number integer, pre
        RETURNING s.next_number - 1, s.reference_prefix;
   END $$;
 
+-- Live chat presence: is any support person available now (yes or no only)?
+CREATE FUNCTION support_staff_available(p_since timestamptz) RETURNS boolean
+  LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+    SELECT EXISTS (SELECT 1 FROM platform_admins p
+                    WHERE p.status = 'ACTIVE' AND p.chat_available AND p.last_seen_at > p_since)
+  $$;
+
 -- Staff actions on support: checks the person is staff and writes the platform audit row.
 CREATE FUNCTION support_staff_audit(p_action text, p_org uuid, p_metadata jsonb) RETURNS void
   LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public, pg_temp AS $$
@@ -802,7 +810,7 @@ CREATE FUNCTION platform_support_dashboard(p_since timestamptz)
   END $$;
 
 GRANT EXECUTE ON FUNCTION support_staff_audit(text, uuid, jsonb), app_platform_role(),
-  service_request_next_number(),
+  service_request_next_number(), support_staff_available(timestamptz),
   support_active_organizations(integer), support_tickets_due(timestamptz, timestamptz, integer),
   service_requests_due(timestamptz, integer), support_email_sender(text),
   service_desk_org_for_email(text), weekly_report_recipients(uuid),

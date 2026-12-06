@@ -355,6 +355,97 @@ export const STARTER_TEMPLATES: readonly StarterTemplate[] = [
       },
     },
   },
+  // --- the buyers' service desk (Prompt 10) ---
+  {
+    key: "service_request_received",
+    purpose: "SERVICE",
+    defaultChannels: SERVICE_CHANNELS,
+    variables: [v("name"), v("reference"), v("promised"), v("company")],
+    texts: {
+      en: {
+        subject: "Request received: {{reference}}",
+        body: "Hello {{name}},\n\nWe have received your request. Your reference is {{reference}}. We will reply by {{promised}}.\n\n{{company}}",
+        sms: "Dear {{name}}, request received. Ref {{reference}}. Reply by {{promised}}. - {{company}}",
+      },
+      hi: {
+        subject: "अनुरोध प्राप्त: {{reference}}",
+        body: "नमस्ते {{name}},\n\nहमें आपका अनुरोध मिल गया है। आपका संदर्भ नंबर {{reference}} है। हम {{promised}} तक जवाब देंगे।\n\n{{company}}",
+        sms: "प्रिय {{name}}, अनुरोध प्राप्त। संदर्भ {{reference}}। जवाब {{promised}} तक। - {{company}}",
+      },
+    },
+  },
+  {
+    key: "service_request_update",
+    purpose: "SERVICE",
+    defaultChannels: SERVICE_CHANNELS,
+    variables: [v("name"), v("reference"), v("message"), v("company")],
+    texts: {
+      en: {
+        subject: "Update on {{reference}}",
+        body: "Hello {{name}},\n\nAn update on your request {{reference}}:\n\n{{message}}\n\n{{company}}",
+        sms: "Dear {{name}}, update on {{reference}}: {{message}} - {{company}}",
+      },
+      hi: {
+        subject: "{{reference}} पर अपडेट",
+        body: "नमस्ते {{name}},\n\nआपके अनुरोध {{reference}} पर अपडेट:\n\n{{message}}\n\n{{company}}",
+        sms: "प्रिय {{name}}, {{reference}} पर अपडेट: {{message}} - {{company}}",
+      },
+    },
+  },
+  {
+    key: "service_request_waiting",
+    purpose: "SERVICE",
+    defaultChannels: SERVICE_CHANNELS,
+    variables: [v("name"), v("reference"), v("message"), v("company")],
+    texts: {
+      en: {
+        subject: "We need something from you: {{reference}}",
+        body: "Hello {{name}},\n\nTo continue with your request {{reference}}, we need the following from you:\n\n{{message}}\n\nYou can reply to this message.\n\n{{company}}",
+        sms: "Dear {{name}}, for {{reference}} we need: {{message}} - {{company}}",
+      },
+      hi: {
+        subject: "आपसे कुछ जानकारी चाहिए: {{reference}}",
+        body: "नमस्ते {{name}},\n\nआपके अनुरोध {{reference}} को आगे बढ़ाने के लिए हमें आपसे यह चाहिए:\n\n{{message}}\n\nआप इस संदेश का जवाब दे सकते हैं।\n\n{{company}}",
+        sms: "प्रिय {{name}}, {{reference}} के लिए हमें चाहिए: {{message}} - {{company}}",
+      },
+    },
+  },
+  {
+    key: "service_request_resolved",
+    purpose: "SERVICE",
+    defaultChannels: SERVICE_CHANNELS,
+    variables: [v("name"), v("reference"), v("company")],
+    texts: {
+      en: {
+        subject: "Resolved: {{reference}}",
+        body: "Hello {{name}},\n\nYour request {{reference}} is resolved. How did we do? Reply with a number from 1 (poor) to 5 (excellent).\n\n{{company}}",
+        sms: "Dear {{name}}, {{reference}} is resolved. Rate us 1-5 by replying. - {{company}}",
+      },
+      hi: {
+        subject: "हल हो गया: {{reference}}",
+        body: "नमस्ते {{name}},\n\nआपका अनुरोध {{reference}} हल हो गया है। हमारी सेवा कैसी रही? 1 (खराब) से 5 (बहुत अच्छी) तक कोई संख्या भेजें।\n\n{{company}}",
+        sms: "प्रिय {{name}}, {{reference}} हल हो गया। 1-5 में रेटिंग भेजें। - {{company}}",
+      },
+    },
+  },
+  {
+    key: "snag_fixed",
+    purpose: "SERVICE",
+    defaultChannels: SERVICE_CHANNELS,
+    variables: [v("name"), v("reference"), v("snag"), v("company")],
+    texts: {
+      en: {
+        subject: "Fixed: {{snag}} ({{reference}})",
+        body: "Hello {{name}},\n\nWe have fixed: {{snag}}. Please check it and reply OK if you are happy, or tell us what is still wrong.\n\nReference: {{reference}}\n\n{{company}}",
+        sms: "Dear {{name}}, fixed: {{snag}} ({{reference}}). Reply OK or tell us what is wrong. - {{company}}",
+      },
+      hi: {
+        subject: "ठीक किया गया: {{snag}} ({{reference}})",
+        body: "नमस्ते {{name}},\n\nहमने यह ठीक कर दिया है: {{snag}}। कृपया जाँच लें और संतुष्ट हों तो OK लिखें, या बताएँ कि क्या अब भी ठीक नहीं है।\n\nसंदर्भ: {{reference}}\n\n{{company}}",
+        sms: "प्रिय {{name}}, ठीक किया गया: {{snag}} ({{reference}})। OK लिखें या कमी बताएँ। - {{company}}",
+      },
+    },
+  },
 ];
 
 export const STARTER_TEMPLATE_KEYS = STARTER_TEMPLATES.map((t) => t.key);
