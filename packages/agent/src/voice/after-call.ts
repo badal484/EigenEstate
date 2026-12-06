@@ -6,6 +6,7 @@ import { fill } from "../prompt/prompts.ts";
 import type { AdvisorEngine } from "../runtime/turn.ts";
 import { requirementInput, toRequirement } from "../tools/index.ts";
 import { loadVoicePrompts, redactForTranscript } from "./index.ts";
+import { updateRelationshipSummary } from "./memory.ts";
 
 /**
  * After-call work (Prompt 6): a summary, the outcome, requirement updates (add-only, conflicts
@@ -271,6 +272,13 @@ async function writeCrm(
       channel: "CALL",
       purpose: call.purpose ?? "SERVICE",
     },
+  });
+  await updateRelationshipSummary(tx, {
+    organizationId: orgId,
+    contactId: contact.id,
+    channel: "VOICE",
+    summary: clean(record.summary),
+    nextStep: record.nextStep ? clean(record.nextStep) : null,
   });
   if (record.nextStep && !["NOT_INTERESTED", "WRONG_NUMBER"].includes(record.outcome)) {
     let owner = contact.ownerUserId;
