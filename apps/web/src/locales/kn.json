@@ -176,6 +176,10 @@
       "intro": "For local development and tests only. Type any email to sign in as that person.",
       "submit": "Sign in",
       "off": "Test sign-in is switched off. Use Google sign-in."
+    },
+    "demo": {
+      "button": "Try the demo",
+      "note": "Opens a sample company with made-up data. Only on this computer."
     }
   },
   "invite": {

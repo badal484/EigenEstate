@@ -335,6 +335,12 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       Workspace). Tell customers and partners before launch, or ask for another sign-in method
       later. → [ADR 0063](adr/0063-google-sign-in-only.md)
 
+### "Try the demo" button
+
+- [ ] **Keep `ENABLE_DEMO_LOGIN=false` on every real server**: the button signs anyone in as the
+      fake demo owner. Production refuses to start with it on; staging must keep it off too.
+      → [.env.example](../.env.example)
+
 ### Terms and Privacy links on sign-up
 
 - [ ] **Set `WEBSITE_URL` on the server** if the public website is not at `https://eigenestate.in`:

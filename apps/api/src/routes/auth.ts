@@ -102,10 +102,15 @@ export async function sessionView(ctx: AppContext, auth: Auth): Promise<SessionR
   };
 }
 
+/** The seeded demo owner (packages/db/scripts/seed.ts): the only account "Try the demo" opens. */
+export const DEMO_LOGIN_EMAIL = "owner@asha-realty.example.com";
+
 export const authRoutes =
   (ctx: AppContext): FastifyPluginAsyncZod =>
   async (app) => {
     const { db, env } = ctx;
+    // "Try the demo": local only (production refuses ENABLE_DEMO_LOGIN=true at start-up).
+    const demoLoginOn = env.ENABLE_DEMO_LOGIN && env.NODE_ENV !== "production";
 
     app.get(
       "/auth/csrf",
@@ -125,10 +130,16 @@ export const authRoutes =
         schema: {
           tags,
           summary: "Which sign-in methods are switched on",
-          response: { 200: z.object({ google: z.literal(true), fake: z.boolean() }) },
+          response: {
+            200: z.object({ google: z.literal(true), fake: z.boolean(), demo: z.boolean() }),
+          },
         },
       },
-      async () => ({ google: true as const, fake: env.GOOGLE_SIGNIN_PROVIDER === "fake" }),
+      async () => ({
+        google: true as const,
+        fake: env.GOOGLE_SIGNIN_PROVIDER === "fake",
+        demo: demoLoginOn,
+      }),
     );
 
     app.get(
@@ -404,6 +415,56 @@ export const authRoutes =
         async (req) => {
           await limitAttempts(ctx, req, "google-fake");
           return { code: fakeCode(env.SESSION_SECRET, req.body) };
+        },
+      );
+    }
+
+    if (demoLoginOn) {
+      app.post(
+        "/auth/demo-login",
+        {
+          schema: {
+            tags,
+            summary: "Development only: sign in as the FAKE demo owner (Try the demo)",
+            description:
+              "Exists only with ENABLE_DEMO_LOGIN=true outside production. Signs in only as the " +
+              "seeded demo owner (an example.com address), never as a real person.",
+            response: { 200: loginResultSchema },
+          },
+        },
+        async (req, reply) => {
+          await limitAttempts(ctx, req, "demo-login");
+          const userId = await lookupUserIdByEmail(db, DEMO_LOGIN_EMAIL);
+          if (!userId) {
+            // The demo company is not there yet: run `pnpm db:seed`.
+            throw new AppError(ErrorCode.NOT_FOUND, { details: { hint: "pnpm db:seed" } });
+          }
+          const result = await db.withUser(userId, async (tx) => {
+            const user = await tx.user.findUniqueOrThrow({ where: { id: userId } });
+            if (user.status === "DISABLED") throw new AppError(ErrorCode.NOT_FOUND);
+            const actor = { type: "USER" as const, userId, label: user.name };
+            const memberships = await tx.membership.findMany({
+              where: { userId },
+              include: { organization: true },
+              orderBy: { createdAt: "asc" },
+            });
+            const twoStepPending = !!user.twoStepEnabledAt;
+            const { token, session } = await createSession(ctx, tx, {
+              userId,
+              activeOrganizationId: defaultActiveOrganization(
+                memberships.map(({ organization, ...membership }) => ({
+                  membership,
+                  organization,
+                })),
+              ),
+              twoStepPending,
+              req,
+            });
+            if (!twoStepPending) await announceLogin(tx, session.id, userId, actor, req.ip);
+            return { token, twoStepPending };
+          });
+          setSessionCookie(ctx, reply, result.token);
+          return { status: result.twoStepPending ? "TWO_STEP_REQUIRED" : "SIGNED_IN" } as const;
         },
       );
     }

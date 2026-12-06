@@ -87,6 +87,9 @@ shows a **Test Google sign-in** page instead of Google: type `owner@asha-realty.
 `owner@bodhi-homes.example.com`) to log in as a demo owner. For real Google, see
 [the launch checklist](docs/launch-checklist.md).
 
+For a one-click demo, set `ENABLE_DEMO_LOGIN=true` in `.env`: the log-in page then shows **Try the
+demo**, which opens Asha Realty (Demo) without Google. Local only; production refuses it.
+
 To get one more demo company with the same sample data for your own Google account, run
 `pnpm demo:company --email you@gmail.com --name "Your Name"` (local only; the email goes only into
 your local database).

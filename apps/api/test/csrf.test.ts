@@ -60,7 +60,7 @@ describe("CSRF check", () => {
   it("reports Google as the sign-in method (FAKE outside production)", async () => {
     ({ app } = await testApp());
     const res = await app.inject({ url: "/api/v1/auth/providers" });
-    expect(res.json()).toEqual({ google: true, fake: true });
+    expect(res.json()).toEqual({ google: true, fake: true, demo: false });
   });
 });
 

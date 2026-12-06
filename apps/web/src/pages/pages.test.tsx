@@ -33,6 +33,36 @@ describe("signed out", () => {
     go.mockRestore();
   });
 
+  it("Try the demo signs in with one click when the API offers it, and is hidden otherwise", async () => {
+    let signedIn = false;
+    const calls = fakeApi({
+      "GET /auth/session": () => (signedIn ? { status: 200, body: sessionFor() } : unauthenticated),
+      "GET /auth/providers": { status: 200, body: { google: true, fake: false, demo: true } },
+      "GET /auth/csrf": { status: 200, body: { csrfToken: "csrf-test-token" } },
+      "POST /auth/demo-login": () => {
+        signedIn = true;
+        return { status: 200, body: { status: "SIGNED_IN" } };
+      },
+      "GET /organization": { status: 200, body: organization },
+      "GET /health": healthy,
+    });
+    renderApp("/login");
+    await userEvent.click(await screen.findByRole("button", { name: "Try the demo" }));
+    expect(await screen.findByRole("heading", { name: "Welcome, Asha Owner" })).toBeInTheDocument();
+    const demo = calls.find((c) => c.method === "POST" && c.path === "/auth/demo-login")!;
+    expect(demo.headers.get("x-csrf-token")).toBe("csrf-test-token");
+  });
+
+  it("has no demo button unless the API switches it on", async () => {
+    fakeApi({
+      "GET /auth/session": unauthenticated,
+      "GET /auth/providers": { status: 200, body: { google: true, fake: false, demo: false } },
+    });
+    renderApp("/login");
+    expect(await screen.findByRole("button", { name: "Continue with Google" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try the demo" })).not.toBeInTheDocument();
+  });
+
   it("explains why the last Google sign-in did not finish", async () => {
     fakeApi({ "GET /auth/session": unauthenticated });
     renderApp("/signup?error=NO_ACCOUNT");
