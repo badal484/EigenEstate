@@ -1,7 +1,8 @@
 /**
  * Installs the starter help articles (English and Hindi) and indexes them for search.
  * Platform content, needed in every environment: run once after migrating (`pnpm help:install`).
- * Create-only: an article that already exists (staff may have edited it) is left alone; its
+ * An article staff have edited (it records who) is left alone. One nobody edited is brought up
+ * to date with the text shipped here (for example after menu names change). Every article's
  * search index is refreshed. Runs as the migration owner (help articles are staff-written).
  */
 import { createDb, type TenantTx } from "@eigen/db";
@@ -10,6 +11,7 @@ import { loadConfigOrExit, loadDotEnv } from "@eigen/shared/node";
 import { z } from "zod";
 import { createFakeEmbeddings, createVoyageEmbeddings } from "../src/embeddings/index.ts";
 import { indexHelpArticle } from "../src/support/help.ts";
+import { SCREEN_ARTICLES } from "../src/support/screen-articles.ts";
 import { STARTER_ARTICLES } from "../src/support/starter-articles.ts";
 
 loadDotEnv();
@@ -24,9 +26,10 @@ const embeddings = env.VOYAGE_API_KEY
 const db = createDb({ url: env.MIGRATION_DATABASE_URL });
 const tx = db.prisma as unknown as TenantTx;
 let created = 0;
+let updated = 0;
 let indexed = 0;
 try {
-  for (const a of STARTER_ARTICLES) {
+  for (const a of [...STARTER_ARTICLES, ...SCREEN_ARTICLES]) {
     let row = await tx.helpArticle.findUnique({ where: { slug: a.slug } });
     if (!row) {
       row = await tx.helpArticle.create({
@@ -49,10 +52,29 @@ try {
         });
       }
       created++;
+    } else if (!row.updatedByUserId) {
+      // Never edited by staff: keep it in step with the shipped text.
+      row = await tx.helpArticle.update({
+        where: { id: row.id },
+        data: { category: a.category, tags: a.tags, features: a.features, screens: a.screens },
+      });
+      for (const [locale, t] of [
+        ["en", a.en],
+        ["hi", a.hi],
+      ] as const) {
+        await tx.helpArticleTranslation.upsert({
+          where: { articleId_locale: { articleId: row.id, locale } },
+          create: { articleId: row.id, locale, title: t.title, bodyMd: t.body },
+          update: { title: t.title, bodyMd: t.body },
+        });
+      }
+      updated++;
     }
     indexed += await indexHelpArticle(tx, embeddings, row.id);
   }
-  console.log(`help articles: ${created} created, ${indexed} translations indexed`);
+  console.log(
+    `help articles: ${created} created, ${updated} brought up to date, ${indexed} translations indexed`,
+  );
 } finally {
   await db.disconnect();
 }

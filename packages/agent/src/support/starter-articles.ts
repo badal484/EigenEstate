@@ -1,5 +1,5 @@
 /**
- * The 12 starter help articles (Prompt 10), written from the product as built, in English and
+ * The 12 starter help articles (Prompt 10; the everyday screens are in screen-articles.ts), written from the product as built, in English and
  * Hindi. Installed by `pnpm help:install` (create-only: an article staff already edited is
  * left alone). Staff keep them current in the platform Help centre screen.
  */
@@ -34,27 +34,27 @@ export const STARTER_ARTICLES: StarterArticle[] = [
       title: "Your first steps in Eigen Estate",
       body: `The home page shows a checklist. Work through it in order:
 
-1. Fill in your company profile (Settings > Company): name, city, languages you speak with buyers.
-2. Invite your team (Team) and give each person a role.
+1. Fill in your company profile (Company settings > Company profile): name, city, languages you speak with buyers.
+2. Invite your team (Company settings > Team) and give each person a role.
 3. Add your projects and units (Projects), so the AI advisor can answer from real data.
-4. Connect WhatsApp, SMS or email (Settings > Channels). Until then messages use the simulator only.
-5. Turn on the AI advisor (Settings > Advisor) and try it in the Playground.
-6. Choose a plan (Billing) before your trial ends.
+4. Connect WhatsApp, SMS or email (Company settings > Channels). Until then messages use the simulator only.
+5. Turn on the AI advisor (Company settings > Advisor settings) and try it in the AI playground (AI advisor > AI playground).
+6. Choose a plan (Company settings > Billing) before your trial ends.
 
-Everything you do is recorded in the audit log (Settings > Audit log).`,
+Everything you do is recorded in the audit log (Company settings > Audit log).`,
     },
     hi: {
       title: "Eigen Estate में आपके पहले क़दम",
       body: `होम पेज पर एक चेकलिस्ट है। इसे क्रम से पूरा करें:
 
-1. कंपनी प्रोफ़ाइल भरें (सेटिंग > कंपनी): नाम, शहर, खरीदारों से बात की भाषाएँ।
-2. अपनी टीम को बुलाएँ (टीम) और हर व्यक्ति को भूमिका दें।
+1. कंपनी प्रोफ़ाइल भरें (कंपनी सेटिंग > कंपनी प्रोफ़ाइल): नाम, शहर, खरीदारों से बात की भाषाएँ।
+2. अपनी टीम को बुलाएँ (कंपनी सेटिंग > टीम) और हर व्यक्ति को भूमिका दें।
 3. प्रोजेक्ट और यूनिट जोड़ें (प्रोजेक्ट), ताकि AI एडवाइज़र असली डेटा से जवाब दे।
-4. WhatsApp, SMS या ईमेल जोड़ें (सेटिंग > चैनल)। तब तक संदेश केवल सिम्युलेटर में जाते हैं।
-5. AI एडवाइज़र चालू करें (सेटिंग > एडवाइज़र) और प्लेग्राउंड में आज़माएँ।
-6. ट्रायल ख़त्म होने से पहले प्लान चुनें (बिलिंग)।
+4. WhatsApp, SMS या ईमेल जोड़ें (कंपनी सेटिंग > चैनल)। तब तक संदेश केवल सिम्युलेटर में जाते हैं।
+5. AI एडवाइज़र चालू करें (कंपनी सेटिंग > एडवाइज़र सेटिंग) और AI प्लेग्राउंड में आज़माएँ (AI एडवाइज़र > AI प्लेग्राउंड)।
+6. ट्रायल ख़त्म होने से पहले प्लान चुनें (कंपनी सेटिंग > बिलिंग)।
 
-आपका हर काम ऑडिट लॉग में दर्ज होता है (सेटिंग > ऑडिट लॉग)।`,
+आपका हर काम ऑडिट लॉग में दर्ज होता है (कंपनी सेटिंग > ऑडिट लॉग)।`,
     },
   },
   {
@@ -96,7 +96,7 @@ The database itself enforces this, so reports, exports and search also show only
     screens: ["settings", "messages", "inbox"],
     en: {
       title: "Connect WhatsApp and get templates approved",
-      body: `Go to Settings > Channels and choose WhatsApp. You need a Meta Business account, a phone number for WhatsApp Business and an access token from Meta.
+      body: `Go to Company settings > Channels and choose WhatsApp. You need a Meta Business account, a phone number for WhatsApp Business and an access token from Meta.
 
 After connecting:
 - Messages that start a conversation must use a template approved by Meta. Create them under Templates and submit them; approval usually takes minutes to a day.
@@ -107,7 +107,7 @@ Your keys are stored encrypted and shown only as the last 4 characters.`,
     },
     hi: {
       title: "WhatsApp जोड़ें और टेम्पलेट स्वीकृत कराएँ",
-      body: `सेटिंग > चैनल में जाकर WhatsApp चुनें। आपको Meta बिज़नेस खाता, WhatsApp Business के लिए फ़ोन नंबर और Meta का एक्सेस टोकन चाहिए।
+      body: `कंपनी सेटिंग > चैनल में जाकर WhatsApp चुनें। आपको Meta बिज़नेस खाता, WhatsApp Business के लिए फ़ोन नंबर और Meta का एक्सेस टोकन चाहिए।
 
 जोड़ने के बाद:
 - बातचीत शुरू करने वाले संदेश में Meta से स्वीकृत टेम्पलेट ज़रूरी है। टेम्पलेट में बनाकर भेजें; स्वीकृति में कुछ मिनट से एक दिन लगता है।
@@ -161,7 +161,7 @@ The Help assistant (the ? button) can check a specific message for you.`,
 - It hands the conversation to a person when the buyer asks, is upset, asks a legal or tax question, or when it is not sure. You see these in the Inbox.
 - It never promises discounts, refunds or legal outcomes.
 - Add answers to common questions under Advisor > Knowledge.
-- Try changes safely in the Playground: nothing is sent from there.
+- Try changes safely in the AI playground (AI advisor > AI playground): nothing is sent from there.
 
 Every answer is labelled as AI and every turn records the prompt version used.`,
     },
@@ -172,7 +172,7 @@ Every answer is labelled as AI and every turn records the prompt version used.`,
 - खरीदार माँगे, नाराज़ हो, कानूनी या टैक्स सवाल पूछे, या AI को यक़ीन न हो, तो बातचीत व्यक्ति को सौंपी जाती है। ये इनबॉक्स में दिखती हैं।
 - यह कभी छूट, रिफ़ंड या कानूनी नतीजे का वादा नहीं करता।
 - आम सवालों के जवाब एडवाइज़र > नॉलेज में जोड़ें।
-- बदलाव प्लेग्राउंड में सुरक्षित आज़माएँ: वहाँ से कुछ नहीं भेजा जाता।
+- बदलाव AI प्लेग्राउंड (AI एडवाइज़र > AI प्लेग्राउंड) में सुरक्षित आज़माएँ: वहाँ से कुछ नहीं भेजा जाता।
 
 हर जवाब पर AI लेबल होता है और हर बार प्रॉम्प्ट वर्ज़न दर्ज होता है।`,
     },
@@ -185,7 +185,7 @@ Every answer is labelled as AI and every turn records the prompt version used.`,
     screens: ["voice", "calls"],
     en: {
       title: "AI calls and the calling rules in India",
-      body: `AI calls use a phone number from your provider (Settings > Voice > Numbers). Before any call we check:
+      body: `AI calls use a phone number from your provider (Company settings > Voice settings > Phone numbers). Before any call we check:
 
 - The buyer's consent for calls and the DND status.
 - The calling window: 09:00 to 21:00 India time, narrowed by your settings, days and holidays.
@@ -196,7 +196,7 @@ If a call fails, open Calls to see the reason. If you see "no caller ID", add or
     },
     hi: {
       title: "AI कॉल और भारत में कॉलिंग नियम",
-      body: `AI कॉल आपके प्रदाता के फ़ोन नंबर से होती हैं (सेटिंग > वॉइस > नंबर)। हर कॉल से पहले हम जाँचते हैं:
+      body: `AI कॉल आपके प्रदाता के फ़ोन नंबर से होती हैं (कंपनी सेटिंग > वॉइस सेटिंग > फ़ोन नंबर)। हर कॉल से पहले हम जाँचते हैं:
 
 - कॉल के लिए खरीदार की सहमति और DND स्थिति।
 - कॉलिंग समय: भारत समय 09:00 से 21:00, आपकी सेटिंग, दिनों और छुट्टियों के अनुसार कम।
@@ -308,13 +308,13 @@ Channel partners see only their own firm's brokerage.`,
       title: "When Eigen Estate support may see your data",
       body: `Eigen Estate staff cannot see your contacts, deals or documents unless your company allows it.
 
-If support needs to look, they ask on your ticket for a few hours of read-only access. An Owner or Admin can allow or refuse it. While access is open, everyone in your company sees a banner, and every page support opens is written to your audit log with the ticket number. Access ends by itself, or earlier if you revoke it under Settings > Security.`,
+If support needs to look, they ask on your ticket for a few hours of read-only access. An Owner or Admin can allow or refuse it. While access is open, everyone in your company sees a banner, and every page support opens is written to your audit log with the ticket number. Access ends by itself, or earlier if you revoke it under Company settings > Security.`,
     },
     hi: {
       title: "Eigen Estate सपोर्ट आपका डेटा कब देख सकता है",
       body: `जब तक आपकी कंपनी अनुमति न दे, Eigen Estate स्टाफ़ आपके संपर्क, डील या दस्तावेज़ नहीं देख सकता।
 
-सपोर्ट को देखना हो तो वे आपके टिकट पर कुछ घंटों की केवल-पढ़ने वाली पहुँच माँगते हैं। ओनर या एडमिन इसे दे या मना कर सकते हैं। पहुँच खुली रहने तक आपकी कंपनी में सबको एक बैनर दिखता है, और सपोर्ट जो भी पेज खोलता है वह टिकट नंबर के साथ आपके ऑडिट लॉग में दर्ज होता है। पहुँच अपने-आप ख़त्म होती है, या सेटिंग > सुरक्षा में पहले हटा सकते हैं।`,
+सपोर्ट को देखना हो तो वे आपके टिकट पर कुछ घंटों की केवल-पढ़ने वाली पहुँच माँगते हैं। ओनर या एडमिन इसे दे या मना कर सकते हैं। पहुँच खुली रहने तक आपकी कंपनी में सबको एक बैनर दिखता है, और सपोर्ट जो भी पेज खोलता है वह टिकट नंबर के साथ आपके ऑडिट लॉग में दर्ज होता है। पहुँच अपने-आप ख़त्म होती है, या कंपनी सेटिंग > सुरक्षा में पहले हटा सकते हैं।`,
     },
   },
   {

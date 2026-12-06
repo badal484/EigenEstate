@@ -270,6 +270,7 @@ function ConversationPanel({ id }: { id: string }) {
 /** One place for customer WhatsApp and SMS conversations, with assignment and notes. */
 export function InboxPage() {
   const { t } = useTranslation();
+  const { can } = useSession();
   const enumT = useEnumT();
   const enumOptions = useEnumOptions();
   const fmt = useFmt();
@@ -286,7 +287,13 @@ export function InboxPage() {
   });
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("notify.inbox.title")} intro={t("notify.inbox.intro")} />
+      <PageHeader
+        title={t("notify.inbox.title")}
+        intro={t("notify.inbox.intro")}
+        actions={
+          can("messages.view") ? <TextLink to="/messages">{t("nav.messages")}</TextLink> : undefined
+        }
+      />
       <div className="grid gap-4 lg:grid-cols-[22rem_1fr]">
         <Card>
           <div className="mb-3 grid grid-cols-2 gap-2">

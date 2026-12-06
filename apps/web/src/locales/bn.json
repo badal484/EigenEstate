@@ -101,7 +101,8 @@
     "paperwork": "Paperwork",
     "service": "Service",
     "brokerage": "Brokerage",
-    "devTools": "Developer tools"
+    "devTools": "Developer tools",
+    "uiKit": "UI kit"
   },
   "header": {
     "language": "Language",

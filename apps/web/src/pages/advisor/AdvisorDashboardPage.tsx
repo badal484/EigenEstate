@@ -206,7 +206,20 @@ export function AdvisorDashboardPage() {
   });
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("advisor.dashboard.title")} intro={t("advisor.dashboard.intro")} />
+      <PageHeader
+        title={t("advisor.dashboard.title")}
+        intro={t("advisor.dashboard.intro")}
+        actions={
+          <span className="flex flex-wrap gap-space-3" data-testid="advisor-links">
+            {can("advisor.knowledge.manage") && (
+              <TextLink to="/advisor/knowledge">{t("nav.knowledge")}</TextLink>
+            )}
+            {can("advisor.playground") && (
+              <TextLink to="/advisor/playground">{t("nav.playground")}</TextLink>
+            )}
+          </span>
+        }
+      />
       {can("advisor.dashboard.view") &&
         (q.isPending ? (
           <Spinner />

@@ -219,7 +219,7 @@ export const NAV_GROUPS: NavGroupDef[] = [
         devOnly: true,
       },
       {
-        key: "playground",
+        key: "uiKit",
         to: "/dev/ui",
         icon: FlaskConical,
         devOnly: true,
