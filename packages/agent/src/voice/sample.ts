@@ -6,6 +6,8 @@
  * Re-check the request shape against docs/setup/sarvam.md before going live.
  */
 
+import { ttsModelForVoice } from "@eigen/shared";
+
 const SARVAM_TTS_URL = "https://api.sarvam.ai/text-to-speech";
 
 export const SARVAM_LANGUAGE: Record<string, string> = {
@@ -64,7 +66,8 @@ export async function speechSample(input: {
       text: input.text.slice(0, 500),
       target_language_code: SARVAM_LANGUAGE[input.locale] ?? "en-IN",
       speaker: input.voice,
-      model: "bulbul:v3",
+      // The voice name decides the model (ADR 0066); v4 voices only exist on bulbul:v4-flash.
+      model: ttsModelForVoice(input.voice),
       speech_sample_rate: 22050,
     }),
     signal: AbortSignal.timeout(15_000),

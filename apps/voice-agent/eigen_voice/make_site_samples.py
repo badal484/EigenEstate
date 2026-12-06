@@ -17,8 +17,7 @@ import tempfile
 import wave
 from pathlib import Path
 
-from .make_apology import DEFAULT_VOICES
-from .speech import to_sarvam
+from .speech import DEFAULT_VOICES, tts_options
 
 ROOT = Path(__file__).resolve().parents[3]
 SAMPLES = ROOT / "apps" / "site" / "src" / "content" / "voice-samples.json"
@@ -50,11 +49,7 @@ async def main() -> None:
     manifest: dict[str, dict[str, object]] = {}
     for sample in json.loads(SAMPLES.read_text("utf-8"))["samples"]:
         locale = sample["locale"]
-        tts = sarvam.TTS(
-            target_language_code=to_sarvam(locale),
-            speaker=DEFAULT_VOICES.get(locale, "priya"),
-            speech_sample_rate=RATE,
-        )
+        tts = sarvam.TTS(**tts_options(locale, DEFAULT_VOICES), speech_sample_rate=RATE)
         pcm = bytearray()
         async for audio in tts.synthesize(sample["text"]):
             pcm += bytes(audio.frame.data)

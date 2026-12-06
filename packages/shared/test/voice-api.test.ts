@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { guessSeries, phoneNumberBodySchema, purposeForCall, seriesFits } from "../src/index.ts";
+import {
+  DEFAULT_VOICES,
+  guessSeries,
+  LOCALE_CODES,
+  phoneNumberBodySchema,
+  purposeForCall,
+  resolveVoice,
+  seriesFits,
+  ttsModelForVoice,
+  voicesForLocale,
+} from "../src/index.ts";
 
 describe("calling number series", () => {
   it("promotional calls only from the 140 series", () => {
@@ -39,5 +49,33 @@ describe("calling number series", () => {
       provider: "FAKE",
     });
     expect(r.success).toBe(false);
+  });
+});
+
+describe("speech voices (ADR 0066)", () => {
+  it("the voice name decides the Sarvam model", () => {
+    expect(ttsModelForVoice("ritu_hi_customer_warm")).toBe("bulbul:v4-flash");
+    expect(ttsModelForVoice("priya")).toBe("bulbul:v3");
+  });
+
+  it("every language has a default it can speak, v4 where a fitting voice exists", () => {
+    for (const l of LOCALE_CODES) {
+      const voice = DEFAULT_VOICES[l]!;
+      expect(voicesForLocale(l), l).toContain(voice);
+      if (ttsModelForVoice(voice) === "bulbul:v4-flash") expect(voice).toContain(`_${l}`);
+    }
+    for (const l of ["en", "hi", "mr", "gu", "kn", "te", "bn"])
+      expect(ttsModelForVoice(DEFAULT_VOICES[l]!), l).toBe("bulbul:v4-flash");
+    for (const l of ["ta", "ml", "pa", "or"])
+      expect(ttsModelForVoice(DEFAULT_VOICES[l]!), l).toBe("bulbul:v3");
+  });
+
+  it("old defaults move to the new voice, real choices stay, wrong-language voices fall back", () => {
+    expect(resolveVoice("hi", "priya")).toBe("ritu_hi_customer_warm");
+    expect(resolveVoice("hi", undefined)).toBe("ritu_hi_customer_warm");
+    expect(resolveVoice("hi", "aditya")).toBe("aditya");
+    expect(resolveVoice("hi", "kavya_hi_conversational")).toBe("kavya_hi_conversational");
+    expect(resolveVoice("ta", "ritu_hi_customer_warm")).toBe("kavitha");
+    expect(resolveVoice("en", "nobody")).toBe("neha_en_customer");
   });
 });

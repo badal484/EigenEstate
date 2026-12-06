@@ -129,5 +129,37 @@ def for_speech(text: str, pronouncer: Pronouncer | None = None) -> str:
     return pronouncer.apply(out) if pronouncer else out
 
 
+#: Sarvam text-to-speech models (ADR 0066). The voice name decides: v4 names always contain
+#: "_" (<name>_<language>_<style>), v3 names never do. Keep in step with ttsModelForVoice in
+#: packages/shared/src/voice-api.ts.
+TTS_V4 = "bulbul:v4-flash"
+TTS_V3 = "bulbul:v3"
+
+#: The voice per language until a company picks its own (same as DEFAULT_VOICES in
+#: packages/shared/src/voice-api.ts; the API normally sends resolved voices).
+DEFAULT_VOICES = {
+    "en": "neha_en_customer", "hi": "ritu_hi_customer_warm", "mr": "ishita_mr_conversational",
+    "gu": "pooja_gu_customer", "kn": "chaitra_kn_conversation", "te": "kavitha_te_conversation",
+    "bn": "roopa_bn_conversational", "ta": "kavitha", "ml": "kavitha", "pa": "simran",
+    "or": "ishita",
+}  # fmt: skip
+
+
+def tts_model_for(voice: str) -> str:
+    return TTS_V4 if "_" in voice else TTS_V3
+
+
 def voice_for(locale: str, voices: dict[str, str], default: str = "priya") -> str:
-    return voices.get(locale) or voices.get("en") or default
+    # Never borrow another language's voice: v4 voices speak one language each.
+    return voices.get(locale) or DEFAULT_VOICES.get(locale) or default
+
+
+def tts_options(locale: str, voices: dict[str, str], speed: float = 1.0) -> dict[str, Any]:
+    """Model, language, voice and pace for Sarvam, always changed together."""
+    speaker = voice_for(locale, voices)
+    return {
+        "model": tts_model_for(speaker),
+        "target_language_code": to_sarvam(locale),
+        "speaker": speaker,
+        "pace": tts_tuning_for(locale, speed).speed,
+    }

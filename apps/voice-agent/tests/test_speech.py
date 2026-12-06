@@ -1,10 +1,16 @@
+import re
+from pathlib import Path
+
 from eigen_voice.speech import (
+    DEFAULT_VOICES,
     SARVAM_LANGUAGE,
     Pronouncer,
     Pronunciation,
     for_speech,
     from_stt_language,
     to_sarvam,
+    tts_model_for,
+    tts_options,
     voice_for,
 )
 
@@ -47,9 +53,53 @@ def test_markdown_and_markers_are_not_read_aloud() -> None:
 
 
 def test_voice_per_language() -> None:
-    voices = {"en": "priya", "ta": "kavitha"}
+    voices = {"en": "neha_en_customer", "ta": "kavitha"}
     assert voice_for("ta", voices) == "kavitha"
-    assert voice_for("ml", voices) == "priya"
+    # Never another language's voice: Malayalam gets its own default, not the English one.
+    assert voice_for("ml", voices) == DEFAULT_VOICES["ml"]
+
+
+def test_voice_name_decides_the_model() -> None:
+    assert tts_model_for("ritu_hi_customer_warm") == "bulbul:v4-flash"
+    assert tts_model_for("priya") == "bulbul:v3"
+    opts = tts_options("hi", {}, speed=1.0)
+    assert opts == {
+        "model": "bulbul:v4-flash",
+        "target_language_code": "hi-IN",
+        "speaker": "ritu_hi_customer_warm",
+        "pace": 1.0,
+    }
+    # Tamil stays on v3 and speaks a little slower; pace stays inside Sarvam's limits.
+    ta = tts_options("ta", {}, speed=2.0)
+    assert ta["model"] == "bulbul:v3" and ta["target_language_code"] == "ta-IN"
+    assert 0.5 <= ta["pace"] <= 1.3
+
+
+def test_default_voices_exist_at_sarvam_and_match_the_api() -> None:
+    from typing import get_args
+
+    from livekit.plugins.sarvam.models import BULBUL_V4_FLASH_SPEAKERS, SarvamTTSSpeakers
+
+    assert sorted(DEFAULT_VOICES) == sorted(LOCALES)
+    for locale, voice in DEFAULT_VOICES.items():
+        if tts_model_for(voice) == "bulbul:v4-flash":
+            assert voice in BULBUL_V4_FLASH_SPEAKERS, voice
+            lang = "od" if locale == "or" else locale
+            assert f"_{lang}_" in voice or f"_{lang}hi_" in voice, voice
+        else:
+            assert voice in get_args(SarvamTTSSpeakers), voice
+    ts = (Path(__file__).resolve().parents[3] / "packages/shared/src/voice-api.ts").read_text()
+    block = ts[ts.index("export const DEFAULT_VOICES") :]
+    block = block[: block.index("};")]
+    api = dict(re.findall(r'(\w+): "([\w]+)"', block))
+    assert api == DEFAULT_VOICES
+    # Every v4 voice offered in Voice settings exists at Sarvam and speaks its own language.
+    offered = ts[ts.index("export const SARVAM_V4_VOICES") :]
+    offered = offered[: offered.index("};")]
+    for locale, names in re.findall(r"(\w+): \[([^\]]*)\]", offered):
+        for name in re.findall(r'"([\w]+)"', names):
+            assert name in BULBUL_V4_FLASH_SPEAKERS, name
+            assert f"_{locale}_" in name or f"_{locale}hi_" in name, name
 
 
 def test_stt_keyterms_are_cleaned_to_fit_sarvam() -> None:

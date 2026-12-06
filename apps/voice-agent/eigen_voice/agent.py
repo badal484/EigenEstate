@@ -28,8 +28,7 @@ from .speech import (
     Pronunciation,
     for_speech,
     from_stt_language,
-    to_sarvam,
-    voice_for,
+    tts_options,
 )
 from .transfer import Transferer
 
@@ -93,10 +92,9 @@ class CallRuntime:
         if update is None or self.brain.start.speech.provider != "sarvam":
             return
         with contextlib.suppress(Exception):
-            update(
-                target_language_code=to_sarvam(locale),
-                speaker=voice_for(locale, self.brain.start.speech.voices),
-            )
+            # Model and voice change together: a v4 voice only speaks its own language.
+            speech = self.brain.start.speech
+            update(**tts_options(locale, speech.voices, speech.speed))
 
     def interrupt(self) -> None:
         """Stops the agent's current speech, except the AI disclosure (it is never cut off)."""

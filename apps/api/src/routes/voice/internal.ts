@@ -53,6 +53,7 @@ import {
   addSpeakable,
   AppError,
   DEFAULT_VOICES,
+  resolveVoice,
   ErrorCode,
   isSupportedLocale,
   normalizePhone,
@@ -283,7 +284,11 @@ export const voiceInternalRoutes =
       const session = call.advisorSessionId
         ? await tx.advisorSession.findUnique({ where: { id: call.advisorSessionId } })
         : null;
-      const voices = { ...DEFAULT_VOICES, ...((voice.voices ?? {}) as Record<string, string>) };
+      // Resolved per language: the agent only ever gets a voice that speaks that language.
+      const saved = (voice.voices ?? {}) as Record<string, string>;
+      const voices = Object.fromEntries(
+        Object.keys(DEFAULT_VOICES).map((l) => [l, resolveVoice(l, saved[l])]),
+      );
       return {
         callId: call.id,
         callToken: signToken(secret, "call", { o: orgId, c: call.id }, CALL_TOKEN_TTL_MS),

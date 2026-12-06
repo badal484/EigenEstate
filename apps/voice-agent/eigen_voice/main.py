@@ -31,7 +31,7 @@ from .model import (
     gateway_only_llm,
 )
 from .recorder import CallRecorder
-from .speech import STT_MODEL, stt_keyterms, to_sarvam, voice_for
+from .speech import STT_MODEL, stt_keyterms, tts_options
 from .transfer import LiveKitTransferer
 
 log = logging.getLogger("eigen_voice")
@@ -103,8 +103,7 @@ def build_speech(start: StartInfo, settings: Settings) -> tuple[Any, Any, bool]:
         keyterms=stt_keyterms(start.pronunciations),
     )
     tts = sarvam.TTS(
-        target_language_code=to_sarvam(start.locale),
-        speaker=voice_for(start.locale, start.speech.voices),
+        **tts_options(start.locale, start.speech.voices, start.speech.speed),
         api_key=settings.sarvam_api_key,
     )
     return stt, tts, False

@@ -7,7 +7,7 @@ import {
   callListQuerySchema,
   callSummarySchema,
   canCallResultSchema,
-  DEFAULT_VOICES,
+  resolveVoice,
   ErrorCode,
   LOCALE_CODES,
   NUMBER_SERIES,
@@ -86,7 +86,12 @@ export const voiceManageRoutes =
     const settingsView = async (tx: TenantTx, orgId: string) => {
       const v = await getVoiceSettings(tx, orgId);
       return {
-        voices: (v.voices ?? {}) as Record<string, string>,
+        voices: Object.fromEntries(
+          Object.entries((v.voices ?? {}) as Record<string, string>).map(([l, name]) => [
+            l,
+            resolveVoice(l, name),
+          ]),
+        ),
         openingLine: (v.openingLine ?? {}) as Record<string, string>,
         recordingEnabled: v.recordingEnabled,
         recordingRetentionDays: v.recordingRetentionDays,
@@ -140,7 +145,7 @@ export const voiceManageRoutes =
           const sample = await speechSample({
             text,
             locale: req.query.locale,
-            voice: req.query.voice,
+            voice: resolveVoice(req.query.locale, req.query.voice),
             sarvamApiKey: env.SARVAM_API_KEY ?? "",
           });
           return reply
@@ -173,7 +178,12 @@ export const voiceManageRoutes =
           await tx.voiceSettings.update({
             where: { organizationId: m.orgId },
             data: {
-              voices: json(b.voices),
+              // A voice that does not speak that language is stored as its default.
+              voices: json(
+                Object.fromEntries(
+                  Object.entries(b.voices).map(([l, name]) => [l, resolveVoice(l, name)]),
+                ),
+              ),
               openingLine: json(b.openingLine),
               recordingEnabled: b.recordingEnabled,
               recordingRetentionDays: b.recordingRetentionDays,
@@ -232,7 +242,7 @@ export const voiceManageRoutes =
         };
         return {
           locale,
-          voice: voice ?? DEFAULT_VOICES[locale] ?? "priya",
+          voice: resolveVoice(locale, voice),
           sampleText: sampleByLocale[locale] ?? sampleByLocale.en!,
           provider: usingFakeSpeech() ? ("fake" as const) : ("sarvam" as const),
           speed,

@@ -233,6 +233,7 @@ into `main` only when the owner says so.
   - Fixed bookings & service settings 500s, document download 401, partner-portal/support-view 403s, `[object Object]` instalment title, phone touch targets, accessibility, and overflow
   - Automated Playwright app audit (`pnpm audit:app` -> `docs/qa/audit-report.md`, `docs/qa/index.html`) and 12 functional journeys (`pnpm test:journeys` -> `docs/qa/feature-checklist.md`), wired into CI (nightly & `main`)
   - Advisor prompt v2 (ADR 0065): natural style (react before asking, contractions, Hinglish, robotic vs natural examples), fuller tones, no unfilled placeholders, warmer English/Hindi call phrases and ten fillers each, readable office hours on calls; v1 safety rules unchanged; new `style` evals
+  - Calls speak with Sarvam Bulbul v4 Flash (ADR 0066): conversational and customer voices for en, hi, mr, gu, kn, te, bn (ta, ml, pa, or stay on v3); the voice name decides the model; old default voices move to the new ones; per-language voice lists in Voice settings; speed is sent as pace; language switches change model and voice together
 - [x] **Google sign-in only** (branch `phase-google-signin`, ADR 0063)
   - OpenID Connect with PKCE, state and nonce; ID token checked against Google's keys; accounts linked by Google id; FAKE Google page for local work and tests; production refuses the FAKE
   - Passwords, reset links, email confirmation and "change password" removed; two-step login kept; ownership transfer needs a fresh Google sign-in or a two-step code

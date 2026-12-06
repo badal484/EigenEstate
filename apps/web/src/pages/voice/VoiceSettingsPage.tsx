@@ -2,12 +2,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  DEFAULT_VOICES,
   LOCALE_CODES,
   type OrganizationResponse,
-  SARVAM_VOICES,
+  resolveVoice,
   type TransferTarget,
   type VoiceSettings,
+  voicesForLocale,
 } from "@eigen/shared";
 import {
   Alert,
@@ -82,7 +82,7 @@ export function VoiceSettingsPage() {
       return base ? { ...base, [key]: value } : base;
     });
   const play = (locale: string) => {
-    const voice = form.voices[locale as keyof Form["voices"]] ?? DEFAULT_VOICES[locale] ?? "priya";
+    const voice = resolveVoice(locale, form.voices[locale as keyof Form["voices"]]);
     setPlaying(locale);
     const audio = new Audio(sampleUrl(locale, voice));
     audio.onended = () => setPlaying(null);
@@ -120,9 +120,9 @@ export function VoiceSettingsPage() {
               <div className="min-w-48">
                 <Select
                   label={localeName(locale)}
-                  value={form.voices[locale] ?? DEFAULT_VOICES[locale] ?? "priya"}
+                  value={resolveVoice(locale, form.voices[locale])}
                   onChange={(e) => set("voices", { ...form.voices, [locale]: e.target.value })}
-                  options={SARVAM_VOICES.map((v) => ({ value: v, label: v }))}
+                  options={voicesForLocale(locale).map((v) => ({ value: v, label: v }))}
                 />
               </div>
               <Button

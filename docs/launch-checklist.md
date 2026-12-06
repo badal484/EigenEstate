@@ -364,9 +364,14 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
 - [ ] **Decide whether to pay for a larger AI model**: with only a Gemini key the advisor uses
       `gemini-3.5-flash-lite`, which is cheap but writes flatter replies. A larger model sounds
       more human and costs more per conversation (`ADVISOR_MODEL` and `ADVISOR_EFFORT` in `.env`). → [ADR 0065](adr/0065-advisor-prompt-v2-natural-style.md)
-- [ ] **Listen to Sarvam's newer voices before we switch**: calls use `bulbul:v3` with the voice
-      "priya". `bulbul:v4-flash` has conversational and Hinglish voices (none yet for Malayalam
-      or Odia). → [Sarvam setup](setup/sarvam.md)
+- [ ] **Press Play sample for every language in Voice settings** (with your Sarvam key): calls
+      now use Bulbul v4 Flash voices for 7 languages. If a voice sounds wrong or fails, pick
+      another one; the older v3 voices are at the end of each list. → [ADR 0066](adr/0066-sarvam-bulbul-v4-flash-voices.md)
+- [ ] **Check the Bulbul v4 Flash price** on Sarvam's pricing page against your plan (we only
+      know the v3 price). → [Sarvam setup](setup/sarvam.md#cost-checked-5-december-2026)
+- [ ] **Make the apology recordings and website voice samples again** with the new voices
+      (`uv run python -m eigen_voice.make_apology` and `make_site_samples` in `apps/voice-agent`).
+      → [Sarvam setup](setup/sarvam.md#apology-recordings)
 
 ## After launch (trimmed for the deadline)
 

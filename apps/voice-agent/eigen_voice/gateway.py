@@ -46,6 +46,7 @@ class ModelInfo(BaseModel):
 class SpeechInfo(BaseModel):
     provider: Literal["sarvam", "fake"]
     voices: dict[str, str]
+    speed: float = 1.0
 
 
 class Limits(BaseModel):

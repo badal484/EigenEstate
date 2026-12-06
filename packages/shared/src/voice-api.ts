@@ -169,7 +169,7 @@ export const transferTargetSchema = z.object({
 });
 export type TransferTarget = z.infer<typeof transferTargetSchema>;
 
-/** Sarvam Bulbul v3 voices offered in settings (re-check the list in docs/setup/sarvam.md). */
+/** Sarvam Bulbul v3 voices (re-check the list in docs/setup/sarvam.md). Any language can use them. */
 export const SARVAM_VOICES = [
   "priya",
   "ritu",
@@ -193,8 +193,66 @@ export const SARVAM_VOICES = [
   "varun",
 ] as const;
 
+/** Sarvam text-to-speech models (ADR 0066). */
+export const SARVAM_TTS_V4 = "bulbul:v4-flash";
+export const SARVAM_TTS_V3 = "bulbul:v3";
+
+/**
+ * Bulbul v4 Flash conversational and customer-care voices, per language (female first). Each v4
+ * voice speaks only its own language. Tamil, Malayalam, Punjabi and Odia have no fitting v4
+ * voice yet and use v3 (Tamil: narration and advert voices only; Punjabi: one male voice while
+ * our Punjabi call lines are written in the female form).
+ */
+export const SARVAM_V4_VOICES: Partial<Record<string, readonly string[]>> = {
+  en: [
+    "neha_en_customer",
+    "simran_en_customer",
+    "shalini_enhi_customer",
+    "simran_enhi_customer",
+    "ishita_enhi_customer",
+    "ishita_enhi_customer_expressive",
+    "simran_en_conversation",
+    "roopa_en_conversational",
+    "dev_en_conversational",
+    "sunny_enhi_customer",
+  ],
+  hi: [
+    "ritu_hi_customer_warm",
+    "ritu_hi_customer",
+    "kavya_hi_conversational",
+    "shreya_hi_conversational",
+    "roopa_hi_conversational",
+    "simran_hi_conversation",
+    "aparna_hi_customer",
+    "aarti_hi_customer",
+    "aditya_hi_conversational",
+    "rahul_hi_conversational",
+    "tarun_hi_conversational",
+  ],
+  mr: ["ishita_mr_conversational", "nilesh_mr_conversation"],
+  gu: ["pooja_gu_customer", "pooja_gu_conversational", "bhavik_gu_conversation"],
+  kn: ["chaitra_kn_conversation", "chetan_kn_conversation"],
+  te: ["kavitha_te_conversation", "pooja_te_conversation"],
+  bn: ["roopa_bn_conversational", "bappa_bn_conversation"],
+};
+
 /** The voice used per language until a company picks its own. */
 export const DEFAULT_VOICES: Record<string, string> = {
+  en: "neha_en_customer",
+  hi: "ritu_hi_customer_warm",
+  mr: "ishita_mr_conversational",
+  gu: "pooja_gu_customer",
+  ta: "kavitha",
+  te: "kavitha_te_conversation",
+  kn: "chaitra_kn_conversation",
+  bn: "roopa_bn_conversational",
+  ml: "kavitha",
+  pa: "simran",
+  or: "ishita",
+};
+
+/** The v3 defaults before ADR 0066: a saved one means "the default", not a choice. */
+const LEGACY_DEFAULT_VOICES: Record<string, string> = {
   en: "priya",
   hi: "priya",
   mr: "shreya",
@@ -207,6 +265,23 @@ export const DEFAULT_VOICES: Record<string, string> = {
   pa: "simran",
   or: "ishita",
 };
+
+/** v4 voice names always contain "_" (<name>_<language>_<style>); v3 names never do. */
+export function ttsModelForVoice(voice: string): string {
+  return voice.includes("_") ? SARVAM_TTS_V4 : SARVAM_TTS_V3;
+}
+
+/** The voices offered for one language: its v4 voices, then every v3 voice. */
+export function voicesForLocale(locale: string): string[] {
+  return [...(SARVAM_V4_VOICES[locale] ?? []), ...SARVAM_VOICES];
+}
+
+/** The voice to speak a language with: the saved one when it fits, otherwise the default. */
+export function resolveVoice(locale: string, saved: string | null | undefined): string {
+  const fallback = DEFAULT_VOICES[locale] ?? DEFAULT_VOICES.en!;
+  if (!saved || saved === LEGACY_DEFAULT_VOICES[locale]) return fallback;
+  return voicesForLocale(locale).includes(saved) ? saved : fallback;
+}
 
 export const SPEECH_WARMTH_VALUES = ["calm", "warm", "energetic"] as const;
 export const VAD_SENSITIVITY_VALUES = ["low", "normal", "high"] as const;

@@ -14,13 +14,9 @@ import wave
 from pathlib import Path
 
 from .apology import ASSETS
-from .speech import to_sarvam
+from .speech import DEFAULT_VOICES, tts_options
 
 PHRASES = Path(__file__).resolve().parents[3] / "prompts" / "advisor" / "v2" / "voice" / "phrases"
-DEFAULT_VOICES = {
-    "en": "priya", "hi": "priya", "mr": "shreya", "gu": "kavya", "ta": "kavitha", "te": "kavya",
-    "kn": "shreya", "bn": "ritu", "ml": "kavitha", "pa": "simran", "or": "ishita",
-}  # fmt: skip
 
 
 async def main() -> None:
@@ -32,11 +28,7 @@ async def main() -> None:
     for file in sorted(PHRASES.glob("*.json")):
         locale = file.stem
         text = json.loads(file.read_text("utf-8"))["apology"]
-        tts = sarvam.TTS(
-            target_language_code=to_sarvam(locale),
-            speaker=DEFAULT_VOICES.get(locale, "priya"),
-            speech_sample_rate=16000,
-        )
+        tts = sarvam.TTS(**tts_options(locale, DEFAULT_VOICES), speech_sample_rate=16000)
         pcm = bytearray()
         async for audio in tts.synthesize(text):
             pcm += bytes(audio.frame.data)
