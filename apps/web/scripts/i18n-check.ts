@@ -11,6 +11,12 @@ import { LOCALE_CODES } from "@eigen/shared";
 
 /** Keys that are meant to be the same in every language (brand names). */
 export const SAME_IN_ALL_LANGUAGES = new Set([
+  "billing.invoices.gstin",
+  "billing.invoices.sac",
+  "billing.invoices.cgst",
+  "billing.invoices.sgst",
+  "billing.invoices.igst",
+  "platformBilling.providerRazorpay",
   "app.name",
   "company.fields.gstin",
   "company.fields.pan",

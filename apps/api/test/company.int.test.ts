@@ -63,6 +63,7 @@ describe("company wizard", () => {
       { key: "setup_ai_advisor", status: "TODO" },
       { key: "setup_voice_advisor", status: "TODO" },
       { key: "upload_documents", status: "TODO" },
+      { key: "choose_plan", status: "TODO" },
     ]);
   });
 
