@@ -24,6 +24,7 @@ import {
   SYSTEM_ACTOR,
   tickCampaign,
 } from "@eigen/db";
+import { clearEntitlementCache } from "@eigen/db";
 import { createTestDb, createTestOrganization, fakePhone } from "@eigen/db/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { EventHandler } from "../src/handlers/types.ts";
@@ -462,6 +463,39 @@ describe("consent and the safety switches take effect before the next send or di
     } finally {
       await ownerQuery(`UPDATE platform_controls SET emergency_stop = false`);
     }
+  });
+});
+
+describe("billing (the entitlements service) right before dialling", () => {
+  it("a restricted account does not dial; restored, it dials again", async () => {
+    const c = await company("Billing dial");
+    await serviceNumber(c);
+    const [a, b] = [await person(c, "A"), await person(c, "B")];
+    const camp = await campaign(c, (await listOf(c, [a.id, b.id])).id, { voice: true });
+    await db.withOrg(c.orgId, (tx) =>
+      tx.outboundSettings.update({
+        where: { organizationId: c.orgId },
+        data: { maxConcurrentCalls: 5, maxConcurrentPerNumber: 5, callsPerMinutePerNumber: 5 },
+      }),
+    );
+    expect((await tick(c, camp.id, ist("2026-12-07T10:00"))).called).toBe(2);
+    const [e1, e2] = await enrollments(c, camp.id);
+    await companyClockAt(c, 12, 0);
+    await ownerQuery(
+      `UPDATE billing_accounts SET status = 'RESTRICTED', status_reason = 'UNPAID' WHERE organization_id = $1`,
+      [c.orgId],
+    );
+    clearEntitlementCache(c.orgId);
+    const before = rooms.dialled.length;
+    expect((await runDial(c, e1!.callId!)).failureReason).toBe("NOT_DIALLED:BILLING_RESTRICTED");
+    expect(rooms.dialled.length).toBe(before);
+    await ownerQuery(
+      `UPDATE billing_accounts SET status = 'ACTIVE', status_reason = NULL WHERE organization_id = $1`,
+      [c.orgId],
+    );
+    clearEntitlementCache(c.orgId);
+    expect((await runDial(c, e2!.callId!)).failureReason ?? null).toBeNull();
+    expect(rooms.dialled.length).toBe(before + 1);
   });
 });
 

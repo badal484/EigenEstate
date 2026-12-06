@@ -14,6 +14,7 @@ import {
   recordConsent,
   SYSTEM_ACTOR,
   type TenantTx,
+  clearEntitlementCache,
 } from "@eigen/db";
 import { createTestDb, createTestOrganization, fakePhone, seedCrmFixture } from "@eigen/db/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -525,6 +526,35 @@ describe("conversation turns", () => {
     } finally {
       await setModes({ monthlyBudgetMinor: 200000n });
       await sys((tx) => tx.advisorTurn.updateMany({ data: { costMinor: 0n } }));
+    }
+  });
+
+  it("hands over to a person (reason BILLING) when billing pauses the AI; the playground still runs", async () => {
+    const restrict = (status: "RESTRICTED" | "ACTIVE") =>
+      sys(async (tx) => {
+        await tx.billingAccount.update({
+          where: { organizationId: O() },
+          data: { status, statusReason: status === "RESTRICTED" ? "UNPAID" : null },
+        });
+        clearEntitlementCache(O());
+      });
+    await restrict("RESTRICTED");
+    try {
+      const r = await say(
+        (await chat("WEB_CHAT")).id,
+        "Show me 2 BHK flats",
+        createRuleBasedModel(),
+      );
+      expect(r.outcome).toBe("HANDED_OVER");
+      expect(r.handover?.reason).toBe("BILLING");
+      const p = await say(
+        (await chat("PLAYGROUND")).id,
+        "Show me 2 BHK flats",
+        createRuleBasedModel(),
+      );
+      expect(p.outcome).not.toBe("HANDED_OVER");
+    } finally {
+      await restrict("ACTIVE");
     }
   });
 
