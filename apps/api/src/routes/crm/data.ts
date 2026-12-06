@@ -255,7 +255,7 @@ export const dataRoutes =
         schema: { tags, summary: "My recent imports", response: { 200: z.array(importJobSchema) } },
       },
       async (req) => {
-        const m = requireMember(req);
+        const m = requireMember(req, "crm.import");
         const rows = await db.withMember(m, (tx) =>
           tx.importJob.findMany({ orderBy: { createdAt: "desc" }, take: 50 }),
         );
@@ -274,7 +274,7 @@ export const dataRoutes =
         },
       },
       async (req) => {
-        const m = requireMember(req);
+        const m = requireMember(req, "crm.import");
         return jobView(await db.withMember(m, (tx) => loadJob(tx, req.params.id)));
       },
     );
@@ -289,7 +289,7 @@ export const dataRoutes =
         },
       },
       async (req, reply) => {
-        const m = requireMember(req);
+        const m = requireMember(req, "crm.import");
         const job = await db.withMember(m, (tx) => loadJob(tx, req.params.id));
         const errors = (job.errors ?? []) as Array<{ row: number; error: string; field?: string }>;
         return reply

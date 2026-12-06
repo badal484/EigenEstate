@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from "node:crypto";
 import type { TenantTx } from "./client.ts";
 
 /**
@@ -256,12 +256,135 @@ export function createEncryptionService(master: MasterKeyProvider): EncryptionSe
   };
 }
 
+export interface KmsOptions {
+  keyId: string;
+  region?: string;
+  version?: number;
+  accessKeyId?: string;
+  secretAccessKey?: string;
+  sessionToken?: string;
+  /** Optional custom transport for unit tests. */
+  invoke?: (
+    target: "Encrypt" | "Decrypt",
+    payload: Record<string, unknown>,
+  ) => Promise<Record<string, unknown>>;
+}
+
+function sigV4Headers(
+  region: string,
+  host: string,
+  target: string,
+  body: string,
+  creds: { accessKeyId: string; secretAccessKey: string; sessionToken?: string },
+  now = new Date(),
+): Record<string, string> {
+  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
+  const dateStamp = amzDate.slice(0, 8);
+  const sha256Hex = (v: string) => createHash("sha256").update(v, "utf8").digest("hex");
+  const hmac = (k: Buffer | string, v: string) =>
+    createHmac("sha256", k).update(v, "utf8").digest();
+
+  const headers: Record<string, string> = {
+    "content-type": "application/x-amz-json-1.1",
+    host,
+    "x-amz-date": amzDate,
+    "x-amz-target": `TrentService.${target}`,
+    ...(creds.sessionToken ? { "x-amz-security-token": creds.sessionToken } : {}),
+  };
+  const signedKeys = Object.keys(headers).sort();
+  const canonicalHeaders = signedKeys.map((k) => `${k}:${headers[k]}\n`).join("");
+  const signedHeaders = signedKeys.join(";");
+  const canonicalRequest = ["POST", "/", "", canonicalHeaders, signedHeaders, sha256Hex(body)].join(
+    "\n",
+  );
+  const scope = `${dateStamp}/${region}/kms/aws4_request`;
+  const stringToSign = ["AWS4-HMAC-SHA256", amzDate, scope, sha256Hex(canonicalRequest)].join("\n");
+  const kDate = hmac(`AWS4${creds.secretAccessKey}`, dateStamp);
+  const kRegion = hmac(kDate, region);
+  const kService = hmac(kRegion, "kms");
+  const kSigning = hmac(kService, "aws4_request");
+  const signature = createHmac("sha256", kSigning).update(stringToSign, "utf8").digest("hex");
+
+  return {
+    ...headers,
+    authorization: `AWS4-HMAC-SHA256 Credential=${creds.accessKeyId}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`,
+  };
+}
+
+/**
+ * AWS KMS master key provider (Mumbai ap-south-1 by default). Production keys never live in
+ * env files; KMS wraps and unwraps each company's 256-bit data key via Encrypt/Decrypt.
+ */
+export function kmsMasterKeyProvider(options: KmsOptions): MasterKeyProvider {
+  const region = options.region ?? "ap-south-1";
+  const host = `kms.${region}.amazonaws.com`;
+  const invoke =
+    options.invoke ??
+    (async (target: "Encrypt" | "Decrypt", payload: Record<string, unknown>) => {
+      const accessKeyId = options.accessKeyId ?? process.env.AWS_ACCESS_KEY_ID;
+      const secretAccessKey = options.secretAccessKey ?? process.env.AWS_SECRET_ACCESS_KEY;
+      const sessionToken = options.sessionToken ?? process.env.AWS_SESSION_TOKEN;
+      if (!accessKeyId || !secretAccessKey) {
+        throw new EncryptionError("UNKNOWN_KEY");
+      }
+      const body = JSON.stringify(payload);
+      const res = await fetch(`https://${host}/`, {
+        method: "POST",
+        headers: sigV4Headers(region, host, target, body, {
+          accessKeyId,
+          secretAccessKey,
+          sessionToken,
+        }),
+        body,
+      });
+      if (!res.ok) throw new EncryptionError("CANNOT_DECRYPT");
+      return (await res.json()) as Record<string, unknown>;
+    });
+
+  return {
+    name: `aws-kms:${region}`,
+    currentVersion: options.version ?? 1,
+    async wrap(dataKey) {
+      const out = await invoke("Encrypt", {
+        KeyId: options.keyId,
+        Plaintext: dataKey.toString("base64"),
+        EncryptionContext: { app: "eigen-estate" },
+      });
+      if (typeof out.CiphertextBlob !== "string") throw new EncryptionError("CANNOT_DECRYPT");
+      return `kms:v1:${out.CiphertextBlob}`;
+    },
+    async unwrap(wrapped, _version) {
+      if (!wrapped.startsWith("kms:v1:")) throw new EncryptionError("BAD_FORMAT");
+      const out = await invoke("Decrypt", {
+        KeyId: options.keyId,
+        CiphertextBlob: wrapped.slice("kms:v1:".length),
+        EncryptionContext: { app: "eigen-estate" },
+      });
+      if (typeof out.Plaintext !== "string") throw new EncryptionError("CANNOT_DECRYPT");
+      return Buffer.from(out.Plaintext, "base64");
+    },
+  };
+}
+
 /** The encryption service configured from environment variables (API, worker, scripts). */
 export function encryptionFromEnv(env: {
+  MASTER_KEY_PROVIDER?: "env" | "kms";
+  KMS_KEY_ID?: string;
+  KMS_REGION?: string;
   MASTER_ENCRYPTION_KEY?: string;
   MASTER_ENCRYPTION_KEY_VERSION?: number;
   MASTER_ENCRYPTION_KEYS_PREVIOUS?: string;
 }): EncryptionService {
+  if (env.MASTER_KEY_PROVIDER === "kms") {
+    if (!env.KMS_KEY_ID) throw new Error("KMS_KEY_ID is not set for MASTER_KEY_PROVIDER=kms");
+    return createEncryptionService(
+      kmsMasterKeyProvider({
+        keyId: env.KMS_KEY_ID,
+        region: env.KMS_REGION ?? "ap-south-1",
+        version: env.MASTER_ENCRYPTION_KEY_VERSION ?? 1,
+      }),
+    );
+  }
   if (!env.MASTER_ENCRYPTION_KEY)
     throw new Error("MASTER_ENCRYPTION_KEY is not set (see .env.example)");
   return createEncryptionService(

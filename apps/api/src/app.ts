@@ -91,6 +91,8 @@ export interface AppDeps {
   voiceRooms?: VoiceRooms;
   /** Override document pieces (tests: FAKE scanner, reader and model, a temporary folder). */
   documents?: Partial<DocumentDeps>;
+  /** Optional route inspection hook (used by the permission sweep test). */
+  onRoute?: (route: { method: string; url: string; handlerSource: string }) => void;
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -131,6 +133,18 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
+
+  if (deps.onRoute) {
+    const onRoute = deps.onRoute;
+    app.addHook("onRoute", (r) => {
+      const methods = Array.isArray(r.method) ? r.method : [r.method];
+      const handlerSource = r.handler.toString();
+      for (const method of methods) {
+        if (method === "HEAD" || method === "OPTIONS") continue;
+        onRoute({ method, url: r.url, handlerSource });
+      }
+    });
+  }
 
   await app.register(requestContextPlugin);
   await app.register(errorsPlugin);

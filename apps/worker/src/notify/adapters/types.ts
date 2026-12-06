@@ -1,4 +1,5 @@
 import type { MessageChannel, MessagePurpose } from "@eigen/shared";
+import { safeFetch, SsrfError } from "@eigen/shared/node";
 
 /** One message as the provider sees it. Built by the hub's delivery step. */
 export interface OutgoingMessage {
@@ -69,22 +70,21 @@ export interface WhatsappAdmin {
 /** HTTP status → retryable? (429 and 5xx are worth retrying; other 4xx are not). */
 export const retryableStatus = (status: number) => status === 429 || status >= 500;
 
-/** fetch with a timeout; network errors become retryable ProviderErrors. */
+/** fetch with SSRF protection and a timeout; network errors become retryable ProviderErrors. */
 export async function providerFetch(
   url: string,
   init: RequestInit & { timeoutMs?: number },
 ): Promise<Response> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), init.timeoutMs ?? 10_000);
   try {
-    return await fetch(url, { ...init, signal: controller.signal });
+    return await safeFetch(url, { ...init, timeoutMs: init.timeoutMs ?? 10_000 });
   } catch (error) {
+    if (error instanceof SsrfError) {
+      throw new ProviderError("BAD_URL", error.message, false);
+    }
     throw new ProviderError(
       "NETWORK",
       error instanceof Error ? error.message : "network error",
       true,
     );
-  } finally {
-    clearTimeout(timer);
   }
 }

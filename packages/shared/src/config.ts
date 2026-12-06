@@ -67,15 +67,38 @@ const email = {
 
 /**
  * Envelope encryption of company secrets (provider tokens and keys). The master key
- * wraps each company's data key; a KMS adapter replaces it in production (Prompt 14).
+ * wraps each company's data key; in production AWS KMS (Mumbai) replaces the local env key.
  */
 const masterKey = {
+  MASTER_KEY_PROVIDER: z.enum(["env", "kms"]).default("env"),
+  KMS_KEY_ID: z.string().optional(),
+  KMS_REGION: z.string().default("ap-south-1"),
   MASTER_ENCRYPTION_KEY: secret,
   /** Version number of MASTER_ENCRYPTION_KEY; raise it when the master key changes. */
   MASTER_ENCRYPTION_KEY_VERSION: z.coerce.number().int().min(1).default(1),
   /** Older master keys still needed until `pnpm keys:rotate --master`: "1:old,2:older". */
   MASTER_ENCRYPTION_KEYS_PREVIOUS: z.string().optional(),
 };
+
+function refineMasterKey(
+  env: { NODE_ENV: string; MASTER_KEY_PROVIDER: "env" | "kms"; KMS_KEY_ID?: string },
+  ctx: z.RefinementCtx,
+) {
+  if (env.NODE_ENV === "production" && env.MASTER_KEY_PROVIDER !== "kms") {
+    ctx.addIssue({
+      code: "custom",
+      path: ["MASTER_KEY_PROVIDER"],
+      message: "Production requires MASTER_KEY_PROVIDER=kms (local env master key is refused).",
+    });
+  }
+  if (env.MASTER_KEY_PROVIDER === "kms" && !env.KMS_KEY_ID?.trim()) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["KMS_KEY_ID"],
+      message: "KMS_KEY_ID is required when MASTER_KEY_PROVIDER=kms.",
+    });
+  }
+}
 
 /** Notification hub settings shared by the API and the worker. */
 const messaging = {
@@ -268,6 +291,7 @@ export const apiEnvSchema = z
   })
   .superRefine((env, ctx) => {
     refineDemoLogin(env, ctx);
+    refineMasterKey(env, ctx);
     refineAdvisorModel(env, ctx);
     refineDocuments(env, ctx);
     if (env.GOOGLE_SIGNIN_ENABLED) {
@@ -357,6 +381,7 @@ export const workerEnvSchema = z
   })
   .superRefine((env, ctx) => {
     refineDemoLogin(env, ctx);
+    refineMasterKey(env, ctx);
     refineAdvisorModel(env, ctx);
     refineDocuments(env, ctx);
     if (env.NODE_ENV === "production" && env.VOICE_SIMULATED_CALLS) {
@@ -397,6 +422,9 @@ export const dbScriptsEnvSchema = z.object({
   TEST_DATABASE_URL: postgresUrl.optional(),
   TEST_MIGRATION_DATABASE_URL: postgresUrl.optional(),
   /** Needed by the seed (fake provider connections) and `pnpm keys:rotate`. */
+  MASTER_KEY_PROVIDER: z.enum(["env", "kms"]).default("env"),
+  KMS_KEY_ID: z.string().optional(),
+  KMS_REGION: z.string().default("ap-south-1"),
   MASTER_ENCRYPTION_KEY: z.string().optional(),
   MASTER_ENCRYPTION_KEY_VERSION: z.coerce.number().int().min(1).default(1),
   MASTER_ENCRYPTION_KEYS_PREVIOUS: z.string().optional(),

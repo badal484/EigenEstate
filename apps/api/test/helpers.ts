@@ -77,6 +77,7 @@ export async function testApp(
     limiters?: AppDeps["limiters"];
     bus?: AppDeps["bus"];
     voiceRooms?: AppDeps["voiceRooms"];
+    onRoute?: AppDeps["onRoute"];
   } = {},
 ) {
   const logs: string[] = [];
@@ -93,6 +94,7 @@ export async function testApp(
     storage: options.storage ?? fakeStorage(),
     version: "test",
     ...(options.bus ? { bus: options.bus } : {}),
+    ...(options.onRoute ? { onRoute: options.onRoute } : {}),
     voiceRooms: options.voiceRooms ?? fakeVoiceRooms(),
     limiters: options.limiters ?? {
       ip: new MemoryRateLimiter(1000, 60_000),

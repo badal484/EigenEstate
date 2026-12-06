@@ -280,8 +280,30 @@ jobs:
         run: uv run ruff check . && uv run ruff format --check .
       - name: Typecheck (pyright)
         run: uv run pyright
+      - name: Python dependency audit (pip-audit)
+        run: uv run --with pip-audit pip-audit
       - name: Tests (fake gateway, fake model, LiveKit text mode; no Sarvam, Anthropic or Plivo)
         run: uv run pytest -q
+
+  security-audit:
+    name: Security audit (dependencies & Semgrep)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Dependency audit (high/critical)
+        run: node scripts/audit-check.mjs
+      - name: Static analysis (Semgrep security rules)
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/src" semgrep/semgrep:latest \
+            semgrep scan --config p/security-audit --config p/typescript --config p/python \
+            --error --exclude node_modules --exclude .venv --exclude dist /src
 
   secret-scan:
     name: Secret scan (gitleaks)

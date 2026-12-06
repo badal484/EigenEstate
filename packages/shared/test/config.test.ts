@@ -88,10 +88,15 @@ describe("api config per environment", () => {
       ...prodSecrets,
       NODE_ENV: "production",
       CORS_ORIGINS: "https://app.example.com",
+      MASTER_KEY_PROVIDER: "kms",
+      KMS_KEY_ID: "arn:aws:kms:ap-south-1:111122223333:key/prod-test",
     };
     const env = parseEnv(apiEnvSchema, { ...prod, ENABLE_API_DOCS: "true" });
     expect(env.ENABLE_API_DOCS).toBe(false);
     expect(env.LOG_LEVEL).toBe("info");
+    expect(() => parseEnv(apiEnvSchema, { ...prod, MASTER_KEY_PROVIDER: "env" })).toThrow(
+      /MASTER_KEY_PROVIDER/,
+    );
     expect(() => parseEnv(apiEnvSchema, { ...prod, CORS_ORIGINS: "" })).toThrow(/CORS_ORIGINS/);
     expect(() => parseEnv(apiEnvSchema, { ...prod, CORS_ORIGINS: "*" })).toThrow(/CORS_ORIGINS/);
     expect(() => parseEnv(apiEnvSchema, { ...prod, ENABLE_DEMO_LOGIN: "true" })).toThrow(
