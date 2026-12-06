@@ -116,7 +116,8 @@ export async function assertSafeUrl(rawUrl: string, options: SafeUrlOptions = {}
     return url;
   }
   const lookup = options.lookup ?? dnsLookup;
-  const records = await lookup(host, { all: true });
+  const rawRecords = await lookup(host, { all: true });
+  const records = Array.isArray(rawRecords) ? rawRecords : [rawRecords];
   if (!records.length) {
     throw new SsrfError(`DNS returned no records for ${host}`, "INVALID_URL");
   }

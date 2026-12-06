@@ -521,14 +521,34 @@
     "intro": "Requests about your company's data. Our team handles each request and you can follow its status here.",
     "export": {
       "title": "Export your data",
-      "body": "Get a copy of your company's data.",
-      "submit": "Request a data export"
+      "body": "Get an encrypted ZIP copy of your company's data (CSV, JSON, documents and recordings).",
+      "submit": "Request a data export",
+      "download": "Download ZIP"
     },
     "deletion": {
       "title": "Delete your company",
-      "body": "Ask us to permanently delete your company and its data.",
+      "body": "Ask us to permanently delete your company after a 30-day cancellable grace period.",
       "submit": "Request company deletion",
-      "confirm": "Request permanent deletion of this company?"
+      "confirm": "Request permanent deletion of this company? You can cancel within 30 days.",
+      "cancel": "Cancel deletion",
+      "graceUntil": "Scheduled for {{date}}"
+    },
+    "principals": {
+      "title": "Buyer (data principal) rights",
+      "intro": "Find everything stored about one buyer, export it, correct it, or erase it (with legal retention checks).",
+      "contactIdLabel": "Contact ID",
+      "lookup": "Find buyer data",
+      "export": "Export buyer data",
+      "correct": "Correct name",
+      "newNameLabel": "Corrected name",
+      "erase": "Erase buyer data",
+      "eraseConfirm": "Erase personal data for this buyer? Legally required booking/tax records will be kept and listed.",
+      "summary": "Found: {{messages}} messages, {{calls}} calls, {{documents}} documents, {{bookings}} bookings, {{consents}} consents.",
+      "blockedTitle": "Some records were kept by law:",
+      "erasedOk": "Buyer personal data erased.",
+      "logTitle": "Buyer rights request log",
+      "kind": "Action",
+      "due": "Due date"
     },
     "ownerOnly": "Only an owner can make this request.",
     "requests": "Requests",

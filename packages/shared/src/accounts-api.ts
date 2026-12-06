@@ -285,8 +285,37 @@ export const privacyRequestSchema = z.object({
   type: z.enum(PRIVACY_REQUEST_TYPES),
   status: z.enum(PRIVACY_REQUEST_STATUSES),
   requestedBy: z.string().nullable(),
+  scheduledFor: z.iso.datetime().nullable().optional(),
+  cancelledAt: z.iso.datetime().nullable().optional(),
+  exportReady: z.boolean().optional(),
+  exportExpiresAt: z.iso.datetime().nullable().optional(),
+  deletionCertificate: z.unknown().nullable().optional(),
   createdAt: z.iso.datetime(),
   completedAt: z.iso.datetime().nullable(),
+});
+
+export const dataPrincipalRequestSchema = z.object({
+  id: z.uuid(),
+  contactId: z.uuid().nullable(),
+  contactName: z.string(),
+  kind: z.enum(["ACCESS_EXPORT", "CORRECTION", "ERASURE"]),
+  status: z.enum(["OPEN", "COMPLETED", "PARTIALLY_BLOCKED", "REJECTED"]),
+  dueAt: z.iso.datetime(),
+  notes: z.string().nullable(),
+  resultSummary: z.unknown().nullable(),
+  completedAt: z.iso.datetime().nullable(),
+  createdAt: z.iso.datetime(),
+});
+
+export const dataPrincipalCorrectBodySchema = z.object({
+  name: z.string().trim().min(1).max(200).optional(),
+  notes: z.string().max(4000).optional(),
+});
+
+export const dataPrincipalEraseResultSchema = z.object({
+  requestId: z.uuid(),
+  status: z.enum(["COMPLETED", "PARTIALLY_BLOCKED"]),
+  blocks: z.array(z.object({ recordType: z.string(), reason: z.string() })),
 });
 
 export const SUPPORT_ACCESS_MAX_HOURS = 72;

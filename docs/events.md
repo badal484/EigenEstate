@@ -35,24 +35,31 @@ event below is in the company's audit log even when no worker handler listens to
 
 ## Company, team and support (Prompt 2)
 
-| Event                      | Payload                                             | Worker handlers                                                                                  |
-| -------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `organization.created`     | `organizationId`, `name`, `slug`, `createdByUserId` | `audit.organization-created`; `notify.install-templates`: installs the starter message templates |
-| `organization.updated`     | `organizationId`, `changedFields`                   | no listener yet                                                                                  |
-| `organization.suspended`   | `organizationId`, `reason`                          | no listener yet                                                                                  |
-| `organization.reactivated` | `organizationId`                                    | no listener yet                                                                                  |
-| `member.invited`           | `invitationId`, `role`                              | email: invitation                                                                                |
-| `member.invite_resent`     | `invitationId`                                      | no listener yet                                                                                  |
-| `member.invite_revoked`    | `invitationId`                                      | no listener yet                                                                                  |
-| `member.joined`            | `membershipId`, `userId`, `role`, `invitationId`    | no listener yet                                                                                  |
-| `member.role_changed`      | `membershipId`, `userId`, `fromRole`, `toRole`      | no listener yet                                                                                  |
-| `member.deactivated`       | `membershipId`, `userId`                            | no listener yet                                                                                  |
-| `member.reactivated`       | `membershipId`, `userId`                            | no listener yet                                                                                  |
-| `member.removed`           | `membershipId`, `userId`                            | no listener yet                                                                                  |
-| `ownership.transferred`    | `fromUserId`, `toUserId`                            | email: ownership                                                                                 |
-| `support_access.granted`   | `grantId`, `expiresAt`                              | email: support access                                                                            |
-| `support_access.revoked`   | `grantId`                                           | no listener yet                                                                                  |
-| `privacy.request_created`  | `requestId`, `type`                                 | no listener yet                                                                                  |
+| Event                         | Payload                                             | Worker handlers                                                                                  |
+| ----------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `organization.created`        | `organizationId`, `name`, `slug`, `createdByUserId` | `audit.organization-created`; `notify.install-templates`: installs the starter message templates |
+| `organization.updated`        | `organizationId`, `changedFields`                   | no listener yet                                                                                  |
+| `organization.suspended`      | `organizationId`, `reason`                          | no listener yet                                                                                  |
+| `organization.reactivated`    | `organizationId`                                    | no listener yet                                                                                  |
+| `member.invited`              | `invitationId`, `role`                              | email: invitation                                                                                |
+| `member.invite_resent`        | `invitationId`                                      | no listener yet                                                                                  |
+| `member.invite_revoked`       | `invitationId`                                      | no listener yet                                                                                  |
+| `member.joined`               | `membershipId`, `userId`, `role`, `invitationId`    | no listener yet                                                                                  |
+| `member.role_changed`         | `membershipId`, `userId`, `fromRole`, `toRole`      | no listener yet                                                                                  |
+| `member.deactivated`          | `membershipId`, `userId`                            | no listener yet                                                                                  |
+| `member.reactivated`          | `membershipId`, `userId`                            | no listener yet                                                                                  |
+| `member.removed`              | `membershipId`, `userId`                            | no listener yet                                                                                  |
+| `ownership.transferred`       | `fromUserId`, `toUserId`                            | email: ownership                                                                                 |
+| `support_access.granted`      | `grantId`, `expiresAt`                              | email: support access                                                                            |
+| `support_access.revoked`      | `grantId`                                           | no listener yet                                                                                  |
+| `privacy.request_created`     | `requestId`, `type`                                 | `privacy.process` (builds encrypted ZIP export or schedules 30-day deletion)                     |
+| `privacy.deletion_cancelled`  | `requestId`                                         | no listener yet                                                                                  |
+| `privacy.export_ready`        | `requestId`, `expiresAt`                            | email: short-lived export download link                                                          |
+| `privacy.export_downloaded`   | `requestId`                                         | no listener yet                                                                                  |
+| `privacy.deletion_completed`  | `requestId`                                         | no listener yet                                                                                  |
+| `privacy.principal_exported`  | `requestId`, `contactId`                            | no listener yet                                                                                  |
+| `privacy.principal_corrected` | `requestId`, `contactId`, `changedFields`           | no listener yet                                                                                  |
+| `privacy.principal_erased`    | `requestId`, `contactId`, `status`                  | no listener yet                                                                                  |
 
 ## CRM settings, teams and scope
 

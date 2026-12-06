@@ -369,19 +369,45 @@ model SupportAccessGrant {
 
 /// A company's request to export or delete its data (the work itself comes later).
 model PrivacyRequest {
-  id                String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId    String               @map("organization_id") @db.Uuid
-  type              PrivacyRequestType
-  status            PrivacyRequestStatus @default(REQUESTED)
-  requestedByUserId String               @map("requested_by_user_id") @db.Uuid
-  completedAt       DateTime?            @map("completed_at") @db.Timestamptz(3)
-  createdAt         DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt         DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                  String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId      String               @map("organization_id") @db.Uuid
+  type                PrivacyRequestType
+  status              PrivacyRequestStatus @default(REQUESTED)
+  requestedByUserId   String               @map("requested_by_user_id") @db.Uuid
+  scheduledFor        DateTime?            @map("scheduled_for") @db.Timestamptz(3)
+  cancelledAt         DateTime?            @map("cancelled_at") @db.Timestamptz(3)
+  cancelledByUserId   String?              @map("cancelled_by_user_id") @db.Uuid
+  exportStorageKey    String?              @map("export_storage_key")
+  exportExpiresAt     DateTime?            @map("export_expires_at") @db.Timestamptz(3)
+  deletionCertificate Json?                @map("deletion_certificate")
+  completedAt         DateTime?            @map("completed_at") @db.Timestamptz(3)
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
   @@map("privacy_requests")
+}
+
+model DataPrincipalRequest {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String    @map("organization_id") @db.Uuid
+  contactId         String?   @map("contact_id") @db.Uuid
+  contactName       String    @map("contact_name")
+  kind              String
+  status            String    @default("OPEN")
+  requestedByUserId String    @map("requested_by_user_id") @db.Uuid
+  dueAt             DateTime  @map("due_at") @db.Timestamptz(3)
+  notes             String?
+  resultSummary     Json?     @map("result_summary")
+  completedAt       DateTime? @map("completed_at") @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId, createdAt(sort: Desc)], map: "data_principal_requests_org_idx")
+  @@index([organizationId, contactId], map: "data_principal_requests_contact_idx")
+  @@map("data_principal_requests")
 }
 
 /// Eigen Estate staff. Not owned by any company. Created only with `pnpm platform:create-admin`.

@@ -160,6 +160,26 @@ export async function startWorker(deps: {
       campaigns,
       billing,
       support,
+      privacy: {
+        db,
+        encryption: notify.encryption,
+        storage: {
+          async getObject(key) {
+            const bytes = await documents.store.get(key).catch(() => null);
+            return bytes
+              ? { body: Buffer.from(bytes), contentType: "application/octet-stream" }
+              : null;
+          },
+          async putObject(key, body) {
+            await documents.store.put(key, body);
+          },
+          async deleteObject(key) {
+            await documents.store.remove(key);
+          },
+        },
+        email: notify.platform,
+        appUrl: env.APP_BASE_URL,
+      },
     });
 
   if (await ensureJobSchema(env.DATABASE_URL)) logger.info("job queue tables installed");

@@ -24,6 +24,8 @@ import {
 const common = {
   NODE_ENV: nodeEnvSchema,
   LOG_LEVEL: logLevelSchema,
+  /** CERT-In directions require retaining ICT logs in India for at least 180 days. */
+  LOG_RETENTION_DAYS: z.coerce.number().int().min(180).default(180),
   /** App database login (role eigen_app: no BYPASSRLS, owns no tables). */
   DATABASE_URL: postgresUrl,
   /** Size of the database connection pool per process. */

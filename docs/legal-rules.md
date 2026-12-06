@@ -169,3 +169,55 @@ What Eigen Estate charges its customers. ⚠️ Pending a chartered accountant's
   GST and TDS rates on commission, and the GST rules for our own invoices.
 - Re-check this page whenever the law changes: update the rule as a **new version** with its
   effective date (old events keep the old version).
+
+---
+
+## DPDP Act 2023 & Rules and CERT-In Directions (Prompt 11 — ⚖️ Pending lawyer review)
+
+> **Status:** ⚖️ Researched from public government publications and legal summaries; must be
+> reviewed and signed off by an Indian technology/privacy lawyer before go-live.
+
+### 1. Digital Personal Data Protection (DPDP) Act, 2023 & Rules
+
+- **Act:** Digital Personal Data Protection Act, 2023 (No. 22 of 2023, assented 11 August 2023).
+- **Rules & phased commencement:** The DPDP Rules (notified in 2025/2026) establish phased
+  commencement dates, with core data fiduciary obligations (notice, consent, data principal
+  rights, breach reporting, reasonable security safeguards) taking full effect by **13 May 2027**
+  (18 months from notification).
+- **Notice & Consent (s. 5 & s. 6):** Clear, plain-language itemized notice before or at
+  collection, in English or any Eighth Schedule language (we support 11 Indian languages), stating
+  purpose and how to withdraw consent / complain to the Data Protection Board. Consent must be
+  free, specific, informed, unconditional, and unambiguous, with easy withdrawal (`canContact()`
+  enforces immediate withdrawal).
+- **Data Fiduciary Duties (s. 8):**
+  - Maintain reasonable security safeguards (forced RLS, envelope encryption, KMS, MFA, audits).
+  - Notify the **Data Protection Board of India (DPB)** and **each affected Data Principal** in the
+    event of a personal data breach without delay (preliminary report + detailed report within 72
+    hours under the Rules).
+  - Erase personal data when purpose is no longer served or consent is withdrawn, **unless
+    retention is necessary for compliance with any law** (e.g., GST Act s. 36, Income-tax Act,
+    RERA). Implemented in `erasePrincipalData` with explicit legal-retention blocks.
+  - Publish business contact information of a **Grievance Officer / Data Protection Officer** and
+    respond to data principal requests within the statutory window (tracked with `dueAt` in
+    `data_principal_requests`).
+- **Children's Data (s. 9):** Verifiable parental consent required for under-18s; no tracking or
+  behavioural monitoring. Eigen Estate is B2B real-estate software for adult home-buyers and
+  does not knowingly onboard minors. ⚖️ Lawyer to confirm age-gating wording in Terms/Privacy.
+- **Sources:**
+  - [MeitY DPDP Act 2023 PDF](https://www.meity.gov.in/writereaddata/files/Digital%20Personal%20Data%20Protection%20Act%202023.pdf)
+  - [MeitY DPDP Rules](https://www.meity.gov.in/)
+
+### 2. CERT-In Cyber Security Directions (28 April 2022, under s. 70B(6) IT Act 2000)
+
+- **6-Hour Incident Reporting:** Reportable cyber security incidents (data breaches,
+  unauthorized access, ransomware, DDoS, compromise of critical systems) must be reported to
+  CERT-In (`incident@cert-in.org.in` / CERT-In portal) **within 6 hours** of noticing or being
+  brought to notice of the incident.
+- **180-Day Log Retention in India:** All ICT system logs (API, worker, auth, audit, proxy/WAF)
+  must be enabled and retained securely **within Indian jurisdiction for a rolling period of 180
+  days** (`LOG_RETENTION_DAYS=180`, shipped to S3 `ap-south-1` Mumbai).
+- **Time Synchronisation:** All servers must synchronise clocks with **NTP** servers of NIC/NPL
+  or accurate stratum-1/2 sources (`chrony` / AWS Time Sync Service in `ap-south-1`).
+- **Point of Contact:** Designate a Point of Contact (PoC) to CERT-In for incident coordination.
+- **Sources:**
+  - [CERT-In Directions dated 28.04.2022 (PDF)](https://www.cert-in.org.in/PDF/CERT-In_Directions_70B_28.04.2022.pdf)

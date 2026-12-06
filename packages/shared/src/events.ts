@@ -108,6 +108,34 @@ export const EVENT_DEFINITIONS = {
     scope: "organization",
     payload: z.object({ requestId: id, type: z.enum(["EXPORT", "DELETION"]) }),
   },
+  "privacy.deletion_cancelled": {
+    scope: "organization",
+    payload: z.object({ requestId: id }),
+  },
+  "privacy.export_ready": {
+    scope: "organization",
+    payload: z.object({ requestId: id, expiresAt: z.iso.datetime() }),
+  },
+  "privacy.export_downloaded": {
+    scope: "organization",
+    payload: z.object({ requestId: id }),
+  },
+  "privacy.deletion_completed": {
+    scope: "organization",
+    payload: z.object({ requestId: id }),
+  },
+  "privacy.principal_exported": {
+    scope: "organization",
+    payload: z.object({ requestId: id, contactId: id }),
+  },
+  "privacy.principal_corrected": {
+    scope: "organization",
+    payload: z.object({ requestId: id, contactId: id, changedFields: z.array(z.string()) }),
+  },
+  "privacy.principal_erased": {
+    scope: "organization",
+    payload: z.object({ requestId: id, contactId: id, status: z.string() }),
+  },
 
   // --- CRM (Prompt 3). Payloads carry ids and codes only, never names or phone numbers. ---
   "team.created": { scope: "organization", payload: z.object({ teamId: id }) },

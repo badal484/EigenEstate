@@ -1,10 +1,20 @@
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
-import { emitEvent, type Prisma } from "@eigen/db";
+import {
+  correctPrincipalData,
+  emitEvent,
+  erasePrincipalData,
+  exportPrincipalData,
+  findPrincipalData,
+  type Prisma,
+} from "@eigen/db";
 import {
   AppError,
   auditPageSchema,
   auditQuerySchema,
+  dataPrincipalCorrectBodySchema,
+  dataPrincipalEraseResultSchema,
+  dataPrincipalRequestSchema,
   ErrorCode,
   privacyRequestBodySchema,
   privacyRequestSchema,
@@ -101,6 +111,11 @@ export const companyAdminRoutes =
             type: r.type,
             status: r.status,
             requestedBy: people.find((p) => p.id === r.requestedByUserId)?.name ?? null,
+            scheduledFor: r.scheduledFor?.toISOString() ?? null,
+            cancelledAt: r.cancelledAt?.toISOString() ?? null,
+            exportReady: Boolean(r.exportStorageKey),
+            exportExpiresAt: r.exportExpiresAt?.toISOString() ?? null,
+            deletionCertificate: r.deletionCertificate ?? null,
             createdAt: r.createdAt.toISOString(),
             completedAt: r.completedAt?.toISOString() ?? null,
           }));
@@ -123,13 +138,20 @@ export const companyAdminRoutes =
           req,
           req.body.type === "EXPORT" ? "privacy.export.request" : "privacy.deletion.request",
         );
+        const scheduledFor =
+          req.body.type === "DELETION" ? new Date(Date.now() + 30 * 86_400_000) : null;
         const created = await db.withMember(m, async (tx) => {
           const open = await tx.privacyRequest.findFirst({
             where: { type: req.body.type, status: { in: ["REQUESTED", "IN_PROGRESS"] } },
           });
           if (open) throw new AppError(ErrorCode.CONFLICT);
           const r = await tx.privacyRequest.create({
-            data: { organizationId: m.orgId, type: req.body.type, requestedByUserId: m.userId },
+            data: {
+              organizationId: m.orgId,
+              type: req.body.type,
+              requestedByUserId: m.userId,
+              scheduledFor,
+            },
           });
           await emitEvent(tx, {
             type: "privacy.request_created",
@@ -144,8 +166,224 @@ export const companyAdminRoutes =
           type: created.type,
           status: created.status,
           requestedBy: m.auth.user.name,
+          scheduledFor: created.scheduledFor?.toISOString() ?? null,
+          cancelledAt: null,
+          exportReady: false,
+          exportExpiresAt: null,
+          deletionCertificate: null,
           createdAt: created.createdAt.toISOString(),
           completedAt: null,
+        });
+      },
+    );
+
+    app.post(
+      "/privacy-requests/:id/cancel",
+      {
+        schema: {
+          tags: ["privacy"],
+          summary: "Cancel a pending company deletion request during the 30-day grace period",
+          params: idParams,
+          response: { 200: ok },
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "privacy.deletion.request");
+        await db.withMember(m, async (tx) => {
+          const r = await tx.privacyRequest.findUnique({ where: { id: req.params.id } });
+          if (!r || r.type !== "DELETION" || r.status !== "REQUESTED") {
+            throw new AppError(ErrorCode.NOT_FOUND);
+          }
+          await tx.privacyRequest.update({
+            where: { id: r.id },
+            data: {
+              status: "CANCELLED",
+              cancelledAt: new Date(),
+              cancelledByUserId: m.userId,
+            },
+          });
+          await emitEvent(tx, {
+            type: "privacy.deletion_cancelled",
+            organizationId: m.orgId,
+            payload: { requestId: r.id },
+            actor: actorOf(m.auth),
+          });
+        });
+        return { ok: true as const };
+      },
+    );
+
+    app.get(
+      "/privacy-requests/:id/download",
+      {
+        schema: {
+          tags: ["privacy"],
+          summary: "Download the encrypted company data export ZIP (short-lived link, audited)",
+          params: idParams,
+        },
+      },
+      async (req, reply) => {
+        const m = requireMember(req, "privacy.export.request");
+        const { r, zip } = await db.withMember(m, async (tx) => {
+          const reqRow = await tx.privacyRequest.findUnique({ where: { id: req.params.id } });
+          if (!reqRow || reqRow.type !== "EXPORT" || !reqRow.exportStorageKey) {
+            throw new AppError(ErrorCode.NOT_FOUND);
+          }
+          if (reqRow.exportExpiresAt && reqRow.exportExpiresAt < new Date()) {
+            throw new AppError(ErrorCode.NOT_FOUND);
+          }
+          const obj = await ctx.storage.getObject(reqRow.exportStorageKey);
+          if (!obj) throw new AppError(ErrorCode.NOT_FOUND);
+          const decrypted = await ctx.encryption.decryptBytes(tx, m.orgId, obj.body);
+          await emitEvent(tx, {
+            type: "privacy.export_downloaded",
+            organizationId: m.orgId,
+            payload: { requestId: reqRow.id },
+            actor: actorOf(m.auth),
+          });
+          return { r: reqRow, zip: decrypted };
+        });
+        return reply
+          .header("content-type", "application/zip")
+          .header(
+            "content-disposition",
+            `attachment; filename="eigen-export-${r.id.slice(0, 8)}.zip"`,
+          )
+          .header("cache-control", "no-store")
+          .send(zip);
+      },
+    );
+
+    // ---------- buyer (data principal) rights ----------
+    const contactParams = z.object({ contactId: z.uuid() });
+
+    app.get(
+      "/privacy/principals",
+      {
+        schema: {
+          tags: ["privacy"],
+          summary: "Buyer (data principal) access, correction and erasure request log",
+          response: { 200: z.array(dataPrincipalRequestSchema) },
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "privacy.view");
+        return db.withMember(m, async (tx) => {
+          const rows = await tx.dataPrincipalRequest.findMany({
+            orderBy: { createdAt: "desc" },
+            take: 100,
+          });
+          return rows.map((r) => ({
+            id: r.id,
+            contactId: r.contactId,
+            contactName: r.contactName,
+            kind: r.kind as "ACCESS_EXPORT" | "CORRECTION" | "ERASURE",
+            status: r.status as "OPEN" | "COMPLETED" | "PARTIALLY_BLOCKED" | "REJECTED",
+            dueAt: r.dueAt.toISOString(),
+            notes: r.notes,
+            resultSummary: r.resultSummary ?? null,
+            completedAt: r.completedAt?.toISOString() ?? null,
+            createdAt: r.createdAt.toISOString(),
+          }));
+        });
+      },
+    );
+
+    app.get(
+      "/privacy/principals/:contactId",
+      {
+        schema: {
+          tags: ["privacy"],
+          summary:
+            "Find everything stored about one buyer (CRM, messages, calls, documents, consents)",
+          params: contactParams,
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "privacy.view");
+        return db.withMember(m, async (tx) => {
+          const data = await findPrincipalData(tx, req.params.contactId);
+          if (!data) throw new AppError(ErrorCode.NOT_FOUND);
+          return data;
+        });
+      },
+    );
+
+    app.post(
+      "/privacy/principals/:contactId/export",
+      {
+        schema: {
+          tags: ["privacy"],
+          summary: "Export everything stored about one buyer (logged & audited)",
+          params: contactParams,
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "privacy.export.request");
+        return db.withMember(m, async (tx) => {
+          const out = await exportPrincipalData(
+            tx,
+            m.orgId,
+            req.params.contactId,
+            m.userId,
+            actorOf(m.auth),
+          );
+          if (!out) throw new AppError(ErrorCode.NOT_FOUND);
+          return out.bundle;
+        });
+      },
+    );
+
+    app.post(
+      "/privacy/principals/:contactId/correct",
+      {
+        schema: {
+          tags: ["privacy"],
+          summary: "Correct a buyer's personal details (logged & audited)",
+          params: contactParams,
+          body: dataPrincipalCorrectBodySchema,
+          response: { 200: ok },
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "crm.contacts.edit");
+        await db.withMember(m, async (tx) => {
+          const out = await correctPrincipalData(
+            tx,
+            m.orgId,
+            req.params.contactId,
+            m.userId,
+            req.body,
+            actorOf(m.auth),
+          );
+          if (!out) throw new AppError(ErrorCode.NOT_FOUND);
+        });
+        return { ok: true as const };
+      },
+    );
+
+    app.post(
+      "/privacy/principals/:contactId/erase",
+      {
+        schema: {
+          tags: ["privacy"],
+          summary: "Erase a buyer's personal data (blocks where law requires keeping records)",
+          params: contactParams,
+          response: { 200: dataPrincipalEraseResultSchema },
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "privacy.deletion.request");
+        return db.withMember(m, async (tx) => {
+          const out = await erasePrincipalData(
+            tx,
+            m.orgId,
+            req.params.contactId,
+            m.userId,
+            actorOf(m.auth),
+          );
+          if (!out) throw new AppError(ErrorCode.NOT_FOUND);
+          return { requestId: out.request.id, status: out.status, blocks: out.blocks };
         });
       },
     );
