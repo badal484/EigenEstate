@@ -84,6 +84,19 @@ import {
   WalletPage,
 } from "./pages/billing/BillingPages.tsx";
 import { PlatformBillingPage } from "./pages/platform/PlatformBillingPage.tsx";
+import {
+  PlatformHelpPage,
+  PlatformIncidentPage,
+  PlatformSupportPage,
+  PlatformTicketPage,
+} from "./pages/platform/PlatformSupportPages.tsx";
+import { ReportsPage } from "./pages/reports/ReportsPage.tsx";
+import {
+  ServiceDetailPage,
+  ServiceListPage,
+  ServiceSettingsPage,
+} from "./pages/service/ServicePages.tsx";
+import { NewTicketPage, TicketDetailPage, TicketsPage } from "./pages/support/SupportPages.tsx";
 import { PhoneNumbersPage } from "./pages/voice/PhoneNumbersPage.tsx";
 import { TalkPage } from "./pages/voice/TalkPage.tsx";
 import { VoiceHealthPage } from "./pages/voice/VoiceHealthPage.tsx";
@@ -182,6 +195,17 @@ const billingRoutes = [
     : []),
 ];
 
+/** Support, service desk and reports (Prompt 10). The API and the database check again. */
+const supportRoutes = [
+  { path: "support", element: guarded("support.tickets.view", <TicketsPage />) },
+  { path: "support/new", element: guarded("support.tickets.create", <NewTicketPage />) },
+  { path: "support/:id", element: guarded("support.tickets.view", <TicketDetailPage />) },
+  { path: "service", element: guarded("service_desk.view", <ServiceListPage />) },
+  { path: "service/:id", element: guarded("service_desk.view", <ServiceDetailPage />) },
+  { path: "settings/service", element: guarded("service_desk.view", <ServiceSettingsPage />) },
+  { path: "reports", element: guarded("reports.view", <ReportsPage />) },
+];
+
 export const routes = [
   {
     element: <AuthLayout />,
@@ -232,6 +256,7 @@ export const routes = [
               ...campaignRoutes,
               ...documentRoutes,
               ...billingRoutes,
+              ...supportRoutes,
               { path: "settings/company", element: <CompanySettingsPage /> },
               {
                 path: "settings/security",
@@ -266,6 +291,10 @@ export const routes = [
               { index: true, element: <PlatformHomePage /> },
               { path: "companies/:id", element: <PlatformCompanyPage /> },
               { path: "billing", element: <PlatformBillingPage /> },
+              { path: "support", element: <PlatformSupportPage /> },
+              { path: "support/:id", element: <PlatformTicketPage /> },
+              { path: "help", element: <PlatformHelpPage /> },
+              { path: "incident", element: <PlatformIncidentPage /> },
             ],
           },
           { path: "*", element: <NotFoundPage /> },

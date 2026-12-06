@@ -103,6 +103,15 @@ const GROUPS: Array<{ heading?: NavKey; items: Item[] }> = [
     ],
   },
   {
+    heading: "supportGroup",
+    items: [
+      { key: "reports", to: "/reports", permission: "reports.view" },
+      { key: "serviceDesk", to: "/service", permission: "service_desk.view" },
+      { key: "serviceSettings", to: "/settings/service", permission: "service_desk.view" },
+      { key: "supportTickets", to: "/support", permission: "support.tickets.view" },
+    ],
+  },
+  {
     heading: "settings",
     items: [
       { key: "company", to: "/settings/company", permission: "org.view" },
@@ -131,6 +140,9 @@ const GROUPS: Array<{ heading?: NavKey; items: Item[] }> = [
     items: [
       { key: "companies", to: "/platform", platform: true },
       { key: "platformBilling", to: "/platform/billing", platform: true },
+      { key: "platformSupport", to: "/platform/support", platform: true },
+      { key: "platformHelp", to: "/platform/help", platform: true },
+      { key: "platformIncident", to: "/platform/incident", platform: true },
     ],
   },
 ];

@@ -13,6 +13,8 @@ import { ThemeToggle } from "./ThemeToggle.tsx";
 import { UserMenu } from "./UserMenu.tsx";
 import { NotificationBell } from "../../notify/NotificationBell.tsx";
 import { BillingBanner } from "../../pages/billing/BillingPages.tsx";
+import { IncidentBanner } from "../../support/Banners.tsx";
+import { HelpButton } from "../../support/HelpPanel.tsx";
 
 /** Shown to everyone in a company while Eigen Estate support may view its data. */
 function SupportBanner() {
@@ -48,6 +50,7 @@ export function AppLayout() {
       >
         {t("a11y.skipToContent")}
       </a>
+      <IncidentBanner />
       <SupportBanner />
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
         <div className="flex min-w-0 items-center gap-3">
@@ -73,6 +76,7 @@ export function AppLayout() {
           <CompanySwitcher />
         </div>
         <div className="flex items-center gap-2">
+          <HelpButton />
           <NotificationBell />
           <LanguageSwitcher />
           <ThemeToggle />
