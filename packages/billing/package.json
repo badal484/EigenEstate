@@ -1,0 +1,29 @@
+{
+  "name": "@eigen/billing",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Billing: payment provider adapters (Razorpay, fake), webhook verification, GST invoice PDFs",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts"
+  },
+  "dependencies": {
+    "@eigen/db": "workspace:*",
+    "@eigen/shared": "workspace:*",
+    "@napi-rs/canvas": "^1.2.1",
+    "@prisma/client": "~6.19.3",
+    "pdf-lib": "^1.17.1",
+    "zod": "^4.1.13"
+  },
+  "devDependencies": {
+    "@eigen/config": "workspace:*",
+    "@types/node": "^22.19.1",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.7"
+  }
+}

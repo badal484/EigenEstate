@@ -694,6 +694,48 @@ export async function seedCrmFixture(db: Db, orgId: string, userId: string) {
         dedupeKey: `fixture:${deal.id}`,
       },
     });
+    // Billing (Prompt 9): the account and the trial credit come with the company; add an
+    // invoice, a payment request and a usage row.
+    const invoice = await tx.invoice.create({
+      data: {
+        organizationId: orgId,
+        purpose: "PLAN",
+        number: `FX/${randomUUID().slice(0, 12)}`,
+        financialYear: "2026-27",
+        issueDate: new Date("2026-12-07T00:00:00Z"),
+        dueDate: new Date("2026-12-07T00:00:00Z"),
+        supplier: { name: "Fixture supplier", stateCode: "29" },
+        customer: { name: "Fixture customer", stateCode: "29" },
+        placeOfSupply: "29",
+        b2b: false,
+        lines: [],
+        subtotalMinor: 100n,
+        cgstMinor: 9n,
+        sgstMinor: 9n,
+        totalMinor: 118n,
+        amountInWords: "Rupees one and paise eighteen only",
+      },
+    });
+    await tx.billingPayment.create({
+      data: {
+        organizationId: orgId,
+        invoiceId: invoice.id,
+        purpose: "INVOICE",
+        provider: "FAKE",
+        amountMinor: 118n,
+        idempotencyKey: `fixture:${invoice.id}`,
+      },
+    });
+    await tx.usageRecord.create({
+      data: {
+        organizationId: orgId,
+        meter: "AI_TURNS",
+        quantity: 1,
+        period: "2026-12",
+        sourceEventId: randomUUID(),
+        occurredAt: new Date("2026-12-07T05:30:00Z"),
+      },
+    });
     return {
       document,
       team,

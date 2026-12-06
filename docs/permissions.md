@@ -31,7 +31,8 @@ ownership.transfer       | yes             | -               | -               |
 settings.security.view   | yes             | yes             | -               | -               | -               | -
 settings.security.edit   | yes             | yes             | -               | -               | -               | -
 audit.view               | yes             | yes             | -               | -               | -               | -
-billing.view             | yes             | yes             | -               | -               | -               | -
+billing.view             | yes             | -               | -               | -               | -               | -
+billing.manage           | yes             | -               | -               | -               | -               | -
 privacy.view             | yes             | yes             | -               | -               | -               | -
 privacy.export.request   | yes             | yes             | -               | -               | -               | -
 privacy.deletion.request | yes             | -               | -               | -               | -               | -

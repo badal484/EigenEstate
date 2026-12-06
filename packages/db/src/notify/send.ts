@@ -24,7 +24,10 @@ import {
   tooLongDltValues,
   whatsappWindowOpen,
 } from "@eigen/shared";
+import { randomUUID } from "node:crypto";
 import type { TenantTx } from "../client.ts";
+import { checkEntitlement } from "../billing/entitlements.ts";
+import { debitWallet } from "../billing/wallet.ts";
 import type { EncryptionService } from "../crypto.ts";
 import { canContact, contactRules, type DndRegistry } from "../crm/consent.ts";
 import { emitEvent } from "../outbox.ts";
@@ -290,6 +293,27 @@ export async function sendNotification(
     // A marketing template can never be sent as a service message (or the reverse).
     throw new HubError("PURPOSE_MISMATCH", `${template.key} is ${template.purpose}`);
   }
+
+  // Billing: the entitlements service decides (marketing and campaign messages stop first;
+  // one-to-one service messages and replies typed by people keep working during grace).
+  const billingAction =
+    request.priority === "BULK"
+      ? "MESSAGE_BULK"
+      : request.purpose === "MARKETING"
+        ? "MESSAGE_MARKETING"
+        : request.freeText && request.createdByUserId
+          ? "HUMAN_REPLY"
+          : "MESSAGE_SERVICE";
+  const entitlement = await checkEntitlement(tx, orgId!, billingAction, { now });
+  if (!entitlement.allowed) {
+    return finish(tx, {
+      ...base,
+      status: "BLOCKED",
+      reasons: [{ reason: `BILLING_${entitlement.reason}` }] as unknown as Prisma.InputJsonValue,
+    });
+  }
+  // The message id is known before saving, so its pass-through cost can be taken from the wallet.
+  base.id = randomUUID();
 
   const candidates: MessageChannel[] =
     Array.isArray(request.channels) && request.channels.length > 0
@@ -570,6 +594,41 @@ export async function sendNotification(
       })
     ).id;
 
+  // The pass-through cost leaves the wallet now (given back if the message is never sent). The
+  // floor is never crossed: marketing and campaigns need a positive balance, service messages may
+  // use the small grace credit; otherwise the message is BLOCKED (wallet empty).
+  const costEstimate = estimateCostPaise(chosen.channel, chosen.version?.waCategory, {
+    freeForm: chosen.freeForm,
+  });
+  const debit = await debitWallet(tx, {
+    orgId: orgId!,
+    amountMinor: costEstimate,
+    reason: "MESSAGE",
+    sourceType: "MESSAGE",
+    sourceId: base.id!,
+    floor:
+      billingAction === "MESSAGE_SERVICE" || billingAction === "HUMAN_REPLY" ? "GRACE" : "ZERO",
+  });
+  if (!debit.ok) {
+    await emitEvent(tx, {
+      type: "entitlement.blocked",
+      organizationId: orgId!,
+      payload: { action: billingAction, reason: "WALLET_EMPTY" },
+      actor: { type: "SYSTEM" },
+      entity: { type: "billing", id: null },
+      idempotencyKey: `entitlement.blocked:${orgId}:${billingAction}:WALLET_EMPTY:${now.toISOString().slice(0, 13)}`,
+    });
+    return finish(tx, {
+      ...base,
+      status: "BLOCKED",
+      channel: chosen.channel,
+      reasons: [
+        ...decisions,
+        { channel: chosen.channel, reason: "BILLING_WALLET_EMPTY" },
+      ] as unknown as Prisma.InputJsonValue,
+    });
+  }
+
   const scheduled = chosen.sendAt.getTime() > now.getTime() + 1000;
   return finish(
     tx,
@@ -595,9 +654,7 @@ export async function sendNotification(
         chosen.channel === "WHATSAPP" && !chosen.freeForm
           ? (chosen.version?.waCategory ?? null)
           : null,
-      costEstimateMinor: estimateCostPaise(chosen.channel, chosen.version?.waCategory, {
-        freeForm: chosen.freeForm,
-      }),
+      costEstimateMinor: costEstimate,
       sealedContent:
         request.hasSecret && options.encryption
           ? await options.encryption.encrypt(

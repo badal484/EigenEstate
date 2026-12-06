@@ -77,7 +77,9 @@
     "outbound": "Outbound settings",
     "documentsList": "All documents",
     "deadlines": "Deadlines",
-    "documentSettings": "Document settings"
+    "documentSettings": "Document settings",
+    "billing": "Billing",
+    "platformBilling": "Billing"
   },
   "header": {
     "language": "Language",
@@ -279,6 +281,10 @@
         "upload_documents": {
           "title": "Upload documents",
           "body": "Agreements and RERA papers, ready for questions."
+        },
+        "choose_plan": {
+          "title": "Choose a plan",
+          "body": "Pick a plan so everything keeps running after the free trial."
         }
       },
       "done": "Done",
@@ -3471,5 +3477,257 @@
       "full": "This month's {{total}} document pages are used up ({{used}}). New documents wait until next month or a higher allowance.",
       "settings": "Document settings"
     }
+  },
+  "billing": {
+    "title": "Billing",
+    "intro": "Your plan, this month's usage, the wallet for message costs, and your GST invoices.",
+    "nav": {
+      "label": "Billing pages",
+      "overview": "Overview",
+      "plans": "Plans",
+      "usage": "Usage",
+      "wallet": "Wallet",
+      "invoices": "Invoices",
+      "details": "Billing details"
+    },
+    "overview": {
+      "plan": "Plan",
+      "status": "Status",
+      "interval": "Billing period",
+      "period": "Current period",
+      "seats": "Paid seats",
+      "seatsValue": "{{seats}} in use ({{included}} included; viewers are free)",
+      "trialEnds": "Free trial ends",
+      "nextPlan": "From the next invoice",
+      "changePlan": "Change plan",
+      "money": "Money",
+      "unpaid": "Unpaid"
+    },
+    "status": {
+      "TRIALING": "Free trial",
+      "ACTIVE": "Active",
+      "PAST_DUE": "Payment overdue",
+      "RESTRICTED": "Restricted",
+      "SUSPENDED": "Suspended"
+    },
+    "interval": {
+      "MONTHLY": "Monthly",
+      "YEARLY": "Yearly"
+    },
+    "per": {
+      "MONTHLY": "per month",
+      "YEARLY": "per year"
+    },
+    "meter": {
+      "AI_TURNS": "AI replies",
+      "VOICE_MINUTES": "AI call minutes",
+      "DOCUMENT_PAGES": "Document pages",
+      "CAMPAIGN_SENDS": "Campaign sends"
+    },
+    "feature": {
+      "voice": "Voice advisor",
+      "campaigns": "Campaigns and journeys",
+      "documents": "Document intelligence",
+      "brokerage": "Brokerage tracking",
+      "serviceDesk": "Service desk"
+    },
+    "usage": {
+      "heading": "Usage",
+      "intro": "What your company used this month against the plan's allowances. Counts update within a few minutes.",
+      "title": "This month ({{period}})",
+      "usedOf": "{{used}} of {{allowance}}",
+      "overage": "Extra use so far: {{amount}} (added to your next invoice).",
+      "stopped": "The allowance is used up; this stops until next month or a plan change."
+    },
+    "plans": {
+      "title": "Choose a plan",
+      "intro": "Prices are placeholders until launch. Changing from the trial starts the plan today; other changes start at your next invoice.",
+      "plusGst": "+ 18% GST, {{per}}",
+      "seats": "{{count}} seats included (extra seat {{extra}})",
+      "current": "Your current plan",
+      "choose": "Choose {{plan}}",
+      "chosen": "Plan saved",
+      "note": "Card and UPI details are entered only on the payment provider's page; Eigen Estate never sees them."
+    },
+    "pay": {
+      "title": "Payment",
+      "intro": "You pay on the payment provider's secure page. We update your account only after the provider confirms the payment.",
+      "amount": "Amount (with GST)",
+      "status": "Status",
+      "paid": "Paid. Thank you, your account is up to date.",
+      "failed": "The last attempt did not go through. You can try again.",
+      "open": "Open the payment page",
+      "safe": "Card numbers and UPI PINs are entered only on the provider's page, never here.",
+      "preparing": "Preparing the payment link…",
+      "back": "Back to billing"
+    },
+    "paymentStatus": {
+      "CREATED": "Waiting for payment",
+      "PAID": "Paid",
+      "FAILED": "Failed",
+      "EXPIRED": "Link expired"
+    },
+    "fake": {
+      "title": "Test payment page",
+      "intro": "This page stands in for Razorpay on your own computer.",
+      "devOnly": "Development only. No money moves and this page does not exist in production.",
+      "pay": "Pay (test)",
+      "fail": "Fail (test)",
+      "sent": "Test result sent",
+      "paid": "Test payment sent. It is processed like a real webhook within a few seconds.",
+      "failed": "Test failure sent."
+    },
+    "wallet": {
+      "title": "Wallet",
+      "intro": "The wallet pays for WhatsApp, SMS and call costs. It is credited only after a confirmed payment.",
+      "balance": "Balance",
+      "topUp": "Top up",
+      "amount": "Amount to add (₹)",
+      "amountHint": "Between ₹500 and ₹5,00,000.",
+      "quote": "{{credit}} credit + {{tax}} GST = {{total}} to pay",
+      "requested": "Payment link requested",
+      "rules": "You get an alert below {{low}}. One-to-one service messages can still go out on a grace credit of up to {{grace}}; marketing and campaigns stop at zero.",
+      "entries": "Wallet history",
+      "empty": "No wallet entries yet.",
+      "when": "When",
+      "what": "What",
+      "amountColumn": "Amount"
+    },
+    "walletReason": {
+      "TRIAL_CREDIT": "Free trial credit",
+      "TOPUP": "Top-up",
+      "MESSAGE": "Message cost",
+      "REFUND_NOT_SENT": "Refund (message not sent)",
+      "MANUAL_CREDIT": "Credit from Eigen Estate"
+    },
+    "invoices": {
+      "title": "Invoices and credit notes",
+      "intro": "GST tax invoices for your plan and top-ups. PDFs are kept encrypted.",
+      "empty": "No invoices yet.",
+      "number": "Number",
+      "kind": "Type",
+      "date": "Date",
+      "status": "Status",
+      "total": "Total",
+      "due": "Still due",
+      "invoiceTitle": "Invoice {{number}}",
+      "creditNoteTitle": "Credit note {{number}}",
+      "downloadPdf": "Download PDF",
+      "pay": "Pay {{amount}}",
+      "pdfPreparing": "The PDF is being prepared; refresh in a minute.",
+      "summary": "Summary",
+      "dueDate": "Due date",
+      "billedTo": "Billed to",
+      "gstin": "GSTIN",
+      "unregistered": "Not registered for GST",
+      "placeOfSupply": "Place of supply (state code)",
+      "reason": "Reason",
+      "lines": "Lines",
+      "description": "Description",
+      "sac": "SAC",
+      "quantity": "Quantity",
+      "amount": "Amount",
+      "totals": "Totals",
+      "taxable": "Taxable value",
+      "cgst": "CGST",
+      "sgst": "SGST",
+      "igst": "IGST",
+      "inWords": "In words",
+      "paid": "Paid",
+      "tds": "TDS deducted",
+      "credited": "Credit notes",
+      "creditNotes": "Credit notes for this invoice"
+    },
+    "invoiceKind": {
+      "INVOICE": "Tax invoice",
+      "CREDIT_NOTE": "Credit note"
+    },
+    "invoiceStatus": {
+      "ISSUED": "Unpaid",
+      "PAID": "Paid",
+      "CANCELLED": "Cancelled"
+    },
+    "details": {
+      "title": "Billing details",
+      "intro": "Printed on your next invoices. Invoices already issued never change.",
+      "legalName": "Legal name",
+      "gstin": "GSTIN (if registered)",
+      "gstinHint": "15 characters; the first two are your state code.",
+      "state": "State",
+      "chooseState": "Choose a state",
+      "address": "Billing address",
+      "email": "Billing email",
+      "save": "Save details",
+      "saved": "Billing details saved"
+    },
+    "banner": {
+      "payNow": "Pay now",
+      "suspended": "This company's account is suspended by Eigen Estate. Please contact support.",
+      "trialEnded": "Your free trial has ended. Campaigns, AI calls and new document reading are paused; your team can still reply to customers.",
+      "choosePlan": "Choose a plan",
+      "restricted": "Paid features are paused because an invoice is more than 7 days overdue. Replies to customers still work.",
+      "pastDue": "{{amount}} is overdue. Paid features pause on {{date}} if it is not paid.",
+      "walletLow": "Your wallet is low ({{balance}}). Marketing messages and campaigns stop when it is empty."
+    }
+  },
+  "platformBilling": {
+    "title": "Billing (staff)",
+    "intro": "Every action here is recorded in the audit log.",
+    "companies": "Companies",
+    "empty": "No companies.",
+    "company": "Company",
+    "plan": "Plan",
+    "status": "Status",
+    "unpaid": "Unpaid",
+    "wallet": "Wallet",
+    "action": "Action",
+    "manage": "Manage",
+    "actions": {
+      "credit": "Manual wallet credit",
+      "payment": "Record a bank payment",
+      "creditNote": "Issue a credit note",
+      "suspend": "Suspend (billing)",
+      "unsuspend": "Lift suspension"
+    },
+    "invoiceId": "Invoice id",
+    "amount": "Amount (₹)",
+    "taxable": "Amount before GST (₹)",
+    "tds": "TDS deducted (₹)",
+    "reference": "Bank reference",
+    "reason": "Reason (required)",
+    "apply": "Apply",
+    "done": "Done and recorded",
+    "plans": "Plans",
+    "nameEn": "Name (English)",
+    "nameHi": "Name (Hindi)",
+    "monthly": "Monthly price (₹)",
+    "yearly": "Yearly price (₹)",
+    "seats": "Included seats",
+    "extraSeat": "Extra seat (₹)",
+    "allowance": "{{meter}} allowance",
+    "overage": "{{meter}} overage (paise per unit)",
+    "trialDays": "Trial days",
+    "public": "Offered to companies",
+    "yes": "Yes",
+    "no": "No",
+    "edit": "New version",
+    "newVersion": "Saving creates a new version. Companies keep their current version until they change plan.",
+    "savePlan": "Save as new version",
+    "planSaved": "Plan version saved",
+    "settings": "Our billing settings",
+    "provider": "Payment provider",
+    "providerFake": "FAKE (local testing)",
+    "providerRazorpay": "Razorpay",
+    "keyId": "Razorpay key id",
+    "keySecret": "Razorpay key secret",
+    "webhookSecret": "Razorpay webhook secret",
+    "secretSet": "Stored (encrypted). Leave empty to keep it.",
+    "secretMissing": "Not set",
+    "low": "Low wallet alert below (₹)",
+    "grace": "Grace credit for service messages (₹)",
+    "graceDays": "Days of grace before restriction",
+    "trialCredit": "Trial wallet credit (₹)",
+    "saveConfig": "Save settings",
+    "configSaved": "Billing settings saved"
   }
 }

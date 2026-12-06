@@ -6,6 +6,7 @@ import {
   toVectorLiteral,
 } from "@eigen/agent";
 import {
+  checkEntitlement,
   type Db,
   emitEvent,
   type EncryptionService,
@@ -389,6 +390,28 @@ export async function processDocument(
 
   try {
     const cfg = await settings(deps, orgId);
+    // Billing (the entitlements service): new document processing stops when the account is
+    // restricted, the plan has no documents or the trial's pages are used up. The document waits
+    // (nothing is read) and continues once billing allows it again.
+    if (doc.pageCount === 0) {
+      const billing = await deps.db.withOrg(orgId, (tx) =>
+        checkEntitlement(tx, orgId, "DOCUMENT_PROCESS"),
+      );
+      if (!billing.allowed) {
+        await setState(
+          deps,
+          orgId,
+          doc.id,
+          {
+            status: "WAITING_ALLOWANCE",
+            stage: "WAITING_ALLOWANCE",
+            failureReason: `BILLING_${billing.reason}`,
+          },
+          doc.status === "WAITING_ALLOWANCE" ? undefined : "BILLING_PAUSED",
+        );
+        return "WAITING_ALLOWANCE";
+      }
+    }
     // Allowance: new documents wait when this month's pages are used up.
     const used = await deps.db.withOrg(orgId, async (tx) => {
       const rows = await tx.$queryRaw<

@@ -1,4 +1,5 @@
 import {
+  checkEntitlement,
   type Db,
   emitEvent,
   type EventActor,
@@ -251,6 +252,11 @@ export async function runTurn(engine: AdvisorEngine, request: TurnRequest): Prom
       where: { sessionId: session.id, createdAt: { gte: hourAgo }, status: "DONE" },
     });
     const spent = await monthSpend(tx, now);
+    // Billing (the entitlements service): may the AI answer? Playground runs are not billed.
+    const billing =
+      session.channel === "PLAYGROUND"
+        ? { allowed: true as const }
+        : await checkEntitlement(tx, request.orgId, "AI_REPLY", { now });
     return {
       kind: "ok",
       turn,
@@ -263,6 +269,7 @@ export async function runTurn(engine: AdvisorEngine, request: TurnRequest): Prom
       history: history.reverse(),
       turnsLastHour,
       spent,
+      billing,
     } as const;
   });
 
@@ -280,7 +287,8 @@ export async function runTurn(engine: AdvisorEngine, request: TurnRequest): Prom
     };
   }
 
-  const { turn, session, settings, org, contact, enquiry, history, turnsLastHour, spent } = loaded;
+  const { turn, session, settings, org, contact, enquiry, history, turnsLastHour, spent, billing } =
+    loaded;
   const channel = session.channel as AdvisorChannel;
   const dryRun = channel === "PLAYGROUND";
   const mode = channelMode(settings, channel);
@@ -349,6 +357,13 @@ export async function runTurn(engine: AdvisorEngine, request: TurnRequest): Prom
       { turnId: turn.id, sessionId: session.id },
       "advisor: prompt injection attempt detected",
     );
+  }
+  // Billing paused the AI (restricted account, AI replies used up on the trial): like the
+  // budget stop, the advisor says a person will continue and hands the chat to the team, so the
+  // customer's details are kept and a human answers.
+  if (!billing.allowed) {
+    state.handoverReason = "BILLING";
+    return finish(text("budgetMode"), "HANDED_OVER");
   }
   if (spent >= settings.monthlyBudgetMinor) {
     state.handoverReason = "BUDGET";

@@ -85,6 +85,12 @@ export const ErrorCode = {
   FIELD_VALUE_INVALID: "FIELD_VALUE_INVALID",
   BROKERAGE_NEEDS_BOOKING: "BROKERAGE_NEEDS_BOOKING",
   NOTE_REQUIRED: "NOTE_REQUIRED",
+  PLAN_NOT_AVAILABLE: "PLAN_NOT_AVAILABLE",
+  SAME_PLAN: "SAME_PLAN",
+  INVOICE_NOT_OPEN: "INVOICE_NOT_OPEN",
+  BILLING_AMOUNT_INVALID: "BILLING_AMOUNT_INVALID",
+  BILLING_RESTRICTED: "BILLING_RESTRICTED",
+  PAYMENT_PROVIDER_NOT_CONFIGURED: "PAYMENT_PROVIDER_NOT_CONFIGURED",
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -169,6 +175,12 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   FIELD_VALUE_INVALID: 400,
   BROKERAGE_NEEDS_BOOKING: 409,
   NOTE_REQUIRED: 400,
+  PLAN_NOT_AVAILABLE: 409,
+  SAME_PLAN: 409,
+  INVOICE_NOT_OPEN: 409,
+  BILLING_AMOUNT_INVALID: 400,
+  BILLING_RESTRICTED: 402,
+  PAYMENT_PROVIDER_NOT_CONFIGURED: 503,
 };
 
 /** The one error shape every API error uses. */
@@ -293,6 +305,12 @@ const en: Messages = {
     "This value does not fit the field (dates as YYYY-MM-DD, amounts in rupees).",
   BROKERAGE_NEEDS_BOOKING: "Brokerage can be set once the deal has an active booking.",
   NOTE_REQUIRED: "Add a short note saying why.",
+  PLAN_NOT_AVAILABLE: "This plan cannot be chosen.",
+  SAME_PLAN: "You are already on this plan.",
+  INVOICE_NOT_OPEN: "This invoice has nothing left to pay.",
+  BILLING_AMOUNT_INVALID: "Choose an amount between ₹500 and ₹5,00,000.",
+  BILLING_RESTRICTED: "Paid features are paused until the unpaid invoice is settled.",
+  PAYMENT_PROVIDER_NOT_CONFIGURED: "Online payment is not set up yet. Please try again later.",
 };
 
 const hi: Messages = {
@@ -382,6 +400,12 @@ const hi: Messages = {
   FIELD_VALUE_INVALID: "यह मान इस फ़ील्ड में सही नहीं है (तारीख YYYY-MM-DD, राशि रुपये में)।",
   BROKERAGE_NEEDS_BOOKING: "डील की सक्रिय बुकिंग होने पर ही ब्रोकरेज तय की जा सकती है।",
   NOTE_REQUIRED: "कारण बताने वाला छोटा नोट जोड़ें।",
+  PLAN_NOT_AVAILABLE: "यह प्लान नहीं चुना जा सकता।",
+  SAME_PLAN: "आप पहले से इसी प्लान पर हैं।",
+  INVOICE_NOT_OPEN: "इस चालान पर अब कुछ भी बकाया नहीं है।",
+  BILLING_AMOUNT_INVALID: "₹500 और ₹5,00,000 के बीच की राशि चुनें।",
+  BILLING_RESTRICTED: "बकाया चालान चुकाने तक सशुल्क सुविधाएँ रुकी हुई हैं।",
+  PAYMENT_PROVIDER_NOT_CONFIGURED: "ऑनलाइन भुगतान अभी सेट नहीं है। कृपया बाद में प्रयास करें।",
 };
 
 /**

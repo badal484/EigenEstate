@@ -298,3 +298,29 @@ Existing events the document module listens to: `booking.created` (instalment de
 payment schedule, TDS rule, the expected-documents checklist), `booking.payment_recorded` (closes
 the matching instalment, TDS deposit deadlines), `booking.cancelled` (brokerage cancelled or
 "check clawback") and `message.received` (WhatsApp files become documents).
+
+## Billing (Prompt 9)
+
+Billing events are written in the same transaction as the change (plan, payment, wallet entry,
+invoice). The worker records usage from the existing usage events and sends the alerts through
+the hub (purpose ACCOUNT) to the OWNER and everyone with `billing.view`, each once per event.
+
+| Event                  | Payload                                            | Listeners                                                                                |
+| ---------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `subscription.started` | `planId`, `interval`, `invoiceId`                  | no listener yet (the invoice and its payment request are made with it)                   |
+| `subscription.changed` | `planId`, `interval`, `effective`                  | no listener yet (the change applies at the next invoice)                                 |
+| `payment.requested`    | `paymentId`, `purpose`                             | worker billing tick: creates the provider's payment link (outside any transaction, once) |
+| `payment.succeeded`    | `paymentId`, `invoiceId`, `purpose`, `amountMinor` | worker: "payment received" alert, entitlement cache cleared                              |
+| `payment.failed`       | `paymentId`, `invoiceId`, `reason`                 | worker: "payment did not go through" alert with a retry link                             |
+| `wallet.credited`      | `entryId`, `amountMinor`, `reason`                 | no listener yet (the ledger row is the record)                                           |
+| `wallet.debited`       | `entryId`, `amountMinor`, `reason`                 | no listener yet (the ledger row is the record)                                           |
+| `wallet.low`           | `balanceMinor`, `empty`                            | worker: "wallet low" or "wallet empty" alert                                             |
+| `entitlement.blocked`  | `action`, `reason`                                 | worker: "paused by billing" alert (at most once an hour per action and reason)           |
+| `invoice.issued`       | `invoiceId`, `purpose`                             | worker billing tick: encrypted PDF stored, invoice email sent once                       |
+| `credit_note.issued`   | `invoiceId`, `forInvoiceId`                        | worker billing tick: encrypted PDF stored                                                |
+| `account.restricted`   | `status`, `reason`                                 | worker: "account restricted" alert (not for staff suspension), cache cleared             |
+| `account.restored`     | `status`, `reason`                                 | worker: "everything is running again" alert, cache cleared                               |
+| `usage.limit_reached`  | `meter`, `level`, `period`                         | worker: 80% or 100% usage alert (once per meter, level and month)                        |
+
+Existing events billing listens to: `usage.ai_turn` (AI replies, playground excluded) and
+`usage.recorded` (AI call minutes, document pages, campaign sends; journey steps are not metered).

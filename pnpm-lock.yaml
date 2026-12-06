@@ -187,6 +187,9 @@ importers:
       '@eigen/agent':
         specifier: workspace:*
         version: link:../../packages/agent
+      '@eigen/billing':
+        specifier: workspace:*
+        version: link:../../packages/billing
       '@eigen/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -363,6 +366,9 @@ importers:
       '@eigen/agent':
         specifier: workspace:*
         version: link:../../packages/agent
+      '@eigen/billing':
+        specifier: workspace:*
+        version: link:../../packages/billing
       '@eigen/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -467,6 +473,40 @@ importers:
       tsx:
         specifier: ^4.21.0
         version: 4.23.15
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.7
+        version: 3.2.7(@types/node@22.20.7)(jiti@2.7.0)(jsdom@31.0.1)(lightningcss@1.33.0)(supports-color@7.2.0)(tsx@4.23.15)(yaml@2.9.1)
+
+  packages/billing:
+    dependencies:
+      '@eigen/db':
+        specifier: workspace:*
+        version: link:../db
+      '@eigen/shared':
+        specifier: workspace:*
+        version: link:../shared
+      '@napi-rs/canvas':
+        specifier: ^1.2.1
+        version: 1.2.1
+      '@prisma/client':
+        specifier: ~6.19.3
+        version: 6.19.3(prisma@6.19.3(typescript@5.9.3))(typescript@5.9.3)
+      pdf-lib:
+        specifier: ^1.17.1
+        version: 1.17.1
+      zod:
+        specifier: ^4.1.13
+        version: 4.6.7
+    devDependencies:
+      '@eigen/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/node':
+        specifier: ^22.19.1
+        version: 22.20.7
       typescript:
         specifier: ~5.9.3
         version: 5.9.3

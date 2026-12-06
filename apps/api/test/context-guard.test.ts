@@ -22,6 +22,7 @@ function files(dir: string): string[] {
  *    visitor is nobody's member (the company comes from the site key); the web chat widget
  *    (signed widget token), the voice gateway (service token + signed call token) and the
  *    signed LiveKit and Plivo webhooks (the company comes from the call, never from the body);
+ *    a staff credit note, written in the company's context after the staff action is audited;
  *  - withSupport: the platform support view;
  *  - withOrg: nowhere in the API.
  */
@@ -36,6 +37,7 @@ const ALLOWED: Record<string, string[]> = {
     "routes/advisor/internal.ts",
     "routes/voice/internal.ts",
     "routes/voice/webhooks.ts",
+    "routes/billing/platform.ts",
   ],
   ".withSupport(": ["routes/platform.ts"],
 };

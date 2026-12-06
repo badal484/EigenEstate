@@ -24,6 +24,7 @@ import { canContact } from "../crm/consent.ts";
 import { notifyUser } from "../notify/in-app.ts";
 import { type HubOptions, sendNotification } from "../notify/send.ts";
 import { companyNowFor } from "../notify/settings.ts";
+import { checkEntitlement } from "../billing/entitlements.ts";
 import { emitEvent, type EventActor } from "../outbox.ts";
 import {
   type AudienceRef,
@@ -506,6 +507,12 @@ export async function tickCampaign(
       return { campaign, claimed: [] as Claimed[], waiting: "DONE" };
     }
     if (!gate.open) return { campaign, claimed: [] as Claimed[], waiting: gate.reason };
+    // Billing: campaigns are the first thing paused (restricted, plan without campaigns, sends
+    // used up on the trial, or an empty wallet). Nobody is claimed; the campaign waits.
+    const billing = await checkEntitlement(tx, orgId, "CAMPAIGN_RUN", { now });
+    if (!billing.allowed) {
+      return { campaign, claimed: [] as Claimed[], waiting: `BILLING_${billing.reason}` };
+    }
 
     // Safety: budget, complaints, quality, opt-outs and failures in the last 24 hours.
     const settings = await outboundSettings(tx, orgId);

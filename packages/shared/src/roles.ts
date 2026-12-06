@@ -31,7 +31,7 @@ export const PRIVACY_REQUEST_STATUSES = [
 ] as const;
 
 /** The last build step that is finished; checklist items from later steps show "coming soon". */
-export const BUILT_UP_TO_PROMPT = 8;
+export const BUILT_UP_TO_PROMPT = 9;
 
 /** Items on the home-page checklist. Each becomes available when its module is built. */
 export const ONBOARDING_CHECKLIST = [
@@ -40,6 +40,7 @@ export const ONBOARDING_CHECKLIST = [
   { key: "setup_ai_advisor", availableFromPrompt: 5 },
   { key: "setup_voice_advisor", availableFromPrompt: 6 },
   { key: "upload_documents", availableFromPrompt: 8 },
+  { key: "choose_plan", availableFromPrompt: 9 },
 ] as const;
 export type ChecklistKey = (typeof ONBOARDING_CHECKLIST)[number]["key"];
 

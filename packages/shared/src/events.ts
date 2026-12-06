@@ -21,6 +21,8 @@ import { MEMBERSHIP_ROLES } from "./roles.ts";
 const id = z.uuid();
 const ADVISOR_EVENT_CHANNELS = ["WHATSAPP", "WEB_CHAT", "PLAYGROUND", "VOICE"] as const;
 const role = z.enum(MEMBERSHIP_ROLES);
+/** Paise as a string (JSON has no 64-bit integers). */
+const paise = z.string().regex(/^\d+$/);
 
 export const EVENT_DEFINITIONS = {
   // --- people (user scope) ---
@@ -654,6 +656,76 @@ export const EVENT_DEFINITIONS = {
   "booking.possession_recorded": {
     scope: "organization",
     payload: z.object({ bookingId: id }),
+  },
+  // --- billing (Prompt 9) ---
+  "subscription.started": {
+    scope: "organization",
+    payload: z.object({ planId: id, interval: z.enum(["MONTHLY", "YEARLY"]), invoiceId: id }),
+  },
+  "subscription.changed": {
+    scope: "organization",
+    payload: z.object({
+      planId: id,
+      interval: z.enum(["MONTHLY", "YEARLY"]),
+      effective: z.enum(["NEXT_INVOICE", "NOW"]),
+    }),
+  },
+  "payment.requested": {
+    scope: "organization",
+    payload: z.object({ paymentId: id, purpose: z.enum(["INVOICE", "TOPUP"]) }),
+  },
+  "payment.succeeded": {
+    scope: "organization",
+    payload: z.object({
+      paymentId: id,
+      invoiceId: id.nullable(),
+      purpose: z.enum(["INVOICE", "TOPUP"]),
+      amountMinor: paise,
+    }),
+  },
+  "payment.failed": {
+    scope: "organization",
+    payload: z.object({ paymentId: id, invoiceId: id.nullable(), reason: z.string().max(100) }),
+  },
+  "wallet.credited": {
+    scope: "organization",
+    payload: z.object({ entryId: id, amountMinor: paise, reason: z.string().max(40) }),
+  },
+  "wallet.debited": {
+    scope: "organization",
+    payload: z.object({ entryId: id, amountMinor: paise, reason: z.string().max(40) }),
+  },
+  "wallet.low": {
+    scope: "organization",
+    payload: z.object({ balanceMinor: z.string().regex(/^-?\d+$/), empty: z.boolean() }),
+  },
+  "entitlement.blocked": {
+    scope: "organization",
+    payload: z.object({ action: z.string().max(40), reason: z.string().max(40) }),
+  },
+  "invoice.issued": {
+    scope: "organization",
+    payload: z.object({ invoiceId: id, purpose: z.enum(["PLAN", "WALLET_TOPUP", "CREDIT"]) }),
+  },
+  "credit_note.issued": {
+    scope: "organization",
+    payload: z.object({ invoiceId: id, forInvoiceId: id }),
+  },
+  "account.restricted": {
+    scope: "organization",
+    payload: z.object({ status: z.enum(["RESTRICTED", "SUSPENDED"]), reason: z.string().max(40) }),
+  },
+  "account.restored": {
+    scope: "organization",
+    payload: z.object({ status: z.enum(["ACTIVE", "TRIALING"]), reason: z.string().max(40) }),
+  },
+  "usage.limit_reached": {
+    scope: "organization",
+    payload: z.object({
+      meter: z.enum(["AI_TURNS", "VOICE_MINUTES", "DOCUMENT_PAGES", "CAMPAIGN_SENDS"]),
+      level: z.union([z.literal(80), z.literal(100)]),
+      period: z.string().regex(/^\d{4}-\d{2}$/),
+    }),
   },
 } as const satisfies Record<string, { scope: "user" | "organization"; payload: z.ZodType }>;
 

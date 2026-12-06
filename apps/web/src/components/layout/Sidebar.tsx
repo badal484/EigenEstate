@@ -115,6 +115,7 @@ const GROUPS: Array<{ heading?: NavKey; items: Item[] }> = [
       { key: "security", to: "/settings/security", permission: "settings.security.view" },
       { key: "audit", to: "/settings/audit", permission: "audit.view" },
       { key: "privacy", to: "/settings/privacy", permission: "privacy.view" },
+      { key: "billing", to: "/billing", permission: "billing.view" },
     ],
   },
   {
@@ -125,7 +126,13 @@ const GROUPS: Array<{ heading?: NavKey; items: Item[] }> = [
       { key: "twoStep", to: "/account/two-step" },
     ],
   },
-  { heading: "platform", items: [{ key: "companies", to: "/platform", platform: true }] },
+  {
+    heading: "platform",
+    items: [
+      { key: "companies", to: "/platform", platform: true },
+      { key: "platformBilling", to: "/platform/billing", platform: true },
+    ],
+  },
 ];
 
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {

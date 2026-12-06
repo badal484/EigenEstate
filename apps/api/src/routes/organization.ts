@@ -43,16 +43,23 @@ interface ChecklistState {
 
 /** Checklist items the company has already completed (read inside its own context). */
 async function checklistDone(tx: TenantTx): Promise<ChecklistKey[]> {
-  const [projects, whatsapp, advisorOn, voiceOn, inboundNumbers, documents] = await Promise.all([
-    tx.project.count(),
-    tx.channelConnection.count({ where: { channel: "WHATSAPP", status: { not: "DISCONNECTED" } } }),
-    tx.advisorSettings.count({
-      where: { OR: [{ whatsappMode: { not: "OFF" } }, { webChatMode: { not: "OFF" } }] },
-    }),
-    tx.advisorSettings.count({ where: { voiceMode: { not: "OFF" } } }),
-    tx.phoneNumber.count({ where: { purpose: "INBOUND_ADVISOR", status: "ACTIVE" } }),
-    tx.document.count({ where: { source: { not: "SEED" } } }),
-  ]);
+  const [projects, whatsapp, advisorOn, voiceOn, inboundNumbers, documents, paidPlan] =
+    await Promise.all([
+      tx.project.count(),
+      tx.channelConnection.count({
+        where: { channel: "WHATSAPP", status: { not: "DISCONNECTED" } },
+      }),
+      tx.advisorSettings.count({
+        where: { OR: [{ whatsappMode: { not: "OFF" } }, { webChatMode: { not: "OFF" } }] },
+      }),
+      tx.advisorSettings.count({ where: { voiceMode: { not: "OFF" } } }),
+      tx.phoneNumber.count({ where: { purpose: "INBOUND_ADVISOR", status: "ACTIVE" } }),
+      tx.document.count({ where: { source: { not: "SEED" } } }),
+      // A plan is chosen once the company left the trial (a paid plan was started).
+      tx.billingAccount.count({
+        where: { status: { not: "TRIALING" }, periodStart: { not: null } },
+      }),
+    ]);
   const done: ChecklistKey[] = [];
   if (projects > 0) done.push("add_project");
   if (whatsapp > 0) done.push("connect_whatsapp");
@@ -61,6 +68,7 @@ async function checklistDone(tx: TenantTx): Promise<ChecklistKey[]> {
   // The voice advisor is set up once it answers calls on an active number of the company.
   if (voiceOn > 0 && inboundNumbers > 0) done.push("setup_voice_advisor");
   if (documents > 0) done.push("upload_documents");
+  if (paidPlan > 0) done.push("choose_plan");
   return done;
 }
 

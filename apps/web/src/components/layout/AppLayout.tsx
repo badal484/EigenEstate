@@ -12,6 +12,7 @@ import { Sidebar } from "./Sidebar.tsx";
 import { ThemeToggle } from "./ThemeToggle.tsx";
 import { UserMenu } from "./UserMenu.tsx";
 import { NotificationBell } from "../../notify/NotificationBell.tsx";
+import { BillingBanner } from "../../pages/billing/BillingPages.tsx";
 
 /** Shown to everyone in a company while Eigen Estate support may view its data. */
 function SupportBanner() {
@@ -90,6 +91,7 @@ export function AppLayout() {
           <Sidebar onNavigate={() => setMenuOpen(false)} />
         </aside>
         <main id="main" tabIndex={-1} className="min-w-0 flex-1 p-4 md:p-8">
+          <BillingBanner />
           <Outlet />
         </main>
       </div>

@@ -3483,3 +3483,316 @@ model DocumentCheck {
   @@index([organizationId])
   @@map("document_checks")
 }
+
+// =====================================================================================
+// Billing (Prompt 9): plans, entitlements, usage, wallet, GST invoices, payments.
+// Money is always integer paise (BigInt) with a currency code; due dates are DATE.
+// =====================================================================================
+
+enum BillingStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  RESTRICTED
+  SUSPENDED
+}
+
+enum BillingInterval {
+  MONTHLY
+  YEARLY
+}
+
+enum BillingMeter {
+  AI_TURNS
+  VOICE_MINUTES
+  DOCUMENT_PAGES
+  CAMPAIGN_SENDS
+}
+
+enum WalletEntryKind {
+  CREDIT
+  DEBIT
+}
+
+enum InvoiceKind {
+  INVOICE
+  CREDIT_NOTE
+}
+
+enum InvoicePurpose {
+  PLAN
+  WALLET_TOPUP
+  CREDIT
+}
+
+enum InvoiceStatus {
+  ISSUED
+  PAID
+  CANCELLED
+}
+
+enum BillingPaymentPurpose {
+  INVOICE
+  TOPUP
+}
+
+enum BillingPaymentStatus {
+  CREATED
+  PAID
+  FAILED
+  EXPIRED
+}
+
+enum BillingProvider {
+  RAZORPAY
+  FAKE
+}
+
+enum BillingWebhookStatus {
+  RECEIVED
+  PROCESSED
+  IGNORED
+  FAILED
+}
+
+/// A version of a plan in the platform catalogue (staff only edit it; companies read it).
+/// Editing a plan makes a new version; companies stay on theirs until the next invoice.
+model BillingPlan {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code              String
+  version           Int
+  /// { "<locale>": "<name>" } (at least en and hi).
+  name              Json
+  monthlyPriceMinor BigInt   @map("monthly_price_minor")
+  yearlyPriceMinor  BigInt   @map("yearly_price_minor")
+  currency          String   @default("INR") @db.Char(3)
+  includedSeats     Int      @map("included_seats")
+  extraSeatMinor    BigInt   @default(0) @map("extra_seat_minor")
+  /// Monthly allowance per meter: { AI_TURNS, VOICE_MINUTES, DOCUMENT_PAGES, CAMPAIGN_SENDS }.
+  allowances        Json
+  /// Paise per unit above the allowance, per meter (0 = blocked above the allowance).
+  overageRates      Json     @map("overage_rates")
+  /// { voice, campaigns, documents, brokerage, serviceDesk }.
+  features          Json
+  trialDays         Int      @default(0) @map("trial_days")
+  isPublic          Boolean  @default(true) @map("is_public")
+  active            Boolean  @default(true)
+  sortOrder         Int      @default(0) @map("sort_order")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([code, version])
+  @@map("billing_plans")
+}
+
+/// Eigen Estate's own billing settings (one row, id 1). Secrets are encrypted with the master key.
+model PlatformBillingConfig {
+  id                       Int             @id @default(1)
+  legalName                String          @default("Eigen Estate (placeholder legal name)") @map("legal_name")
+  gstin                    String?
+  /// Two-digit GST state code of our registration (e.g. "29" Karnataka).
+  stateCode                String          @default("29") @map("state_code")
+  address                  String          @default("Placeholder address, Bengaluru")
+  email                    String          @default("billing@example.com")
+  sac                      String          @default("998315")
+  gstRateBp                Int             @default(1800) @map("gst_rate_bp")
+  provider                 BillingProvider @default(FAKE)
+  razorpayKeyId            String?         @map("razorpay_key_id")
+  razorpayKeySecretEnc     String?         @map("razorpay_key_secret_enc")
+  razorpayWebhookSecretEnc String?         @map("razorpay_webhook_secret_enc")
+  /// Alert when the wallet falls below this (paise).
+  lowBalanceMinor          BigInt          @default(50000) @map("low_balance_minor")
+  /// Service messages may continue this far below zero (paise); never crossed.
+  graceCreditMinor         BigInt          @default(20000) @map("grace_credit_minor")
+  graceDays                Int             @default(7) @map("grace_days")
+  /// Wallet credit every new company receives with its trial (paise).
+  trialCreditMinor         BigInt          @default(50000) @map("trial_credit_minor")
+  invoicePrefix            String          @default("EE") @map("invoice_prefix")
+  creditNotePrefix         String          @default("CN") @map("credit_note_prefix")
+  updatedByUserId          String?         @map("updated_by_user_id") @db.Uuid
+  createdAt                DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("platform_billing_config")
+}
+
+/// A company's subscription and billing details (one row per company).
+model BillingAccount {
+  id                 String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId     String           @unique @map("organization_id") @db.Uuid
+  status             BillingStatus    @default(TRIALING)
+  statusReason       String?          @map("status_reason")
+  planId             String           @map("plan_id") @db.Uuid
+  interval           BillingInterval  @default(MONTHLY)
+  /// Plan and interval that start at the next invoice (no proration).
+  nextPlanId         String?          @map("next_plan_id") @db.Uuid
+  nextInterval       BillingInterval? @map("next_interval")
+  trialEndsAt        DateTime?        @map("trial_ends_at") @db.Timestamptz(3)
+  /// The paid period (calendar dates, end exclusive).
+  periodStart        DateTime?        @map("period_start") @db.Date
+  periodEnd          DateTime?        @map("period_end") @db.Date
+  /// First day an invoice was overdue (grace runs from here).
+  pastDueSince       DateTime?        @map("past_due_since") @db.Date
+  restrictedAt       DateTime?        @map("restricted_at") @db.Timestamptz(3)
+  suspendedAt        DateTime?        @map("suspended_at") @db.Timestamptz(3)
+  legalName          String?          @map("legal_name")
+  gstin              String?
+  stateCode          String?          @map("state_code")
+  address            String?
+  billingEmail       String?          @map("billing_email")
+  lowBalanceAlertAt  DateTime?        @map("low_balance_alert_at") @db.Timestamptz(3)
+  walletEmptyAlertAt DateTime?        @map("wallet_empty_alert_at") @db.Timestamptz(3)
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@map("billing_accounts")
+}
+
+/// Metered usage, read from the existing usage events (one row per source event and meter).
+model UsageRecord {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  meter          BillingMeter
+  quantity       Int
+  costMinor      BigInt       @default(0) @map("cost_minor")
+  currency       String       @default("INR") @db.Char(3)
+  /// "YYYY-MM" in India time.
+  period         String
+  sourceEventId  String       @map("source_event_id") @db.Uuid
+  occurredAt     DateTime     @map("occurred_at") @db.Timestamptz(3)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([organizationId, sourceEventId, meter])
+  @@index([organizationId, period, meter])
+  @@map("usage_records")
+}
+
+/// The wallet ledger: append-only (the database refuses changes). Balance = credits - debits.
+model WalletEntry {
+  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String          @map("organization_id") @db.Uuid
+  kind            WalletEntryKind
+  amountMinor     BigInt          @map("amount_minor")
+  currency        String          @default("INR") @db.Char(3)
+  reason          String
+  sourceType      String          @map("source_type")
+  sourceId        String          @map("source_id")
+  note            String?
+  createdByUserId String?         @map("created_by_user_id") @db.Uuid
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([organizationId, sourceType, sourceId, kind])
+  @@index([organizationId, createdAt])
+  @@map("wallet_entries")
+}
+
+/// A GST tax invoice or credit note issued by Eigen Estate to a company.
+model Invoice {
+  id              String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String         @map("organization_id") @db.Uuid
+  kind            InvoiceKind    @default(INVOICE)
+  purpose         InvoicePurpose
+  status          InvoiceStatus  @default(ISSUED)
+  /// Our serial number, unique per financial year, at most 16 characters (Rule 46).
+  number          String         @unique
+  financialYear   String         @map("financial_year")
+  issueDate       DateTime       @map("issue_date") @db.Date
+  dueDate         DateTime       @map("due_date") @db.Date
+  periodStart     DateTime?      @map("period_start") @db.Date
+  periodEnd       DateTime?      @map("period_end") @db.Date
+  /// Copies taken at issue time (an invoice never changes afterwards).
+  supplier        Json
+  customer        Json
+  placeOfSupply   String         @map("place_of_supply")
+  b2b             Boolean
+  lines           Json
+  subtotalMinor   BigInt         @map("subtotal_minor")
+  cgstMinor       BigInt         @default(0) @map("cgst_minor")
+  sgstMinor       BigInt         @default(0) @map("sgst_minor")
+  igstMinor       BigInt         @default(0) @map("igst_minor")
+  totalMinor      BigInt         @map("total_minor")
+  currency        String         @default("INR") @db.Char(3)
+  amountInWords   String         @map("amount_in_words")
+  paidMinor       BigInt         @default(0) @map("paid_minor")
+  tdsMinor        BigInt         @default(0) @map("tds_minor")
+  /// Settled by credit notes (outstanding = total - paid - TDS - credited).
+  creditedMinor   BigInt         @default(0) @map("credited_minor")
+  paidAt          DateTime?      @map("paid_at") @db.Timestamptz(3)
+  planId          String?        @map("plan_id") @db.Uuid
+  creditNoteForId String?        @map("credit_note_for_id") @db.Uuid
+  reason          String?
+  pdfKey          String?        @map("pdf_key")
+  pdfSentAt       DateTime?      @map("pdf_sent_at") @db.Timestamptz(3)
+  remindersSent   Int            @default(0) @map("reminders_sent")
+  createdByUserId String?        @map("created_by_user_id") @db.Uuid
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId, issueDate])
+  @@map("invoices")
+}
+
+/// A payment we asked for (payment link) or recorded by hand (bank transfer with TDS).
+model BillingPayment {
+  id                String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String                @map("organization_id") @db.Uuid
+  invoiceId         String?               @map("invoice_id") @db.Uuid
+  purpose           BillingPaymentPurpose
+  provider          BillingProvider
+  status            BillingPaymentStatus  @default(CREATED)
+  amountMinor       BigInt                @map("amount_minor")
+  /// Top-ups: what the wallet receives once paid (the amount without GST).
+  walletCreditMinor BigInt                @default(0) @map("wallet_credit_minor")
+  tdsMinor          BigInt                @default(0) @map("tds_minor")
+  currency          String                @default("INR") @db.Char(3)
+  idempotencyKey    String                @unique @map("idempotency_key")
+  providerLinkId    String?               @unique @map("provider_link_id")
+  providerPaymentId String?               @unique @map("provider_payment_id")
+  linkUrl           String?               @map("link_url")
+  failureReason     String?               @map("failure_reason")
+  /// Time of the newest provider event applied (older events never undo newer ones).
+  lastEventAt       DateTime?             @map("last_event_at") @db.Timestamptz(3)
+  paidAt            DateTime?             @map("paid_at") @db.Timestamptz(3)
+  manual            Boolean               @default(false)
+  createdByUserId   String?               @map("created_by_user_id") @db.Uuid
+  createdAt         DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@map("billing_payments")
+}
+
+/// Gap-free number series per kind and financial year (only reached through a database function).
+model BillingNumberSeries {
+  key        String   @id
+  lastNumber Int      @default(0) @map("last_number")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("billing_number_series")
+}
+
+/// Raw payment-provider webhooks: stored before processing, processed once per event id.
+/// Reached only through narrow database functions (the company is unknown on arrival).
+model BillingWebhookEvent {
+  id             String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  provider       BillingProvider
+  eventId        String               @map("event_id")
+  eventType      String               @map("event_type")
+  signatureValid Boolean              @map("signature_valid")
+  rawBody        String               @map("raw_body")
+  status         BillingWebhookStatus @default(RECEIVED)
+  attempts       Int                  @default(0)
+  error          String?
+  organizationId String?              @map("organization_id") @db.Uuid
+  receivedAt     DateTime             @default(now()) @map("received_at") @db.Timestamptz(3)
+  processedAt    DateTime?            @map("processed_at") @db.Timestamptz(3)
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([provider, eventId])
+  @@map("billing_webhook_events")
+}

@@ -34,6 +34,14 @@ import {
   runRetention,
 } from "@eigen/documents";
 import { DEADLINE_CRON, DEADLINE_QUEUE, runDeadlineTick } from "./documents.ts";
+import {
+  BILLING_DAY_CRON,
+  BILLING_DAY_QUEUE,
+  BILLING_WEBHOOK_TICK_MS,
+  type BillingWorkerDeps,
+  runBillingDays,
+  runBillingTick,
+} from "./billing.ts";
 
 /** New uploads are picked up within a few seconds. */
 const DOCUMENT_TICK_MS = 3000;
@@ -54,6 +62,10 @@ export interface Worker {
   documentsNow(): ReturnType<typeof runDocumentTick>;
   /** Deadline statuses, team reminders and escalation now. */
   deadlinesNow(now?: Date): Promise<number>;
+  /** Processes stored payment webhooks, creates waiting payment links and invoice PDFs now. */
+  billingNow(): ReturnType<typeof runBillingTick>;
+  /** The nightly billing look (trial end, renewals, reminders, restriction) now. */
+  billingDayNow(now?: Date): Promise<number>;
   stop(): Promise<void>;
 }
 
@@ -91,6 +103,17 @@ export async function startWorker(deps: {
     logger: logger.child({ module: "documents" }),
     ...deps.documents,
   });
+  const billing: BillingWorkerDeps = {
+    db,
+    env: {
+      NODE_ENV: env.NODE_ENV,
+      MASTER_ENCRYPTION_KEY: env.MASTER_ENCRYPTION_KEY,
+      APP_BASE_URL: env.APP_BASE_URL,
+    },
+    store: documents.store,
+    encryption: notify.encryption,
+    logger: logger.child({ module: "billing" }),
+  };
   const registry =
     deps.registry ??
     createHandlerRegistry({
@@ -100,6 +123,7 @@ export async function startWorker(deps: {
       advisor,
       voice,
       campaigns,
+      billing,
     });
 
   if (await ensureJobSchema(env.DATABASE_URL)) logger.info("job queue tables installed");
@@ -117,6 +141,7 @@ export async function startWorker(deps: {
   await boss.createQueue(RECONCILE_QUEUE);
   await boss.createQueue(CRM_TICK_QUEUE);
   await boss.createQueue(DEADLINE_QUEUE);
+  await boss.createQueue(BILLING_DAY_QUEUE);
 
   await boss.work<DispatchJobData>(
     OUTBOX_QUEUE,
@@ -155,6 +180,11 @@ export async function startWorker(deps: {
     if (deleted) log.info({ deleted }, "documents deleted for retention");
   });
   await boss.schedule(DEADLINE_QUEUE, DEADLINE_CRON, {}, { tz: "Asia/Kolkata" });
+  await boss.work(BILLING_DAY_QUEUE, async () => {
+    const done = await runBillingDays(billing);
+    logger.info({ companies: done }, "billing day finished");
+  });
+  await boss.schedule(BILLING_DAY_QUEUE, BILLING_DAY_CRON, {}, { tz: "Asia/Kolkata" });
   // 02:30 Asia/Kolkata by default.
   await boss.schedule(RECONCILE_QUEUE, env.RECONCILE_CRON, {}, { tz: env.RECONCILE_TZ });
 
@@ -212,6 +242,16 @@ export async function startWorker(deps: {
             .then(documentsNow)
             .catch((err) => logger.error({ err }, "document tick failed"));
         }, DOCUMENT_TICK_MS);
+  let billingWork: Promise<unknown> = Promise.resolve();
+  const billingNow = () => runBillingTick(billing);
+  const billingTimer =
+    deps.pollOutbox === false
+      ? undefined
+      : setInterval(() => {
+          billingWork = billingWork
+            .then(billingNow)
+            .catch((err) => logger.error({ err }, "billing tick failed"));
+        }, BILLING_WEBHOOK_TICK_MS);
   let relaying: Promise<unknown> = Promise.resolve();
   const timer =
     deps.pollOutbox === false
@@ -236,6 +276,8 @@ export async function startWorker(deps: {
     campaignsNow,
     documentsNow,
     deadlinesNow: (now?: Date) => runDeadlineTick(db, logger, now),
+    billingNow,
+    billingDayNow: (now?: Date) => runBillingDays(billing, now),
     async stop() {
       if (timer) clearInterval(timer);
       if (notifyTimer) clearInterval(notifyTimer);
@@ -243,12 +285,14 @@ export async function startWorker(deps: {
       if (voiceTimer) clearInterval(voiceTimer);
       if (campaignTimer) clearInterval(campaignTimer);
       if (documentTimer) clearInterval(documentTimer);
+      if (billingTimer) clearInterval(billingTimer);
       await relaying;
       await ticking;
       await advising;
       await voicing;
       await campaigning;
       await documenting;
+      await billingWork;
       // Lets running jobs finish (up to 30s) before closing.
       await boss.stop({ graceful: true, wait: true, timeout: 30_000 });
       logger.info("worker stopped");

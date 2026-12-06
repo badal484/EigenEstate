@@ -6,6 +6,7 @@ import {
   whatsappWindowOpen,
 } from "@eigen/shared";
 import type { TenantTx } from "../client.ts";
+import { checkEntitlement } from "../billing/entitlements.ts";
 import { canContact, contactRules, type DndRegistry } from "../crm/consent.ts";
 import { emitEvent } from "../outbox.ts";
 import { hubSettings } from "./settings.ts";
@@ -74,6 +75,17 @@ export async function checkBeforeSend(
   if (!consentChannel || message.channel === "VOICE")
     return { action: "BLOCK", reason: "VOICE_NOT_AVAILABLE" };
   const purpose = message.purpose as "SERVICE" | "MARKETING";
+  // Billing, again right before sending: a company restricted or suspended while a marketing or
+  // campaign message waited does not send it (its cost is given back).
+  if ((purpose === "MARKETING" || message.priority === "BULK") && message.organizationId) {
+    const billing = await checkEntitlement(
+      tx,
+      message.organizationId,
+      message.priority === "BULK" ? "MESSAGE_BULK" : "MESSAGE_MARKETING",
+      { now, alreadyPaid: true },
+    );
+    if (!billing.allowed) return { action: "BLOCK", reason: `BILLING_${billing.reason}` };
+  }
   const rules = await contactRules(tx);
   const decision = await canContact(tx, message.contactId, consentChannel, purpose, now, options);
   if (!decision.allowed) {

@@ -1,6 +1,7 @@
 import { type AdvisorEngine, runAfterCall, type VoiceRooms } from "@eigen/agent";
 import {
   canContact,
+  checkEntitlement,
   emitEvent,
   endCall,
   getVoiceSettings,
@@ -93,6 +94,10 @@ export function createVoiceHandlers(deps: VoiceWorkerDeps): EventHandler[] {
         extraDays: brief?.allowedDays ?? undefined,
       });
       if (!gate.open) return fail(`${NOT_DIALLED}:${gate.reason}`);
+      // Billing (the entitlements service): new AI calls stop when the account is restricted,
+      // the plan has no voice, the minutes are used up or the wallet is empty.
+      const billing = await checkEntitlement(tx, orgId, "AI_OUTBOUND_CALL", { now: gate.now });
+      if (!billing.allowed) return fail(`${NOT_DIALLED}:BILLING_${billing.reason}`);
       const purpose = call.purpose ?? "SERVICE";
       const decision = await canContact(tx, call.contactId, "CALL", purpose, gate.now);
       if (!decision.allowed || !decision.address) return fail(`BLOCKED:${decision.reason}`);

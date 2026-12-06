@@ -21,6 +21,7 @@ const CHECKLIST_LINKS: Partial<Record<string, string>> = {
   setup_ai_advisor: "/settings/advisor",
   setup_voice_advisor: "/settings/voice",
   upload_documents: "/documents",
+  choose_plan: "/billing/plans",
 };
 
 /** Simple counts for the CRM (only what the person may see). */

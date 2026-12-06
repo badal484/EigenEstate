@@ -27,6 +27,12 @@ afterAll(async () => {
  * their own session policies. A new table must either get a guard or be added here on purpose.
  */
 const ADVISOR_SCOPED_TABLES = [
+  // Billing (ADR 0054): the advisor reads its company's plan and usage and may only add a
+  // message DEBIT to the wallet (restrictive advisor_scope policies); webhooks are owner-only.
+  "billing_accounts",
+  "billing_webhook_events",
+  "usage_records",
+  "wallet_entries",
   "bookings",
   "consent_records",
   "contact_emails",

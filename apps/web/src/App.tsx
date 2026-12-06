@@ -72,6 +72,18 @@ import { DocumentDetailPage } from "./pages/documents/DocumentDetailPage.tsx";
 import { DocumentSettingsPage } from "./pages/documents/DocumentSettingsPage.tsx";
 import { DocumentsPage } from "./pages/documents/DocumentsPage.tsx";
 import { CallsPage } from "./pages/voice/CallsPage.tsx";
+import {
+  BillingDetailsPage,
+  BillingPage,
+  FakePayPage,
+  InvoiceDetailPage,
+  InvoicesPage,
+  PayPage,
+  PlansPage,
+  UsagePage,
+  WalletPage,
+} from "./pages/billing/BillingPages.tsx";
+import { PlatformBillingPage } from "./pages/platform/PlatformBillingPage.tsx";
 import { PhoneNumbersPage } from "./pages/voice/PhoneNumbersPage.tsx";
 import { TalkPage } from "./pages/voice/TalkPage.tsx";
 import { VoiceHealthPage } from "./pages/voice/VoiceHealthPage.tsx";
@@ -155,6 +167,21 @@ const campaignRoutes = [
   { path: "settings/outbound", element: guarded("campaigns.view", <OutboundSettingsPage />) },
 ];
 
+/** Billing (Prompt 9): reading needs billing.view; the API checks billing.manage for changes. */
+const billingRoutes = [
+  { path: "billing", element: guarded("billing.view", <BillingPage />) },
+  { path: "billing/plans", element: guarded("billing.view", <PlansPage />) },
+  { path: "billing/usage", element: guarded("billing.view", <UsagePage />) },
+  { path: "billing/wallet", element: guarded("billing.view", <WalletPage />) },
+  { path: "billing/invoices", element: guarded("billing.view", <InvoicesPage />) },
+  { path: "billing/invoices/:id", element: guarded("billing.view", <InvoiceDetailPage />) },
+  { path: "billing/details", element: guarded("billing.view", <BillingDetailsPage />) },
+  { path: "billing/pay/:id", element: guarded("billing.view", <PayPage />) },
+  ...(import.meta.env.DEV
+    ? [{ path: "billing/fake-pay/:linkId", element: guarded("billing.manage", <FakePayPage />) }]
+    : []),
+];
+
 export const routes = [
   {
     element: <AuthLayout />,
@@ -204,6 +231,7 @@ export const routes = [
               ...voiceRoutes,
               ...campaignRoutes,
               ...documentRoutes,
+              ...billingRoutes,
               { path: "settings/company", element: <CompanySettingsPage /> },
               {
                 path: "settings/security",
@@ -237,6 +265,7 @@ export const routes = [
             children: [
               { index: true, element: <PlatformHomePage /> },
               { path: "companies/:id", element: <PlatformCompanyPage /> },
+              { path: "billing", element: <PlatformBillingPage /> },
             ],
           },
           { path: "*", element: <NotFoundPage /> },

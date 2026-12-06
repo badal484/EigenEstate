@@ -38,6 +38,8 @@ async function crmTables(): Promise<string[]> {
     "privacy_requests",
     "email_deliveries",
     "platform_audit_events",
+    // Owner-only (the app login has no rights on it); stored before the company is known.
+    "billing_webhook_events",
   ]);
   const { rows } = await owner.query<{ table: string }>(`
     SELECT c.table_name AS table FROM information_schema.columns c

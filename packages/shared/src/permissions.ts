@@ -15,7 +15,9 @@ export const PERMISSIONS = [
   "settings.security.view",
   "settings.security.edit",
   "audit.view",
+  // Billing (Prompt 9): see plans, usage, wallet and invoices; choose a plan, pay, top up.
   "billing.view",
+  "billing.manage",
   "privacy.view",
   "privacy.export.request",
   "privacy.deletion.request",
@@ -107,7 +109,14 @@ const without = (...excluded: Permission[]) => ALL.filter((p) => !excluded.inclu
 /** The one permission matrix. */
 export const ROLE_PERMISSIONS: Record<MembershipRole, readonly Permission[]> = {
   OWNER: ALL.filter((p) => p !== "crm.records.view_own"),
-  ADMIN: without("ownership.transfer", "privacy.deletion.request", "crm.records.view_own"),
+  ADMIN: without(
+    "ownership.transfer",
+    "privacy.deletion.request",
+    "crm.records.view_own",
+    // Billing belongs to the owner by default (it decides money).
+    "billing.view",
+    "billing.manage",
+  ),
   MANAGER: [
     "org.view",
     "team.view",

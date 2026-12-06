@@ -1,6 +1,7 @@
 import type { Message, MessageStatus, Prisma } from "@prisma/client";
 import { canMoveTo } from "@eigen/shared";
 import type { TenantTx } from "../client.ts";
+import { refundDebit } from "../billing/wallet.ts";
 
 export interface StatusChange {
   /** Who reported it: "hub", "worker", "webhook:meta", "simulator"... */
@@ -70,5 +71,14 @@ export async function applyMessageStatus(
     },
   });
   if (!applied) return { applied, message: null };
+  // A message that ends without being sent gives its pass-through cost back to the wallet
+  // (no-op when nothing was taken). Once per message (the refund is keyed by the message).
+  if ((next === "FAILED" || next === "BLOCKED" || next === "CANCELLED") && message.organizationId) {
+    await refundDebit(tx, {
+      orgId: message.organizationId,
+      sourceType: "MESSAGE",
+      sourceId: message.id,
+    });
+  }
   return { applied: true, message: await tx.message.findUnique({ where: { id: message.id } }) };
 }
