@@ -1,8 +1,14 @@
 import { expect, test } from "@playwright/test";
-import { linkFromEmail, logOut, newPerson, ownerWithCompany, PASSWORD } from "../helpers.ts";
+import {
+  chooseGoogleAccount,
+  linkFromEmail,
+  logOut,
+  newPerson,
+  ownerWithCompany,
+} from "../helpers.ts";
 
 test(
-  "sign up, confirm email, create company, invite, accept in a second browser, change role, log out",
+  "sign up with Google, create company, invite, accept in a second browser, change role, log out",
   { tag: "@smoke" },
   async ({ page, browser }) => {
     const { owner, company } = await ownerWithCompany(page, "Owner");
@@ -22,17 +28,17 @@ test(
     await expect(page.getByText(`Invitation sent to ${colleague.email}.`)).toBeVisible();
     await expect(page.getByRole("cell", { name: colleague.email })).toBeVisible();
 
-    // The colleague opens the email link in another browser and creates an account.
+    // The colleague opens the email link in another browser and signs up with Google.
     const link = await linkFromEmail(colleague.email, /invited you to join/, "/invite#token=");
     const other = await browser.newContext();
     const second = await other.newPage();
     await second.goto(link);
     await expect(second.getByRole("heading", { name: `Join ${company}` })).toBeVisible();
     await expect(second.getByText(/as Agent/)).toBeVisible();
-    await second.getByLabel("Full name").fill(colleague.name);
-    await second.getByLabel("Password").fill(PASSWORD);
     await second.getByRole("checkbox", { name: /I accept the Terms of Service/ }).check();
-    await second.getByRole("button", { name: "Create account and join" }).click();
+    await second.getByRole("button", { name: "Sign up with Google" }).click();
+    await chooseGoogleAccount(second, colleague);
+    await second.getByRole("button", { name: "Accept invitation" }).click();
     await expect(second.getByRole("heading", { name: `Welcome, ${colleague.name}` })).toBeVisible();
     // An agent does not see the admin pages.
     const nav = second.getByRole("navigation", { name: "Main navigation" });

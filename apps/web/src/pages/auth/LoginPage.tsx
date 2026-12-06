@@ -1,6 +1,10 @@
 import { Link, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { GoogleButton, GoogleProblem, googleStartUrl } from "../../components/auth/GoogleSignIn.tsx";
+import {
+  GoogleButton,
+  GoogleProblem,
+  googleStartUrl,
+} from "../../components/auth/GoogleSignIn.tsx";
 import { AuthHeading } from "../../components/layout/AuthLayout.tsx";
 
 /** Sign in with Google: the only way in (ADR 0063). */

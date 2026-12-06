@@ -2,7 +2,11 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Trans, useTranslation } from "react-i18next";
 import { type Locale, SUPPORTED_LOCALES } from "@eigen/shared";
-import { GoogleButton, GoogleProblem, googleStartUrl } from "../../components/auth/GoogleSignIn.tsx";
+import {
+  GoogleButton,
+  GoogleProblem,
+  googleStartUrl,
+} from "../../components/auth/GoogleSignIn.tsx";
 import { AuthHeading } from "../../components/layout/AuthLayout.tsx";
 import { Alert, Checkbox, Select } from "../../components/ui/index.ts";
 import { currentLocale } from "../../i18n/index.ts";

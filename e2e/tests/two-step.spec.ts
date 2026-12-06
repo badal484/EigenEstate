@@ -15,7 +15,7 @@ test("two-step login: set up with the QR key, then log in with a code and with a
   await expect(page.getByText("Two-step login is on.")).toBeVisible();
   await logOut(page);
 
-  // Password alone is not enough.
+  // Google alone is not enough.
   await logIn(page, person.email);
   await expect(page.getByRole("heading", { name: "Two-step login" })).toBeVisible();
   await page.goto("/account");

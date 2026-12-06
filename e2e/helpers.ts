@@ -5,8 +5,6 @@ import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { EMAIL_DIR, MAILPIT_URL, REPO_ROOT, serverEnv } from "./env.ts";
 
-export const PASSWORD = "Sunlit-Courtyard-2026";
-
 /** A fresh, clearly fictional person for each test. */
 export function newPerson(label: string) {
   const id = randomUUID().slice(0, 8);
@@ -78,21 +76,21 @@ export function totp(base32Secret: string, offsetSteps = 0): string {
   return code.toString().padStart(6, "0");
 }
 
-export async function signUp(page: Page, person: { name: string; email: string }) {
-  await page.goto("/signup");
-  await page.getByLabel("Full name").fill(person.name);
+/** On the FAKE Google page (GOOGLE_SIGNIN_PROVIDER=fake): choose the account to sign in as. */
+export async function chooseGoogleAccount(page: Page, person: { name?: string; email: string }) {
+  await expect(page.getByRole("heading", { name: "Test Google sign-in" })).toBeVisible();
   await page.getByLabel("Email address").fill(person.email);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("checkbox", { name: /I accept the Terms of Service/ }).check();
-  await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByText(/We sent a confirmation link/)).toBeVisible();
+  if (person.name) await page.getByLabel("Full name").fill(person.name);
+  await page.getByRole("button", { name: "Sign in" }).click();
 }
 
-export async function verifyEmail(page: Page, email: string) {
-  const link = await linkFromEmail(email, /confirm/i, "/verify-email#token=");
-  await page.goto(link);
-  await expect(page.getByText("Thank you, your email address is confirmed.")).toBeVisible();
-  await page.getByRole("link", { name: "Continue to Eigen Estate" }).click();
+/** Sign up with Google (the FAKE page in tests); lands on the company wizard. */
+export async function signUp(page: Page, person: { name: string; email: string }) {
+  await page.goto("/signup");
+  await page.getByRole("checkbox", { name: /I accept the Terms of Service/ }).check();
+  await page.getByRole("button", { name: "Sign up with Google" }).click();
+  await chooseGoogleAccount(page, person);
+  await expect(page.getByRole("heading", { name: "Set up your company" })).toBeVisible();
 }
 
 export async function createCompany(page: Page, name: string) {
@@ -106,21 +104,20 @@ export async function createCompany(page: Page, name: string) {
   await expect(page.getByRole("heading", { name: /^Welcome, / })).toBeVisible();
 }
 
-/** Sign up, confirm the email and create a company: the usual start of a flow. */
+/** Sign up and create a company: the usual start of a flow. */
 export async function ownerWithCompany(page: Page, label = "Owner") {
   const owner = newPerson(label);
   const company = `${label} Realty ${randomUUID().slice(0, 6)}`;
   await signUp(page, owner);
-  await verifyEmail(page, owner.email);
   await createCompany(page, company);
   return { owner, company };
 }
 
-export async function logIn(page: Page, email: string, password = PASSWORD) {
+/** Log in with Google (the FAKE page in tests). */
+export async function logIn(page: Page, email: string) {
   await page.goto("/login");
-  await page.getByLabel("Email address").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await chooseGoogleAccount(page, { email });
 }
 
 export async function logOut(page: Page) {
@@ -150,7 +147,7 @@ export async function createPlatformAdmin(person: { name: string; email: string 
   let output = "";
   child.stdout.on("data", (d) => (output += d));
   child.stderr.on("data", (d) => (output += d));
-  child.stdin.end(`${person.email}\n${person.name}\n${PASSWORD}\n`);
+  child.stdin.end(`${person.email}\n${person.name}\n`);
   const code = await new Promise<number | null>((resolve) => child.on("close", resolve));
   if (code !== 0) throw new Error(`platform:create-admin failed: ${output}`);
   expect(output).toContain("Platform admin ready");

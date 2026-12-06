@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { expect, type Browser, type Page } from "@playwright/test";
-import { linkFromEmail, newPerson, PASSWORD } from "./helpers.ts";
+import { chooseGoogleAccount, linkFromEmail, newPerson } from "./helpers.ts";
 
 /** A clearly fictional Indian mobile number in the +91 90000 xxxxx range (typed without +91). */
 export function fakeMobile(): string {
@@ -28,10 +28,10 @@ export async function inviteMember(
   const other = await context.newPage();
   await other.goto(link);
   await expect(other.getByRole("heading", { name: `Join ${company}` })).toBeVisible();
-  await other.getByLabel("Full name").fill(person.name);
-  await other.getByLabel("Password").fill(PASSWORD);
   await other.getByRole("checkbox", { name: /I accept the Terms of Service/ }).check();
-  await other.getByRole("button", { name: "Create account and join" }).click();
+  await other.getByRole("button", { name: "Sign up with Google" }).click();
+  await chooseGoogleAccount(other, person);
+  await other.getByRole("button", { name: "Accept invitation" }).click();
   await expect(other.getByRole("heading", { name: `Welcome, ${person.name}` })).toBeVisible();
   return { person, context, page: other };
 }

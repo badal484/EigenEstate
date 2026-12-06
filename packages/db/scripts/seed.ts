@@ -4,8 +4,8 @@
  * Runs as the app role, through the same code the product uses. Safe to run again.
  *
  * The demo owners have NO password (this repository is public, so no shared
- * credentials). To sign in as one locally, use "Forgot password" on the login page
- * and open the reset link from Mailpit (or from .data/emails with EMAIL_TRANSPORT=file).
+ * credentials). Sign-in is with Google only (ADR 0063): locally, the FAKE Google page
+ * (GOOGLE_SIGNIN_PROVIDER=fake) lets you type a demo owner's email to sign in as them.
  */
 import { nodeEnvSchema, parseEnv, postgresUrl } from "@eigen/shared";
 import { loadConfigOrExit, loadDotEnv } from "@eigen/shared/node";

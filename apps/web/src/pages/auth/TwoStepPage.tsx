@@ -3,7 +3,7 @@ import { Navigate, useLocation } from "react-router";
 import { safeNext } from "../../components/layout/Guards.tsx";
 import { useTranslation } from "react-i18next";
 import { AuthHeading } from "../../components/layout/AuthLayout.tsx";
-import { Alert, Button, Input } from "../../components/ui/index.ts";
+import { Alert, Button, Input, Spinner } from "../../components/ui/index.ts";
 import { api } from "../../lib/api.ts";
 import { useAction } from "../../lib/forms.ts";
 import { useSession } from "../../lib/session.tsx";
@@ -11,12 +11,14 @@ import { useSession } from "../../lib/session.tsx";
 export function TwoStepPage() {
   const { t } = useTranslation();
   const location = useLocation();
-  const { session, refresh } = useSession();
+  const { session, loading, refresh } = useSession();
   const [code, setCode] = useState("");
   const action = useAction(async () => {
     await api.post("/auth/two-step", { code });
     await refresh();
   });
+  // After Google the browser arrives here on a fresh page load: wait for the session.
+  if (loading) return <Spinner />;
   if (!session) return <Navigate to="/login" replace />;
   if (!session.twoStepPending) return <Navigate to={safeNext(location.search)} replace />;
   const submit = (e: FormEvent) => {

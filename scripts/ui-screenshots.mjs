@@ -1,5 +1,5 @@
 /* global document */
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
@@ -8,30 +8,11 @@ const { chromium } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
 
 const root = resolve(import.meta.dirname, "..");
-const emailDir = resolve(root, ".data/emails");
 const outDir = resolve(root, "docs/ui-screenshots");
 mkdirSync(outDir, { recursive: true });
 
 const BASE_URL = "http://localhost:5173";
 const OWNER_EMAIL = "owner@asha-realty.example.com";
-const PASSWORD = "Sunlit-Courtyard-2026";
-
-function findLatestResetLink() {
-  const files = readdirSync(emailDir)
-    .filter((f) => f.endsWith(".json"))
-    .sort();
-  for (let i = files.length - 1; i >= 0; i -= 1) {
-    const raw = JSON.parse(readFileSync(resolve(emailDir, files[i]), "utf8"));
-    if (raw.to === OWNER_EMAIL && /reset/i.test(raw.subject)) {
-      const match = String(raw.text)
-        .match(/https?:\/\/\S+/g)
-        ?.find((u) => u.includes("reset-password"));
-      if (match) return match;
-    }
-  }
-  return null;
-}
-
 const SCREENS = [
   { slug: "home", path: "/" },
   { slug: "inbox", path: "/inbox" },
@@ -65,32 +46,13 @@ try {
     captured.push({ slug: "login", locale: "en", theme, viewport: "desktop", file });
   }
 
-  // Sign in via demo owner reset flow
-  await page.addInitScript(() => localStorage.setItem("eigen.theme", "light"));
-  await page.goto(`${BASE_URL}/forgot-password`, { waitUntil: "networkidle" });
-  await page.fill('input[type="email"]', OWNER_EMAIL);
-  await page.click('button[type="submit"]');
-
-  let resetUrl = null;
-  const deadline = Date.now() + 20_000;
-  while (Date.now() < deadline && !resetUrl) {
-    resetUrl = findLatestResetLink();
-    if (!resetUrl) await new Promise((r) => setTimeout(r, 400));
-  }
-  if (!resetUrl) throw new Error("No reset link found");
-
-  await page.goto(resetUrl, { waitUntil: "networkidle" });
-  const pwInputs = page.locator('input[type="password"]');
-  await pwInputs.nth(0).fill(PASSWORD);
-  if ((await pwInputs.count()) > 1) await pwInputs.nth(1).fill(PASSWORD);
-  await page.click('button[type="submit"]');
-  await page.waitForTimeout(800);
-
+  // Sign in as the demo owner on the FAKE Google page (GOOGLE_SIGNIN_PROVIDER=fake).
   await page.goto(`${BASE_URL}/login`, { waitUntil: "networkidle" });
+  await page.click('[data-testid="google-sign-in"]');
+  await page.waitForURL((u) => u.pathname === "/fake-google", { timeout: 15_000 });
   await page.fill('input[type="email"]', OWNER_EMAIL);
-  await page.fill('input[type="password"]', PASSWORD);
   await page.click('button[type="submit"]');
-  await page.waitForURL((u) => !u.pathname.includes("/login"), { timeout: 15_000 });
+  await page.waitForURL((u) => !/\/(login|fake-google)/.test(u.pathname), { timeout: 15_000 });
   await page.waitForLoadState("networkidle");
 
   // Capture desktop EN light + dark

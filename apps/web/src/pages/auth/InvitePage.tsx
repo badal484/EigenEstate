@@ -2,7 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { GoogleButton, GoogleProblem, googleStartUrl } from "../../components/auth/GoogleSignIn.tsx";
+import {
+  GoogleButton,
+  GoogleProblem,
+  googleStartUrl,
+} from "../../components/auth/GoogleSignIn.tsx";
 import { AuthHeading } from "../../components/layout/AuthLayout.tsx";
 import { Alert, Button, ErrorState, Spinner } from "../../components/ui/index.ts";
 import { currentLocale } from "../../i18n/index.ts";
@@ -35,7 +39,7 @@ export function InvitePage() {
   const { t } = useTranslation();
   const dt = useDynamicT();
   const navigate = useNavigate();
-  const { session, refresh } = useSession();
+  const { session, loading, refresh } = useSession();
   const token = useInviteToken();
   const preview = useQuery({
     queryKey: ["invite-preview", token],
@@ -56,7 +60,7 @@ export function InvitePage() {
   });
 
   if (!token) return <Alert tone="error">{t("auth.linkMissing")}</Alert>;
-  if (preview.isPending) return <Spinner />;
+  if (preview.isPending || loading) return <Spinner />;
   if (preview.isError) return <ErrorState error={preview.error} />;
   const p = preview.data;
   const role = dt(`roles.${p.role}`);
