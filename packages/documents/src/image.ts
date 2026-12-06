@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import heicConvert from "heic-convert";
 import jsQRModule from "jsqr";
 import sharp from "sharp";
@@ -163,4 +164,46 @@ export async function findQrCodes(png: Buffer): Promise<Array<{ box: Box; aadhaa
     });
   }
   return found;
+}
+
+/** The PNG pixels only, re-encoded (no metadata or extra chunks of the original file). */
+export async function cleanPng(png: Buffer): Promise<Buffer> {
+  return sharp(png).png().toBuffer();
+}
+
+let fontsReady = false;
+/** @napi-rs/canvas with Devanagari fonts registered (system fonts, when present). */
+export async function canvasWithFonts() {
+  const lib = await import("@napi-rs/canvas");
+  if (!fontsReady) {
+    fontsReady = true;
+    for (const p of [
+      "/System/Library/Fonts/Kohinoor.ttc",
+      "/System/Library/Fonts/Supplemental/Devanagari Sangam MN.ttc",
+      "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf",
+    ]) {
+      if (existsSync(p)) lib.GlobalFonts.registerFromPath(p, "Devanagari");
+    }
+  }
+  return lib;
+}
+
+/** A plain page image of (masked) text: the page view of a Word file. */
+export async function textPageImage(text: string): Promise<Buffer> {
+  const { createCanvas } = await canvasWithFonts();
+  const W = 1240;
+  const lines = text.split("\n").flatMap((l) => {
+    const out: string[] = [];
+    for (let i = 0; i < Math.max(1, l.length); i += 90) out.push(l.slice(i, i + 90));
+    return out;
+  });
+  const H = Math.max(1754, 120 + lines.length * 40);
+  const canvas = createCanvas(W, H);
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#111111";
+  ctx.font = "24px Devanagari, sans-serif";
+  lines.forEach((line, i) => ctx.fillText(line, 80, 100 + i * 40));
+  return canvas.toBuffer("image/png");
 }

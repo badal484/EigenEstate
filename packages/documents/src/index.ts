@@ -1,6 +1,8 @@
 /** Document intelligence (Prompt 8). */
 export * from "./fake-model.ts";
+export * from "./fake-text.ts";
 export * from "./image.ts";
+export * from "./local-ocr.ts";
 export * from "./link.ts";
 export * from "./model.ts";
 export * from "./normalize.ts";

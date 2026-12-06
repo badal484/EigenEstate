@@ -1,6 +1,6 @@
-import { existsSync } from "node:fs";
-import { crc32 } from "node:zlib";
 import sharp from "sharp";
+import { pdfWithText, pngWithText } from "./fake-text.ts";
+import { canvasWithFonts } from "./image.ts";
 import { pdfFromImages, textPdf } from "./pdf.ts";
 
 /**
@@ -9,44 +9,12 @@ import { pdfFromImages, textPdf } from "./pdf.ts";
  * reader can read it without an OCR account; a real OCR reader reads the drawn text.
  */
 
-function pngWithText(png: Buffer, pages: string[]): Buffer {
-  // Insert a tEXt chunk after IHDR: keyword "eigen-fake-text", value base64(JSON pages).
-  const ihdrEnd = 8 + 4 + 4 + 13 + 4;
-  const data = Buffer.from(
-    `eigen-fake-text\0${Buffer.from(JSON.stringify(pages)).toString("base64")}`,
-    "latin1",
-  );
-  const type = Buffer.from("tEXt", "ascii");
-  const len = Buffer.alloc(4);
-  len.writeUInt32BE(data.length);
-  const crc = Buffer.alloc(4);
-  crc.writeUInt32BE(crc32(Buffer.concat([type, data])) >>> 0);
-  return Buffer.concat([png.subarray(0, ihdrEnd), len, type, data, crc, png.subarray(ihdrEnd)]);
-}
-
-let fontsReady = false;
-async function canvasLib() {
-  const lib = await import("@napi-rs/canvas");
-  if (!fontsReady) {
-    fontsReady = true;
-    // Devanagari for Hindi and Marathi specimens (system fonts; drawing only).
-    for (const p of [
-      "/System/Library/Fonts/Kohinoor.ttc",
-      "/System/Library/Fonts/Supplemental/Devanagari Sangam MN.ttc",
-      "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf",
-    ]) {
-      if (existsSync(p)) lib.GlobalFonts.registerFromPath(p, "Devanagari");
-    }
-  }
-  return lib;
-}
-
 /** A drawn page with the SPECIMEN watermark. */
 export async function drawPage(
   lines: string[],
   options: { width?: number; height?: number; qr?: Buffer } = {},
 ): Promise<Buffer> {
-  const { createCanvas, loadImage } = await canvasLib();
+  const { createCanvas, loadImage } = await canvasWithFonts();
   const W = options.width ?? 1240;
   const H = options.height ?? 1754;
   const canvas = createCanvas(W, H);
@@ -93,15 +61,10 @@ export async function scanPng(
 export async function scanPdf(pages: string[][]): Promise<Buffer> {
   const images: Buffer[] = [];
   for (const p of pages) images.push(await drawPage(p));
-  const pdf = await pdfFromImages(images);
-  const { PDFDocument, PDFName, PDFString } = await import("pdf-lib");
-  const doc = await PDFDocument.load(pdf);
-  // A literal (not hex) string, so the marker stays readable in the file bytes.
-  const payload = Buffer.from(JSON.stringify(pages.map((p) => p.join("\n")))).toString("base64");
-  (doc as unknown as { getInfoDict(): { set(k: unknown, v: unknown): void } })
-    .getInfoDict()
-    .set(PDFName.of("EigenFakeText"), PDFString.of(`eigen-fake-text:${payload}`));
-  return Buffer.from(await doc.save({ useObjectStreams: false }));
+  return pdfWithText(
+    await pdfFromImages(images),
+    pages.map((p) => p.join("\n")),
+  );
 }
 
 /** A digital PDF with a real text layer (Latin script; pdf-lib's standard font). */

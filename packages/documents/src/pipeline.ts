@@ -16,6 +16,7 @@ import {
   addDaysTo,
   DOCUMENT_MAX_BYTES,
   type DocumentType,
+  findAadhaar,
   IDENTITY_TYPES,
   maskAadhaar,
   schemaFor,
@@ -24,7 +25,17 @@ import {
   todayIn,
 } from "@eigen/shared";
 import type { Prisma } from "@prisma/client";
-import { blackout, type Box, findQrCodes, imagePages, imageQuality } from "./image.ts";
+import { embeddedFakeText, pdfWithText, pngWithText } from "./fake-text.ts";
+import {
+  blackout,
+  type Box,
+  cleanPng,
+  findQrCodes,
+  imagePages,
+  imageQuality,
+  textPageImage,
+} from "./image.ts";
+import { identityLayout, type LocalOcr, LocalOcrUnavailable, localPreMask } from "./local-ocr.ts";
 import { decideLinks, type LinkContext } from "./link.ts";
 import {
   classifyDocument,
@@ -44,6 +55,7 @@ import {
   type DocumentReader,
   detectPageLanguage,
   hasUsableText,
+  type ReadInput,
   type ReadPage,
   ReaderUnavailable,
 } from "./reader.ts";
@@ -69,6 +81,11 @@ export interface DocumentDeps {
   scanner: VirusScanner;
   /** OCR for scanned pages (Sarvam or FAKE); null: scanned pages cannot be read yet. */
   reader: DocumentReader | null;
+  /**
+   * The local first pass on our own server (Tesseract or FAKE) that masks Aadhaar numbers and
+   * QR codes before the reader sees a page; null: scanned pages wait (fail closed).
+   */
+  localOcr: LocalOcr | null;
   model: ModelAdapter;
   embeddings: EmbeddingAdapter;
   usdToInr: number;
@@ -222,6 +239,13 @@ async function readOriginal(deps: DocumentDeps, orgId: string, key: string): Pro
   return deps.db.withOrg(orgId, (tx) => deps.encryption.decryptBytes(tx, orgId, sealed));
 }
 
+async function putEncrypted(deps: DocumentDeps, orgId: string, key: string, bytes: Buffer) {
+  await deps.store.put(
+    key,
+    await deps.db.withOrg(orgId, (tx) => deps.encryption.encryptBytes(tx, orgId, bytes)),
+  );
+}
+
 async function setState(
   deps: DocumentDeps,
   orgId: string,
@@ -283,29 +307,30 @@ async function scanStep(
 
 interface WorkPage {
   pageNumber: number;
-  /** Page image (scans and photos) for masking and OCR. */
+  /** Page image (scans, photos and rendered PDF pages): masking, OCR and the page view. */
   png?: Buffer;
   textLayer?: string;
   textItems?: Array<{ text: string; box: Box }>;
+  /** Test files only: the text the FAKE readers read (see fake-text.ts). */
+  fakeText?: string;
 }
 
-/** Splits a PDF into parts of up to `size` pages for the OCR provider. */
-async function pdfPart(bytes: Uint8Array, pages: number[], password?: string): Promise<Uint8Array> {
-  if (password) {
-    // A password PDF: OCR the rendered page images instead (the password never leaves here).
-    const pngs = await renderPdfPages(bytes, password, pages);
-    return pdfFromImages(pngs);
-  }
-  const { PDFDocument } = await import("pdf-lib");
-  const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
-  const out = await PDFDocument.create();
-  const copied = await out.copyPages(
-    src,
-    pages.map((p) => p - 1),
-  );
-  for (const page of copied) out.addPage(page);
-  return out.save();
+/** Boxes of text items (a digital page) that hold one of the Aadhaar numbers found. */
+function itemBoxes(items: Array<{ text: string; box: Box }>, numbers: string[]): Box[] {
+  if (!numbers.length) return [];
+  return items
+    .filter((i) => {
+      const d = standardDigits(i.text).replace(/[\s-]/g, "");
+      // A whole number, or one of its groups of 4 when the number is split across items.
+      return numbers.some(
+        (n) => d.includes(n) || [n.slice(0, 4), n.slice(4, 8)].some((g) => d === g),
+      );
+    })
+    .map((i) => i.box);
 }
+
+/** Block text as stored and shown: Aadhaar-shaped numbers masked even without a keyword. */
+const maskBlock = (text: string) => maskAadhaar(text, { identityDocument: true }).text;
 
 async function settings(deps: DocumentDeps, orgId: string) {
   return deps.db.withOrg(orgId, async (tx) => {
@@ -387,6 +412,7 @@ export async function processDocument(
 
     // 2. Pages (password, images, quality).
     const work: WorkPage[] = [];
+    const fakeTexts = embeddedFakeText(bytes);
     if (doc.contentType === "application/pdf") {
       let count: number;
       try {
@@ -416,9 +442,22 @@ export async function processDocument(
         throw error;
       }
       const text = await pdfTextPages(bytes, options.password);
+      // Every page as an image: scanned pages are masked and read from it, and every page is
+      // shown and downloaded only as a masked image.
+      const pngs = await renderPdfPages(
+        bytes,
+        options.password,
+        Array.from({ length: count }, (_, i) => i + 1),
+      );
       for (let p = 1; p <= count; p++) {
         const t = text.find((x) => x.pageNumber === p);
-        work.push({ pageNumber: p, textLayer: t?.text ?? "", textItems: t?.items ?? [] });
+        work.push({
+          pageNumber: p,
+          png: pngs[p - 1],
+          textLayer: t?.text ?? "",
+          textItems: t?.items ?? [],
+          fakeText: fakeTexts?.[p - 1],
+        });
       }
     } else if (doc.contentType.startsWith("image/")) {
       const pages = await imagePages(bytes, doc.contentType);
@@ -427,7 +466,7 @@ export async function processDocument(
         const q = await imageQuality(p.png);
         if (q.blurry) flags.push("BLURRY");
         if (q.dark) flags.push("DARK");
-        work.push({ pageNumber: i + 1, png: p.png });
+        work.push({ pageNumber: i + 1, png: p.png, fakeText: fakeTexts?.[i] });
       }
       if (flags.length && !options.ignoreQuality) {
         await deps.db.withOrg(orgId, async (tx) => {
@@ -461,38 +500,95 @@ export async function processDocument(
       status: "PROCESSING",
     });
 
-    // 3. Read each page: the text layer where it is usable, OCR for the rest (parts of 10).
+    // 3. Read each page. Digital pages: the text layer, masked before anything reads it.
+    // Scanned pages: the LOCAL pass (our server) finds Aadhaar numbers and QR codes and blacks
+    // them out; identity-looking pages are read here and never leave; only masked images go to
+    // the outside reader (parts of 10).
     const existing = await deps.db.withOrg(orgId, (tx) =>
-      tx.documentPage.findMany({ where: { documentId: doc!.id }, select: { pageNumber: true } }),
+      tx.documentPage.findMany({
+        where: { documentId: doc!.id },
+        select: { pageNumber: true, maskedBoxes: true },
+      }),
     );
     const done = new Set(existing.map((p) => p.pageNumber));
+    const boxesByPage = new Map<number, Box[]>(
+      existing.map((p) => [p.pageNumber, p.maskedBoxes as unknown as Box[]]),
+    );
+    const addBoxes = (page: number, boxes: Box[]) => {
+      if (boxes.length) boxesByPage.set(page, [...(boxesByPage.get(page) ?? []), ...boxes]);
+    };
     const read: ReadPage[] = [];
-    const needOcr: WorkPage[] = [];
+    const keptLocal: Array<{ page: number; reasons: string[] }> = [];
+    const toSend: Array<{ pageNumber: number; png: Buffer; fakeText?: string }> = [];
+    let aadhaarFound = 0;
+    const isDocx = doc.contentType.includes("wordprocessingml");
     for (const w of work) {
       if (done.has(w.pageNumber)) continue;
-      if (w.textLayer !== undefined && hasUsableText(w.textLayer)) {
+      if (w.textLayer !== undefined && (isDocx || hasUsableText(w.textLayer))) {
+        const layout = identityLayout(w.textLayer);
+        const found = findAadhaar(w.textLayer, { identityDocument: layout });
+        const numbers = found.map((m) =>
+          standardDigits(w.textLayer!.slice(m.start, m.end)).replace(/[\s-]/g, ""),
+        );
+        const qrs = w.png ? await findQrCodes(w.png) : [];
+        const aadhaarQr = qrs.some((q) => q.aadhaarLike);
+        addBoxes(w.pageNumber, [
+          ...itemBoxes(w.textItems ?? [], numbers),
+          ...qrs.filter((q) => q.aadhaarLike || layout).map((q) => q.box),
+        ]);
+        if (layout || aadhaarQr)
+          keptLocal.push({
+            page: w.pageNumber,
+            reasons: [...(layout ? ["ID_LAYOUT"] : []), ...(aadhaarQr ? ["AADHAAR_QR"] : [])],
+          });
+        const text = maskAadhaar(w.textLayer, { identityDocument: layout }).text;
         read.push({
           pageNumber: w.pageNumber,
-          text: w.textLayer,
-          markdown: w.textLayer,
+          text,
+          markdown: text,
           method: "TEXT_LAYER",
-          language: detectPageLanguage(w.textLayer),
-          blocks: (w.textItems ?? []).map((i) => ({ text: i.text, box: i.box })),
+          language: detectPageLanguage(text),
+          blocks: (w.textItems ?? []).map((i) => ({ text: maskBlock(i.text), box: i.box })),
         });
-      } else if (doc.contentType.includes("wordprocessingml")) {
+        continue;
+      }
+      if (!w.png) continue;
+      if (!deps.localOcr) {
+        // Fail closed: without the local pass nothing unmasked may be sent, so scans wait.
+        await setState(
+          deps,
+          orgId,
+          doc.id,
+          { stage: "WAITING_READER", failureReason: "NO_LOCAL_OCR" },
+          doc.stage === "WAITING_READER" ? undefined : "NO_LOCAL_OCR",
+        );
+        return "WAITING_READER";
+      }
+      const pm = await localPreMask(deps.localOcr, w.png, { fakeText: w.fakeText });
+      addBoxes(w.pageNumber, pm.boxes);
+      if (pm.idLike) {
+        keptLocal.push({ page: w.pageNumber, reasons: pm.reasons });
         read.push({
           pageNumber: w.pageNumber,
-          text: w.textLayer ?? "",
-          markdown: w.textLayer ?? "",
-          method: "TEXT_LAYER",
-          language: detectPageLanguage(w.textLayer ?? ""),
-          blocks: [],
+          text: pm.text,
+          markdown: pm.text,
+          method: "LOCAL_OCR",
+          language: detectPageLanguage(pm.text),
+          blocks: pm.lines,
         });
       } else {
-        needOcr.push(w);
+        toSend.push({
+          pageNumber: w.pageNumber,
+          // Re-encoded: nothing of the original file (metadata, hidden chunks) goes along.
+          png: await cleanPng(await blackout(w.png, pm.boxes)),
+          fakeText:
+            w.fakeText === undefined
+              ? undefined
+              : maskAadhaar(w.fakeText, { identityDocument: false }).text,
+        });
       }
     }
-    if (needOcr.length) {
+    if (toSend.length) {
       if (!deps.reader?.configured) {
         await setState(
           deps,
@@ -503,54 +599,70 @@ export async function processDocument(
         );
         return "WAITING_READER";
       }
-      for (let i = 0; i < needOcr.length; i += 10) {
-        const part = needOcr.slice(i, i + 10);
+      for (let i = 0; i < toSend.length; i += 10) {
+        const part = toSend.slice(i, i + 10);
         const pages = part.map((p) => p.pageNumber);
-        const input =
-          doc.contentType === "application/pdf"
+        const texts = part.every((p) => p.fakeText !== undefined)
+          ? part.map((p) => p.fakeText!)
+          : null;
+        const input: ReadInput =
+          part.length === 1
             ? {
-                bytes: await pdfPart(bytes, pages, options.password),
-                contentType: "application/pdf",
+                bytes: texts ? pngWithText(part[0]!.png, texts) : part[0]!.png,
+                contentType: "image/png",
                 pages,
               }
             : {
-                bytes: part.length === 1 && part[0]!.png ? part[0]!.png : bytes,
-                contentType: part[0]!.png ? "image/png" : doc.contentType,
+                bytes: texts
+                  ? await pdfWithText(await pdfFromImages(part.map((p) => p.png)), texts)
+                  : await pdfFromImages(part.map((p) => p.png)),
+                contentType: "application/pdf",
                 pages,
               };
-        // The FAKE reader reads text embedded in the original test file.
-        const res = await deps.reader.read(
-          deps.reader.method === "FAKE" ? { ...input, bytes } : input,
-          async (n) => setState(deps, orgId, doc!.id, { pagesDone: done.size + read.length + n }),
+        const res = await deps.reader.read(input, async (n) =>
+          setState(deps, orgId, doc!.id, { pagesDone: done.size + read.length + n }),
         );
         read.push(...res);
       }
     }
 
-    // 4. Mask Aadhaar in the text and on the images; keep boxes for the masked copy.
-    const identityGuess = read.some(
-      (p) =>
-        /aadhaa?r|आधार|government of india|भारत सरकार/i.test(p.text) &&
-        /\d{4}\s?\d{4}\s?\d{4}/.test(standardDigits(p.text)),
-    );
-    const boxesByPage = new Map<number, Box[]>();
-    let aadhaarFound = 0;
+    // 4. Second safety net: mask again what came back (text and boxes).
+    const identityGuess =
+      keptLocal.length > 0 ||
+      read.some(
+        (p) =>
+          /aadhaa?r|आधार|government of india|भारत सरकार/i.test(p.text) &&
+          /\d{4}\s?\d{4}\s?\d{4}/.test(standardDigits(p.text)),
+      );
     const masked = read.map((p) => {
       const t = maskAadhaar(p.text, { identityDocument: identityGuess });
       const md = maskAadhaar(p.markdown, { identityDocument: identityGuess });
       const last4s = [...t.text.matchAll(/XXXX-XXXX-(\d{4})/g)].map((m) => m[1]!);
-      aadhaarFound += t.count;
-      if (t.count) boxesByPage.set(p.pageNumber, aadhaarBoxes(p, last4s));
-      const textStandard = standardDigits(t.text);
-      return { ...p, text: t.text, markdown: md.text, textStandard };
+      aadhaarFound += last4s.length;
+      if (p.method !== "TEXT_LAYER") addBoxes(p.pageNumber, aadhaarBoxes(p, last4s));
+      return {
+        ...p,
+        text: t.text,
+        markdown: md.text,
+        textStandard: standardDigits(t.text),
+        blocks: p.blocks.map((b) => ({ text: maskBlock(b.text), box: b.box })),
+      };
     });
-    // QR codes on page images of identity documents (or where an Aadhaar number was found).
-    if (identityGuess || aadhaarFound) {
-      for (const w of work.filter((x) => x.png)) {
-        for (const qr of await findQrCodes(w.png!)) {
-          boxesByPage.set(w.pageNumber, [...(boxesByPage.get(w.pageNumber) ?? []), qr.box]);
-        }
-      }
+
+    // A masked image for every page (black boxes over every masked area), stored encrypted.
+    const pageImages = new Map<number, Buffer>();
+    for (const w of work) {
+      const png = w.png ?? (isDocx ? await textPageImage(masked[0]?.text ?? "") : null);
+      if (png)
+        pageImages.set(
+          w.pageNumber,
+          await cleanPng(await blackout(png, boxesByPage.get(w.pageNumber) ?? [])),
+        );
+    }
+    const imageKey = (n: number) => `orgs/${orgId}/documents/${doc!.id}/pages/${n}.png`;
+    for (const p of masked) {
+      const img = pageImages.get(p.pageNumber);
+      if (img) await putEncrypted(deps, orgId, imageKey(p.pageNumber), img);
     }
     await deps.db.withOrg(orgId, async (tx) => {
       for (const p of masked) {
@@ -566,49 +678,30 @@ export async function processDocument(
             method: p.method,
             language: p.language,
             maskedBoxes: (boxesByPage.get(p.pageNumber) ?? []) as unknown as Prisma.InputJsonValue,
+            imageKey: pageImages.has(p.pageNumber) ? imageKey(p.pageNumber) : null,
+            blocks: p.blocks as unknown as Prisma.InputJsonValue,
           },
           update: {},
         });
       }
     });
 
-    // The masked copy people view and download; the unmasked original goes unless kept.
-    const anyBoxes = [...boxesByPage.values()].some((b) => b.length);
+    // The copy people view and download is ALWAYS generated from the masked page images, never
+    // the original file. The unmasked original is deleted when anything was masked, unless
+    // the company keeps originals (with a reason).
+    const anyMasked = [...boxesByPage.values()].some((b) => b.length) || aadhaarFound > 0;
     let maskedKey = doc.maskedKey;
     let originalKey = doc.originalKey;
-    if (!maskedKey) {
-      if (anyBoxes || options.password) {
-        const images: Buffer[] = [];
-        if (doc.contentType === "application/pdf") {
-          const pngs = await renderPdfPages(
-            bytes,
-            options.password,
-            work.map((w) => w.pageNumber),
-          );
-          for (const [i, png] of pngs.entries())
-            images.push(await blackout(png, boxesByPage.get(i + 1) ?? []));
-        } else {
-          for (const w of work)
-            if (w.png) images.push(await blackout(w.png, boxesByPage.get(w.pageNumber) ?? []));
-        }
-        if (images.length) {
-          const key = `orgs/${orgId}/documents/${doc.id}/masked`;
-          const pdf = await pdfFromImages(images);
-          await deps.store.put(
-            key,
-            await deps.db.withOrg(orgId, (tx) => deps.encryption.encryptBytes(tx, orgId, pdf)),
-          );
-          maskedKey = key;
-          if (anyBoxes && !cfg.keepOriginals && originalKey) {
-            await deps.store.remove(originalKey);
-            originalKey = null;
-          }
-        } else {
-          maskedKey = originalKey;
-        }
-      } else {
-        maskedKey = originalKey;
-      }
+    if (!maskedKey || maskedKey === originalKey) {
+      const images = work.map((w) => pageImages.get(w.pageNumber)).filter((x): x is Buffer => !!x);
+      if (!images.length) throw new Error("no page images");
+      const key = `orgs/${orgId}/documents/${doc.id}/masked`;
+      await putEncrypted(deps, orgId, key, await pdfFromImages(images));
+      maskedKey = key;
+    }
+    if ((anyMasked || keptLocal.length) && !cfg.keepOriginals && originalKey) {
+      await deps.store.remove(originalKey);
+      originalKey = null;
     }
     const languages = [...new Set(masked.map((p) => p.language))];
     const flags = new Set(doc.flags);
@@ -624,9 +717,18 @@ export async function processDocument(
           flags: [...flags],
           pagesDone: work.length,
           stage: "CLASSIFYING",
-          sensitivity: aadhaarFound ? "PERSONAL" : doc!.sensitivity,
+          sensitivity: keptLocal.length
+            ? "IDENTITY"
+            : aadhaarFound && doc!.sensitivity === "NORMAL"
+              ? "PERSONAL"
+              : doc!.sensitivity,
         },
       });
+      if (keptLocal.length)
+        await activity(tx, doc!, "KEPT_LOCAL", {
+          pages: keptLocal.map((k) => k.page),
+          reasons: [...new Set(keptLocal.flatMap((k) => k.reasons))],
+        });
       if (aadhaarFound)
         await activity(tx, doc!, "AADHAAR_MASKED", {
           count: aadhaarFound,
@@ -653,7 +755,7 @@ export async function processDocument(
 
     return await understand(deps, orgId, doc.id);
   } catch (error) {
-    if (error instanceof ReaderUnavailable) {
+    if (error instanceof ReaderUnavailable || error instanceof LocalOcrUnavailable) {
       await setState(deps, orgId, documentId, { stage: "WAITING_READER" });
       return "WAITING_READER";
     }

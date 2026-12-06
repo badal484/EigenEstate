@@ -1,6 +1,7 @@
 import { type AdvisorConfig, embeddingsFromConfig, modelFromConfig } from "@eigen/agent";
 import { type Db, type EncryptionService } from "@eigen/db";
 import { createFakeDocumentModel } from "./fake-model.ts";
+import { localOcrFromEnv } from "./local-ocr.ts";
 import type { DocumentDeps } from "./pipeline.ts";
 import { type DocumentReader, fakeReader, sarvamReader } from "./reader.ts";
 import { scannerFromEnv } from "./scanner.ts";
@@ -15,6 +16,8 @@ export interface DocumentConfig extends AdvisorConfig {
   CLAMAV_HOST: string;
   CLAMAV_PORT: number;
   DOCUMENT_READER: "auto" | "sarvam" | "fake" | "none";
+  DOCUMENT_LOCAL_OCR: "auto" | "tesseract" | "fake" | "none";
+  TESSERACT_PATH: string;
   SARVAM_API_KEY?: string;
   S3_BUCKET?: string;
   S3_REGION: string;
@@ -58,6 +61,7 @@ export function documentDepsFromEnv(
     store: fileStoreFromEnv(env),
     scanner: scannerFromEnv(env),
     reader: readerFromEnv(env),
+    localOcr: localOcrFromEnv(env),
     model: realModel ? modelFromConfig(env) : createFakeDocumentModel(),
     embeddings: embeddingsFromConfig(env),
     usdToInr: env.ADVISOR_USD_INR_RATE,

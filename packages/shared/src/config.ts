@@ -150,6 +150,14 @@ const documents = {
   CLAMAV_PORT: portSchema(3310),
   /** "sarvam" reads scans with Sarvam Document AI (needs SARVAM_API_KEY); "fake" for tests. */
   DOCUMENT_READER: z.enum(["auto", "sarvam", "fake", "none"]).default("auto"),
+  /**
+   * The local first pass on our own server that finds Aadhaar numbers and QR codes BEFORE any
+   * outside reader sees a scanned page. "tesseract" (English + Hindi) is required in production;
+   * "auto" uses Tesseract when it is installed and FAKE (tests and development) otherwise.
+   * Without one, scanned pages wait: nothing unmasked is sent.
+   */
+  DOCUMENT_LOCAL_OCR: z.enum(["auto", "tesseract", "fake", "none"]).default("auto"),
+  TESSERACT_PATH: z.string().default("tesseract"),
   /** Signs evidence-pack manifests (HMAC-SHA256). */
   EVIDENCE_SIGNING_KEY: secret.default("local-dev-only-evidence-signing-key-0123456789"),
   /** Signs short-lived document download links. */
@@ -162,10 +170,17 @@ function refineDocuments(
     DOCUMENT_STORAGE: string;
     DOCUMENT_SCANNER: string;
     DOCUMENT_READER: string;
+    DOCUMENT_LOCAL_OCR: string;
   },
   ctx: z.RefinementCtx,
 ) {
   if (env.NODE_ENV !== "production") return;
+  if (env.DOCUMENT_LOCAL_OCR !== "tesseract")
+    ctx.addIssue({
+      code: "custom",
+      path: ["DOCUMENT_LOCAL_OCR"],
+      message: "Production needs the local Tesseract pass (DOCUMENT_LOCAL_OCR=tesseract)",
+    });
   if (env.DOCUMENT_SCANNER !== "clamav")
     ctx.addIssue({
       code: "custom",

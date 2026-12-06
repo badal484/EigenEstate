@@ -182,9 +182,18 @@ repository. `.env.example` lists every setting with a safe placeholder.
 - [ ] ⚖️ **Lawyer: the due-diligence notice** ("This shows what the documents say. It is not a
       legal opinion…") in English and Hindi, and the Aadhaar masking approach (first 8 digits
       and the QR hidden; unmasked originals deleted). → [ADR 0046](adr/0046-document-pipeline-order-and-quote-rule.md)
-- [ ] ⚖️ **Lawyer: the OCR provider sees pages before masking**. Confirm this is acceptable
-      under the DPDP Act and say so in the privacy notice.
-      → [Architecture: documents](architecture.md#documents-and-deadlines-prompt-8)
+- [ ] **Install Tesseract on the API and worker servers** (`apt install tesseract-ocr
+      tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It finds and
+      blacks out Aadhaar numbers and QR codes on our own server before Sarvam sees a page;
+      production refuses to start without it, and without it scans wait.
+      → [ADR 0050](adr/0050-local-aadhaar-pass-before-outside-ocr.md)
+- [ ] **Ask Sarvam for a written zero-retention, no-training agreement** for Document AI (they
+      only ever get masked pages now, but they still keep files about 8 days by default). Keep
+      the signed copy with the company records.
+      → [Architecture: OCR provider](architecture.md#ocr-provider-and-personal-data)
+- [ ] ⚖️ **Lawyer: the OCR provider receives masked pages** (identity cards are never sent).
+      Confirm this is acceptable under the DPDP Act and Aadhaar rules and say so in the privacy
+      notice. → [Architecture: OCR provider](architecture.md#ocr-provider-and-personal-data)
 - [ ] **Chartered accountant: GST (18%) and TDS (2%) on brokerage** are shown as estimates only;
       confirm the rates and the new Income-tax Act 2025 names. → [Legal rules](legal-rules.md)
 - [ ] **Decide document settings** (Document settings page): monthly page allowance, how long

@@ -3092,6 +3092,8 @@ enum DocumentReadMethod {
   TEXT_LAYER
   SARVAM
   FAKE
+  /// Read only on our own server (identity-looking pages never go to an outside reader).
+  LOCAL_OCR
 }
 
 enum ExtractedFieldStatus {
@@ -3220,6 +3222,10 @@ model DocumentPage {
   language       String
   /// Boxes of masked areas on the page image ({x1,y1,x2,y2} scaled 0..1).
   maskedBoxes    Json               @default("[]") @map("masked_boxes")
+  /// The masked page image (encrypted in the file store); never the unmasked page.
+  imageKey       String?            @map("image_key")
+  /// Masked text blocks with their boxes ({text, box}), to show a quote on the image.
+  blocks         Json               @default("[]")
   createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 

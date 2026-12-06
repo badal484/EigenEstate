@@ -1,4 +1,5 @@
 import { standardDigits } from "@eigen/shared";
+import { embeddedFakeText } from "./fake-text.ts";
 import type { Box } from "./image.ts";
 
 /**
@@ -6,8 +7,9 @@ import type { Box } from "./image.ts";
  * Document AI over HTTP for scans and Indian languages, FAKE for tests and demos (reads text
  * embedded in the test files). The reader is chosen per page.
  *
- * Privacy: the OCR provider sees the page image BEFORE our Aadhaar masking (the number has to
- * be read before it can be found). docs/architecture.md records each provider's retention terms.
+ * Privacy: an outside reader only ever receives pages AFTER the local first pass
+ * (local-ocr.ts) blacked out Aadhaar numbers and QR codes; identity-looking pages are read on
+ * our own server and never sent. docs/architecture.md records each provider's retention terms.
  */
 
 export interface ReadBlock {
@@ -19,7 +21,7 @@ export interface ReadPage {
   pageNumber: number;
   text: string;
   markdown: string;
-  method: "TEXT_LAYER" | "SARVAM" | "FAKE";
+  method: "TEXT_LAYER" | "SARVAM" | "FAKE" | "LOCAL_OCR";
   language: string;
   blocks: ReadBlock[];
 }
@@ -95,53 +97,42 @@ export function markdownToText(md: string): string {
 
 // ------------------------------------------------------------------ FAKE
 
-/** Text embedded in test files: PNG tEXt "eigen-fake-text" or PDF keywords. JSON: string[] (pages). */
-export function embeddedFakeText(bytes: Uint8Array): string[] | null {
-  const buf = Buffer.from(bytes);
-  const marker = "eigen-fake-text";
-  const at = buf.indexOf(marker);
-  if (at < 0) return null;
-  // PNG tEXt: keyword\0text ; PDF keywords: eigen-fake-text:<base64>
-  const rest = buf.subarray(at + marker.length, at + marker.length + 400_000).toString("latin1");
-  const m = /^[\0:]([A-Za-z0-9+/=]+)/.exec(rest);
-  if (!m) return null;
-  try {
-    const pages = JSON.parse(Buffer.from(m[1]!, "base64").toString("utf8")) as unknown;
-    return Array.isArray(pages) ? pages.map(String) : null;
-  } catch {
-    return null;
-  }
-}
-
 export interface FakeReader extends DocumentReader {
   /** Pages read so far (to prove caching and "never read twice"). */
   calls: number;
   /** Simulate rate limits / outages. */
   failNext: number;
+  /** Everything it was sent (tests prove what an outside reader would have seen). */
+  inputs: ReadInput[];
 }
 
-export function fakeReader(): FakeReader {
+export function fakeReader(options: { method?: "SARVAM" | "FAKE" } = {}): FakeReader {
   const r: FakeReader = {
-    method: "FAKE",
+    method: options.method ?? "FAKE",
     configured: true,
     calls: 0,
     failNext: 0,
+    inputs: [],
     async read(input, onProgress) {
       if (r.failNext > 0) {
         r.failNext--;
         throw new ReaderUnavailable("fake reader busy", 1);
       }
+      r.inputs.push(input);
       const texts = embeddedFakeText(input.bytes) ?? [];
+      // A part made for the reader carries one text per page sent (in order); a whole test
+      // file carries all its pages.
+      const positional = texts.length === input.pages.length;
       const out: ReadPage[] = [];
       for (const [i, p] of input.pages.entries()) {
         r.calls++;
-        const text = texts[p - 1] ?? "";
+        const text = (positional ? texts[i] : texts[p - 1]) ?? "";
         const lines = text.split("\n");
         out.push({
           pageNumber: p,
           text,
           markdown: text,
-          method: "FAKE",
+          method: r.method,
           language: detectPageLanguage(text),
           // One block per line, stacked down the page (so masking boxes are realistic).
           blocks: lines.map((line, n) => ({

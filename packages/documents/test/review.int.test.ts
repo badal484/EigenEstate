@@ -13,6 +13,7 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 import {
   createFakeDocumentModel,
   type DocumentDeps,
+  fakeLocalOcr,
   fakeReader,
   fakeScanner,
   localFileStore,
@@ -38,6 +39,7 @@ beforeAll(async () => {
     store: localFileStore(dir),
     scanner: fakeScanner(),
     reader: fakeReader(),
+    localOcr: fakeLocalOcr(),
     model: createFakeDocumentModel(),
     embeddings: createFakeEmbeddings(),
     usdToInr: 85,

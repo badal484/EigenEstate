@@ -50,6 +50,7 @@ const prodSecrets = {
   // Production documents: S3 and ClamAV (the fake scanner and local folder are refused).
   DOCUMENT_STORAGE: "s3",
   DOCUMENT_SCANNER: "clamav",
+  DOCUMENT_LOCAL_OCR: "tesseract",
 };
 
 describe(".env.example", () => {
@@ -113,6 +114,10 @@ describe("api config per environment", () => {
     );
     expect(() => parseEnv(apiEnvSchema, { ...prod, DOCUMENT_STORAGE: "local" })).toThrow(
       /DOCUMENT_STORAGE/,
+    );
+    // Scans are never sent out without the local Aadhaar pass.
+    expect(() => parseEnv(apiEnvSchema, { ...prod, DOCUMENT_LOCAL_OCR: "auto" })).toThrow(
+      /DOCUMENT_LOCAL_OCR/,
     );
     expect(() =>
       parseEnv(apiEnvSchema, {

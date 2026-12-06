@@ -421,12 +421,55 @@ flowchart LR
 
 ### OCR provider and personal data
 
-The OCR provider (Sarvam Document AI) **sees each page before masking**: masking needs the text
-it returns. Only scanned pages go there; digital PDFs are read from their text layer on our own
-servers. Sarvam keeps jobs and their files for about **8 days** and we found **no written "no training" promise** (checked 5 December 2026,
-[Sarvam Document AI docs](https://docs.sarvam.ai/)). Re-check their terms before go-live and
-every six months; the lawyer item in the launch checklist covers the privacy notice. Without a
-key, scanned pages are not read in production (`DOCUMENT_READER=none`).
+**Outside providers receive masked pages only** (Prompt 8 follow-up, ADR 0050):
+
+1. **Digital pages** are read from the PDF text layer on our own servers; Aadhaar numbers in
+   that text are masked before anything else reads it. They are never sent out.
+2. **Scanned pages and photos** first go through the **local pass** on our own server
+   (`packages/documents/src/local-ocr.ts`). Tesseract (English and Hindi, self-hosted) reads the
+   page ONLY to find:
+   - Aadhaar numbers: 12 digits, the Verhoeff check, a keyword nearby;
+   - Aadhaar QR codes (jsQR).
+   Those areas are blacked out, and the page is re-encoded so nothing of the original file
+   travels with it. Only that masked image goes to Sarvam.
+3. **Identity-looking pages are never sent.** A page is identity-looking when it has:
+   - the UIDAI / Government of India layout with an Aadhaar-shaped number;
+   - an Aadhaar QR code; or
+   - an Aadhaar-shaped number the local pass is unsure about (it passes the check with no
+     keyword, or has a keyword but fails the check).
+   Such a page is read by Tesseract here (method `LOCAL_OCR`). The document becomes IDENTITY,
+   and the activity log records `KEPT_LOCAL` with the pages and reasons.
+4. **Second safety net:** the text Sarvam returns is masked again, and any number it still finds
+   is boxed on the page image.
+5. **Fail closed:** without the local pass (`DOCUMENT_LOCAL_OCR`), scanned pages wait
+   (`NO_LOCAL_OCR`). Production refuses to start without `DOCUMENT_LOCAL_OCR=tesseract`.
+
+Tesseract reads Latin and Devanagari. Aadhaar letters and cards print the number in Latin
+digits under an English/Hindi header, so the pass covers them in every state. Text in other
+scripts is not needed for this pass; Sarvam reads it from the masked image.
+
+Sarvam keeps jobs and their files for about **8 days**, and we found **no written "no training"
+promise** (checked 5 December 2026, [Sarvam Document AI docs](https://docs.sarvam.ai/)).
+
+- Before go-live, ask Sarvam for a written zero-retention, no-training agreement (launch
+  checklist).
+- Re-check their terms every six months.
+
+Without a key, scanned pages are not read in production (`DOCUMENT_READER=none`).
+
+### Page images and originals
+
+Every page has a **masked page image** (`document_pages.image_key`, encrypted). Black boxes
+cover every masked area, including those from the second safety net. The page's masked text
+blocks and their boxes are stored with it (`blocks`), so the screen can highlight a quote on
+the image.
+
+The copy people view and download is **always generated** from those images, never the
+original file. The unmasked original is deleted when anything was masked, unless the company
+turned on "keep originals" with a reason.
+
+Even then, only someone with `documents.view_identity` can open the original. Every such view
+is written to the document's activity and the audit log.
 
 ## The five sync rules
 

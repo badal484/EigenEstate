@@ -187,6 +187,7 @@ describe("security", () => {
         ADVISOR_MODEL_PROVIDER: "auto",
         DOCUMENT_STORAGE: "s3",
         DOCUMENT_SCANNER: "clamav",
+        DOCUMENT_LOCAL_OCR: "tesseract",
         EVIDENCE_SIGNING_KEY: "a-real-production-evidence-key-0123456789",
         DOCUMENT_LINK_SECRET: "a-real-production-link-secret-0123456789",
       },
