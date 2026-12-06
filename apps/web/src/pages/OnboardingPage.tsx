@@ -34,7 +34,7 @@ function Steps({ current }: { current: (typeof STEPS)[number] }) {
           aria-current={s === current ? "step" : undefined}
           className={
             s === current
-              ? "rounded-full bg-primary px-3 py-1 text-white"
+              ? "rounded-full bg-primary px-3 py-1 text-on-primary"
               : "rounded-full bg-surface-200 px-3 py-1 text-ink-muted "
           }
         >

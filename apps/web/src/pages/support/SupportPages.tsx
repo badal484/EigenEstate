@@ -38,7 +38,7 @@ export function TicketsPage() {
           can("support.tickets.create") ? (
             <Link
               to="/support/new"
-              className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-white"
+              className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-on-primary"
             >
               {t("support.tickets.new")}
             </Link>

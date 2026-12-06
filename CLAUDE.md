@@ -61,6 +61,20 @@ The owner is non-technical: work independently, make sensible decisions, record 
   calling window, Aadhaar masking, the quote rule, the grounding check, payment correctness or
   security.
 
+## UI & design system rules (UI Refresh)
+
+- **Tokens only**: never hard-code hex colours, pixel sizes, or font names in UI components.
+  Every colour, spacing, radius, shadow, and font comes from `brand/tokens.json` via
+  `packages/ui/src/tokens.css` (`pnpm brand:build`, checked in CI with `pnpm brand:check`).
+  ESLint (`eigen/no-arbitrary-tailwind-values`) blocks `[#...]` and `[...px]` in `className`.
+- **Shared primitives**: use components from `@eigen/ui` (`packages/ui`) and icons from
+  `lucide-react` (1.5px stroke).
+- **Both themes & both densities**: every screen works in light (`:root`) and dark
+  (`[data-theme="dark"]`) modes, and keeps dense app spacing (`space-4`–`space-8`, `row-height`
+  44px) separate from spacious marketing website spacing (`apps/site`, `space-12`–`space-24`).
+- **Keep test selectors & text unchanged**: never change `data-testid`, accessible roles/labels,
+  or existing English/Hindi copy unless adding genuinely new UI chrome through i18n.
+
 ## Marketing website honesty rules (Prompt 11B)
 
 - **No fake social proof**: never add fake testimonials, reviews, customer logos, star ratings,

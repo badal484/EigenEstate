@@ -379,6 +379,13 @@ The public marketing website (`apps/site`) is a static Astro site in English and
 - Build static output: `pnpm --filter @eigen/site build` (outputs to `apps/site/dist/`)
 - Run unit tests: `pnpm --filter @eigen/site test`
 
+## Brand & design tokens (`brand/tokens.json` & `@eigen/ui`)
+
+All colours, fonts, spacing, radii, shadows, and control sizes come from `brand/tokens.json`:
+
+- Edit `brand/tokens.json`, then run `pnpm brand:build` to regenerate `packages/ui/src/tokens.css` (`pnpm brand:check` verifies it is up to date in CI).
+- Shared accessible React primitives live in `packages/ui` (`@eigen/ui`); inspect every component in light/dark and EN/HI at `/dev/ui` in local development (`pnpm dev`).
+
 ## Troubleshooting
 
 - **"Invalid configuration. Fix these environment variables"**: a value in `.env` is missing or

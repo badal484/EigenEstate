@@ -58,6 +58,7 @@ for (const group of raw.type.groups) {
     }
     if (style.name === "overline") {
       props.push("  text-transform: uppercase;");
+      props.push("  text-decoration: none;");
     }
     if (style.name === "data") {
       props.push("  font-variant-numeric: tabular-nums;");

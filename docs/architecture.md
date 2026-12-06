@@ -36,7 +36,9 @@ flowchart LR
 ```
 
 Shared code: `packages/shared` (types, Zod schemas, error codes, money/time/phone/locale helpers,
-log redaction) and `packages/db` (Prisma schema, migrations, `withOrg`, outbox helpers).
+log redaction), `packages/db` (Prisma schema, migrations, `withOrg`, outbox helpers), and
+`packages/ui` (`@eigen/ui` design tokens generated from `brand/tokens.json` via `pnpm brand:build`
+plus shared accessible React primitives used across `apps/web` and `apps/site`).
 
 The public marketing website (`apps/site`) is a standalone Astro static site deployed to its own S3
 bucket + CloudFront distribution (`infra/terraform/site.tf`) at the root domain, while the product

@@ -120,7 +120,7 @@ export function NotificationBell() {
           <span
             aria-hidden="true"
             data-testid="bell-count"
-            className="ml-1 rounded-full bg-danger px-1.5 text-xs font-semibold text-white"
+            className="ml-1 rounded-pill border border-danger/30 bg-danger-soft px-1.5 caption font-semibold text-danger tabular-nums"
           >
             {unread > 99 ? "99+" : unread}
           </span>

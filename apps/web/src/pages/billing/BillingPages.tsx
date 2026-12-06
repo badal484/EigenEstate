@@ -489,7 +489,7 @@ export function PayPage() {
           {p.status === "FAILED" && <Alert tone="error">{t("billing.pay.failed")}</Alert>}
           <a
             href={p.linkUrl}
-            className="inline-flex w-fit rounded-md bg-primary px-4 py-2 font-medium text-white hover:bg-primary"
+            className="inline-flex w-fit rounded-md bg-primary px-4 py-2 font-medium text-on-primary hover:bg-primary"
           >
             {t("billing.pay.open")}
           </a>

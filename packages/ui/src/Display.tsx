@@ -169,7 +169,7 @@ export function Banner({
       <div className="flex items-start gap-2.5 min-w-0">
         <Icon className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
         <div className="min-w-0">
-          {title ? <span className="body-strong mr-1.5">{title}</span> : null}
+          {title ? <strong className="font-semibold mr-2">{title}</strong> : null}
           <span>{children}</span>
         </div>
       </div>

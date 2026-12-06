@@ -8,3 +8,4 @@ CLAUDE.local.md
 packages/shared/data
 apps/site/.astro
 apps/site/public/widget
+packages/ui/src/tokens.css

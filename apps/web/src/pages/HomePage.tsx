@@ -135,7 +135,7 @@ function Checklist() {
               ) : item.status === "TODO" && CHECKLIST_LINKS[item.key] ? (
                 <Link
                   to={CHECKLIST_LINKS[item.key]!}
-                  className="rounded-md bg-primary px-3 py-1 text-sm font-medium text-white hover:bg-primary focus-visible:outline-2 focus-visible:outline-focus-ring"
+                  className="rounded-md bg-primary px-3 py-1 text-sm font-medium text-on-primary hover:bg-primary focus-visible:outline-2 focus-visible:outline-focus-ring"
                 >
                   {t("home.checklist.start")}
                 </Link>

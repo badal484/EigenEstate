@@ -205,15 +205,12 @@ export function AppLayout() {
 
             <div className="flex items-center gap-space-2">
               {can("voice.test") ? (
-                <Button
-                  variant="brand"
-                  size="sm"
-                  className="hidden sm:inline-flex"
-                  onClick={() => navigate("/voice/talk")}
-                >
-                  <Sparkles className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                  <span>{t("nav.talk")}</span>
-                </Button>
+                <span className="hidden sm:inline-flex">
+                  <Button variant="brand" size="sm" onClick={() => navigate("/voice/talk")}>
+                    <Sparkles className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                    <span>{t("nav.talk")}</span>
+                  </Button>
+                </span>
               ) : null}
               <HelpButton />
               <NotificationBell />
