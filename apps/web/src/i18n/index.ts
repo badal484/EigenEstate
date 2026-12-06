@@ -1,5 +1,4 @@
 import i18n from "i18next";
-import LanguageDetector from "i18next-browser-languagedetector";
 import { initReactI18next } from "react-i18next";
 import { DEFAULT_LOCALE, isSupportedLocale, type Locale, LOCALE_CODES } from "@eigen/shared";
 import type en from "../locales/en.json";
@@ -17,6 +16,13 @@ export const resources = Object.fromEntries(
 
 export const LANGUAGE_STORAGE_KEY = "eigen.language";
 
+/**
+ * The app's own screens are English only (owner decision, ADR 0064). The translation files stay
+ * (tests and a later switch-back), but nobody can pick another screen language. Customers still
+ * get messages and calls in their own language (contacts.preferred_locale).
+ */
+export const APP_UI_LOCALE: Locale = "en";
+
 export function currentLocale(): Locale {
   const lng = i18n.resolvedLanguage ?? i18n.language;
   return isSupportedLocale(lng) ? lng : DEFAULT_LOCALE;
@@ -27,22 +33,16 @@ export async function initI18n(options: { lng?: Locale } = {}) {
     if (options.lng) await i18n.changeLanguage(options.lng);
     return i18n;
   }
-  const instance = options.lng ? i18n : i18n.use(LanguageDetector);
-  await instance.use(initReactI18next).init({
+  await i18n.use(initReactI18next).init({
     resources,
     showSupportNotice: false,
-    lng: options.lng,
+    lng: options.lng ?? APP_UI_LOCALE,
     supportedLngs: LOCALE_CODES,
     nonExplicitSupportedLngs: true,
     load: "languageOnly",
     fallbackLng: DEFAULT_LOCALE,
     interpolation: { escapeValue: false },
     returnNull: false,
-    detection: {
-      order: ["localStorage", "navigator"],
-      lookupLocalStorage: LANGUAGE_STORAGE_KEY,
-      caches: ["localStorage"],
-    },
   });
   // Keep <html lang> correct (screen readers, fonts) and remember the choice.
   const onLanguage = (lng: string) => {

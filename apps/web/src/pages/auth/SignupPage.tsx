@@ -1,15 +1,13 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Trans, useTranslation } from "react-i18next";
-import { type Locale, SUPPORTED_LOCALES } from "@eigen/shared";
 import {
   GoogleButton,
   GoogleProblem,
   googleStartUrl,
 } from "../../components/auth/GoogleSignIn.tsx";
 import { AuthHeading } from "../../components/layout/AuthLayout.tsx";
-import { Alert, Checkbox, Select } from "../../components/ui/index.ts";
-import { currentLocale } from "../../i18n/index.ts";
+import { Alert, Checkbox } from "../../components/ui/index.ts";
 
 export const LEGAL_LINKS = {
   terms: "https://github.com/badal484/EigenEstate/blob/main/docs/legal/terms.md",
@@ -56,7 +54,6 @@ export function SignupPage() {
   const { t } = useTranslation();
   const [params] = useSearchParams();
   const next = params.get("next");
-  const [locale, setLocale] = useState<Locale>(currentLocale());
   const [accept, setAccept] = useState(false);
   const [mustAccept, setMustAccept] = useState(false);
   return (
@@ -65,15 +62,9 @@ export function SignupPage() {
       <div className="flex flex-col gap-4">
         <GoogleProblem />
         {mustAccept && !accept && <Alert tone="error">{t("auth.signup.mustAccept")}</Alert>}
-        <Select
-          label={t("auth.fields.language")}
-          value={locale}
-          onChange={(e) => setLocale(e.target.value as Locale)}
-          options={SUPPORTED_LOCALES.map((l) => ({ value: l.code, label: l.nativeName }))}
-        />
         <AcceptTerms checked={accept} onChange={setAccept} />
         <GoogleButton
-          url={googleStartUrl({ intent: "signup", next, locale, termsAccepted: accept })}
+          url={googleStartUrl({ intent: "signup", next, termsAccepted: accept })}
           label={t("auth.google.signUp")}
           disabled={!accept}
           onBlocked={() => setMustAccept(true)}

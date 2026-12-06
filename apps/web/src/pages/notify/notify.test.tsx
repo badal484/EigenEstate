@@ -54,6 +54,8 @@ const notifications = { status: 200, body: { items: [], unread: 0 } };
 
 describe("notification hub screens", () => {
   it("the message log shows why a message was blocked, in Hindi", async () => {
+    // The app's screens are English only (ADR 0064); the Hindi file is still checked here.
+    await initI18n({ lng: "hi" });
     fakeApi({
       "GET /auth/session": {
         status: 200,

@@ -36,7 +36,7 @@
     "audit": "Audit log",
     "privacy": "ତଥ୍ୟ ଏବଂ ଗୋପନୀୟତା",
     "account": "My account",
-    "profile": "Profile and language",
+    "profile": "Profile",
     "sessions": "My sessions",
     "twoStep": "Two-step login",
     "platform": "Eigen Estate staff",
@@ -133,8 +133,7 @@
   "auth": {
     "fields": {
       "name": "Full name",
-      "email": "Email address",
-      "language": "Language"
+      "email": "Email address"
     },
     "linkMissing": "This link is incomplete. Open the link from your email again.",
     "login": {
@@ -360,7 +359,7 @@
   "account": {
     "title": "My account",
     "profile": {
-      "title": "Profile and language"
+      "title": "Profile"
     },
     "sessions": {
       "title": "My sessions",

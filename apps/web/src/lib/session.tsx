@@ -1,7 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, type ReactNode, useContext, useEffect } from "react";
 import type { Permission, SessionResponse } from "@eigen/shared";
-import { currentLocale, i18n } from "../i18n/index.ts";
 import { api, ApiError, setSessionEndedHandler } from "./api.ts";
 
 export const SESSION_KEY = ["session"] as const;
@@ -34,12 +33,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setSessionEndedHandler(() => void client.invalidateQueries({ queryKey: SESSION_KEY }));
     return () => setSessionEndedHandler(undefined);
   }, [client]);
-
-  // The person's own language setting wins over the browser's.
-  const userLocale = session?.user.locale;
-  useEffect(() => {
-    if (userLocale && userLocale !== currentLocale()) void i18n.changeLanguage(userLocale);
-  }, [userLocale]);
 
   const value: SessionState = {
     session,

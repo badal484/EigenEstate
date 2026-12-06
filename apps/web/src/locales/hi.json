@@ -36,7 +36,7 @@
     "audit": "ऑडिट लॉग",
     "privacy": "डेटा और गोपनीयता",
     "account": "मेरा खाता",
-    "profile": "प्रोफ़ाइल और भाषा",
+    "profile": "प्रोफ़ाइल",
     "sessions": "मेरे सत्र",
     "twoStep": "दो-चरणीय लॉगिन",
     "platform": "Eigen Estate स्टाफ़",
@@ -133,8 +133,7 @@
   "auth": {
     "fields": {
       "name": "पूरा नाम",
-      "email": "ईमेल पता",
-      "language": "भाषा"
+      "email": "ईमेल पता"
     },
     "linkMissing": "यह लिंक अधूरा है। अपने ईमेल से लिंक फिर से खोलें।",
     "login": {
@@ -360,7 +359,7 @@
   "account": {
     "title": "मेरा खाता",
     "profile": {
-      "title": "प्रोफ़ाइल और भाषा"
+      "title": "प्रोफ़ाइल"
     },
     "sessions": {
       "title": "मेरे सत्र",

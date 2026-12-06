@@ -58,12 +58,14 @@ describe("signed out", () => {
     go.mockRestore();
   });
 
-  it("the login page works in Hindi", async () => {
+  it("the screens are always in English, even for a Hindi browser or a Hindi profile", async () => {
+    localStorage.setItem("i18nextLng", "hi");
+    localStorage.setItem("eigen.language", "hi");
     fakeApi({ "GET /auth/session": unauthenticated });
     renderApp("/login");
-    await userEvent.selectOptions(await screen.findByLabelText("Language"), "hi");
-    expect(await screen.findByRole("heading", { name: "लॉग इन करें" })).toBeInTheDocument();
-    expect(document.documentElement.lang).toBe("hi");
+    expect(await screen.findByRole("heading", { name: "Log in" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Language")).not.toBeInTheDocument();
+    expect(document.documentElement.lang).toBe("en");
   });
 });
 

@@ -9,7 +9,6 @@ import {
 } from "../../components/auth/GoogleSignIn.tsx";
 import { AuthHeading } from "../../components/layout/AuthLayout.tsx";
 import { Alert, Button, ErrorState, Spinner } from "../../components/ui/index.ts";
-import { currentLocale } from "../../i18n/index.ts";
 import { api, takeLinkToken } from "../../lib/api.ts";
 import { useAction, useDynamicT } from "../../lib/forms.ts";
 import { useSession } from "../../lib/session.tsx";
@@ -103,7 +102,6 @@ export function InvitePage() {
           url={googleStartUrl({
             intent: "signup",
             next: "/invite",
-            locale: currentLocale(),
             termsAccepted: accept,
           })}
           label={t("auth.google.signUp")}

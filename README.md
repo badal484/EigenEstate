@@ -110,7 +110,7 @@ app**. Leave the terminal open; press `Ctrl+C` to stop.
 | Test mailbox (Mailpit)       | http://localhost:8025                                                                            |
 | File storage (MinIO)         | http://localhost:9001 (user and password: `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` in `.env`) |
 
-Use the language menu at the top right to switch language, and the moon/sun button for dark
+The app's screens are in English only (ADR 0064). Use the moon/sun button for dark
 mode.
 
 ### 8. Try it: create an account and a company

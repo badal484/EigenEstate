@@ -335,6 +335,12 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       Workspace). Tell customers and partners before launch, or ask for another sign-in method
       later. → [ADR 0063](adr/0063-google-sign-in-only.md)
 
+### App screens in English only (ADR 0064)
+
+- [ ] **Confirm: team screens stay English only**: the app no longer offers a screen language;
+      buyers still get messages and AI calls in their own language. Say if you later want Hindi
+      screens back for your team. → [ADR 0064](adr/0064-app-screens-english-only.md)
+
 ## After launch (trimmed for the deadline)
 
 Not built now so the core can ship on time; the details are in [later.md](later.md).
