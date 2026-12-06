@@ -97,6 +97,9 @@ describe("api config per environment", () => {
     expect(() => parseEnv(apiEnvSchema, { ...prod, MASTER_KEY_PROVIDER: "env" })).toThrow(
       /MASTER_KEY_PROVIDER/,
     );
+    expect(() => parseEnv(apiEnvSchema, { ...prod, VOICE_SPEECH_PROVIDER: "fake" })).toThrow(
+      /VOICE_SPEECH_PROVIDER/,
+    );
     expect(() => parseEnv(apiEnvSchema, { ...prod, CORS_ORIGINS: "" })).toThrow(/CORS_ORIGINS/);
     expect(() => parseEnv(apiEnvSchema, { ...prod, CORS_ORIGINS: "*" })).toThrow(/CORS_ORIGINS/);
     expect(() => parseEnv(apiEnvSchema, { ...prod, ENABLE_DEMO_LOGIN: "true" })).toThrow(

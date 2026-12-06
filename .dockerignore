@@ -1,0 +1,16 @@
+node_modules
+.git
+.env
+.env.*
+!.env.example
+.data
+dist
+**/dist
+.venv
+**/.venv
+e2e
+evals
+fixtures
+load
+docs
+*.md

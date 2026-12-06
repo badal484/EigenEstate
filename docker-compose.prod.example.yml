@@ -1,0 +1,71 @@
+# Example production stack (Mumbai ap-south-1). Never put real secrets here; inject via
+# AWS Secrets Manager / SSM Parameter Store at runtime.
+services:
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    env_file:
+      - .env.prod
+    environment:
+      NODE_ENV: production
+      API_HOST: 0.0.0.0
+      API_PORT: 4000
+      MASTER_KEY_PROVIDER: kms
+      KMS_REGION: ap-south-1
+      COOKIE_SECURE: "true"
+      ENABLE_API_DOCS: "false"
+      ENABLE_DEMO_LOGIN: "false"
+      ENABLE_DEV_SIMULATOR: "false"
+      VOICE_SIMULATED_CALLS: "false"
+      DOCUMENT_SCANNER: clamav
+      DOCUMENT_STORAGE: s3
+      DOCUMENT_LOCAL_OCR: tesseract
+    depends_on:
+      clamav:
+        condition: service_started
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env.prod
+    environment:
+      NODE_ENV: production
+      MASTER_KEY_PROVIDER: kms
+      KMS_REGION: ap-south-1
+      ENABLE_DEMO_LOGIN: "false"
+      VOICE_SIMULATED_CALLS: "false"
+      DOCUMENT_SCANNER: clamav
+      DOCUMENT_STORAGE: s3
+      DOCUMENT_LOCAL_OCR: tesseract
+    depends_on:
+      clamav:
+        condition: service_started
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+
+  voice-agent:
+    build:
+      context: .
+      dockerfile: apps/voice-agent/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env.prod
+    environment:
+      API_BASE_URL: http://api:4000/api/v1
+
+  clamav:
+    image: clamav/clamav:1.4
+    restart: unless-stopped

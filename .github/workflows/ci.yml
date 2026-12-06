@@ -305,6 +305,27 @@ jobs:
             semgrep scan --config p/security-audit --config p/typescript --config p/python \
             --error --exclude node_modules --exclude .venv --exclude dist /src
 
+  container-scan:
+    name: Container image scan (Trivy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [api, worker, web, voice-agent]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build ${{ matrix.app }} image
+        run: docker build -f apps/${{ matrix.app }}/Dockerfile -t eigen-${{ matrix.app }}:ci .
+      - name: Scan ${{ matrix.app }} image with Trivy (HIGH, CRITICAL)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: eigen-${{ matrix.app }}:ci
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: HIGH,CRITICAL
+
   secret-scan:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-latest

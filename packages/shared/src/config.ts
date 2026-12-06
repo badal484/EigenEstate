@@ -232,7 +232,12 @@ function refineDocuments(
 
 /** Production never answers customers with the FAKE model (tests and demos only). */
 function refineAdvisorModel(
-  env: { NODE_ENV: string; ADVISOR_MODEL_PROVIDER: string; ANTHROPIC_API_KEY?: string },
+  env: {
+    NODE_ENV: string;
+    ADVISOR_MODEL_PROVIDER: string;
+    ANTHROPIC_API_KEY?: string;
+    VOICE_SPEECH_PROVIDER?: string;
+  },
   ctx: z.RefinementCtx,
 ) {
   if (env.NODE_ENV !== "production") return;
@@ -244,6 +249,13 @@ function refineAdvisorModel(
       code: "custom",
       path: ["ADVISOR_MODEL_PROVIDER"],
       message: "The FAKE model is for tests and demos; set ANTHROPIC_API_KEY in production",
+    });
+  }
+  if (env.VOICE_SPEECH_PROVIDER === "fake") {
+    ctx.addIssue({
+      code: "custom",
+      path: ["VOICE_SPEECH_PROVIDER"],
+      message: "The FAKE speech provider is for tests and demos only.",
     });
   }
 }
