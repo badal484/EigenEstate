@@ -707,7 +707,6 @@ export async function applyConfirmedField(
     }
     case "AGREEMENT_FOR_SALE.paymentPlan":
     case "ALLOTMENT_LETTER.paymentPlan": {
-      // The booking's schedule stays the one home; a difference is shown to a person.
       if (!booking) return;
       const row = field.value as {
         label?: string;
@@ -718,6 +717,37 @@ export async function applyConfirmedField(
       const lines = (booking.paymentSchedule ?? []) as unknown as Array<
         ScheduleLine & { percentBps?: number }
       >;
+      if (!lines.length) {
+        // The booking has no schedule of its own: the confirmed plan row (with a date) becomes
+        // the buyer's instalment. It is a Deadline like any other, so the payment reminders
+        // journey picks it up from the deadline.created event (keyed by deadline: once).
+        if (!row.dueDate) return;
+        const total = bookingTotal(booking);
+        const amount = row.amountMinor
+          ? BigInt(row.amountMinor)
+          : typeof row.percentBps === "number" && total > 0n
+            ? (total * BigInt(row.percentBps)) / 10_000n
+            : null;
+        await upsertDeadline(
+          tx,
+          orgId,
+          {
+            ...base,
+            bookingId: booking.id,
+            dealId: booking.dealId,
+            contactId: booking.applicantContactIds[0] ?? doc.contactId,
+            kind: "INSTALMENT",
+            sourceKey: `field:${field.id}:instalment`,
+            dueDate: row.dueDate,
+            titleValues: { name: (row.label ?? "").slice(0, 80) || field.key },
+            amountMinor: amount,
+            audience: "BUYER",
+          },
+          actor,
+        );
+        return;
+      }
+      // The booking's schedule stays the one home; a difference is shown to a person.
       const match = lines.find(
         (l) =>
           (row.amountMinor && l.amountMinor === row.amountMinor) ||

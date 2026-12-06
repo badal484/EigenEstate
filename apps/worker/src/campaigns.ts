@@ -5,6 +5,7 @@ import {
   companyNowFor,
   type Db,
   dueJourneyEnrollments,
+  enterPaymentReminders,
   type HubOptions,
   installStarterJourneys,
   journeyCallEnded,
@@ -206,6 +207,18 @@ export function createCampaignHandlers(deps: CampaignWorkerDeps): EventHandler[]
             tx,
             deal.contacts.map((c) => c.contactId),
           );
+      },
+    } as EventHandler,
+    {
+      // Payment reminders follow Deadline events (Prompt 8 follow-up): an instalment created
+      // from the booking's schedule or from a confirmed agreement enters the journey here if
+      // it is already within the window; the time scan enters later ones. Keyed by deadline.
+      name: "journeys.payment-due-from-deadline",
+      eventType: "deadline.created",
+      async handle({ tx, payload }) {
+        const p = payload as { deadlineId: string; kind: string };
+        if (p.kind !== "INSTALMENT") return;
+        await enterPaymentReminders(tx, p.deadlineId, await companyNowFor(tx));
       },
     } as EventHandler,
     {

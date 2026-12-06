@@ -426,6 +426,7 @@ flowchart LR
 
   A small record stays (type, dates, `RETENTION_DELETED` with the reason), and files still used
   by a split part are kept.
+
 - **Request from customer**: a missing or expired checklist item can be asked for with the
   `document_requested` template through the hub. The hub applies canContact and the customer's
   language, and the same request goes once a day. It needs `messages.send`.
@@ -444,15 +445,15 @@ flowchart LR
    page ONLY to find:
    - Aadhaar numbers: 12 digits, the Verhoeff check, a keyword nearby;
    - Aadhaar QR codes (jsQR).
-   Those areas are blacked out, and the page is re-encoded so nothing of the original file
-   travels with it. Only that masked image goes to Sarvam.
+     Those areas are blacked out, and the page is re-encoded so nothing of the original file
+     travels with it. Only that masked image goes to Sarvam.
 3. **Identity-looking pages are never sent.** A page is identity-looking when it has:
    - the UIDAI / Government of India layout with an Aadhaar-shaped number;
    - an Aadhaar QR code; or
    - an Aadhaar-shaped number the local pass is unsure about (it passes the check with no
      keyword, or has a keyword but fails the check).
-   Such a page is read by Tesseract here (method `LOCAL_OCR`). The document becomes IDENTITY,
-   and the activity log records `KEPT_LOCAL` with the pages and reasons.
+     Such a page is read by Tesseract here (method `LOCAL_OCR`). The document becomes IDENTITY,
+     and the activity log records `KEPT_LOCAL` with the pages and reasons.
 4. **Second safety net:** the text Sarvam returns is masked again, and any number it still finds
    is boxed on the page image.
 5. **Fail closed:** without the local pass (`DOCUMENT_LOCAL_OCR`), scanned pages wait

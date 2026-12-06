@@ -6,7 +6,7 @@
  * Recording the payment closes the deadline, ends the journey and (₹50 lakh or more) creates
  * the TDS deposit and certificate deadlines once.
  */
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import {
   createContact,
   type Db,
@@ -20,6 +20,8 @@ import {
 import { createTestDb, createTestOrganization, fakePhone } from "@eigen/db/testing";
 import { addDaysTo, todayIn } from "@eigen/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { reviewField } from "@eigen/documents";
+import { createCampaignHandlers } from "../src/campaigns.ts";
 import { createDocumentHandlers, runDeadlineTick } from "../src/documents.ts";
 import type { EventHandler } from "../src/handlers/types.ts";
 import { hubOptions } from "../src/notify/deliver.ts";
@@ -35,7 +37,10 @@ const today = todayIn("Asia/Kolkata");
 beforeAll(async () => {
   db = createTestDb();
   hub = hubOptions(testNotifyDeps(db, { send: async () => undefined }));
-  handlers = createDocumentHandlers();
+  handlers = [
+    ...createDocumentHandlers(),
+    ...createCampaignHandlers({ db, hub, logger: testLogger().logger }),
+  ];
   const o = await createTestOrganization(db, "Deadlines once");
   orgId = o.organization.id;
   ownerId = o.owner.id;
@@ -71,7 +76,7 @@ async function run(name: string, payload: Record<string, unknown>) {
   );
 }
 
-async function bookedBuyer() {
+async function bookedBuyer(schedule?: unknown[]) {
   return db.withOrg(orgId, async (tx) => {
     const contact = await createContact(
       tx,
@@ -137,7 +142,7 @@ async function bookedBuyer() {
           gstMinor: "0",
           totalMinor: "800000000",
         },
-        paymentSchedule: [
+        paymentSchedule: (schedule ?? [
           {
             position: 0,
             name: "On agreement",
@@ -146,7 +151,7 @@ async function bookedBuyer() {
           },
           { position: 1, name: "Plinth", amountMinor: "160000000", dueDate: addDaysTo(today, 40) },
           { position: 2, name: "Possession", amountMinor: "480000000", dueDate: null },
-        ],
+        ]) as never,
         applicantContactIds: [contact.id],
       },
     });
@@ -260,6 +265,115 @@ describe("deadlines and reminders, exactly once", () => {
     );
     expect(ended.status).not.toBe("ACTIVE");
     expect(await messages()).toBe(sent);
+  });
+
+  it("an instalment from a confirmed agreement is reminded from its Deadline event, exactly once", async () => {
+    // A booking with no schedule of its own: the agreement's plan is the source.
+    const { contact, deal, booking } = await bookedBuyer([]);
+    const journey = await db.withOrg(orgId, (tx) =>
+      tx.journey.findFirstOrThrow({ where: { starterKey: "payment_reminders" } }),
+    );
+    await db.withOrg(orgId, (tx) =>
+      tx.journey.update({ where: { id: journey.id }, data: { status: "ON" } }),
+    );
+    const rows = [
+      { label: "On agreement", amountMinor: "240000000", dueDate: addDaysTo(today, 3) },
+      { label: "Plinth", amountMinor: "160000000", dueDate: addDaysTo(today, 40) },
+    ];
+    const fieldIds = await db.withOrg(orgId, async (tx) => {
+      const doc = await tx.document.create({
+        data: {
+          organizationId: orgId,
+          type: "AGREEMENT_FOR_SALE",
+          typeConfidence: 95,
+          status: "READY",
+          stage: "DONE",
+          source: "UPLOAD",
+          fileName: "agreement.pdf",
+          contentType: "application/pdf",
+          sizeBytes: 1,
+          sha256: randomBytes(32).toString("hex"),
+          dealId: deal.id,
+          bookingId: booking.id,
+        },
+      });
+      const ids: string[] = [];
+      for (const r of rows) {
+        const f = await tx.extractedField.create({
+          data: {
+            organizationId: orgId,
+            documentId: doc.id,
+            key: "paymentPlan",
+            valueType: "PLAN_ROW",
+            value: { ...r, percentBps: null, relative: null },
+            displayValue: r.label,
+            quote: `${r.label}: due ${r.dueDate}`,
+            page: 1,
+            confidence: 90,
+          },
+        });
+        ids.push(f.id);
+      }
+      return ids;
+    });
+    // A person confirms the rows: each becomes one buyer instalment deadline (and its event).
+    await db.withOrg(orgId, async (tx) => {
+      for (const id of fieldIds) await reviewField(tx, orgId, id, ownerId, { action: "ACCEPT" });
+    });
+    const deadlines = await db.withOrg(orgId, (tx) =>
+      tx.deadline.findMany({ where: { bookingId: booking.id }, orderBy: { dueDate: "asc" } }),
+    );
+    expect(deadlines.map((d) => [d.kind, d.audience, d.source, d.amountMinor])).toEqual([
+      ["INSTALMENT", "BUYER", "DOCUMENT_FIELD", 240000000n],
+      ["INSTALMENT", "BUYER", "DOCUMENT_FIELD", 160000000n],
+    ]);
+    const events = await db.withOrg(orgId, (tx) =>
+      tx.outboxEvent.findMany({
+        where: { type: "deadline.created", organizationId: orgId },
+        select: { payload: true },
+      }),
+    );
+    for (const d of deadlines)
+      expect(events.some((e) => (e.payload as { deadlineId: string }).deadlineId === d.id)).toBe(
+        true,
+      );
+
+    // The deadline.created events (each delivered twice): the one due in 3 days enters the
+    // journey once; the one in 40 days waits for the window.
+    for (const d of deadlines) {
+      await run("journeys.payment-due-from-deadline", { deadlineId: d.id, kind: d.kind });
+      await run("journeys.payment-due-from-deadline", { deadlineId: d.id, kind: d.kind });
+    }
+    const enrolled = () =>
+      db.withOrg(orgId, (tx) =>
+        tx.journeyEnrollment.findMany({
+          where: { journeyId: journey.id, contactId: contact.id },
+          orderBy: { createdAt: "asc" },
+        }),
+      );
+    expect((await enrolled()).map((e) => e.triggerKey)).toEqual([`deadline:${deadlines[0]!.id}`]);
+    // The time scan does not enter it again; 37 days on it enters the second one, once.
+    expect(await scanTimeTriggers(db, orgId, journey.id, new Date())).toBe(0);
+    const later = new Date(Date.now() + 37 * 86_400_000);
+    // (the count can include other tests' contacts; this contact's enrollments are checked below)
+    await scanTimeTriggers(db, orgId, journey.id, later);
+    expect(await scanTimeTriggers(db, orgId, journey.id, later)).toBe(0);
+    await run("journeys.payment-due-from-deadline", {
+      deadlineId: deadlines[1]!.id,
+      kind: "INSTALMENT",
+    });
+    const all = await enrolled();
+    expect(all.map((e) => e.triggerKey)).toEqual(deadlines.map((d) => `deadline:${d.id}`));
+    expect((all[0]!.context as { values: { amount: string } }).values.amount).toBe("240000000");
+
+    // The "in 3 days" reminder goes out once, with the agreement's amount.
+    const base = new Date(`${today}T11:00:00+05:30`);
+    await runJourneyEnrollment(db, orgId, all[0]!.id, { hub, base });
+    await runJourneyEnrollment(db, orgId, all[0]!.id, { hub, base });
+    const sent = await db.withOrg(orgId, (tx) =>
+      tx.message.findMany({ where: { contactId: contact.id }, select: { templateKey: true } }),
+    );
+    expect(sent.map((m) => m.templateKey)).toEqual(["payment_due_3d"]);
   });
 
   it("more than 10% paid without a confirmed agreement for sale is flagged once (RERA s.13)", async () => {

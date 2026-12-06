@@ -183,7 +183,7 @@ repository. `.env.example` lists every setting with a safe placeholder.
       legal opinion…") in English and Hindi, and the Aadhaar masking approach (first 8 digits
       and the QR hidden; unmasked originals deleted). → [ADR 0046](adr/0046-document-pipeline-order-and-quote-rule.md)
 - [ ] **Install Tesseract on the API and worker servers** (`apt install tesseract-ocr
-      tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It finds and
+    tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It finds and
       blacks out Aadhaar numbers and QR codes on our own server before Sarvam sees a page;
       production refuses to start without it, and without it scans wait.
       → [ADR 0050](adr/0050-local-aadhaar-pass-before-outside-ocr.md)
