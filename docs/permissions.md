@@ -196,6 +196,11 @@ Platform admins are a separate flag on a person (`is_platform_admin`), not a com
   granted.
 - They must use two-step login. The first platform admin is created from the command line with
   `pnpm platform:create-admin`; there is no way to become one through the website.
+- Staff have a support role: **SUPPORT_LEAD** (all queues, help centre editing, incident
+  banner) or **SUPPORT_AGENT** (answers tickets). Both read support tickets of every company
+  (never internal company data); for anything else they ask for access on the ticket, and the
+  company's OWNER or ADMIN grants or declines. Internal notes are never shown to the company.
+- Dashboards show each person only the records they may see (the record visibility rule).
 
 ## Where it is enforced
 

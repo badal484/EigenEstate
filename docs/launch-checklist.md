@@ -236,6 +236,24 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
 - [ ] **Check the Sarvam agreement** covers reselling speech minutes inside your plans. →
       [Sarvam setup](setup/sarvam.md)
 
+## 10. Support and dashboards (Prompt 10)
+
+- [ ] **Run `pnpm help:install` once on the live database** so the 12 starter help articles
+      exist, then read them and adjust the wording to your product. →
+      [ADR 0055](adr/0055-support-data-model.md)
+- [ ] **Choose the support email address** (for example support@ your domain) and connect an
+      inbound email provider, so emails become tickets (only a local simulator exists today). →
+      [Amazon SES receiving email](https://docs.aws.amazon.com/ses/latest/dg/receiving-email.html)
+- [ ] **Add a Voyage AI key** (`VOYAGE_API_KEY`) for good help search; without it a simple
+      local search is used. → [Voyage AI](https://docs.voyageai.com/)
+- [ ] **Decide your staff roles**: who is a support lead (edits help articles, sees all queues)
+      and who is a support agent. → [permissions](permissions.md)
+- [ ] **Set your support hours and reply times** (`PUT /api/v1/platform/support/settings`; no
+      screen yet, the defaults are Monday to Saturday, 09:30 to 18:30 India time); these are shown to customers. → [ADR 0057](adr/0057-staff-access-through-grants.md)
+- [ ] ⚖️ **Lawyer check of the buyer service messages** (complaints, RERA references, refund
+      wording): the system never promises refunds, but the templates should be reviewed. →
+      [ADR 0059](adr/0059-service-desk-and-refunds.md)
+
 ## After launch (trimmed for the deadline)
 
 Not built now so the core can ship on time; the details are in [later.md](later.md).
@@ -250,3 +268,5 @@ Not built now so the core can ship on time; the details are in [later.md](later.
       metrics, TDS certificates for our own fees (Prompt 10).
 - [ ] Public status page and subscriptions, announcements, feature-request board, booking
       video-call slots (Prompt 11).
+- [ ] Support: real inbound email adapter, WhatsApp messaging-limit alert, 20 support evals,
+      support browser tests (Prompt 10, see later.md).

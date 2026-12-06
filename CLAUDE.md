@@ -234,6 +234,31 @@ docs/            architecture.md, permissions.md, events.md (every outbox event)
 - Tax rules and sources: `docs/legal-rules.md#gst-on-our-own-invoices-prompt-9`, pending a
   chartered accountant's review.
 
+## Support and dashboards rule (Prompt 10)
+
+- **Diagnostic tools are read-only** and scoped: the Help assistant's tools run in a READ ONLY
+  transaction inside the asking person's company and record scope (`withMember`), see only
+  what that person's permissions allow, and their results are masked before the model sees
+  them. Never give a diagnostic tool a write, a provider call or system context.
+- **Staff see no company data without a grant.** Staff read tickets (`support_tickets` and
+  their non-internal messages) through their staff role; contacts, deals, documents and other
+  company data need an active support access grant from an OWNER or ADMIN (`withSupport`, time
+  limited, audited in both audit logs). Staff writes to a ticket go through `asCompany` with an
+  audit entry first. Internal notes are never shown to company members.
+- **Proactive alerts are de-duplicated**: one open alert per company, kind and subject
+  (`reconcileAlerts`, database unique index); a repeat only raises its count, and an alert
+  closes itself when the problem is gone. Staff get one email when a kind hits many companies.
+- **Never promise refunds or give legal advice.** The Help assistant, the advisor tools and
+  buyer templates hand refund and legal questions to a person; the refund card shows only
+  quoted facts from confirmed documents and payments, never an amount to pay back.
+- **Dashboards respect record scope.** Stored daily numbers (`dashboard_daily_stats`) carry the
+  owner, team, project and partner firm; `/reports` filters them with the reader's scope and
+  counts today live with the same scope. CSV exports need `reports.export`, are audited and
+  mask phone numbers.
+- Buyer updates from the service desk go through `sendNotification()` as SERVICE messages
+  (`sendBuyerUpdate`), so canContact and quiet hours apply. Service desk features need the
+  SERVICE_DESK entitlement.
+
 ## The five sync rules (details in docs/architecture.md)
 
 1. **One home per fact.** Every fact lives in exactly one table; other modules read it, never copy it.

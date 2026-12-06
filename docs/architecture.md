@@ -515,6 +515,37 @@ is written to the document's activity and the audit log.
 - **Screens**: Billing, Plans, Usage, Wallet, Invoices, Billing details; the staff Billing page.
   ADRs 0051 to 0054.
 
+## Support and dashboards (Prompt 10)
+
+- **Help centre**: articles in every language (`help_articles`, `help_article_translations`),
+  searched by keywords plus embeddings (Voyage, or a fake model locally). 12 starter articles
+  in English and Hindi are installed by `pnpm help:install` (create-only, never overwrites an
+  edited article). Staff edit articles on the Help centre page.
+- **Help assistant** (the "?" button): answers from articles and read-only diagnostic tools
+  (why a message was not sent, connections, campaign state, document waiting, wallet) that run
+  in a READ ONLY transaction in the person's own scope. Replies pass the grounding check; turns
+  are paid by the platform, not the company's allowance. It never promises refunds or gives
+  legal advice; it offers a ticket instead. ADR 0056.
+- **Tickets**: from the form, the assistant (with its diagnosis attached) or email (dev
+  simulator only). Clocks for first reply and resolution with one escalation step; staff
+  queues, canned replies, merge, internal notes, live presence and "call me back"; access
+  requests that a company OWNER or ADMIN grants or declines; attachments virus-scanned before
+  download. ADR 0055, ADR 0057.
+- **Proactive alerts**: a health check every 10 minutes looks for known problems (provider
+  circuit open, WhatsApp quality, webhook failures, rejected templates, DLT mismatch, no caller
+  ID, paused campaigns, call failures, slow voice, scanner down, stuck documents, low wallet)
+  and keeps one open alert per problem. Staff get one email when a problem hits many companies.
+- **Service desk** (after-sales for buyers): service requests by category with promised times,
+  snag lists by room with a PDF, complaints flagged for a person, buyer updates through the hub
+  as SERVICE messages, buyer satisfaction, and a refund card with quoted facts only. Buyers
+  open and follow requests through the advisor tools `create_service_request` and
+  `get_service_request_status`. Needs the SERVICE_DESK plan feature. ADR 0059.
+- **Dashboards**: seven boards (leads, conversations, calls, campaigns, documents, service,
+  billing) built from `dashboard_daily_stats` (built nightly at 01:30 India time, safe to
+  rebuild) plus live counts for today, filtered by the reader's record scope. CSV export is
+  audited; a weekly summary email goes on Monday 08:00 to those who turned it on. ADR 0058.
+- **Incident banner**: staff post one platform-wide banner shown on every screen.
+
 ## The five sync rules
 
 1. **One home per fact.** Every fact has exactly one home table. Other modules read it (via

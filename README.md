@@ -314,6 +314,20 @@ can read a company's data only while an owner or administrator of that company a
 access (**Company settings → Security**), and every such view is written to that company's audit
 log.
 
+### 16. Try support, the service desk and dashboards
+
+1. Click **?** at the top right: search the help centre, or ask the Help assistant "Why was my
+   last WhatsApp not sent?". It reads (never changes) your company's data and can open a ticket.
+2. **Support → Tickets**: raise a ticket; staff answer it on http://localhost:5173/platform/support.
+   If staff need to see your data they ask, and an owner or admin grants or declines.
+3. **Service desk**: buyers' after-sales requests (the seed adds a payment question, a snag list
+   and a complaint). Update a request and the buyer gets a message through the hub (see Mailpit
+   or the message log).
+4. **Reports**: seven dashboards and CSV export. Numbers for past days are built nightly; to build
+   them now run `pnpm db:seed` again.
+
+The help articles are installed by `pnpm help:install` (part of `pnpm db:seed`).
+
 ---
 
 ## Everyday commands

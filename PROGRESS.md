@@ -188,6 +188,19 @@ into `main` only when the owner says so.
   - Dunning: reminders, past due, restricted, restored when paid
   - Staff billing page (credits, payments, credit notes, suspension, plan versions, settings)
   - Screens in English and Hindi; "Choose a plan" checklist item; demo seed
+- [x] **Prompt 10: Support and dashboards** (branch `phase-10-support`)
+  - Help centre with 12 starter articles in English and Hindi, searched by keywords and
+    embeddings; staff editor
+  - Help assistant ("?" button) with read-only diagnostic tools, grounding, platform-paid turns
+  - Tickets: form, assistant and email (simulator); clocks and escalation; staff queues, canned
+    replies, merge, internal notes, presence, call me back; access requests granted by the company;
+    scanned attachments
+  - Proactive alerts (12 kinds), de-duplicated, closing by themselves; staff email on wide problems
+  - Service desk for buyers: requests, snag lists with PDF, complaints, buyer updates through the
+    hub, satisfaction, refund facts only; advisor tools for buyers
+  - Seven dashboards from nightly numbers plus live today, in record scope; audited CSV; Monday
+    summary email
+  - Incident banner; screens in English and Hindi; demo seed; safety tests
 - [ ] Prompt 10: Advisor brain (matching and recommendations; more channels)
 - [ ] Prompt 10: Site visits, follow-ups and tasks
 - [ ] Prompt 11: Deals, bookings and commissions

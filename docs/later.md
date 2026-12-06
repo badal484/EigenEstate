@@ -40,6 +40,30 @@ rule, the grounding check, payment correctness and security.
 - The feature-request board.
 - Booking video-call slots: live chat and "call me back" are kept.
 
+## Support and dashboards (Prompt 10)
+
+Out of scope by the prompt itself (kept: the in-app incident banner, live chat and "call me
+back"): the public status page, announcements, the feature-request board, video-call slots.
+
+Trimmed for the deadline:
+
+- The real inbound email adapter for tickets and service requests; the development simulators
+  (`POST /api/v1/dev/support/email-in`, `POST /api/v1/dev/service/email-in`) stay.
+- The WhatsApp messaging-limit alert (`WHATSAPP_LIMIT`): there is no data source for the tier
+  yet; the kind exists and is never raised.
+
+**Testing round** (owner's choice, 6 December 2026: build first, test later). Written and run
+now: company isolation of every support table, staff without a grant, agent record scope on
+service requests, the advisor sees only its own buyer, alert de-duplication and closing, a
+blocked buyer update never reaches a provider. Moved to the final testing prompt:
+
+- 20 support evals and the `pnpm eval:support` command (Help assistant: diagnosis, grounding,
+  refund and legal refusals, prompt attacks).
+- Browser tests: help search and the assistant, raising and answering a ticket, staff access
+  request, service request with snags, dashboards and CSV.
+- Unit tests for clocks and escalation, dashboard metric queries, the weekly summary, the worker
+  support handlers' "runs twice" tests and the API routes.
+
 ## Billing (Prompt 9)
 
 - The worker billing handlers' "runs twice" test and a full billing browser test (choose a plan,
