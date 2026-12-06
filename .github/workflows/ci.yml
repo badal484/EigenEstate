@@ -321,7 +321,7 @@ jobs:
       - name: Build ${{ matrix.app }} image
         run: docker build -f apps/${{ matrix.app }}/Dockerfile -t eigen-${{ matrix.app }}:ci .
       - name: Scan ${{ matrix.app }} image with Trivy (HIGH, CRITICAL)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: eigen-${{ matrix.app }}:ci
           format: table
