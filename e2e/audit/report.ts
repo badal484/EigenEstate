@@ -55,13 +55,14 @@ const TITLES: Record<Category, string> = {
 const esc = (s: string) =>
   s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
-export function writeReport(label = process.env.AUDIT_LABEL || "latest") {
+/** Writes the report and returns how many problems it lists (0 when nothing ran). */
+export function writeReport(label = process.env.AUDIT_LABEL || "latest"): number {
   const dir = join(QA, ".raw");
-  if (!existsSync(dir)) return;
+  if (!existsSync(dir)) return 0;
   const raws: Raw[] = readdirSync(dir)
     .filter((f) => f.startsWith(`${label}--`) && f.endsWith(".json"))
     .map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")) as Raw);
-  if (!raws.length) return;
+  if (!raws.length) return 0;
 
   // One problem = a screen + kind + text (+ size for layout problems), counted once across passes.
   interface Problem {
@@ -175,6 +176,7 @@ ${modules
 </body></html>`;
   writeFileSync(join(QA, label === "baseline" ? "baseline.html" : "index.html"), html);
   process.stdout.write(`Audit report: docs/qa/${mdName} (${all.length} problems)\n`);
+  return all.length;
 }
 
 // `node audit/report.ts [label]` rebuilds the report from the raw results.

@@ -12,6 +12,7 @@ import { loadConfigOrExit, loadDotEnv } from "@eigen/shared/node";
 import { z } from "zod";
 import { createDb } from "../src/client.ts";
 import { createOrganizationWithOwner } from "../src/organizations.ts";
+import { seedAdvisor } from "./seed-advisor.ts";
 import { seedBilling } from "./seed-billing.ts";
 import { seedCampaigns } from "./seed-campaigns.ts";
 import { seedCrm } from "./seed-crm.ts";
@@ -102,6 +103,10 @@ try {
   // Voice settings, test numbers and example calls (nothing dials).
   for (const [i, company] of DEMO_COMPANIES.entries()) {
     console.log(`voice    ${company.slug}: ${await seedVoice(db, company, i)}`);
+  }
+  // One finished website chat with the AI advisor (nothing is sent).
+  for (const [i, company] of DEMO_COMPANIES.entries()) {
+    console.log(`advisor  ${company.slug}: ${await seedAdvisor(db, company, i)}`);
   }
   // Audiences, a finished example campaign and the starter journeys (all off; nothing sends).
   for (const [i, company] of DEMO_COMPANIES.entries()) {

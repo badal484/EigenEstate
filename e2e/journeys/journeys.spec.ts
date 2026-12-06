@@ -274,6 +274,24 @@ test.describe("Functional journeys (@journeys)", () => {
       await page.goto("/billing/invoices");
       await expect(page.locator("main h1")).toBeVisible();
     });
+    await checkStep(j, "Top up the wallet and pay on the test payment page", async () => {
+      await page.goto("/billing/wallet");
+      await page.getByLabel("Amount to add (₹)").fill("500");
+      const topUp = page.locator("main form").getByRole("button", { name: "Top up" });
+      await expect(topUp).toBeEnabled({ timeout: 10_000 });
+      await topUp.click();
+      await expect(page).toHaveURL(/\/billing\/pay\/[0-9a-f-]{36}$/, { timeout: 10_000 });
+      const payUrl = page.url();
+      // The worker makes the (test) payment link; then the provider's page opens.
+      await page.getByRole("link", { name: "Open the payment page" }).click({ timeout: 30_000 });
+      await page.getByRole("button", { name: "Pay (test)" }).click();
+      await expect(page.getByText(/Test payment sent/)).toBeVisible();
+      // Paid only after the verified webhook is processed.
+      await page.goto(payUrl);
+      await expect(page.getByText("Paid. Thank you, your account is up to date.")).toBeVisible({
+        timeout: 30_000,
+      });
+    });
     recordStep(
       j,
       "Live Razorpay payment links",

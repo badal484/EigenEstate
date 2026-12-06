@@ -140,6 +140,22 @@ export async function seedCampaigns(db: Db, company: DemoCompany, index: number)
         });
       }
     }
-    return `${journeys} starter journeys (off), 2 audiences, 1 finished example campaign (${contacts.length} contacts)`;
+    // A draft the manager is still working on: shows how a campaign is built and sent for approval.
+    await tx.campaign.create({
+      data: {
+        organizationId: orgId,
+        name: index === 0 ? "New launch offer (draft)" : "नया लॉन्च ऑफ़र (ड्राफ़्ट)",
+        purpose: "SERVICE",
+        serviceReason: "Reminder of a site visit the buyer booked",
+        channels: ["EMAIL"],
+        variants: [{ key: "A", templateKey: "site_visit_reminder_1d", percent: 100 }],
+        audienceId: everyone.id,
+        startAt: new Date(Date.now() + 7 * DAY),
+        perMinute: 20,
+        status: "DRAFT",
+        createdByUserId: managerId,
+      },
+    });
+    return `${journeys} starter journeys (off), 2 audiences, 1 finished example campaign (${contacts.length} contacts), 1 draft`;
   });
 }

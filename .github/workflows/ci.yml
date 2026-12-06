@@ -293,8 +293,10 @@ jobs:
         run: pnpm db:setup
       - name: Run functional journeys
         run: pnpm test:journeys
-      - name: Run full app audit
+      - name: Run full app audit (fails on any problem)
         run: pnpm audit:app
+        env:
+          AUDIT_FAIL_ON_PROBLEMS: "1"
       - name: Upload QA artifacts on failure
         if: failure()
         uses: actions/upload-artifact@v4

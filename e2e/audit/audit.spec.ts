@@ -73,7 +73,7 @@ const emailFor = (who: Who, viewport: Viewport) =>
 
 /** Buttons the audit never presses (they change or send things for real). */
 const DANGEROUS =
-  /delete|remove|cancel|stop|revoke|deactivate|log ?out|send|approve|launch|pay|reject|disable|turn off|archive|merge|transfer|leave|close|reset|regenerate|end |book|confirm|submit|save|run|start|import|upload|call/i;
+  /delete|remove|cancel|stop|revoke|deactivate|log ?out|send|approve|accept|launch|pay|reject|disable|turn off|archive|merge|transfer|leave|close|reset|regenerate|end |book|confirm|submit|save|run|start|import|upload|call/i;
 
 function allowedFor(who: Who, route: AuditRoute): boolean {
   if (route.platform) return who === "PLATFORM";
@@ -235,6 +235,7 @@ for (const pass of PASSES) {
         }
         if (
           pass.who === "OWNER" &&
+          !SHOWCASE.has(route.path) &&
           (await page
             .getByTestId("empty-state")
             .first()
@@ -273,7 +274,8 @@ for (const pass of PASSES) {
             .catch(() => []);
           findings.push(...more.map((f) => ({ ...f, detail: `[tab ${label}] ${f.detail}` })));
         }
-        if (pass.viewport === "desktop") findings.push(...(await deadButtons(page, url)));
+        if (pass.viewport === "desktop" && !SHOWCASE.has(route.path))
+          findings.push(...(await deadButtons(page, url)));
       }
       for (const href of await page
         .$$eval("a[href^='/']", (as) => as.map((a) => a.getAttribute("href")!))
@@ -306,6 +308,7 @@ for (const pass of PASSES) {
       }
     }
     for (const route of pending) {
+      if (REACHED_BY_ACTION[route.path]) continue;
       if (allowedFor(pass.who, route) && pass.who === "OWNER") {
         results.push({
           route: route.path,
@@ -330,6 +333,20 @@ for (const pass of PASSES) {
     expect(results.length).toBeGreaterThan(0);
   });
 }
+
+/**
+ * The UI kit: sample parts shown for designers, whose example buttons do nothing and whose
+ * empty list is the point. Layout, size, text and accessibility checks still run there.
+ */
+const SHOWCASE = new Set(["/dev/ui"]);
+
+/**
+ * Screens that only open after an action (never from a link), so this crawl cannot reach them.
+ * Each is opened and checked by the journey named here instead (pnpm test:journeys).
+ */
+const REACHED_BY_ACTION: Record<string, string> = {
+  "/billing/pay/:id": "9. Billing: top up the wallet and pay on the test payment page",
+};
 
 /**
  * Presses the screen's safe buttons one by one and checks each does something: goes somewhere,
@@ -366,7 +383,8 @@ async function deadButtons(page: Page, url: string): Promise<Finding[]> {
     labels.push(label);
   }
   const targetPath = new URL(url, "http://x").pathname;
-  for (const label of labels.slice(0, 6)) {
+  // Each name once: a second "Edit" would press the first one again (already open, no change).
+  for (const label of [...new Set(labels)].slice(0, 6)) {
     const before = {
       url: page.url(),
       // The whole page, not its length: swapping one "on" marker for another keeps the length.

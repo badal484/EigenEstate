@@ -400,18 +400,22 @@ export function Switch({ checked, onChange, label, disabled, id: propId }: Switc
         aria-checked={checked}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={cn(
-          "relative inline-flex h-6 w-11 shrink-0 items-center rounded-pill border transition-colors duration-150 cursor-pointer",
-          "disabled:opacity-40 disabled:cursor-not-allowed",
-          checked ? "bg-primary border-primary" : "bg-surface-200 border-border-control",
-        )}
+        // The button is a full-size touch target on phones; the track inside keeps its look.
+        className="inline-flex min-h-control-md shrink-0 items-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed md:min-h-0"
       >
         <span
           className={cn(
-            "inline-block h-4 w-4 rounded-pill transition-transform duration-150",
-            checked ? "translate-x-5.5 bg-on-primary" : "translate-x-1 bg-ink-muted",
+            "relative inline-flex h-6 w-11 items-center rounded-pill border transition-colors duration-150",
+            checked ? "bg-primary border-primary" : "bg-surface-200 border-border-control",
           )}
-        />
+        >
+          <span
+            className={cn(
+              "inline-block h-4 w-4 rounded-pill transition-transform duration-150",
+              checked ? "translate-x-5.5 bg-on-primary" : "translate-x-1 bg-ink-muted",
+            )}
+          />
+        </span>
       </button>
       <label htmlFor={id} className="body text-ink cursor-pointer">
         {label}

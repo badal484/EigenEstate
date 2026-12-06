@@ -152,7 +152,7 @@ export function Pagination({
         type="button"
         disabled={page <= 1}
         onClick={() => onPageChange(page - 1)}
-        className="h-control-sm rounded-pill border border-border-control bg-surface-100 px-3 caption text-ink hover:bg-surface-200 disabled:opacity-40 cursor-pointer"
+        className="h-control-md md:h-control-sm rounded-pill border border-border-control bg-surface-100 px-3 caption text-ink hover:bg-surface-200 disabled:opacity-40 cursor-pointer"
       >
         {prevLabel}
       </button>
@@ -163,7 +163,7 @@ export function Pagination({
         type="button"
         disabled={page >= totalPages}
         onClick={() => onPageChange(page + 1)}
-        className="h-control-sm rounded-pill border border-border-control bg-surface-100 px-3 caption text-ink hover:bg-surface-200 disabled:opacity-40 cursor-pointer"
+        className="h-control-md md:h-control-sm rounded-pill border border-border-control bg-surface-100 px-3 caption text-ink hover:bg-surface-200 disabled:opacity-40 cursor-pointer"
       >
         {nextLabel}
       </button>

@@ -15,6 +15,8 @@ export interface KanbanBoardProps<T> {
   itemKey: (item: T) => string;
   renderCard: (item: T) => ReactNode;
   emptyLabel?: string;
+  /** Names the scrolling board for screen readers (keyboard users can focus and scroll it). */
+  label?: string;
 }
 
 export function KanbanBoard<T>({
@@ -22,9 +24,15 @@ export function KanbanBoard<T>({
   itemKey,
   renderCard,
   emptyLabel = "—",
+  label = "Board",
 }: KanbanBoardProps<T>) {
   return (
-    <div className="flex gap-space-4 overflow-x-auto pb-2">
+    <div
+      tabIndex={0}
+      role="region"
+      aria-label={label}
+      className="relative flex gap-space-4 overflow-x-auto pb-2 focus-visible:outline-2 focus-visible:outline-focus-ring"
+    >
       {columns.map((col) => (
         <div
           key={col.id}
