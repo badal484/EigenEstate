@@ -80,3 +80,11 @@ blocked buyer update never reaches a provider. Moved to the final testing prompt
   names, so nothing is re-migrated between tests and runs stay independent.
 - Docker images used by CI service containers are pulled by GitHub each run (service containers
   cannot be cached with `actions/cache`).
+
+## Google sign-in (ADR 0063)
+
+- The "Continue with Google" button uses a plain outline "G" in our own colours; switch to
+  Google's official coloured button once branding is final.
+- The worker still has handlers for the old password-reset and email-confirmation events (they
+  are harmless, nothing emits them now); remove them with the unused `password_hash` column in a
+  later clean-up migration.

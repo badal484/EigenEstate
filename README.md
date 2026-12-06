@@ -82,9 +82,10 @@ pnpm db:migrate   # creates the tables and the company-isolation rules
 pnpm db:seed      # adds two fake demo companies with fake CRM data (projects, units, buyers, deals)
 ```
 
-The demo owners have no password. To log in as one, use **Forgot your password?** with
-`owner@asha-realty.example.com` (or `owner@bodhi-homes.example.com`) and open the link from
-Mailpit.
+Sign-in is with Google only (ADR 0063). Locally, `GOOGLE_SIGNIN_PROVIDER=fake` (the default)
+shows a **Test Google sign-in** page instead of Google: type `owner@asha-realty.example.com` (or
+`owner@bodhi-homes.example.com`) to log in as a demo owner. For real Google, see
+[the launch checklist](docs/launch-checklist.md).
 
 `pnpm db:reset` empties the local database and re-creates the tables (local `dev`/`test`
 databases only; it refuses anything else).
@@ -114,15 +115,14 @@ mode.
 
 ### 8. Try it: create an account and a company
 
-1. Open http://localhost:5173 and click **Create an account**. Fill in your name, an email (any
-   address works; nothing leaves your computer), a password, and accept the terms.
-2. Open the mailbox at http://localhost:8025 and click the link in **"Confirm your email
-   address"**.
-3. Click **Continue to Eigen Estate**. The setup wizard asks for the company details, the
-   languages your company works in, and (optionally) colleagues to invite.
+1. Open http://localhost:5173 and click **Create an account**. Accept the terms and click
+   **Sign up with Google**.
+2. On the **Test Google sign-in** page type any email (nothing leaves your computer) and a name.
+3. The setup wizard asks for the company details, the languages your company works in, and
+   (optionally) colleagues to invite.
 4. The home page shows the getting-started checklist and **"API is running"**.
 5. To try a team: on **Team**, invite another email address, open the invitation from Mailpit in a
-   private browser window, and create the second account there.
+   private browser window, sign up there with that email on the test Google page and accept.
 6. Under **My account** you can change your language, see where you are logged in, and turn on
    two-step login with an authenticator app (Google Authenticator, Microsoft Authenticator...).
 
@@ -308,7 +308,8 @@ create the first staff account in the terminal:
 pnpm platform:create-admin
 ```
 
-It asks for an email, name and password (or makes an existing account staff). At the first login
+It asks for an email and name (or makes an existing account staff); staff then sign in with the
+Google account of that email. At the first login
 the staff member must set up two-step login. Staff see a list of companies with counts only; they
 can read a company's data only while an owner or administrator of that company allows support
 access (**Company settings → Security**), and every such view is written to that company's audit
@@ -413,9 +414,8 @@ All colours, fonts, spacing, radii, shadows, and control sizes come from `brand/
 - **No email arrives**: emails are sent by the worker, which `pnpm dev` starts. Check Mailpit at
   http://localhost:8025. Without Docker, set `EMAIL_TRANSPORT=file` and read the files in
   `.data/emails`.
-- **"Too many attempts"**: sign-in, sign-up and reset requests are limited per minute
-  (`AUTH_RATE_LIMIT_PER_MINUTE`); after 5 wrong passwords in a row an account pauses for 15
-  minutes.
+- **"Too many attempts"**: Google sign-in starts are limited per minute and IP
+  (`AUTH_RATE_LIMIT_PER_MINUTE`).
 - **The home page says "Cannot reach the API"**: check that `pnpm dev` is running and shows no
   errors.
 - **Browser tests time out starting a server** (`pnpm test:e2e`): another program uses port 4100

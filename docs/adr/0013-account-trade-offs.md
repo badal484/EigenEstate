@@ -1,5 +1,8 @@
 # 0013. Smaller account decisions
 
+> **Note (2026-12-06):** passwords, reset links and email confirmation were removed; sign-in is
+> with Google only. See [ADR 0063](0063-google-sign-in-only.md).
+
 - **Status:** accepted
 - **Date:** 2026-12-04
 

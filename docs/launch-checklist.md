@@ -319,6 +319,22 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       keep their DRAFT banner until a lawyer replaces the text (same item as above, now also linked
       from the new footer on every page).
 
+### Google sign-in only (ADR 0063)
+
+- [ ] **Create the Google OAuth client**: Google Cloud project, consent screen (scopes `openid`,
+      `email`, `profile`; published), a "Web application" client with the redirect URI
+      `<APP_BASE_URL>/api/v1/auth/google/callback` for each environment. Guide:
+      [Google sign-in setup](setup/google-sign-in.md).
+- [ ] **Add the Google keys to `.env` yourself**: `GOOGLE_SIGNIN_PROVIDER=google`,
+      `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (never paste them in chat). Production will not
+      start without them. Guide: [Google sign-in setup](setup/google-sign-in.md).
+- [ ] **⚖️ Privacy Notice mentions Google sign-in**: ask the lawyer to add that we receive your
+      name, email and Google account id from Google when you sign in. → [Privacy Notice
+      (draft)](legal/privacy.md)
+- [ ] **Decide: people without a Google account**: today everyone needs one (Gmail or Google
+      Workspace). Tell customers and partners before launch, or ask for another sign-in method
+      later. → [ADR 0063](adr/0063-google-sign-in-only.md)
+
 ## After launch (trimmed for the deadline)
 
 Not built now so the core can ship on time; the details are in [later.md](later.md).

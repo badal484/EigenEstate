@@ -227,6 +227,9 @@ into `main` only when the owner says so.
   - Home page rebuilt from the approved design (`brand/landing/landing-design.dc.html`): header and 12 sections, typed content (`home.en.ts`), every size and colour a design token, rotating language name (stops for reduced motion), native FAQ, voice sample buttons (`pnpm site:voices`), English only
   - Google's own font files self-hosted, Indian scripts cut to the characters used; new social preview images
   - Inner pages restyled to match; Playwright tests for the rotation, reduced motion, keyboard FAQ, demo button, voice buttons, links and axe; Lighthouse mobile 98/100/96/100 on the home page; screenshots in `docs/ui-screenshots/landing/`
+- [x] **Google sign-in only** (branch `phase-google-signin`, ADR 0063)
+  - OpenID Connect with PKCE, state and nonce; ID token checked against Google's keys; accounts linked by Google id; FAKE Google page for local work and tests; production refuses the FAKE
+  - Passwords, reset links, email confirmation and "change password" removed; two-step login kept; ownership transfer needs a fresh Google sign-in or a two-step code
 - [ ] **Prompt 13: Full test, staging in AWS Mumbai & go-live readiness** (branch `phase-13-launch`)
 - [ ] Prompt 10: Site visits, follow-ups and tasks
 - [ ] Prompt 11: Deals, bookings and commissions

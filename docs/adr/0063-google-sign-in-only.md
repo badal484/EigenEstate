@@ -37,8 +37,9 @@ choose, forget or leak, and the email address is already confirmed by Google.
    column stays (unused, always null for new people) so no data migration is needed; old reset and
    verification events still in the outbox are handled harmlessly by the existing worker handlers.
 7. **A FAKE twin for local work and tests** (`GOOGLE_SIGNIN_PROVIDER=fake`, the default outside
-   production): the start step sends the browser to a small page on the API where you type an email
-   and name; it returns a code signed with `SESSION_SECRET`. The callback treats it like Google's
+   production): the start step sends the browser to a small page of the web app (`/fake-google`) where you
+   type an email and name; the API (`POST /auth/google/fake-code`) returns a code signed with
+   `SESSION_SECRET`. The callback treats it like Google's
    answer. Production refuses the FAKE provider and needs `GOOGLE_CLIENT_ID` and
    `GOOGLE_CLIENT_SECRET`.
 

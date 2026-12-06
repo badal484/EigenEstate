@@ -86,35 +86,39 @@ The policies call `app_org_access_ok()` (a `SECURITY DEFINER` function) to check
 the support grant, so a removed member, a suspended company or an expired grant loses access in
 the database itself, even if API code forgot a check. A guard test fails if `withOrg`/system
 context is used in API routes outside the few allowed files (`withOrg`: none; system context:
-only sign-up/email links and invitation acceptance).
+only Google sign-in and invitation acceptance).
 
 Platform staff never read company tables directly. The companies list, sign-ups and failed jobs
 come from narrow `SECURITY DEFINER` functions (`platform_*`) that return counts and ids, and
 every staff action is written to `platform_audit_events`. Support views are also written to the
 company's own audit log.
 
-## Accounts and sign-in (Prompt 2)
+## Accounts and sign-in (Prompt 2; Google only since ADR 0063)
 
 ```mermaid
 sequenceDiagram
   participant B as Browser
-  participant A as API
+  participant A as API (via the web address)
+  participant G as Google
   participant DB as Postgres
-  participant W as Worker
-  B->>A: GET /auth/csrf (sets eigen_csrf cookie)
-  B->>A: POST /auth/signup (x-csrf-token)
-  A->>DB: create user + consent + session, outbox user.signed_up (one transaction)
-  A-->>B: Set-Cookie eigen_session (httpOnly, Secure, SameSite=Lax)
-  W->>DB: claim user.signed_up
-  W->>DB: create one-time token (only its hash is stored)
-  W-->>B: email "Confirm your email" (link /verify-email#token=…)
+  B->>A: GET /auth/google/start?intent=signup&terms=accepted
+  A-->>B: Set-Cookie eigen_oauth (signed: state, nonce, PKCE verifier; 10 min) + redirect
+  B->>G: account chooser (code_challenge S256, state, nonce)
+  G-->>B: redirect to /api/v1/auth/google/callback?code&state
+  B->>A: GET /auth/google/callback
+  A->>G: exchange code + verifier (safeFetch), verify ID token (keys, issuer, audience, nonce)
+  A->>DB: find by google_subject, or link by verified email, or create (sign-up + consent)
+  A-->>B: Set-Cookie eigen_session + redirect to next (or /two-step)
 ```
 
-- **Passwords**: argon2id; checked against length, the person's name/email and a common-password
-  list. Sign-in errors are the same whether or not the email exists. Five failures in a row pause
-  the account for 15 minutes; requests are also limited per IP and per email per minute.
+- **Google is the only way in** (ADR 0063): no passwords, reset links or email-confirmation links.
+  Accounts are matched by `users.google_subject`; the first sign-in links an existing account by
+  its Google-verified email, and a different Google account for that email is refused. "Log in"
+  never creates an account; only sign-up (with the Terms and Privacy tick) does. Locally and in
+  tests `GOOGLE_SIGNIN_PROVIDER=fake` shows a small page (`/fake-google`) where you type any
+  email; production refuses it. Sign-in is rate-limited per IP.
 - **Sessions** live in the `sessions` table; the browser holds a random token, the database only
-  its SHA-256. A new token is issued after login, two-step, company switch and password change.
+  its SHA-256. A new token is issued after login, two-step and company switch.
   Sessions end after inactivity and after a maximum age (the stricter of the server setting and
   the company's security setting). "My sessions" lists and ends them.
 - **Two-step login (TOTP)**: secrets encrypted with AES-256-GCM (`MFA_ENCRYPTION_KEY`); a code can
@@ -606,19 +610,19 @@ hub) and moves account emails and site visit reminders onto it.
 
 This is the expected order; each prompt may refine it.
 
-| Prompt | Module                                    | Main contents                                                                                                 |
-| ------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| 1      | **Foundation** (done)                     | monorepo, RLS isolation, outbox + worker, i18n, API/web base, CI                                              |
-| 2      | **Sign-in, teams and permissions** (done) | email + password, two-step login, sessions, invitations, roles and permissions, company admin, staff area     |
-| 3      | **CRM** (done)                            | contacts, consent and canContact, enquiries, deals, projects/units/prices, holds, bookings, partners, imports |
-| 4      | **Notification hub** (done)               | one place for WhatsApp/SMS/email/in-app; templates per language, consent/DND, quiet hours, delivery status    |
-| 5      | **AI property advisor** (done)            | WhatsApp and web chat advisor, tools, grounding check, knowledge base, handover, widget, costs, evaluations   |
-| 6      | **Voice AI agent** (done)                 | Python LiveKit agent in Indian languages, call records and transcripts, hand-off to people                    |
-| 7      | **Campaigns and journeys** (done)         | approved bulk WhatsApp/SMS/email/AI-call campaigns, follow-up journeys, safety switches, attribution          |
-| 8      | **Document Intelligence** (done)          | upload, scan, OCR, masking, extraction with quotes, review, deadlines, checklists, brokerage, Ask             |
-| 9      | **Billing** (done)                        | plans and trial, entitlements, usage, wallet, GST invoices, Razorpay payment links, dunning                   |
-| 10     | **Support and dashboards** (done)         | help centre, diagnostic assistant, tickets, alerts, buyer service desk, 7 dashboards                          |
-| 11     | **Hardening & i18n** (done)               | ASVS L2 security, KMS, DPDP/CERT-In privacy, backups/restore, OTel/Prometheus, 11-lang UI, Dockerfiles        |
-| 12     | Channel partner and developer portals     | fuller partner portal, lead sharing between companies with explicit consent, developer inventory feeds        |
-| 13     | Reports and analytics                     | dashboards, funnel and agent performance, exports, more reconciliation checks                                 |
-| 14     | Production readiness                      | AWS Mumbai deployment, backups, monitoring, security review, data-protection (DPDP Act) compliance            |
+| Prompt | Module                                    | Main contents                                                                                                      |
+| ------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| 1      | **Foundation** (done)                     | monorepo, RLS isolation, outbox + worker, i18n, API/web base, CI                                                   |
+| 2      | **Sign-in, teams and permissions** (done) | Google sign-in (ADR 0063), two-step login, sessions, invitations, roles and permissions, company admin, staff area |
+| 3      | **CRM** (done)                            | contacts, consent and canContact, enquiries, deals, projects/units/prices, holds, bookings, partners, imports      |
+| 4      | **Notification hub** (done)               | one place for WhatsApp/SMS/email/in-app; templates per language, consent/DND, quiet hours, delivery status         |
+| 5      | **AI property advisor** (done)            | WhatsApp and web chat advisor, tools, grounding check, knowledge base, handover, widget, costs, evaluations        |
+| 6      | **Voice AI agent** (done)                 | Python LiveKit agent in Indian languages, call records and transcripts, hand-off to people                         |
+| 7      | **Campaigns and journeys** (done)         | approved bulk WhatsApp/SMS/email/AI-call campaigns, follow-up journeys, safety switches, attribution               |
+| 8      | **Document Intelligence** (done)          | upload, scan, OCR, masking, extraction with quotes, review, deadlines, checklists, brokerage, Ask                  |
+| 9      | **Billing** (done)                        | plans and trial, entitlements, usage, wallet, GST invoices, Razorpay payment links, dunning                        |
+| 10     | **Support and dashboards** (done)         | help centre, diagnostic assistant, tickets, alerts, buyer service desk, 7 dashboards                               |
+| 11     | **Hardening & i18n** (done)               | ASVS L2 security, KMS, DPDP/CERT-In privacy, backups/restore, OTel/Prometheus, 11-lang UI, Dockerfiles             |
+| 12     | Channel partner and developer portals     | fuller partner portal, lead sharing between companies with explicit consent, developer inventory feeds             |
+| 13     | Reports and analytics                     | dashboards, funnel and agent performance, exports, more reconciliation checks                                      |
+| 14     | Production readiness                      | AWS Mumbai deployment, backups, monitoring, security review, data-protection (DPDP Act) compliance                 |
