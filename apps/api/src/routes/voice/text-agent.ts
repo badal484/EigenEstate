@@ -56,6 +56,8 @@ interface State {
   start: StartInfo;
   messages: ChatMessage[];
   lastFiller: string | null;
+  /** A waiting line at most once per turn and never in two turns in a row (same as Python). */
+  fillerLastTurn: boolean;
   locale: string;
   touchedAt: number;
 }
@@ -115,6 +117,7 @@ export function createTextAgent(app: FastifyInstance, serviceToken: string, mode
         start,
         messages: [],
         lastFiller: null,
+        fillerLastTurn: false,
         locale: start.locale,
         touchedAt: Date.now(),
       };
@@ -134,6 +137,8 @@ export function createTextAgent(app: FastifyInstance, serviceToken: string, mode
       s.touchedAt = Date.now();
       const t0 = performance.now();
       const lines: TextLine[] = [];
+      const fillerAllowed = !s.fillerLastTurn;
+      s.fillerLastTurn = false;
       const tools: TextTurnResult["tools"] = [];
       const checkMs: number[] = [];
       const caller = await call<{
@@ -291,13 +296,18 @@ export function createTextAgent(app: FastifyInstance, serviceToken: string, mode
             { input: u.input ?? {}, locale: s.locale },
             s.start.callToken,
           );
-          if (performance.now() - toolStarted > FILLER_AFTER_MS) {
+          if (
+            fillerAllowed &&
+            !s.fillerLastTurn &&
+            performance.now() - toolStarted > FILLER_AFTER_MS
+          ) {
             const filler = pickFiller(
               s.start.fillers[s.locale] ?? s.start.fillers.en ?? [],
               s.lastFiller,
             );
             if (filler) {
               s.lastFiller = filler;
+              s.fillerLastTurn = true;
               lines.push({ speaker: "AGENT", text: filler, kind: "FILLER" });
             }
           }

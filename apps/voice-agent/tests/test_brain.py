@@ -96,13 +96,15 @@ async def test_a_fast_tool_gets_no_filler() -> None:
     assert not [s for s in out if s.kind == "filler"]
 
 
-async def test_consecutive_slow_tools_never_repeat_a_filler() -> None:
+async def test_slow_tools_get_a_filler_at_most_every_other_turn_never_repeated() -> None:
     gw = FakeGateway(tool_delay_s=0.1)
     brain, _ = make(gw)
-    got = []
+    per_turn = []
     for _ in range(6):
-        got += [s.text for s in await said(brain, "price?") if s.kind == "filler"]
-    assert len(got) == 6
+        per_turn.append([s.text for s in await said(brain, "price?") if s.kind == "filler"])
+    # One waiting line per turn at most, and never in two turns in a row.
+    assert [len(t) for t in per_turn] == [1, 0, 1, 0, 1, 0]
+    got = [t[0] for t in per_turn if t]
     assert all(a != b for a, b in zip(got, got[1:], strict=False))
 
 

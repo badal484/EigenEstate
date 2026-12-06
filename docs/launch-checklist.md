@@ -367,6 +367,9 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
 - [ ] **Press Play sample for every language in Voice settings** (with your Sarvam key): calls
       now use Bulbul v4 Flash voices for 7 languages. If a voice sounds wrong or fails, pick
       another one; the older v3 voices are at the end of each list. → [ADR 0066](adr/0066-sarvam-bulbul-v4-flash-voices.md)
+- [ ] **Restart the voice agent after updating** (`pnpm voice:dev` locally, or redeploy it), then
+      make a test call: an agent that is still running keeps the old voice and the old
+      sentence-by-sentence speech. → [ADR 0066](adr/0066-sarvam-bulbul-v4-flash-voices.md#addendum-7-dec-2026-speech-that-flows)
 - [ ] **Check the Bulbul v4 Flash price** on Sarvam's pricing page against your plan (we only
       know the v3 price). → [Sarvam setup](setup/sarvam.md#cost-checked-5-december-2026)
 - [ ] **Make the apology recordings and website voice samples again** with the new voices

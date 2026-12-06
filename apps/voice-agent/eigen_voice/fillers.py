@@ -5,8 +5,9 @@ from __future__ import annotations
 import random
 from collections.abc import Callable
 
-#: A tool that takes longer than this gets a filler (same as FILLER_AFTER_MS in TS).
-FILLER_AFTER_S = 0.7
+#: A tool that takes longer than this gets a filler (same as FILLER_AFTER_MS in TS). A short
+#: pause sounds like a person thinking; a filler after every quick lookup sounds scripted.
+FILLER_AFTER_S = 1.2
 
 
 class FillerPicker:

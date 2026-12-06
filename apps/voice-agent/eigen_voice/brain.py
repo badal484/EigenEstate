@@ -105,6 +105,10 @@ class CallBrain:
         self.fillers = FillerPicker(start.fillers, rand)
         self.model_timeout_s = model_timeout_s
         self.filler_after_s = filler_after_s
+        # A waiting line on every question sounds scripted: at most one per turn, never in
+        # two turns in a row.
+        self._filler_this_turn = False
+        self._filler_last_turn = False
         #: True only on a real phone call with a SIP trunk: test and browser calls never ring a
         #: real person.
         self.can_dial = can_dial and not start.testMode and start.mode == "PHONE"
@@ -132,6 +136,8 @@ class CallBrain:
         self._released = False
         self._first_meta = None
         self.report = TurnReport()
+        self._filler_last_turn = self._filler_this_turn
+        self._filler_this_turn = False
 
     async def _line(self, text: str, **kw: Any) -> None:
         item = {"text": text, **kw}
@@ -442,9 +448,10 @@ class CallBrain:
     ) -> AsyncIterator[Say | tuple[dict[str, Any], str | None]]:
         task = asyncio.ensure_future(self.gateway.tool(call.name, call.input, self.locale))
         done, _ = await asyncio.wait({task}, timeout=self.filler_after_s)
-        if not done:
+        if not done and not self._filler_this_turn and not self._filler_last_turn:
             filler = self.fillers.pick(self.locale)
             if filler:
+                self._filler_this_turn = True
                 await self._spoken_line(filler)
                 yield Say(filler, "filler")
         out = await task

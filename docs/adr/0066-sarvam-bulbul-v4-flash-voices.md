@@ -49,3 +49,18 @@ the female form ("चेक करती हूँ"), so the default voices need
 - The v4 Flash price per character has not been checked yet (owner checklist).
 - `assets/apology/*.wav` and the website samples are still v3 recordings until they are made
   again. `make_apology` and `make_site_samples` now use the new voices.
+
+## Addendum (7 Dec 2026): speech that flows
+
+Even with v4 voices, calls sounded artificial for two more reasons:
+
+- **A new Sarvam session for every sentence.** The agent flushed after each sentence. The
+  plugin starts a fresh WebSocket session for each flushed segment, so each sentence waited for
+  a new connection and started with fresh intonation. Now `flow_to_speech` (in
+  `apps/voice-agent/eigen_voice/agent.py`) flushes the first line straight away, so the caller
+  hears it quickly. The rest of the reply flows as one stream, and anything still waiting is
+  flushed only if the next sentence takes longer than 0.4 seconds (for example during a lookup).
+  Every sentence still passes the gateway check before it reaches the speech engine.
+- **A waiting line on almost every question.** Fillers ("One moment, let me check") came
+  after any lookup slower than 0.7 seconds. Now they come after 1.2 seconds, at most once per
+  turn and never in two turns in a row (voice and text mode alike).

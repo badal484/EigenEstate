@@ -11,7 +11,7 @@ import asyncio
 import contextlib
 import logging
 import time
-from collections.abc import AsyncIterable, AsyncIterator
+from collections.abc import AsyncGenerator, AsyncIterable, AsyncIterator, Callable
 from typing import Any
 
 from livekit import rtc
@@ -33,6 +33,57 @@ from .speech import (
 from .transfer import Transferer
 
 log = logging.getLogger("eigen_voice.agent")
+
+
+#: Speak what is waiting when the next sentence is slower than this (a lookup mid-reply).
+FLUSH_IF_WAITING_S = 0.4
+
+
+async def flow_to_speech(
+    says: AsyncIterator[Say],
+    before_each: Callable[[], None] = lambda: None,
+    wait_s: float = FLUSH_IF_WAITING_S,
+) -> AsyncGenerator[str | FlushSentinel, None]:
+    """Text for the speech engine, flushed only when needed.
+
+    A flush per sentence opens a new Sarvam session every time: a gap, and the intonation
+    starts again, which sounds robotic. So the first line is flushed at once (the caller hears
+    it quickly), the rest flows as one stream, and anything not yet spoken is flushed when the
+    next sentence takes longer than `wait_s` (for example while a tool runs).
+    """
+    it = aiter(says)
+    flushed_first = False
+    pending = False
+    nxt: asyncio.Task[Say] | None = None
+    try:
+        while True:
+            nxt = asyncio.ensure_future(anext(it))
+            if pending:
+                done, _ = await asyncio.wait({nxt}, timeout=wait_s)
+                if not done:
+                    pending = False
+                    yield FlushSentinel()
+            try:
+                say = await nxt
+            except StopAsyncIteration:
+                return
+            nxt = None
+            before_each()
+            yield say.text + " "
+            if not flushed_first:
+                flushed_first = True
+                yield FlushSentinel()
+            else:
+                pending = True
+    finally:
+        if nxt is not None and not nxt.done():
+            nxt.cancel()
+            with contextlib.suppress(BaseException):
+                await nxt
+        closer = getattr(it, "aclose", None)
+        if closer is not None:
+            with contextlib.suppress(Exception):
+                await closer()
 
 
 class CallRuntime:
@@ -361,12 +412,12 @@ class AdvisorAgent(Agent):
             time.perf_counter() - max(0.0, time.time() - float(stopped)) if stopped else None
         )
         locale = rt.last_stt_language
-        async for say in rt.brain.turn(
+        says = rt.brain.turn(
             text, stt_final_ms=stt_ms, stt_locale=locale, turn_started=turn_started
-        ):
-            rt.stop_recording_if_objected()
-            yield say.text + " "
-            yield FlushSentinel()
+        )
+        # Every sentence is checked by the gateway before it comes out of the brain.
+        async for chunk in flow_to_speech(says, rt.stop_recording_if_objected):
+            yield chunk
         rt.stop_recording_if_objected()
 
     def tts_node(
