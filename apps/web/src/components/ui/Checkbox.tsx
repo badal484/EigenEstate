@@ -11,15 +11,15 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
   const autoId = useId();
   const inputId = id ?? autoId;
   return (
-    <div className="flex items-start gap-2">
+    <div className="flex items-start gap-space-2">
       <input
         ref={ref}
         id={inputId}
         type="checkbox"
-        className="mt-0.5 size-4 rounded border-slate-300 accent-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600"
+        className="mt-0.5 size-4 rounded-sm border-border-control accent-primary focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer"
         {...rest}
       />
-      <label htmlFor={inputId} className="text-sm">
+      <label htmlFor={inputId} className="body text-ink cursor-pointer">
         {label}
       </label>
     </div>

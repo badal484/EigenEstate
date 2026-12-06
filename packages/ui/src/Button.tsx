@@ -56,7 +56,11 @@ export function Button({
       )}
       {...props}
     >
-      {loading ? <Loader2 className="h-4 w-4 animate-spin shrink-0" aria-hidden="true" /> : leftIcon}
+      {loading ? (
+        <Loader2 className="h-4 w-4 animate-spin shrink-0" aria-hidden="true" />
+      ) : (
+        leftIcon
+      )}
       <span>{children}</span>
       {!loading ? rightIcon : null}
     </button>

@@ -19,8 +19,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   const hintId = hint ? `${inputId}-hint` : undefined;
   const errorId = error ? `${inputId}-error` : undefined;
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={inputId} className="text-sm font-medium">
+    <div className="flex flex-col gap-space-1">
+      <label htmlFor={inputId} className="body-strong text-ink">
         {label}
       </label>
       <input
@@ -29,20 +29,21 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         aria-invalid={error ? true : undefined}
         aria-describedby={[hintId, errorId].filter(Boolean).join(" ") || undefined}
         className={cn(
-          "h-10 rounded-md border bg-white px-3 text-sm dark:bg-slate-900",
-          "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-600",
-          error ? "border-red-600" : "border-slate-300 dark:border-slate-700",
+          "h-control-md rounded-md border bg-surface-100 px-space-3 body text-ink placeholder:text-ink-muted",
+          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
+          "disabled:opacity-40 disabled:cursor-not-allowed",
+          error ? "border-danger" : "border-border-control",
           className,
         )}
         {...rest}
       />
       {hint && (
-        <p id={hintId} className="text-xs text-slate-600 dark:text-slate-400">
+        <p id={hintId} className="caption text-ink-muted">
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} className="text-xs text-red-700 dark:text-red-400">
+        <p id={errorId} className="caption text-danger">
           {error}
         </p>
       )}

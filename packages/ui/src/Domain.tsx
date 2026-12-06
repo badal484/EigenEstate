@@ -113,13 +113,7 @@ export interface ChartDatum {
 
 const CHART_COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)"];
 
-export function BarChart({
-  data,
-  title,
-}: {
-  data: readonly ChartDatum[];
-  title?: string;
-}) {
+export function BarChart({ data, title }: { data: readonly ChartDatum[]; title?: string }) {
   const max = Math.max(1, ...data.map((d) => d.value));
   return (
     <div className="space-y-space-3" role="img" aria-label={title ?? "Bar chart"}>
@@ -144,20 +138,17 @@ export function BarChart({
   );
 }
 
-export function LineChart({
-  data,
-  title,
-}: {
-  data: readonly ChartDatum[];
-  title?: string;
-}) {
+export function LineChart({ data, title }: { data: readonly ChartDatum[]; title?: string }) {
   if (data.length === 0) return null;
   const max = Math.max(1, ...data.map((d) => d.value));
   const width = 320;
   const height = 100;
   const stepX = data.length > 1 ? width / (data.length - 1) : width;
   const points = data
-    .map((d, i) => `${Math.round(i * stepX)},${Math.round(height - (d.value / max) * (height - 16) - 8)}`)
+    .map(
+      (d, i) =>
+        `${Math.round(i * stepX)},${Math.round(height - (d.value / max) * (height - 16) - 8)}`,
+    )
     .join(" ");
 
   return (
@@ -189,19 +180,17 @@ export function LineChart({
   );
 }
 
-export function DonutChart({
-  data,
-  title,
-}: {
-  data: readonly ChartDatum[];
-  title?: string;
-}) {
+export function DonutChart({ data, title }: { data: readonly ChartDatum[]; title?: string }) {
   const total = Math.max(
     1,
     data.reduce((acc, d) => acc + d.value, 0),
   );
   return (
-    <div className="flex flex-wrap items-center gap-space-4" role="img" aria-label={title ?? "Distribution chart"}>
+    <div
+      className="flex flex-wrap items-center gap-space-4"
+      role="img"
+      aria-label={title ?? "Distribution chart"}
+    >
       <div className="space-y-1.5 flex-1 min-w-44">
         {data.map((d, idx) => (
           <div key={d.label} className="flex items-center justify-between gap-2 caption">
@@ -232,7 +221,11 @@ export interface ThemeSwitcherProps {
 
 export function ThemeSwitcher({ value, onChange, labels }: ThemeSwitcherProps) {
   const options: Array<{ id: ThemeChoice; label: string; icon: ReactNode }> = [
-    { id: "system", label: labels.system, icon: <Monitor className="h-3.5 w-3.5" strokeWidth={1.5} /> },
+    {
+      id: "system",
+      label: labels.system,
+      icon: <Monitor className="h-3.5 w-3.5" strokeWidth={1.5} />,
+    },
     { id: "light", label: labels.light, icon: <Sun className="h-3.5 w-3.5" strokeWidth={1.5} /> },
     { id: "dark", label: labels.dark, icon: <Moon className="h-3.5 w-3.5" strokeWidth={1.5} /> },
   ];
@@ -251,7 +244,9 @@ export function ThemeSwitcher({ value, onChange, labels }: ThemeSwitcherProps) {
           onClick={() => onChange(opt.id)}
           className={cn(
             "inline-flex h-control-sm items-center gap-1 rounded-pill px-2.5 caption cursor-pointer",
-            value === opt.id ? "bg-primary text-on-primary font-semibold" : "text-ink-muted hover:text-ink",
+            value === opt.id
+              ? "bg-primary text-on-primary font-semibold"
+              : "text-ink-muted hover:text-ink",
           )}
         >
           {opt.icon}
@@ -269,12 +264,7 @@ export interface LanguageSwitcherProps {
   ariaLabel: string;
 }
 
-export function LanguageSwitcher({
-  value,
-  options,
-  onChange,
-  ariaLabel,
-}: LanguageSwitcherProps) {
+export function LanguageSwitcher({ value, options, onChange, ariaLabel }: LanguageSwitcherProps) {
   return (
     <label className="inline-flex items-center gap-1.5 rounded-pill border border-border-control bg-surface-100 px-3 h-control-sm text-ink">
       <Globe className="h-3.5 w-3.5 text-ink-muted shrink-0" strokeWidth={1.5} aria-hidden="true" />

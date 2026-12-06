@@ -14,15 +14,12 @@ export function Card({ title, actions, children, className }: CardProps) {
   return (
     <section
       aria-labelledby={title ? titleId : undefined}
-      className={cn(
-        "rounded-lg border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900",
-        className,
-      )}
+      className={cn("rounded-lg border border-border bg-surface-100 p-space-5", className)}
     >
       {(title || actions) && (
-        <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="mb-space-3 flex items-center justify-between gap-space-3">
           {title && (
-            <h2 id={titleId} className="text-base font-semibold">
+            <h2 id={titleId} className="heading-3 text-ink">
               {title}
             </h2>
           )}

@@ -23,6 +23,10 @@
   "nav": {
     "label": "Main navigation",
     "home": "मुख्यपृष्ठ",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar",
+    "commandSearch": "Jump to screen… (⌘K)",
+    "more": "More",
     "team": "Team",
     "properties": "Properties",
     "documents": "दस्तऐवज",
@@ -100,7 +104,10 @@
     "logout": "Log out",
     "theme": {
       "toLight": "Switch to light mode",
-      "toDark": "Switch to dark mode"
+      "toDark": "Switch to dark mode",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
     }
   },
   "banner": {

@@ -8,13 +8,13 @@ The design system for Eigen Estate: an AI property advisor for Indian real estat
 
 ## Two modes, one brand
 
-| | Website (apps/site) | App (apps/web) |
-|---|---|---|
-| Feel | Spacious, editorial, expressive | Compact, fast, calm (like a good work tool) |
-| Type | `display-xl`, `display-l`, `body-l` | `heading-1` to `heading-3`, `body`, `caption`, `overline` |
-| Spacing | `space-12` to `space-24` between sections | `space-4` to `space-8`; `row-height` 44px rows |
-| Colour | Hero glow: `brand-peach` → `brand-sand` → `surface-0` behind the headline; otherwise ink and paper | Ink and paper; `brand-marigold` only for the active nav item, focus and the first chart series |
-| Imagery | Real product screenshots in `radius-xl` frames with `shadow-2` | No decoration; data is the picture |
+|         | Website (apps/site)                                                                                | App (apps/web)                                                                                 |
+| ------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Feel    | Spacious, editorial, expressive                                                                    | Compact, fast, calm (like a good work tool)                                                    |
+| Type    | `display-xl`, `display-l`, `body-l`                                                                | `heading-1` to `heading-3`, `body`, `caption`, `overline`                                      |
+| Spacing | `space-12` to `space-24` between sections                                                          | `space-4` to `space-8`; `row-height` 44px rows                                                 |
+| Colour  | Hero glow: `brand-peach` → `brand-sand` → `surface-0` behind the headline; otherwise ink and paper | Ink and paper; `brand-marigold` only for the active nav item, focus and the first chart series |
+| Imagery | Real product screenshots in `radius-xl` frames with `shadow-2`                                     | No decoration; data is the picture                                                             |
 
 Never bring website spacing into the app: agents spend all day in tables, the inbox and the review screen, and density helps them.
 
@@ -67,6 +67,7 @@ Built on two neutrals and one accent. Every pairing below meets WCAG AA in both 
 ## Components
 
 See the Components section: Button, Input, Badge, Card, DataTable. Rules shared by all:
+
 - Focus: 2px `focus-ring` outline, 2px offset, on everything focusable.
 - Disabled: 40% opacity and no pointer; never the only way to explain why (add a hint).
 - Loading: skeleton blocks in `surface-200`, not spinners, for page loads; a spinner inside the button for actions.

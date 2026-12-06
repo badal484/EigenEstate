@@ -314,13 +314,13 @@ export function MoneyInput({ value, onChange, hint, className, ...props }: Money
   );
 }
 
-export interface PhoneInputProps extends Omit<InputProps, "type"> {}
+export type PhoneInputProps = Omit<InputProps, "type">;
 
 export function PhoneInput({ placeholder = "+91 98765 43210", ...props }: PhoneInputProps) {
   return <Input type="tel" inputMode="tel" placeholder={placeholder} {...props} />;
 }
 
-export interface DatePickerProps extends Omit<InputProps, "type"> {}
+export type DatePickerProps = Omit<InputProps, "type">;
 
 export function DatePicker({ ...props }: DatePickerProps) {
   return <Input type="date" {...props} />;
@@ -455,7 +455,9 @@ export function FileDropzone({
       }}
       className={cn(
         "flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-6 text-center transition-colors duration-150 cursor-pointer",
-        dragging ? "border-brand-marigold bg-brand-marigold-soft" : "border-border-control bg-surface-100 hover:bg-surface-200",
+        dragging
+          ? "border-brand-marigold bg-brand-marigold-soft"
+          : "border-border-control bg-surface-100 hover:bg-surface-200",
         disabled ? "opacity-40 pointer-events-none" : "",
       )}
     >

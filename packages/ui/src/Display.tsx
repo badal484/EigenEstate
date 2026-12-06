@@ -37,7 +37,12 @@ export function Badge({ tone = "neutral", dot = true, className, children, ...pr
       )}
       {...props}
     >
-      {dot ? <span className={cn("h-1.5 w-1.5 rounded-pill shrink-0", DOT_CLASSES[tone])} aria-hidden="true" /> : null}
+      {dot ? (
+        <span
+          className={cn("h-1.5 w-1.5 rounded-pill shrink-0", DOT_CLASSES[tone])}
+          aria-hidden="true"
+        />
+      ) : null}
       <span>{children}</span>
     </span>
   );
@@ -205,7 +210,7 @@ export function EmptyState({ message, action, className }: EmptyStateProps) {
   );
 }
 
-export interface SkeletonProps extends HTMLAttributes<HTMLDivElement> {}
+export type SkeletonProps = HTMLAttributes<HTMLDivElement>;
 
 export function Skeleton({ className, ...props }: SkeletonProps) {
   return (

@@ -107,10 +107,15 @@ export interface BreadcrumbsProps {
 
 export function Breadcrumbs({ items, className }: BreadcrumbsProps) {
   return (
-    <nav aria-label="Breadcrumb" className={cn("flex flex-wrap items-center gap-1.5 caption text-ink-muted", className)}>
+    <nav
+      aria-label="Breadcrumb"
+      className={cn("flex flex-wrap items-center gap-1.5 caption text-ink-muted", className)}
+    >
       {items.map((item, idx) => (
         <span key={idx} className="inline-flex items-center gap-1.5">
-          {idx > 0 ? <ChevronRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" /> : null}
+          {idx > 0 ? (
+            <ChevronRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+          ) : null}
           {item.onClick && idx < items.length - 1 ? (
             <button type="button" onClick={item.onClick} className="hover:text-ink cursor-pointer">
               {item.label}
@@ -267,7 +272,9 @@ export function PageHeader({
           <h1 className="heading-1 text-ink">{title}</h1>
           {description ? <p className="body text-ink-muted max-w-2xl">{description}</p> : null}
         </div>
-        {actions ? <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div> : null}
+        {actions ? (
+          <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>
+        ) : null}
       </div>
     </div>
   );

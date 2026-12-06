@@ -24,6 +24,7 @@ import { SignupPage } from "./pages/auth/SignupPage.tsx";
 import { TwoStepPage } from "./pages/auth/TwoStepPage.tsx";
 import { VerifyEmailPage } from "./pages/auth/VerifyEmailPage.tsx";
 import { HomePage } from "./pages/HomePage.tsx";
+import { DevUiPage } from "./pages/DevUiPage.tsx";
 import { NotFoundPage } from "./pages/NotFoundPage.tsx";
 import { OnboardingPage } from "./pages/OnboardingPage.tsx";
 import { PlatformCompanyPage, PlatformHomePage } from "./pages/platform/PlatformPages.tsx";
@@ -240,6 +241,7 @@ export const routes = [
           { path: "account", element: <ProfilePage /> },
           { path: "account/sessions", element: <SessionsPage /> },
           { path: "account/two-step", element: <TwoStepSetupPage /> },
+          ...(import.meta.env.DEV ? [{ path: "dev/ui", element: <DevUiPage /> }] : []),
           {
             element: <RequireCompany />,
             children: [

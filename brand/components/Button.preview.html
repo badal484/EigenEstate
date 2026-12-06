@@ -1,15 +1,98 @@
 <!-- @dsCard group="Actions" height=150 subtitle="Pill buttons: primary ink, secondary outline, brand, ghost, danger" -->
-<!doctype html><html><head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"><style>body{margin:0;background:var(--surface-0);color:var(--ink);font-family:var(--font-sans);font-size:14px;line-height:22px}
-.row{display:flex;gap:var(--space-3);align-items:center;flex-wrap:wrap;padding:var(--space-5)}
-.btn{height:var(--control-md);padding:0 var(--space-5);border-radius:var(--radius-pill);font:600 14px/1 var(--font-sans);border:1px solid #0000;cursor:pointer;display:inline-flex;align-items:center;gap:var(--space-2)}
-.btn:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
-.primary{background:var(--primary);color:var(--on-primary)}
-.secondary{background:var(--surface-100);color:var(--ink);border-color:var(--border-control)}
-.brand{background:var(--brand-marigold);color:var(--on-marigold)}
-.ghost{background:#0000;color:var(--ink)}.ghost:hover{background:var(--surface-300)}
-.danger{background:var(--surface-100);color:var(--danger);border-color:var(--danger)}
-.sm{height:var(--control-sm);padding:0 var(--space-3);font-size:13px}.lg{height:var(--control-lg);padding:0 var(--space-6);font-size:15px}
-.dis{opacity:.4;cursor:not-allowed}</style></head><body>
-<div><div class="row"><button class="btn primary">Book site visit</button><button class="btn secondary">Send brochure</button><button class="btn brand">Talk to the advisor</button><button class="btn ghost">Cancel</button><button class="btn danger">Stop all outbound</button></div>
-<div class="row"><button class="btn primary sm">Assign</button><button class="btn primary lg">Book a demo</button><button class="btn primary dis" disabled>Launch campaign</button><button class="btn secondary">साइट विज़िट बुक करें</button></div></div>
-</body></html>
+<!doctype html>
+<html>
+  <head>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    />
+    <style>
+      body {
+        margin: 0;
+        background: var(--surface-0);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        font-size: 14px;
+        line-height: 22px;
+      }
+      .row {
+        display: flex;
+        gap: var(--space-3);
+        align-items: center;
+        flex-wrap: wrap;
+        padding: var(--space-5);
+      }
+      .btn {
+        height: var(--control-md);
+        padding: 0 var(--space-5);
+        border-radius: var(--radius-pill);
+        font: 600 14px/1 var(--font-sans);
+        border: 1px solid #0000;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2);
+      }
+      .btn:focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 2px;
+      }
+      .primary {
+        background: var(--primary);
+        color: var(--on-primary);
+      }
+      .secondary {
+        background: var(--surface-100);
+        color: var(--ink);
+        border-color: var(--border-control);
+      }
+      .brand {
+        background: var(--brand-marigold);
+        color: var(--on-marigold);
+      }
+      .ghost {
+        background: #0000;
+        color: var(--ink);
+      }
+      .ghost:hover {
+        background: var(--surface-300);
+      }
+      .danger {
+        background: var(--surface-100);
+        color: var(--danger);
+        border-color: var(--danger);
+      }
+      .sm {
+        height: var(--control-sm);
+        padding: 0 var(--space-3);
+        font-size: 13px;
+      }
+      .lg {
+        height: var(--control-lg);
+        padding: 0 var(--space-6);
+        font-size: 15px;
+      }
+      .dis {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+    </style>
+  </head>
+  <body>
+    <div>
+      <div class="row">
+        <button class="btn primary">Book site visit</button
+        ><button class="btn secondary">Send brochure</button
+        ><button class="btn brand">Talk to the advisor</button
+        ><button class="btn ghost">Cancel</button
+        ><button class="btn danger">Stop all outbound</button>
+      </div>
+      <div class="row">
+        <button class="btn primary sm">Assign</button
+        ><button class="btn primary lg">Book a demo</button
+        ><button class="btn primary dis" disabled>Launch campaign</button
+        ><button class="btn secondary">साइट विज़िट बुक करें</button>
+      </div>
+    </div>
+  </body>
+</html>

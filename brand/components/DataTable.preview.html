@@ -1,15 +1,122 @@
 <!-- @dsCard group="Data" height=270 subtitle="Dense table: 44px rows, overline headers, aligned money, status badges" -->
-<!doctype html><html><head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"><style>body{margin:0;background:var(--surface-0);color:var(--ink);font-family:var(--font-sans);font-size:14px;line-height:22px}
-.wrap{padding:var(--space-5)}
-table{width:100%;border-collapse:separate;border-spacing:0;background:var(--surface-100);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
-th{background:var(--surface-200);text-align:left;font:600 12px/16px var(--font-sans);letter-spacing:.06em;color:var(--ink-muted);padding:0 var(--space-3);height:36px}
-td{height:var(--row-height);padding:0 var(--space-3);border-top:1px solid var(--border)}
-tr:hover td{background:var(--surface-300)}
-.num{text-align:right;font:500 13px var(--font-mono);font-variant-numeric:tabular-nums}
-.m{color:var(--ink-muted)}.b{display:inline-flex;padding:2px 10px;border-radius:var(--radius-pill);font:500 12px/18px var(--font-sans)}
-.s{background:var(--success-soft);color:var(--success)}.w{background:var(--warning-soft);color:var(--warning)}.d{background:var(--danger-soft);color:var(--danger)}</style></head><body>
-<div class="wrap"><table><thead><tr><th>BUYER</th><th>UNIT</th><th>NEXT DUE</th><th style="text-align:right">AMOUNT</th><th>STATUS</th></tr></thead><tbody>
-<tr><td><b>Priya Sharma</b><div class="m">Hindi · WhatsApp</div></td><td>B-1203</td><td>12 Jan 2027</td><td class="num">₹2,50,000</td><td><span class="b w">Due in 3 days</span></td></tr>
-<tr><td><b>Arjun Nair</b><div class="m">English · Call</div></td><td>A-0704</td><td>28 Dec 2026</td><td class="num">₹4,10,000</td><td><span class="b d">Overdue</span></td></tr>
-<tr><td><b>सुनीता पाटिल</b><div class="m">मराठी · WhatsApp</div></td><td>C-0302</td><td>05 Feb 2027</td><td class="num">₹1,75,000</td><td><span class="b s">Paid</span></td></tr></tbody></table></div>
-</body></html>
+<!doctype html>
+<html>
+  <head>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    />
+    <style>
+      body {
+        margin: 0;
+        background: var(--surface-0);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        font-size: 14px;
+        line-height: 22px;
+      }
+      .wrap {
+        padding: var(--space-5);
+      }
+      table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        background: var(--surface-100);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+      }
+      th {
+        background: var(--surface-200);
+        text-align: left;
+        font: 600 12px/16px var(--font-sans);
+        letter-spacing: 0.06em;
+        color: var(--ink-muted);
+        padding: 0 var(--space-3);
+        height: 36px;
+      }
+      td {
+        height: var(--row-height);
+        padding: 0 var(--space-3);
+        border-top: 1px solid var(--border);
+      }
+      tr:hover td {
+        background: var(--surface-300);
+      }
+      .num {
+        text-align: right;
+        font: 500 13px var(--font-mono);
+        font-variant-numeric: tabular-nums;
+      }
+      .m {
+        color: var(--ink-muted);
+      }
+      .b {
+        display: inline-flex;
+        padding: 2px 10px;
+        border-radius: var(--radius-pill);
+        font: 500 12px/18px var(--font-sans);
+      }
+      .s {
+        background: var(--success-soft);
+        color: var(--success);
+      }
+      .w {
+        background: var(--warning-soft);
+        color: var(--warning);
+      }
+      .d {
+        background: var(--danger-soft);
+        color: var(--danger);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>BUYER</th>
+            <th>UNIT</th>
+            <th>NEXT DUE</th>
+            <th style="text-align: right">AMOUNT</th>
+            <th>STATUS</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <b>Priya Sharma</b>
+              <div class="m">Hindi · WhatsApp</div>
+            </td>
+            <td>B-1203</td>
+            <td>12 Jan 2027</td>
+            <td class="num">₹2,50,000</td>
+            <td><span class="b w">Due in 3 days</span></td>
+          </tr>
+          <tr>
+            <td>
+              <b>Arjun Nair</b>
+              <div class="m">English · Call</div>
+            </td>
+            <td>A-0704</td>
+            <td>28 Dec 2026</td>
+            <td class="num">₹4,10,000</td>
+            <td><span class="b d">Overdue</span></td>
+          </tr>
+          <tr>
+            <td>
+              <b>सुनीता पाटिल</b>
+              <div class="m">मराठी · WhatsApp</div>
+            </td>
+            <td>C-0302</td>
+            <td>05 Feb 2027</td>
+            <td class="num">₹1,75,000</td>
+            <td><span class="b s">Paid</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </body>
+</html>

@@ -75,7 +75,9 @@ export const noHardcodedUiText = {
 export const noArbitraryTokens = {
   meta: {
     type: "problem",
-    docs: { description: "Disallow arbitrary hex colors and raw pixel classes in Tailwind className" },
+    docs: {
+      description: "Disallow arbitrary hex colors and raw pixel classes in Tailwind className",
+    },
     messages: {
       arbitrary: 'Avoid arbitrary Tailwind value "{{match}}". Use tokens from brand/tokens.json.',
     },

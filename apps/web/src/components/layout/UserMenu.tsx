@@ -1,19 +1,64 @@
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
+import { Avatar, Popover, ThemeSwitcher } from "@eigen/ui";
 import { api } from "../../lib/api.ts";
 import { useSession } from "../../lib/session.tsx";
+import { useTheme } from "../../lib/theme.tsx";
 import { Button } from "../ui/Button.tsx";
 
 export function UserMenu() {
   const { t } = useTranslation();
   const { session, refresh } = useSession();
+  const { choice, setChoice } = useTheme();
   const navigate = useNavigate();
   if (!session) return null;
   return (
-    <div className="flex items-center gap-2">
-      <span className="hidden text-sm text-slate-600 md:inline dark:text-slate-400">
-        {session.user.name}
-      </span>
+    <div className="flex items-center gap-space-2">
+      <Popover
+        trigger={
+          <button
+            type="button"
+            className="inline-flex items-center gap-space-2 rounded-pill border border-border-control bg-surface-100 px-2 py-1 hover:bg-surface-200 cursor-pointer"
+          >
+            <Avatar name={session.user.name} size="sm" />
+            <span className="hidden body text-ink md:inline">{session.user.name}</span>
+          </button>
+        }
+      >
+        <div className="space-y-space-3">
+          <div className="border-b border-border pb-space-2">
+            <div className="body-strong text-ink">{session.user.name}</div>
+            <div className="caption text-ink-muted truncate">{session.user.email}</div>
+          </div>
+          <ThemeSwitcher
+            value={choice}
+            onChange={setChoice}
+            labels={{
+              system: t("header.theme.system"),
+              light: t("header.theme.light"),
+              dark: t("header.theme.dark"),
+            }}
+          />
+          <div className="flex flex-col gap-1 border-t border-border pt-space-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="justify-start"
+              onClick={() => navigate("/account")}
+            >
+              {t("nav.profile")}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="justify-start"
+              onClick={() => navigate("/account/sessions")}
+            >
+              {t("nav.sessions")}
+            </Button>
+          </div>
+        </div>
+      </Popover>
       <Button
         variant="secondary"
         size="sm"

@@ -290,7 +290,12 @@ export function DataTable<T>({
               {visibleColumns.map((col) => (
                 <div key={col.key} className="flex items-start justify-between gap-3">
                   <span className="caption text-ink-muted shrink-0">{col.label}</span>
-                  <div className={cn("body text-ink text-right", col.mono ? "font-mono tabular-nums" : "")}>
+                  <div
+                    className={cn(
+                      "body text-ink text-right",
+                      col.mono ? "font-mono tabular-nums" : "",
+                    )}
+                  >
                     {col.render(row)}
                   </div>
                 </div>

@@ -1,20 +1,49 @@
-import { useState } from "react";
-import { Link, Outlet } from "react-router";
+import { useEffect, useState } from "react";
+import { Link, NavLink, Outlet, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { formatDateTime } from "@eigen/shared";
+import { Banner, CommandPalette, type CommandItem } from "@eigen/ui";
+import {
+  Home,
+  Inbox,
+  LayoutGrid,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Search,
+  Sparkles,
+  Users,
+} from "lucide-react";
 import { currentLocale } from "../../i18n/index.ts";
 import { cn } from "../../lib/cn.ts";
 import { useSession } from "../../lib/session.tsx";
+import { useTheme } from "../../lib/theme.tsx";
 import { Button } from "../ui/Button.tsx";
 import { CompanySwitcher } from "./CompanySwitcher.tsx";
 import { LanguageSwitcher } from "./LanguageSwitcher.tsx";
-import { Sidebar } from "./Sidebar.tsx";
-import { ThemeToggle } from "./ThemeToggle.tsx";
+import { NAV_GROUPS, Sidebar, useVisibleNavItems } from "./Sidebar.tsx";
 import { UserMenu } from "./UserMenu.tsx";
 import { NotificationBell } from "../../notify/NotificationBell.tsx";
 import { BillingBanner } from "../../pages/billing/BillingPages.tsx";
 import { IncidentBanner } from "../../support/Banners.tsx";
 import { HelpButton } from "../../support/HelpPanel.tsx";
+
+const SIDEBAR_KEY = "eigen.sidebar.collapsed";
+
+function useIsMobile(): boolean {
+  const [mobile, setMobile] = useState(
+    () =>
+      typeof window !== "undefined" && Boolean(window.matchMedia?.("(max-width: 767px)")?.matches),
+  );
+  useEffect(() => {
+    const mq = window.matchMedia?.("(max-width: 767px)");
+    if (!mq) return;
+    const onChange = () => setMobile(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  return mobile;
+}
 
 /** Shown to everyone in a company while Eigen Estate support may view its data. */
 function SupportBanner() {
@@ -23,82 +52,270 @@ function SupportBanner() {
   const until = session?.activeOrganization?.supportAccessUntil;
   if (!until) return null;
   return (
-    <div
-      role="status"
-      className="flex flex-wrap items-center justify-center gap-2 bg-amber-100 px-4 py-2 text-sm text-amber-900 dark:bg-amber-900/40 dark:text-amber-100"
+    <Banner
+      tone="warning"
+      action={
+        can("support_access.manage") ? (
+          <Link to="/settings/security" className="body-strong underline">
+            {t("banner.manage")}
+          </Link>
+        ) : undefined
+      }
     >
-      <span>
-        {t("banner.supportAccess", { until: formatDateTime(until, { locale: currentLocale() }) })}
-      </span>
-      {can("support_access.manage") && (
-        <Link to="/settings/security" className="font-medium underline">
-          {t("banner.manage")}
-        </Link>
-      )}
-    </div>
+      {t("banner.supportAccess", { until: formatDateTime(until, { locale: currentLocale() }) })}
+    </Banner>
   );
 }
 
 export function AppLayout() {
   const { t } = useTranslation();
+  const { can } = useSession();
+  const { theme } = useTheme();
+  const navigate = useNavigate();
+  const visible = useVisibleNavItems();
+
   const [menuOpen, setMenuOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const isMobile = useIsMobile();
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem(SIDEBAR_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDEBAR_KEY, next ? "1" : "0");
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  const commandItems: CommandItem[] = NAV_GROUPS.flatMap((g) =>
+    g.items
+      .filter((i) => i.to && visible(i))
+      .map((i) => ({
+        id: i.key,
+        label: t(`nav.${i.key}`),
+        group: g.heading ? t(`nav.${g.heading}`) : undefined,
+        onSelect: () => navigate(i.to!),
+      })),
+  );
+
+  const lockupSrc =
+    theme === "dark"
+      ? "/brand/eigen-estate-lockup-white.png"
+      : "/brand/eigen-estate-lockup-black.png";
+  const markSrc =
+    theme === "dark" ? "/brand/eigen-estate-mark-white.png" : "/brand/eigen-estate-mark-black.png";
+
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-surface-0 text-ink">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:shadow dark:focus:bg-slate-900"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-pill focus:bg-primary focus:px-4 focus:py-2 focus:text-on-primary focus:shadow-2"
       >
         {t("a11y.skipToContent")}
       </a>
-      <IncidentBanner />
-      <SupportBanner />
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
-        <div className="flex min-w-0 items-center gap-3">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="md:hidden"
-            aria-expanded={menuOpen}
-            aria-controls="sidebar"
-            aria-label={menuOpen ? t("nav.closeMenu") : t("nav.openMenu")}
-            onClick={() => setMenuOpen((o) => !o)}
-          >
-            <span aria-hidden="true">☰</span>
-          </Button>
-          <Link
-            to="/"
-            className="flex items-baseline gap-2 rounded focus-visible:outline-2 focus-visible:outline-brand-600"
-          >
-            <span className="text-lg font-semibold whitespace-nowrap text-brand-700 dark:text-brand-500">
-              {t("app.name")}
-            </span>
-          </Link>
-          <CompanySwitcher />
-        </div>
-        <div className="flex items-center gap-2">
-          <HelpButton />
-          <NotificationBell />
-          <LanguageSwitcher />
-          <ThemeToggle />
-          <UserMenu />
-        </div>
-      </header>
-      <div className="flex">
+
+      <div className="flex min-h-screen">
+        {/* Desktop & slide-in mobile sidebar */}
         <aside
           id="sidebar"
           className={cn(
-            "w-60 shrink-0 border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950",
-            "fixed inset-y-14 left-0 z-20 overflow-y-auto md:static md:block md:min-h-[calc(100vh-3.5rem)]",
-            menuOpen ? "block" : "hidden",
+            "shrink-0 border-r border-border bg-surface-200 flex flex-col justify-between transition-all duration-150",
+            "fixed inset-y-0 left-0 z-40 overflow-y-auto md:static",
+            collapsed ? "md:w-16" : "md:w-sidebar-width",
+            menuOpen ? "w-sidebar-width block" : "hidden md:flex",
           )}
         >
-          <Sidebar onNavigate={() => setMenuOpen(false)} />
+          <div>
+            <div
+              className={cn(
+                "flex h-14 items-center border-b border-border px-space-3",
+                collapsed ? "justify-center" : "justify-between",
+              )}
+            >
+              <Link
+                to="/"
+                onClick={() => setMenuOpen(false)}
+                className="flex items-center rounded-md focus-visible:outline-2 focus-visible:outline-focus-ring"
+              >
+                {collapsed ? (
+                  <img src={markSrc} alt={t("app.name")} className="h-5 w-auto" />
+                ) : (
+                  <img src={lockupSrc} alt={t("app.name")} className="h-7 w-auto" />
+                )}
+              </Link>
+              <button
+                type="button"
+                onClick={toggleCollapsed}
+                aria-label={collapsed ? t("nav.expandSidebar") : t("nav.collapseSidebar")}
+                title={collapsed ? t("nav.expandSidebar") : t("nav.collapseSidebar")}
+                className="hidden md:inline-flex h-control-sm w-control-sm items-center justify-center rounded-pill text-ink-muted hover:bg-surface-300 hover:text-ink cursor-pointer"
+              >
+                {collapsed ? (
+                  <PanelLeftOpen className="h-4 w-4" strokeWidth={1.5} />
+                ) : (
+                  <PanelLeftClose className="h-4 w-4" strokeWidth={1.5} />
+                )}
+              </button>
+            </div>
+            <Sidebar collapsed={collapsed} onNavigate={() => setMenuOpen(false)} />
+          </div>
         </aside>
-        <main id="main" tabIndex={-1} className="min-w-0 flex-1 p-4 md:p-8">
-          <BillingBanner />
-          <Outlet />
-        </main>
+
+        {menuOpen ? (
+          <div
+            className="fixed inset-0 z-30 bg-ink/40 md:hidden"
+            onClick={() => setMenuOpen(false)}
+          />
+        ) : null}
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-space-3 border-b border-border bg-surface-100/95 px-space-4 backdrop-blur">
+            <div className="flex min-w-0 items-center gap-space-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="md:hidden"
+                aria-expanded={menuOpen}
+                aria-controls="sidebar"
+                aria-label={menuOpen ? t("nav.closeMenu") : t("nav.openMenu")}
+                onClick={() => setMenuOpen((o) => !o)}
+              >
+                <Menu className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
+              </Button>
+              <CompanySwitcher />
+              <button
+                type="button"
+                onClick={() => setPaletteOpen(true)}
+                className="hidden lg:inline-flex h-control-sm items-center gap-2 rounded-pill border border-border-control bg-surface-0 px-space-3 caption text-ink-muted hover:text-ink cursor-pointer"
+              >
+                <Search className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                <span>{t("nav.commandSearch")}</span>
+              </button>
+            </div>
+
+            <div className="flex items-center gap-space-2">
+              {can("voice.test") ? (
+                <Button
+                  variant="brand"
+                  size="sm"
+                  className="hidden sm:inline-flex"
+                  onClick={() => navigate("/voice/talk")}
+                >
+                  <Sparkles className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                  <span>{t("nav.talk")}</span>
+                </Button>
+              ) : null}
+              <HelpButton />
+              <NotificationBell />
+              <LanguageSwitcher />
+              <UserMenu />
+            </div>
+          </header>
+
+          <div className="space-y-space-2 px-space-4 pt-space-2 empty:hidden md:px-space-6">
+            <IncidentBanner />
+            <SupportBanner />
+            <BillingBanner />
+          </div>
+
+          <main
+            id="main"
+            tabIndex={-1}
+            className="min-w-0 flex-1 p-space-4 pb-20 md:p-space-6 md:pb-space-6"
+          >
+            <Outlet />
+          </main>
+        </div>
       </div>
+
+      {/* Mobile bottom navigation */}
+      {isMobile ? (
+        <nav
+          aria-label={t("nav.more")}
+          className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-around border-t border-border bg-surface-100 md:hidden"
+        >
+          <NavLink
+            to="/"
+            end
+            className={({ isActive }) =>
+              cn(
+                "flex min-h-control-lg flex-col items-center justify-center gap-0.5 px-2 caption",
+                isActive ? "text-brand-marigold font-semibold" : "text-ink-muted",
+              )
+            }
+          >
+            <Home className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
+            <span>{t("nav.home")}</span>
+          </NavLink>
+          {can("inbox.view") ? (
+            <NavLink
+              to="/inbox"
+              className={({ isActive }) =>
+                cn(
+                  "flex min-h-control-lg flex-col items-center justify-center gap-0.5 px-2 caption",
+                  isActive ? "text-brand-marigold font-semibold" : "text-ink-muted",
+                )
+              }
+            >
+              <Inbox className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
+              <span>{t("nav.inbox")}</span>
+            </NavLink>
+          ) : null}
+          {can("crm.contacts.view") ? (
+            <NavLink
+              to="/contacts"
+              className={({ isActive }) =>
+                cn(
+                  "flex min-h-control-lg flex-col items-center justify-center gap-0.5 px-2 caption",
+                  isActive ? "text-brand-marigold font-semibold" : "text-ink-muted",
+                )
+              }
+            >
+              <Users className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
+              <span>{t("nav.contacts")}</span>
+            </NavLink>
+          ) : null}
+          {can("crm.deals.view") ? (
+            <NavLink
+              to="/deals"
+              className={({ isActive }) =>
+                cn(
+                  "flex min-h-control-lg flex-col items-center justify-center gap-0.5 px-2 caption",
+                  isActive ? "text-brand-marigold font-semibold" : "text-ink-muted",
+                )
+              }
+            >
+              <LayoutGrid className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
+              <span>{t("nav.deals")}</span>
+            </NavLink>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            className="flex min-h-control-lg flex-col items-center justify-center gap-0.5 px-2 caption text-ink-muted cursor-pointer"
+          >
+            <Menu className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
+            <span>{t("nav.more")}</span>
+          </button>
+        </nav>
+      ) : null}
+
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        items={commandItems}
+        placeholder={t("nav.commandSearch")}
+      />
     </div>
   );
 }

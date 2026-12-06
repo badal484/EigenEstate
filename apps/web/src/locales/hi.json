@@ -23,6 +23,10 @@
   "nav": {
     "label": "मुख्य नेविगेशन",
     "home": "होम",
+    "collapseSidebar": "साइडबार समेटें",
+    "expandSidebar": "साइडबार फैलाएँ",
+    "commandSearch": "स्क्रीन पर जाएँ… (⌘K)",
+    "more": "अधिक",
     "team": "टीम",
     "properties": "प्रॉपर्टी",
     "documents": "दस्तावेज़",
@@ -100,7 +104,10 @@
     "logout": "लॉग आउट",
     "theme": {
       "toLight": "लाइट मोड पर जाएँ",
-      "toDark": "डार्क मोड पर जाएँ"
+      "toDark": "डार्क मोड पर जाएँ",
+      "system": "सिस्टम",
+      "light": "लाइट",
+      "dark": "डार्क"
     }
   },
   "banner": {

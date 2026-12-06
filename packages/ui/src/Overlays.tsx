@@ -1,11 +1,4 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { Search, X } from "lucide-react";
 import { cn } from "./cn";
 
@@ -194,7 +187,9 @@ export function DropdownMenu({ trigger, items, align = "right" }: DropdownMenuPr
                 }}
                 className={cn(
                   "flex w-full items-center rounded-sm px-space-3 py-space-2 text-left body cursor-pointer disabled:opacity-40",
-                  item.danger ? "text-danger hover:bg-danger-soft" : "text-ink hover:bg-surface-300",
+                  item.danger
+                    ? "text-danger hover:bg-danger-soft"
+                    : "text-ink hover:bg-surface-300",
                 )}
               >
                 {item.label}
@@ -264,10 +259,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ push }}>
       {children}
-      <div
-        aria-live="polite"
-        className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"
-      >
+      <div aria-live="polite" className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm">
         {items.map((item) => (
           <div
             key={item.id}
@@ -327,9 +319,7 @@ export function CommandPalette({
 
   if (!open) return null;
 
-  const filtered = items.filter((item) =>
-    item.label.toLowerCase().includes(query.toLowerCase()),
-  );
+  const filtered = items.filter((item) => item.label.toLowerCase().includes(query.toLowerCase()));
 
   return (
     <div
