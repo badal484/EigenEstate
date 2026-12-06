@@ -131,7 +131,7 @@ export function AdvisorSessionPage() {
       <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
         <Card title={t("advisor.session.transcript")}>
           <ol
-            className="flex flex-col gap-2 rounded-md bg-slate-50 p-3 dark:bg-slate-900"
+            className="flex flex-col gap-2 rounded-md bg-surface-200 p-3 "
             data-testid="advisor-transcript"
           >
             {s.messages.map((m) => (
@@ -171,15 +171,12 @@ export function AdvisorSessionPage() {
       </div>
       <Card title={t("advisor.session.turns")}>
         <ol className="flex flex-col gap-3">
-          {s.turns.length === 0 && <li className="text-sm text-slate-500">—</li>}
+          {s.turns.length === 0 && <li className="text-sm text-ink-muted">—</li>}
           {s.turns.map((turn, i) => (
-            <li
-              key={turn.id}
-              className="flex flex-col gap-1 border-b border-slate-100 pb-2 text-sm dark:border-slate-800"
-            >
+            <li key={turn.id} className="flex flex-col gap-1 border-b border-border pb-2 text-sm ">
               <span className="flex flex-wrap items-center gap-2">
                 <span className="font-medium">#{i + 1}</span>
-                <span className="text-slate-500">{fmt.dateTime(turn.createdAt)}</span>
+                <span className="text-ink-muted">{fmt.dateTime(turn.createdAt)}</span>
                 <GroundingBadge value={turn.grounding} />
                 {turn.injectionDetected && <Badge tone="red">{t("advisor.turn.injection")}</Badge>}
                 {turn.handoverReason && (
@@ -187,7 +184,7 @@ export function AdvisorSessionPage() {
                 )}
               </span>
               <ToolCalls calls={turn.toolCalls} />
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-ink-muted">
                 {t("advisor.turn.meta", {
                   model: turn.model ?? "—",
                   prompt: turn.promptVersion ?? "—",
@@ -198,7 +195,7 @@ export function AdvisorSessionPage() {
                 })}
               </span>
               {turn.groundingMisses.length > 0 && (
-                <span className="text-xs text-red-700 dark:text-red-300">
+                <span className="text-xs text-danger ">
                   {t("advisor.turn.misses", { misses: turn.groundingMisses.join(", ") })}
                 </span>
               )}

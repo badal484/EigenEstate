@@ -136,7 +136,7 @@ function ConnectForm({ channel, onDone }: { channel: Channel; onDone: () => void
           onChange={(v) => setValues({ ...values, [field.name]: v })}
         />
       ))}
-      <p className="text-xs text-slate-500">{t("notify.channels.secretsNote")}</p>
+      <p className="text-xs text-ink-muted">{t("notify.channels.secretsNote")}</p>
       <div>
         <Button type="submit" loading={action.busy}>
           {t("notify.channels.connect")}
@@ -223,10 +223,8 @@ function ConnectionCard({
       <div className="flex flex-col gap-3" data-testid={`channel-${channel}`}>
         {!connection && mode !== "connect" && (
           <>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
-              {t(`notify.channels.intro${channel}`)}
-            </p>
-            <p className="text-xs text-slate-500">
+            <p className="text-sm text-ink-muted ">{t(`notify.channels.intro${channel}`)}</p>
+            <p className="text-xs text-ink-muted">
               {t("notify.channels.guide", { file: GUIDES[channel] })}
             </p>
             <div>
@@ -270,7 +268,7 @@ function ConnectionCard({
               </Alert>
             )}
             {connection.lastError && (
-              <p className="text-sm text-red-700 dark:text-red-300">
+              <p className="text-sm text-danger ">
                 {t("notify.channels.lastError", {
                   error: connection.lastError,
                   at: fmt.dateTime(connection.lastErrorAt),
@@ -342,7 +340,7 @@ function DomainCheck() {
         {ok ? t("notify.domain.found") : t("notify.domain.missing")}
       </Badge>
       <span className="font-medium">{label}</span>
-      {detail && <code className="text-xs break-all text-slate-500">{detail}</code>}
+      {detail && <code className="text-xs break-all text-ink-muted">{detail}</code>}
     </li>
   );
   return (
@@ -364,7 +362,7 @@ function DomainCheck() {
           {t("notify.domain.check")}
         </Button>
       </form>
-      <p className="mt-2 text-xs text-slate-500">{t("notify.domain.intro")}</p>
+      <p className="mt-2 text-xs text-ink-muted">{t("notify.domain.intro")}</p>
       {action.error && <Alert tone="error">{action.error}</Alert>}
       {result && (
         <ul className="mt-3 flex flex-col gap-2" data-testid="domain-result">
@@ -424,7 +422,7 @@ function MessagingSettingsForm({ initial }: { initial: MessagingSettingsView }) 
           value={draft.retentionDays}
           onChange={(e) => setDraft({ ...draft, retentionDays: Number(e.target.value) })}
         />
-        <p className="text-sm text-slate-600 dark:text-slate-400">
+        <p className="text-sm text-ink-muted ">
           {t("notify.settings.quietNote")}{" "}
           <TextLink to="/settings/crm">{t("notify.settings.quietLink")}</TextLink>
         </p>

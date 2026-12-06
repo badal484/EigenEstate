@@ -390,9 +390,7 @@ export function PartnersPage() {
       </Card>
       {can("leads.register") && firms.data && firms.data.length > 0 && (
         <Card title={t("crm.registration.title")}>
-          <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
-            {t("crm.registration.intro")}
-          </p>
+          <p className="mb-3 text-sm text-ink-muted ">{t("crm.registration.intro")}</p>
           <RegisterLeadForm firms={firms.data} onDone={() => void regs.refetch()} />
         </Card>
       )}
@@ -438,7 +436,7 @@ export function PartnerPortalPage() {
         ).map(([k, n]) => (
           <Card key={k}>
             <p className="text-2xl font-semibold tabular-nums">{n}</p>
-            <p className="text-sm text-slate-600 dark:text-slate-400">{t(`crm.portal.${k}`)}</p>
+            <p className="text-sm text-ink-muted ">{t(`crm.portal.${k}`)}</p>
           </Card>
         ))}
       </div>
@@ -452,9 +450,7 @@ export function PartnerPortalPage() {
         />
       </Card>
       <Card title={t("crm.registration.title")}>
-        <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
-          {t("crm.registration.intro")}
-        </p>
+        <p className="mb-3 text-sm text-ink-muted ">{t("crm.registration.intro")}</p>
         <RegisterLeadForm onDone={() => void portal.refetch()} />
       </Card>
       <Card title={t("crm.registration.list")}>

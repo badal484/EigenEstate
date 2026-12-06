@@ -38,28 +38,25 @@ export function NotificationList({
 }) {
   const { t } = useTranslation();
   const fmt = useFmt();
-  if (!items.length) return <p className="p-3 text-sm text-slate-500">{t("notify.bell.empty")}</p>;
+  if (!items.length) return <p className="p-3 text-sm text-ink-muted">{t("notify.bell.empty")}</p>;
   return (
-    <ul
-      className="flex flex-col divide-y divide-slate-100 dark:divide-slate-800"
-      data-testid="notification-list"
-    >
+    <ul className="flex flex-col divide-y divide-border " data-testid="notification-list">
       {items.map((n) => (
         <li key={n.id}>
           <button
             type="button"
             onClick={() => onOpen(n)}
             className={cn(
-              "flex w-full flex-col items-start gap-0.5 px-3 py-2 text-left text-sm hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-brand-600 dark:hover:bg-slate-800",
-              !n.read && "bg-brand-50/60 dark:bg-brand-800/20",
+              "flex w-full flex-col items-start gap-0.5 px-3 py-2 text-left text-sm hover:bg-surface-200 focus-visible:outline-2 focus-visible:outline-focus-ring ",
+              !n.read && "bg-brand-marigold-soft/60 ",
             )}
           >
             <span className={cn(!n.read && "font-semibold")}>
               {!n.read && <span className="sr-only">{t("notify.bell.unreadLabel")} </span>}
               {n.title}
             </span>
-            {n.body && <span className="text-slate-600 dark:text-slate-400">{n.body}</span>}
-            <span className="text-xs text-slate-500">{fmt.dateTime(n.createdAt)}</span>
+            {n.body && <span className="text-ink-muted ">{n.body}</span>}
+            <span className="text-xs text-ink-muted">{fmt.dateTime(n.createdAt)}</span>
           </button>
         </li>
       ))}
@@ -123,7 +120,7 @@ export function NotificationBell() {
           <span
             aria-hidden="true"
             data-testid="bell-count"
-            className="ml-1 rounded-full bg-red-600 px-1.5 text-xs font-semibold text-white"
+            className="ml-1 rounded-full bg-danger px-1.5 text-xs font-semibold text-white"
           >
             {unread > 99 ? "99+" : unread}
           </span>
@@ -133,9 +130,9 @@ export function NotificationBell() {
         <div
           role="dialog"
           aria-label={t("notify.bell.title")}
-          className="absolute right-0 z-40 mt-2 w-80 max-w-[90vw] rounded-md border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900"
+          className="absolute right-0 z-40 mt-2 w-80 max-w-[90vw] rounded-md border border-border bg-surface-100 shadow-lg "
         >
-          <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2 dark:border-slate-800">
+          <div className="flex items-center justify-between border-b border-border px-3 py-2 ">
             <span className="text-sm font-semibold">{t("notify.bell.title")}</span>
             {unread > 0 && (
               <Button
@@ -157,7 +154,7 @@ export function NotificationBell() {
           <Link
             to="/notifications"
             onClick={() => setOpen(false)}
-            className="block border-t border-slate-100 px-3 py-2 text-center text-sm font-medium text-brand-700 hover:underline dark:border-slate-800 dark:text-brand-100"
+            className="block border-t border-border px-3 py-2 text-center text-sm font-medium text-brand-marigold hover:underline "
           >
             {t("notify.bell.seeAll")}
           </Link>

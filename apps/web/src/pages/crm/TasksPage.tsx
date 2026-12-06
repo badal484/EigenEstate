@@ -31,19 +31,16 @@ export function TasksList({
   const run = useRun();
   const { can } = useSession();
   const today = todayIn();
-  if (!tasks.length) return <p className="text-sm text-slate-500">{t("crm.tasks.empty")}</p>;
+  if (!tasks.length) return <p className="text-sm text-ink-muted">{t("crm.tasks.empty")}</p>;
   return (
-    <ul
-      className="flex flex-col divide-y divide-slate-100 dark:divide-slate-800"
-      data-testid="tasks"
-    >
+    <ul className="flex flex-col divide-y divide-border " data-testid="tasks">
       {tasks.map((task) => (
         <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
           <div className="flex flex-col">
             <span className={task.status === "DONE" ? "line-through" : "font-medium"}>
               {task.title}
             </span>
-            <span className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+            <span className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
               {fmt.date(task.dueDate)}
               {task.status === "OPEN" && task.dueDate < today && (
                 <Badge tone="red">{t("crm.tasks.overdue")}</Badge>

@@ -162,7 +162,7 @@ function BillingNav() {
   return (
     <nav aria-label={t("billing.nav.label")} className="flex flex-wrap gap-3 text-sm">
       {links.map(([to, label]) => (
-        <Link key={to} to={to} className="text-brand-700 underline dark:text-brand-100">
+        <Link key={to} to={to} className="text-brand-marigold underline ">
           {label}
         </Link>
       ))}
@@ -195,21 +195,21 @@ function UsageBars({ usage }: { usage: Meter[] }) {
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={pct}
-              className="h-2 rounded bg-slate-200 dark:bg-slate-800"
+              className="h-2 rounded bg-surface-200 "
             >
               <div
                 className={
                   m.level === 100
-                    ? "h-2 rounded bg-red-600"
+                    ? "h-2 rounded bg-danger"
                     : m.level === 80
-                      ? "h-2 rounded bg-amber-500"
-                      : "h-2 rounded bg-brand-600"
+                      ? "h-2 rounded bg-warning"
+                      : "h-2 rounded bg-primary"
                 }
                 style={{ width: `${pct}%` }}
               />
             </div>
             {m.level === 100 && (
-              <p className="text-xs text-slate-600 dark:text-slate-400">
+              <p className="text-xs text-ink-muted ">
                 {m.overageRateMinor > 0
                   ? t("billing.usage.overage", { amount: fmt.money(m.overageMinor) })
                   : t("billing.usage.stopped")}
@@ -273,7 +273,7 @@ export function BillingPage() {
             ]}
           />
           <div className="mt-3">
-            <Link to="/billing/plans" className="text-brand-700 underline dark:text-brand-100">
+            <Link to="/billing/plans" className="text-brand-marigold underline ">
               {t("billing.overview.changePlan")}
             </Link>
           </div>
@@ -286,10 +286,10 @@ export function BillingPage() {
             ]}
           />
           <div className="mt-3 flex gap-3">
-            <Link to="/billing/wallet" className="text-brand-700 underline dark:text-brand-100">
+            <Link to="/billing/wallet" className="text-brand-marigold underline ">
               {t("billing.wallet.topUp")}
             </Link>
-            <Link to="/billing/invoices" className="text-brand-700 underline dark:text-brand-100">
+            <Link to="/billing/invoices" className="text-brand-marigold underline ">
               {t("billing.nav.invoices")}
             </Link>
           </div>
@@ -418,7 +418,7 @@ export function PlansPage() {
               <p className="text-2xl font-semibold">
                 {fmt.money(interval === "MONTHLY" ? p.monthlyPriceMinor : p.yearlyPriceMinor)}
               </p>
-              <p className="text-xs text-slate-600 dark:text-slate-400">
+              <p className="text-xs text-ink-muted ">
                 {t("billing.plans.plusGst", { per: bt("per", interval) })}
               </p>
               <ul className="my-3 flex flex-col gap-1 text-sm">
@@ -452,7 +452,7 @@ export function PlansPage() {
           );
         })}
       </div>
-      <p className="text-xs text-slate-600 dark:text-slate-400">{t("billing.plans.note")}</p>
+      <p className="text-xs text-ink-muted ">{t("billing.plans.note")}</p>
     </div>
   );
 }
@@ -489,16 +489,16 @@ export function PayPage() {
           {p.status === "FAILED" && <Alert tone="error">{t("billing.pay.failed")}</Alert>}
           <a
             href={p.linkUrl}
-            className="inline-flex w-fit rounded-md bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-700"
+            className="inline-flex w-fit rounded-md bg-primary px-4 py-2 font-medium text-white hover:bg-primary"
           >
             {t("billing.pay.open")}
           </a>
-          <p className="text-xs text-slate-600 dark:text-slate-400">{t("billing.pay.safe")}</p>
+          <p className="text-xs text-ink-muted ">{t("billing.pay.safe")}</p>
         </>
       ) : (
         <Spinner label={t("billing.pay.preparing")} />
       )}
-      <Link to="/billing" className="text-brand-700 underline dark:text-brand-100">
+      <Link to="/billing" className="text-brand-marigold underline ">
         {t("billing.pay.back")}
       </Link>
     </div>
@@ -535,7 +535,7 @@ export function FakePayPage() {
           </Button>
         </div>
       )}
-      <Link to="/billing" className="text-brand-700 underline dark:text-brand-100">
+      <Link to="/billing" className="text-brand-marigold underline ">
         {t("billing.pay.back")}
       </Link>
     </div>
@@ -649,7 +649,7 @@ export function WalletPage() {
       <div className="grid gap-4 md:grid-cols-2">
         <Card title={t("billing.wallet.balance")}>
           <p className="text-3xl font-semibold">{fmt.money(w.balanceMinor)}</p>
-          <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
+          <p className="mt-2 text-xs text-ink-muted ">
             {t("billing.wallet.rules", {
               low: fmt.money(w.lowBalanceMinor),
               grace: fmt.money(w.graceCreditMinor),
@@ -713,10 +713,7 @@ export function InvoicesPage() {
             key: "number",
             header: t("billing.invoices.number"),
             cell: (i) => (
-              <Link
-                to={`/billing/invoices/${i.id}`}
-                className="text-brand-700 underline dark:text-brand-100"
-              >
+              <Link to={`/billing/invoices/${i.id}`} className="text-brand-marigold underline ">
                 {i.number}
               </Link>
             ),
@@ -790,7 +787,7 @@ export function InvoiceDetailPage() {
             {i.pdfReady && (
               <a
                 href={`${API_PREFIX}/billing/invoices/${i.id}/pdf`}
-                className="rounded-md border border-slate-300 px-3 py-2 text-sm dark:border-slate-700"
+                className="rounded-md border border-border-control px-3 py-2 text-sm "
               >
                 {t("billing.invoices.downloadPdf")}
               </a>
@@ -867,10 +864,7 @@ export function InvoiceDetailPage() {
           <ul className="flex flex-col gap-1">
             {i.creditNotes.map((c) => (
               <li key={c.id}>
-                <Link
-                  to={`/billing/invoices/${c.id}`}
-                  className="text-brand-700 underline dark:text-brand-100"
-                >
+                <Link to={`/billing/invoices/${c.id}`} className="text-brand-marigold underline ">
                   {c.number}
                 </Link>{" "}
                 {fmt.money(c.totalMinor)}

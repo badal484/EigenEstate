@@ -48,7 +48,7 @@ export function SendMessageCard({ contactId }: { contactId: string }) {
           void send.run();
         }}
       >
-        <p className="text-sm text-slate-600 dark:text-slate-400">{t("notify.send.intro")}</p>
+        <p className="text-sm text-ink-muted ">{t("notify.send.intro")}</p>
         {send.error && <Alert tone="error">{send.error}</Alert>}
         <Select
           label={t("notify.inbox.template")}
@@ -83,7 +83,7 @@ export function SendMessageCard({ contactId }: { contactId: string }) {
         </div>
         {result && (
           <div
-            className="flex flex-col gap-2 rounded-md bg-slate-50 p-3 dark:bg-slate-800"
+            className="flex flex-col gap-2 rounded-md bg-surface-200 p-3 "
             data-testid="send-result"
           >
             <span className="flex flex-wrap items-center gap-2 text-sm">

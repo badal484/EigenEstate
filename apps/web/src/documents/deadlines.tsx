@@ -118,7 +118,7 @@ export function DeadlineTable({
           cell: (d) => (
             <span className="flex flex-col gap-1">
               <span className="font-medium">{deadlineTitle(d)}</span>
-              <span className="text-xs text-slate-600 dark:text-slate-400">
+              <span className="text-xs text-ink-muted ">
                 {dt("deadlineKind", d.kind)} · {dt("deadlineSource", d.source)}
                 {d.ruleCode ? ` · ${d.ruleCode} v${d.ruleVersion ?? 1}` : ""}
                 {d.audience === "BUYER" ? ` · ${t("documents.deadlines.buyerSees")}` : ""}
@@ -220,12 +220,9 @@ export function CheckList({ rows }: { rows: CheckView[] }) {
   return (
     <ul className="flex flex-col gap-3">
       {rows.map((c) => (
-        <li
-          key={c.id}
-          className="flex flex-col gap-2 rounded-md border border-slate-200 p-3 dark:border-slate-800"
-        >
+        <li key={c.id} className="flex flex-col gap-2 rounded-md border border-border p-3 ">
           <span className="font-medium">{dt("check", c.code)}</span>
-          <span className="text-xs text-slate-600 dark:text-slate-400">
+          <span className="text-xs text-ink-muted ">
             {fmt.dateTime(c.createdAt)}
             {c.dealId && (
               <>

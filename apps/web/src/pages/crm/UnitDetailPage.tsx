@@ -76,7 +76,7 @@ export function UnitDetailPage() {
           <ErrorState error={price.error} />
         ) : (
           <div className="flex flex-col gap-3">
-            <p className="text-sm text-slate-600 dark:text-slate-400">
+            <p className="text-sm text-ink-muted ">
               {price.data.overridden
                 ? t("crm.units.overridden", { reason: price.data.overrideReason ?? "" })
                 : price.data.priceListVersion

@@ -59,14 +59,14 @@ export function ContactPicker({
       {results.data && (
         <ul className="flex flex-col gap-1" aria-label={t("crm.picker.results")}>
           {results.data.items.length === 0 && (
-            <li className="text-sm text-slate-500">{t("crm.picker.none")}</li>
+            <li className="text-sm text-ink-muted">{t("crm.picker.none")}</li>
           )}
           {results.data.items.map((c) => (
             <li key={c.id}>
               <button
                 type="button"
                 onClick={() => onChange({ id: c.id, name: c.name })}
-                className="w-full rounded-md px-2 py-1 text-left text-sm hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-brand-600 dark:hover:bg-slate-800"
+                className="w-full rounded-md px-2 py-1 text-left text-sm hover:bg-surface-200 focus-visible:outline-2 focus-visible:outline-focus-ring "
               >
                 {c.name} · {c.primaryPhone ?? "—"}
               </button>

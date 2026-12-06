@@ -43,7 +43,7 @@ export function Reasons({ reasons }: { reasons: MessageSummary["reasons"] }) {
         <li key={i}>
           {r.channel ? <span className="font-medium">{enumT("channel", r.channel)}: </span> : null}
           {enumT("reason", r.reason)}
-          {r.detail ? <span className="text-slate-500"> ({r.detail})</span> : null}
+          {r.detail ? <span className="text-ink-muted"> ({r.detail})</span> : null}
         </li>
       ))}
     </ul>

@@ -18,7 +18,7 @@ function RecoveryCodes({ codes }: { codes: string[] }) {
       <Alert tone="warning">{t("twoStep.recovery.warning")}</Alert>
       <ol className="grid grid-cols-2 gap-2 font-mono text-sm" data-testid="recovery-codes">
         {codes.map((c) => (
-          <li key={c} className="rounded bg-slate-100 px-2 py-1 dark:bg-slate-800">
+          <li key={c} className="rounded bg-surface-200 px-2 py-1 ">
             {c}
           </li>
         ))}
@@ -99,12 +99,12 @@ export function TwoStepSetupPage() {
                 alt={t("twoStep.setup.qrAlt")}
                 width={200}
                 height={200}
-                className="rounded bg-white p-2"
+                className="rounded bg-surface-100 p-2"
               />
               <p className="text-sm">
                 {t("twoStep.setup.manual")}{" "}
                 <code
-                  className="rounded bg-slate-100 px-1 font-mono break-all dark:bg-slate-800"
+                  className="rounded bg-surface-200 px-1 font-mono break-all "
                   data-testid="totp-secret"
                 >
                   {setup.secret}

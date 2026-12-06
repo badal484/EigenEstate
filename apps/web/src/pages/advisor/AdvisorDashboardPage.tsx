@@ -28,10 +28,10 @@ type Dashboard = z.infer<typeof advisorDashboardSchema>;
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="flex flex-col rounded-lg border border-slate-200 p-3 dark:border-slate-800">
-      <span className="text-xs text-slate-500">{label}</span>
+    <div className="flex flex-col rounded-lg border border-border p-3 ">
+      <span className="text-xs text-ink-muted">{label}</span>
       <span className="text-xl font-semibold tabular-nums">{value}</span>
-      {hint && <span className="text-xs text-slate-500">{hint}</span>}
+      {hint && <span className="text-xs text-ink-muted">{hint}</span>}
     </div>
   );
 }
@@ -55,15 +55,11 @@ function Budget({ d }: { d: Dashboard }) {
         aria-valuemax={100}
         aria-valuenow={pct}
         aria-label={t("advisor.dashboard.budget")}
-        className="h-2 overflow-hidden rounded bg-slate-200 dark:bg-slate-800"
+        className="h-2 overflow-hidden rounded bg-surface-200 "
       >
         <div
           className={
-            pct >= 100
-              ? "h-full bg-red-600"
-              : pct >= 80
-                ? "h-full bg-amber-500"
-                : "h-full bg-brand-600"
+            pct >= 100 ? "h-full bg-danger" : pct >= 80 ? "h-full bg-warning" : "h-full bg-primary"
           }
           style={{ width: `${pct}%` }}
         />
@@ -279,7 +275,7 @@ export function AdvisorDashboardPage() {
             <div className="grid gap-4 lg:grid-cols-3">
               <Card title={t("advisor.dashboard.byChannel")}>
                 <ul className="flex flex-col gap-1 text-sm">
-                  {q.data.byChannel.length === 0 && <li className="text-slate-500">—</li>}
+                  {q.data.byChannel.length === 0 && <li className="text-ink-muted">—</li>}
                   {q.data.byChannel.map((c) => (
                     <li key={c.channel} className="flex justify-between">
                       <span>{enumT("advisorChannel", c.channel)}</span>
@@ -290,7 +286,7 @@ export function AdvisorDashboardPage() {
               </Card>
               <Card title={t("advisor.dashboard.handoverReasons")}>
                 <ul className="flex flex-col gap-1 text-sm">
-                  {q.data.handoverReasons.length === 0 && <li className="text-slate-500">—</li>}
+                  {q.data.handoverReasons.length === 0 && <li className="text-ink-muted">—</li>}
                   {q.data.handoverReasons.map((r) => (
                     <li key={r.reason} className="flex justify-between">
                       <span>{enumT("handoverReason", r.reason)}</span>
@@ -301,7 +297,7 @@ export function AdvisorDashboardPage() {
               </Card>
               <Card title={t("advisor.dashboard.tools")}>
                 <ul className="flex flex-col gap-1 text-sm">
-                  {q.data.tools.length === 0 && <li className="text-slate-500">—</li>}
+                  {q.data.tools.length === 0 && <li className="text-ink-muted">—</li>}
                   {q.data.tools.map((tool) => (
                     <li key={tool.name} className="flex justify-between gap-2">
                       <code className="truncate">{tool.name}</code>

@@ -201,12 +201,9 @@ export function VisitList({
   const fmt = useFmt();
   const projects = useProjects();
   const { can } = useSession();
-  if (!visits.length) return <p className="text-sm text-slate-500">{t("crm.visits.empty")}</p>;
+  if (!visits.length) return <p className="text-sm text-ink-muted">{t("crm.visits.empty")}</p>;
   return (
-    <ul
-      className="flex flex-col divide-y divide-slate-100 dark:divide-slate-800"
-      data-testid="visits"
-    >
+    <ul className="flex flex-col divide-y divide-border " data-testid="visits">
       {visits.map((v) => (
         <li key={v.id} className="flex flex-col gap-2 py-3">
           <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -218,7 +215,7 @@ export function VisitList({
             <Badge tone={VISIT_TONE[v.status]}>{enumT("visitStatus", v.status)}</Badge>
             {v.dealId && <TextLink to={`/deals/${v.dealId}`}>{t("crm.tasks.deal")}</TextLink>}
           </div>
-          {v.feedback && <p className="text-sm text-slate-600 dark:text-slate-400">{v.feedback}</p>}
+          {v.feedback && <p className="text-sm text-ink-muted ">{v.feedback}</p>}
           {can("crm.contacts.edit") && <VisitActions visit={v} invalidate={invalidate} />}
         </li>
       ))}

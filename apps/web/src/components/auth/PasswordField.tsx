@@ -4,7 +4,7 @@ import { checkPassword, passwordStrength, type PasswordProblem } from "@eigen/sh
 import { cn } from "../../lib/cn.ts";
 import { Input } from "../ui/Input.tsx";
 
-const BAR = ["bg-red-600", "bg-red-500", "bg-amber-500", "bg-brand-500", "bg-brand-700"];
+const BAR = ["bg-danger", "bg-danger", "bg-warning", "bg-primary", "bg-primary"];
 
 /**
  * New-password field with a strength meter. The browser checks length and personal
@@ -56,14 +56,12 @@ export function PasswordField({
               key={i}
               className={cn(
                 "flex-1 rounded",
-                value && i < Math.max(strength, 1)
-                  ? BAR[strength]
-                  : "bg-slate-200 dark:bg-slate-700",
+                value && i < Math.max(strength, 1) ? BAR[strength] : "bg-surface-200 ",
               )}
             />
           ))}
         </div>
-        <span className="w-28 text-xs text-slate-600 dark:text-slate-400">
+        <span className="w-28 text-xs text-ink-muted ">
           {value ? t("password.strengthLabel", { level: strengthLabel }) : ""}
         </span>
       </div>

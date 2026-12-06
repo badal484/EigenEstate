@@ -55,9 +55,7 @@ export function UnsubscribePage() {
               {t("notify.unsubscribe.confirm")}
             </Button>
           </div>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            {t("notify.unsubscribe.note")}
-          </p>
+          <p className="text-sm text-ink-muted ">{t("notify.unsubscribe.note")}</p>
         </div>
       )}
     </>

@@ -50,7 +50,7 @@ interface EnrollmentRow {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-sm text-slate-600 dark:text-slate-300">{label}</dt>
+      <dt className="text-sm text-ink-muted ">{label}</dt>
       <dd className="text-xl font-semibold">{value}</dd>
     </div>
   );
@@ -115,7 +115,7 @@ export function CampaignDetailPage() {
             <CampaignStatusBadge status={c.status} />
             {can("campaigns.export") && c.launchedAt && (
               <a
-                className="text-sm font-medium text-brand-700 underline dark:text-brand-300"
+                className="text-sm font-medium text-brand-marigold underline "
                 href={`${API_PREFIX}/campaigns/${id}/export.csv`}
               >
                 {t("campaigns.detail.export")}
@@ -148,7 +148,7 @@ export function CampaignDetailPage() {
             <>
               <Link
                 to={`/campaigns/${id}/edit`}
-                className="inline-flex h-10 items-center rounded-md border border-slate-300 px-4 text-sm font-medium dark:border-slate-700"
+                className="inline-flex h-10 items-center rounded-md border border-border-control px-4 text-sm font-medium "
               >
                 {t("campaigns.detail.edit")}
               </Link>
@@ -350,9 +350,7 @@ export function CampaignDetailPage() {
                 <Stat label={t("campaigns.detail.costModel")} value={fmt.money(r.cost.model)} />
                 <Stat label={t("campaigns.detail.costTotal")} value={fmt.money(r.cost.total)} />
               </dl>
-              <p className="text-sm text-slate-600 dark:text-slate-300">
-                {t("campaigns.detail.costNote")}
-              </p>
+              <p className="text-sm text-ink-muted ">{t("campaigns.detail.costNote")}</p>
             </section>
             {Object.keys(r.reasons).length > 0 && (
               <section className="flex flex-col gap-2">
@@ -370,7 +368,7 @@ export function CampaignDetailPage() {
             )}
             <section className="flex flex-col gap-2">
               <h3 className="font-semibold">{t("campaigns.detail.attribution")}</h3>
-              <p className="text-sm text-slate-600 dark:text-slate-300">
+              <p className="text-sm text-ink-muted ">
                 {t("campaigns.detail.attributionRule", r.windows)}
               </p>
               <dl className="grid grid-cols-3 gap-4">

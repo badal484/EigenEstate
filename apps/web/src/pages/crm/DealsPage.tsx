@@ -106,13 +106,13 @@ function DealCard({ deal, stages }: { deal: DealDto; stages: Stage[] }) {
   const run = useRun();
   const { can } = useSession();
   return (
-    <li className="rounded-md border border-slate-200 bg-white p-3 text-sm shadow-sm dark:border-slate-700 dark:bg-slate-900">
+    <li className="rounded-md border border-border bg-surface-100 p-3 text-sm shadow-sm ">
       <TextLink to={`/deals/${deal.id}`}>{deal.title}</TextLink>
-      <p className="text-xs text-slate-600 dark:text-slate-400">
+      <p className="text-xs text-ink-muted ">
         {fmt.words(deal.valueMinor)}
         {deal.unitLabel ? ` · ${deal.unitLabel}` : ""}
       </p>
-      <p className="text-xs text-slate-500">{deal.ownerName ?? t("crm.common.nobody")}</p>
+      <p className="text-xs text-ink-muted">{deal.ownerName ?? t("crm.common.nobody")}</p>
       {can("crm.deals.edit") && deal.stageType === "OPEN" && (
         <label className="mt-2 flex flex-col gap-1 text-xs">
           <span className="sr-only">{t("crm.deals.moveTo", { title: deal.title })}</span>
@@ -130,7 +130,7 @@ function DealCard({ deal, stages }: { deal: DealDto; stages: Stage[] }) {
                 [["crm", "deals"]],
               );
             }}
-            className="h-8 rounded-md border border-slate-300 bg-white px-1 dark:border-slate-700 dark:bg-slate-900"
+            className="h-8 rounded-md border border-border-control bg-surface-100 px-1 "
           >
             {stages
               .filter((s) => s.isActive && s.type !== "LOST")
@@ -152,7 +152,7 @@ function Board({ deals, stages }: { deals: DealDto[]; stages: Stage[] }) {
   const active = stages.filter((s) => s.isActive);
   return (
     <div
-      className="flex gap-3 overflow-x-auto pb-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+      className="flex gap-3 overflow-x-auto pb-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       data-testid="kanban"
       tabIndex={0}
       role="region"
@@ -164,20 +164,18 @@ function Board({ deals, stages }: { deals: DealDto[]; stages: Stage[] }) {
           <section
             key={s.id}
             aria-label={stageName(s)}
-            className="flex w-64 shrink-0 flex-col gap-2 rounded-lg bg-slate-50 p-2 dark:bg-slate-800/50"
+            className="flex w-64 shrink-0 flex-col gap-2 rounded-lg bg-surface-200 p-2 "
           >
             <h2 className="flex items-center justify-between px-1 text-sm font-semibold">
               {stageName(s)}
-              <span className="text-xs font-normal text-slate-500">{inStage.length}</span>
+              <span className="text-xs font-normal text-ink-muted">{inStage.length}</span>
             </h2>
             <ul className="flex flex-col gap-2">
               {inStage.map((d) => (
                 <DealCard key={d.id} deal={d} stages={stages} />
               ))}
               {inStage.length === 0 && (
-                <li className="px-1 text-xs text-slate-600 dark:text-slate-300">
-                  {t("crm.deals.noneInStage")}
-                </li>
+                <li className="px-1 text-xs text-ink-muted ">{t("crm.deals.noneInStage")}</li>
               )}
             </ul>
           </section>
@@ -219,7 +217,7 @@ function ListView({ deals, stages }: { deals: DealDto[]; stages: Stage[] }) {
     <div className="flex flex-col gap-3">
       {canBulk && selected.length > 0 && (
         <form
-          className="flex flex-wrap items-end gap-3 rounded-md border border-slate-200 p-3 dark:border-slate-700"
+          className="flex flex-wrap items-end gap-3 rounded-md border border-border p-3 "
           aria-label={t("crm.deals.bulk")}
           onSubmit={(e) => {
             e.preventDefault();
@@ -283,7 +281,7 @@ function ListView({ deals, stages }: { deals: DealDto[]; stages: Stage[] }) {
         <table className="w-full text-sm">
           <caption className="sr-only">{t("crm.deals.title")}</caption>
           <thead>
-            <tr className="border-b border-slate-200 text-left dark:border-slate-800">
+            <tr className="border-b border-border text-left ">
               {canBulk && (
                 <th scope="col" className="py-2 pr-2">
                   <input
@@ -317,7 +315,7 @@ function ListView({ deals, stages }: { deals: DealDto[]; stages: Stage[] }) {
           <tbody>
             {deals.length === 0 && (
               <tr>
-                <td colSpan={7} className="py-6 text-center text-slate-500">
+                <td colSpan={7} className="py-6 text-center text-ink-muted">
                   {t("crm.deals.empty")}
                 </td>
               </tr>
@@ -325,7 +323,7 @@ function ListView({ deals, stages }: { deals: DealDto[]; stages: Stage[] }) {
             {deals.map((d) => {
               const stage = stages.find((s) => s.id === d.stageId);
               return (
-                <tr key={d.id} className="border-b border-slate-100 dark:border-slate-800">
+                <tr key={d.id} className="border-b border-border ">
                   {canBulk && (
                     <td className="py-2 pr-2">
                       <input

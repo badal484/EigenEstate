@@ -94,7 +94,7 @@ export function InvitePage() {
         <p className="text-sm">{t("invite.loginFirst", { email: p.email })}</p>
         <Link
           to={`/login?next=${encodeURIComponent("/invite")}`}
-          className="text-brand-700 underline dark:text-brand-500"
+          className="text-brand-marigold underline "
         >
           {t("invite.login")}
         </Link>

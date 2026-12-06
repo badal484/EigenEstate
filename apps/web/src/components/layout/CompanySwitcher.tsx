@@ -38,7 +38,7 @@ export function CompanySwitcher() {
             toast.show(errorText(error), "error");
           }
         }}
-        className="h-9 max-w-48 rounded-md border border-slate-300 bg-white px-2 text-sm focus-visible:outline-2 focus-visible:outline-brand-600 dark:border-slate-700 dark:bg-slate-900"
+        className="h-9 max-w-48 rounded-md border border-border-control bg-surface-100 px-2 text-sm focus-visible:outline-2 focus-visible:outline-focus-ring "
       >
         {session.memberships.map((m) => (
           <option key={m.organizationId} value={m.organizationId}>

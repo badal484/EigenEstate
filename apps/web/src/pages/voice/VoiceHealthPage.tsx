@@ -59,7 +59,7 @@ export function VoiceHealthPage() {
       ) : (
         <>
           <Card title={t("voice.health.speed")}>
-            <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
+            <p className="mb-3 text-sm text-ink-muted ">
               {t("voice.health.target", {
                 p50: ms(health.data.targets.p50Ms),
                 p95: ms(health.data.targets.p95Ms),
@@ -71,7 +71,7 @@ export function VoiceHealthPage() {
               <table className="w-full text-sm" data-testid="voice-health">
                 <caption className="sr-only">{t("voice.health.speed")}</caption>
                 <thead>
-                  <tr className="border-b border-slate-200 dark:border-slate-800">
+                  <tr className="border-b border-border ">
                     <th scope="col" className="py-2 pr-4 text-left font-medium">
                       {t("voice.health.step")}
                     </th>
@@ -96,7 +96,7 @@ export function VoiceHealthPage() {
                       ((p.p50 ?? 0) > health.data.targets.p50Ms ||
                         (p.p95 ?? 0) > health.data.targets.p95Ms);
                     return (
-                      <tr key={k} className="border-b border-slate-100 dark:border-slate-800">
+                      <tr key={k} className="border-b border-border ">
                         <th scope="row" className="py-2 pr-4 text-left font-normal">
                           {enumT("voiceMetric", k)}
                           {total && p && p.n > 0 && (
@@ -128,7 +128,7 @@ export function VoiceHealthPage() {
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-slate-500">{t("voice.health.noFailures")}</p>
+              <p className="text-sm text-ink-muted">{t("voice.health.noFailures")}</p>
             )}
           </Card>
         </>

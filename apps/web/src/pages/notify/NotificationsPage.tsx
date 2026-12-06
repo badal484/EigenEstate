@@ -59,7 +59,7 @@ function PreferencesForm({ initial }: { initial: NotificationPreferences }) {
           void save.run();
         }}
       >
-        <p className="text-sm text-slate-600 dark:text-slate-400">{t("notify.prefs.intro")}</p>
+        <p className="text-sm text-ink-muted ">{t("notify.prefs.intro")}</p>
         {save.error && <Alert tone="error">{save.error}</Alert>}
         <div className="grid gap-3 sm:grid-cols-2">
           {draft.kinds.map((k) => (

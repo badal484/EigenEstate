@@ -219,9 +219,7 @@ function UploadList({ audience }: { audience: AudienceView }) {
           e.target.value = "";
         }}
       />
-      <p className="text-xs text-slate-600 dark:text-slate-300">
-        {t("campaigns.audiences.uploadHint")}
-      </p>
+      <p className="text-xs text-ink-muted ">{t("campaigns.audiences.uploadHint")}</p>
       <p className="text-xs">
         <TextLink to={`/data?kind=CONTACTS&audienceId=${audience.id}`}>
           {t("campaigns.audiences.importNew")}

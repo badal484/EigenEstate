@@ -41,7 +41,7 @@ export function SystemHealthPage() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Card title={t("platform.systemHealth.outbox")}>
               <div className="text-2xl font-semibold">{q.data.outbox.pending}</div>
-              <div className="text-sm text-slate-500">
+              <div className="text-sm text-ink-muted">
                 {t("platform.systemHealth.lagSeconds", {
                   defaultValue: "{{value}}s",
                   value: q.data.outbox.lagSeconds,
@@ -52,7 +52,7 @@ export function SystemHealthPage() {
               <div className="text-2xl font-semibold">
                 {q.data.database.activeConnections}/{q.data.database.maxConnections}
               </div>
-              <div className="text-sm text-slate-500">{q.data.database.usedPct}%</div>
+              <div className="text-sm text-ink-muted">{q.data.database.usedPct}%</div>
             </Card>
             <Card title={t("platform.systemHealth.webhooks")}>
               <div className="text-2xl font-semibold">{q.data.webhooks.failedLastHour}</div>
@@ -68,7 +68,7 @@ export function SystemHealthPage() {
               {q.data.uptimeTargets.map((u) => (
                 <li key={u.name} className="flex justify-between">
                   <span>{u.name}</span>
-                  <span className="font-mono text-slate-500">{u.url}</span>
+                  <span className="font-mono text-ink-muted">{u.url}</span>
                 </li>
               ))}
             </ul>

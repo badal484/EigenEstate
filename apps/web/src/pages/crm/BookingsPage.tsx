@@ -43,7 +43,7 @@ function CancelBooking({
     );
   return (
     <form
-      className="grid grid-cols-1 gap-3 rounded-md border border-red-200 p-3 md:grid-cols-2 dark:border-red-900"
+      className="grid grid-cols-1 gap-3 rounded-md border border-danger/30 p-3 md:grid-cols-2 "
       aria-label={t("crm.bookings.cancel")}
       onSubmit={(e) => {
         e.preventDefault();
@@ -208,7 +208,7 @@ export function CostSheetTable({ sheet }: { sheet: BookingDto["costSheet"] }) {
       <caption className="sr-only">{t("crm.units.costSheet")}</caption>
       <tbody>
         {sheet.lines.map((l, i) => (
-          <tr key={i} className="border-b border-slate-100 dark:border-slate-800">
+          <tr key={i} className="border-b border-border ">
             <th scope="row" className="py-1 pr-4 text-left font-normal">
               {l.kind === "OTHER" ? l.label : dt("costLine", l.kind)}
             </th>
@@ -298,7 +298,7 @@ export function BookingsPage() {
                   cell: (b) => (
                     <button
                       type="button"
-                      className="font-medium text-brand-700 underline-offset-2 hover:underline dark:text-brand-100"
+                      className="font-medium text-brand-marigold underline-offset-2 hover:underline "
                       onClick={() => setParams({ open: b.id })}
                     >
                       {b.reference}

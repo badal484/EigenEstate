@@ -75,7 +75,7 @@ export function PlaygroundPage() {
       {sessionId && (
         <Card title={t("advisor.playground.chat")}>
           <ol
-            className="flex flex-col gap-3 rounded-md bg-slate-50 p-3 dark:bg-slate-900"
+            className="flex flex-col gap-3 rounded-md bg-surface-200 p-3 "
             data-testid="playground-chat"
           >
             {lines.map((line) => (
@@ -84,18 +84,18 @@ export function PlaygroundPage() {
                 className={cn(
                   "flex max-w-[90%] flex-col gap-1 rounded-lg px-3 py-2",
                   line.from === "you"
-                    ? "self-end bg-brand-50 dark:bg-brand-800/30"
-                    : "self-start bg-white shadow-sm dark:bg-slate-800",
+                    ? "self-end bg-brand-marigold-soft "
+                    : "self-start bg-surface-100 shadow-sm ",
                 )}
               >
-                <span className="text-xs font-medium text-slate-500">
+                <span className="text-xs font-medium text-ink-muted">
                   {line.from === "you"
                     ? t("advisor.playground.you")
                     : t("advisor.playground.advisor")}
                 </span>
                 {line.text ? <MessageText>{line.text}</MessageText> : null}
                 {line.result && (
-                  <div className="flex flex-col gap-1 border-t border-slate-100 pt-1 dark:border-slate-700">
+                  <div className="flex flex-col gap-1 border-t border-border pt-1 ">
                     <span className="flex flex-wrap items-center gap-1">
                       <Badge tone="violet">{enumT("turnOutcome", line.result.outcome)}</Badge>
                       <GroundingBadge value={line.result.grounding} />
@@ -104,7 +104,7 @@ export function PlaygroundPage() {
                           {enumT("handoverReason", line.result.handover.reason)}
                         </Badge>
                       )}
-                      <span className="text-xs text-slate-500">{cost(line.result.costMinor)}</span>
+                      <span className="text-xs text-ink-muted">{cost(line.result.costMinor)}</span>
                     </span>
                     <ToolCalls calls={line.result.toolCalls} />
                     {line.result.reply?.media.map((m) => (

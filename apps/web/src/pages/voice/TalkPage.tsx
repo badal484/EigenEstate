@@ -173,7 +173,7 @@ export function TalkPage() {
             {call ? t("voice.talk.restart") : t("voice.talk.start")}
           </Button>
         </div>
-        <p className="mt-2 text-xs text-slate-500">{t("voice.talk.modeHint")}</p>
+        <p className="mt-2 text-xs text-ink-muted">{t("voice.talk.modeHint")}</p>
         {start.error && <Alert tone="error">{start.error}</Alert>}
       </Card>
 
@@ -205,7 +205,7 @@ export function TalkPage() {
               )}
               {call.mode === "BROWSER_TEXT" ? (
                 <ol
-                  className="flex flex-col gap-3 rounded-md bg-slate-50 p-3 dark:bg-slate-900"
+                  className="flex flex-col gap-3 rounded-md bg-surface-200 p-3 "
                   data-testid="talk-transcript"
                 >
                   {lines.map((line) => (
@@ -214,11 +214,11 @@ export function TalkPage() {
                       className={cn(
                         "flex max-w-[90%] flex-col gap-1 rounded-lg px-3 py-2 text-sm",
                         line.from === "you"
-                          ? "self-end bg-brand-50 dark:bg-brand-800/30"
-                          : "self-start bg-white shadow-sm dark:bg-slate-800",
+                          ? "self-end bg-brand-marigold-soft "
+                          : "self-start bg-surface-100 shadow-sm ",
                       )}
                     >
-                      <span className="text-xs font-medium text-slate-500">
+                      <span className="text-xs font-medium text-ink-muted">
                         {line.from === "you" ? t("voice.talk.you") : t("voice.talk.advisor")}
                         {line.from === "advisor" && line.kind === "FILLER"
                           ? ` · ${t("voice.talk.filler")}`
@@ -226,7 +226,7 @@ export function TalkPage() {
                       </span>
                       <span className="whitespace-pre-wrap">{line.text}</span>
                       {line.from === "advisor" && line.result && (
-                        <span className="flex flex-wrap items-center gap-1 border-t border-slate-100 pt-1 dark:border-slate-700">
+                        <span className="flex flex-wrap items-center gap-1 border-t border-border pt-1 ">
                           <GroundingBadge value={line.result.grounding} />
                           {line.result.handover && (
                             <Badge tone="amber">
@@ -238,7 +238,7 @@ export function TalkPage() {
                               <code>{tool.name}</code> · {ms(tool.ms)}
                             </Badge>
                           ))}
-                          <span className="text-xs text-slate-500">
+                          <span className="text-xs text-ink-muted">
                             {t("voice.talk.turnInfo", {
                               total: ms(line.result.totalMs),
                               checks: line.result.checkMs.map((c) => ms(c)).join(", ") || "—",
@@ -291,7 +291,7 @@ export function TalkPage() {
                     <dl className="grid grid-cols-2 gap-1">
                       {METRIC_KEYS.map((k) => (
                         <div key={k} className="contents">
-                          <dt className="text-slate-500">{enumT("voiceMetric", k)}</dt>
+                          <dt className="text-ink-muted">{enumT("voiceMetric", k)}</dt>
                           <dd className="text-right tabular-nums">
                             {ms(agentTurns[agentTurns.length - 1]?.metrics?.[k])}
                           </dd>
@@ -301,7 +301,7 @@ export function TalkPage() {
                   )}
                 </div>
               ) : (
-                <p className="text-sm text-slate-500">{t("voice.talk.waiting")}</p>
+                <p className="text-sm text-ink-muted">{t("voice.talk.waiting")}</p>
               )}
             </Card>
           </div>

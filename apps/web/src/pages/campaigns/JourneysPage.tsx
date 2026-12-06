@@ -55,7 +55,7 @@ export function JourneysPage() {
           can("journeys.manage") ? (
             <Link
               to="/journeys/new"
-              className="inline-flex h-10 items-center rounded-md bg-brand-700 px-4 text-sm font-medium text-white hover:bg-brand-800"
+              className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-medium text-white hover:bg-primary"
             >
               {t("campaigns.journeys.new")}
             </Link>
@@ -86,7 +86,7 @@ export function JourneysPage() {
                         <Badge tone="violet">{t("campaigns.journeys.starter")}</Badge>
                       )}
                     </span>
-                    <span className="text-xs text-slate-600 dark:text-slate-300">{summary(j)}</span>
+                    <span className="text-xs text-ink-muted ">{summary(j)}</span>
                   </div>
                 ),
               },

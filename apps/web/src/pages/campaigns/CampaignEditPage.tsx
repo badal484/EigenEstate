@@ -222,9 +222,7 @@ export function CampaignEditPage() {
 
       <Card title={t("campaigns.edit.channels")}>
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-slate-600 dark:text-slate-300">
-            {t("campaigns.edit.channelsHint")}
-          </p>
+          <p className="text-sm text-ink-muted ">{t("campaigns.edit.channelsHint")}</p>
           <div className="flex flex-wrap gap-4">
             {CAMPAIGN_CHANNELS.map((ch) => (
               <Checkbox
@@ -292,9 +290,7 @@ export function CampaignEditPage() {
       ) : (
         <Card title={t("campaigns.edit.variants")}>
           <div className="flex flex-col gap-4">
-            <p className="text-sm text-slate-600 dark:text-slate-300">
-              {t("campaigns.edit.variantsHint")}
-            </p>
+            <p className="text-sm text-ink-muted ">{t("campaigns.edit.variantsHint")}</p>
             {variants.map((v, i) => (
               <div
                 key={v.key}
@@ -353,9 +349,7 @@ export function CampaignEditPage() {
             )}
             <fieldset className="flex flex-col gap-2">
               <legend className="text-sm font-medium">{t("campaigns.edit.templateValues")}</legend>
-              <p className="text-sm text-slate-600 dark:text-slate-300">
-                {t("campaigns.edit.templateValuesHint")}
-              </p>
+              <p className="text-sm text-ink-muted ">{t("campaigns.edit.templateValuesHint")}</p>
               {values.map(([k, val], i) => (
                 <div key={i} className="grid grid-cols-2 gap-3">
                   <Input
@@ -404,9 +398,7 @@ export function CampaignEditPage() {
           />
           <fieldset className="flex flex-col gap-2 md:col-span-2">
             <legend className="text-sm font-medium">{t("campaigns.edit.days")}</legend>
-            <p className="text-sm text-slate-600 dark:text-slate-300">
-              {t("campaigns.edit.daysHint")}
-            </p>
+            <p className="text-sm text-ink-muted ">{t("campaigns.edit.daysHint")}</p>
             <div className="flex flex-wrap gap-4">
               {days.map((name, d) => (
                 <Checkbox

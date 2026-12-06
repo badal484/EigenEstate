@@ -94,7 +94,7 @@ export function PlatformSupportPage() {
                   cell: (r) => (
                     <Link
                       to={`/platform/support/${r.id}`}
-                      className="font-medium text-brand-700 underline dark:text-brand-400"
+                      className="font-medium text-brand-marigold underline "
                     >
                       {r.number}
                     </Link>
@@ -133,7 +133,7 @@ export function PlatformSupportPage() {
                     r.minutesLeft === null ? (
                       "—"
                     ) : (
-                      <span className={r.minutesLeft < 60 ? "font-semibold text-red-700" : ""}>
+                      <span className={r.minutesLeft < 60 ? "font-semibold text-danger" : ""}>
                         {r.minutesLeft}
                       </span>
                     ),
@@ -212,9 +212,9 @@ export function PlatformTicketPage() {
               {d.messages.map((m) => (
                 <li
                   key={m.id}
-                  className={`rounded-md border p-3 text-sm ${m.internal ? "border-amber-300 bg-amber-50 dark:bg-amber-900/20" : "border-slate-200 dark:border-slate-800"}`}
+                  className={`rounded-md border p-3 text-sm ${m.internal ? "border-warning bg-warning-soft " : "border-border "}`}
                 >
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-ink-muted">
                     {m.authorName ?? m.author} · {when(m.createdAt)}{" "}
                     {m.internal && `· ${t("platformSupport.internalNote")}`}
                   </p>
@@ -266,7 +266,7 @@ export function PlatformTicketPage() {
               <pre className="max-h-72 overflow-auto text-xs whitespace-pre-wrap">
                 {JSON.stringify(d.diagnosis, null, 2)}
               </pre>
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-2 text-xs text-ink-muted">
                 {t("support.tickets.requestIds")}: {d.requestIds.join(", ")}
               </p>
             </Card>
@@ -442,7 +442,7 @@ export function PlatformHelpPage() {
                 <span>
                   <strong>{a.translations.find((x) => x.locale === "en")?.title ?? a.slug}</strong>{" "}
                   · {a.category} · {a.status} ·{" "}
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-ink-muted">
                     {t("platformSupport.help.votes", { up: a.helpful, down: a.notHelpful })}
                   </span>
                 </span>

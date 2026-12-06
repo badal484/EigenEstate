@@ -79,7 +79,7 @@ export function SessionsPage() {
                   <span>
                     {s.device}
                     {s.current && (
-                      <span className="ml-2 rounded bg-brand-50 px-1.5 py-0.5 text-xs text-brand-800">
+                      <span className="ml-2 rounded bg-brand-marigold-soft px-1.5 py-0.5 text-xs text-brand-marigold">
                         {t("account.sessions.thisDevice")}
                       </span>
                     )}

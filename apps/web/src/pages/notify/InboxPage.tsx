@@ -98,7 +98,7 @@ function ReplyBox({ conversation }: { conversation: ConversationDetail }) {
         />
       ) : (
         <>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
+          <p className="text-sm text-ink-muted ">
             {conversation.channel === "SMS"
               ? t("notify.inbox.smsTemplateOnly")
               : t("notify.inbox.windowClosed")}
@@ -158,7 +158,7 @@ function ConversationPanel({ id }: { id: string }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-col">
           <TextLink to={`/contacts/${c.contactId}`}>{c.contactName}</TextLink>
-          <span className="text-xs text-slate-500">
+          <span className="text-xs text-ink-muted">
             {enumT("channel", c.channel)} · {c.address}
           </span>
         </div>
@@ -197,7 +197,7 @@ function ConversationPanel({ id }: { id: string }) {
         </div>
       </div>
       <ol
-        className="flex max-h-[28rem] flex-col gap-2 overflow-y-auto rounded-md bg-slate-50 p-3 dark:bg-slate-900"
+        className="flex max-h-[28rem] flex-col gap-2 overflow-y-auto rounded-md bg-surface-200 p-3 "
         data-testid="thread"
       >
         {c.messages.map((m) => (
@@ -206,8 +206,8 @@ function ConversationPanel({ id }: { id: string }) {
             className={cn(
               "max-w-[85%] rounded-lg px-3 py-2",
               m.direction === "INBOUND"
-                ? "self-start bg-white shadow-sm dark:bg-slate-800"
-                : "self-end bg-brand-50 dark:bg-brand-800/30",
+                ? "self-start bg-surface-100 shadow-sm "
+                : "self-end bg-brand-marigold-soft ",
             )}
           >
             <MessageText>
@@ -218,7 +218,7 @@ function ConversationPanel({ id }: { id: string }) {
                 {t("notify.detail.download")}
               </a>
             )}
-            <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+            <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
               {fmt.dateTime(m.createdAt)}
               {m.direction === "OUTBOUND" && <StatusBadge group="messageStatus" value={m.status} />}
             </span>
@@ -227,10 +227,10 @@ function ConversationPanel({ id }: { id: string }) {
       </ol>
       {c.channel === "WHATSAPP" && <InboxAdvisorPanel conversationId={c.id} invalidate={refresh} />}
       {can("inbox.reply") && <ReplyBox conversation={c} />}
-      <div className="flex flex-col gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+      <div className="flex flex-col gap-2 border-t border-border pt-3 ">
         <h3 className="text-sm font-semibold">{t("notify.inbox.notes")}</h3>
         {c.notes.map((n) => (
-          <p key={n.id} className="rounded bg-amber-50 p-2 text-sm dark:bg-amber-900/30">
+          <p key={n.id} className="rounded bg-warning-soft p-2 text-sm ">
             <span className="font-medium">{n.authorName ?? "—"}</span> · {fmt.dateTime(n.createdAt)}
             <br />
             {n.body}
@@ -316,12 +316,9 @@ export function InboxPage() {
           ) : list.isError ? (
             <ErrorState error={list.error} onRetry={() => void list.refetch()} />
           ) : list.data.items.length === 0 ? (
-            <p className="text-sm text-slate-500">{t("notify.inbox.empty")}</p>
+            <p className="text-sm text-ink-muted">{t("notify.inbox.empty")}</p>
           ) : (
-            <ul
-              className="flex flex-col divide-y divide-slate-100 dark:divide-slate-800"
-              data-testid="conversations"
-            >
+            <ul className="flex flex-col divide-y divide-border " data-testid="conversations">
               {list.data.items.map((c) => (
                 <li key={c.id}>
                   <button
@@ -329,8 +326,8 @@ export function InboxPage() {
                     aria-pressed={selected === c.id}
                     onClick={() => setSelected(c.id)}
                     className={cn(
-                      "flex w-full flex-col items-start gap-0.5 px-2 py-2 text-left text-sm hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-brand-600 dark:hover:bg-slate-800",
-                      selected === c.id && "bg-brand-50 dark:bg-brand-800/30",
+                      "flex w-full flex-col items-start gap-0.5 px-2 py-2 text-left text-sm hover:bg-surface-200 focus-visible:outline-2 focus-visible:outline-focus-ring ",
+                      selected === c.id && "bg-brand-marigold-soft ",
                     )}
                   >
                     <span className="flex w-full items-center justify-between gap-2">
@@ -339,10 +336,8 @@ export function InboxPage() {
                       </span>
                       {c.unreadCount > 0 && <Badge tone="red">{c.unreadCount}</Badge>}
                     </span>
-                    <span className="line-clamp-1 text-slate-600 dark:text-slate-400">
-                      {c.lastPreview ?? ""}
-                    </span>
-                    <span className="text-xs text-slate-500">
+                    <span className="line-clamp-1 text-ink-muted ">{c.lastPreview ?? ""}</span>
+                    <span className="text-xs text-ink-muted">
                       {enumT("channel", c.channel)} · {fmt.dateTime(c.lastMessageAt)}
                       {c.assignedName ? ` · ${c.assignedName}` : ""}
                     </span>
@@ -356,7 +351,7 @@ export function InboxPage() {
           {selected ? (
             <ConversationPanel key={selected} id={selected} />
           ) : (
-            <p className="text-sm text-slate-500">{t("notify.inbox.pick")}</p>
+            <p className="text-sm text-ink-muted">{t("notify.inbox.pick")}</p>
           )}
         </Card>
       </div>

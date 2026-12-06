@@ -38,10 +38,7 @@ export function VerifyEmailPage() {
         <Alert tone="error">{state.error}</Alert>
       )}
       <p className="mt-4 text-sm">
-        <Link
-          to={session ? "/" : "/login"}
-          className="text-brand-700 underline dark:text-brand-500"
-        >
+        <Link to={session ? "/" : "/login"} className="text-brand-marigold underline ">
           {session ? t("auth.verify.continue") : t("auth.backToLogin")}
         </Link>
       </p>

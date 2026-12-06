@@ -181,7 +181,7 @@ function SettingsForm({ s }: { s: AdvisorSettings }) {
             onChange={(e) => set("privacyUrl", e.target.value)}
           />
         </fieldset>
-        <p className="mt-3 text-xs text-slate-500">{t("advisor.settings.safetyFixed")}</p>
+        <p className="mt-3 text-xs text-ink-muted">{t("advisor.settings.safetyFixed")}</p>
       </Card>
       <Card title={t("advisor.settings.channels")}>
         <fieldset disabled={readOnly} className="grid gap-4 md:grid-cols-3">
@@ -195,7 +195,7 @@ function SettingsForm({ s }: { s: AdvisorSettings }) {
             />
           ))}
         </fieldset>
-        <p className="mt-3 text-xs text-slate-500">{t("advisor.settings.modesHint")}</p>
+        <p className="mt-3 text-xs text-ink-muted">{t("advisor.settings.modesHint")}</p>
       </Card>
       <Card title={t("advisor.settings.hours")}>
         <fieldset disabled={readOnly} className="flex flex-col gap-4">
@@ -257,7 +257,7 @@ function SettingsForm({ s }: { s: AdvisorSettings }) {
             onChange={(e) => set("handoverValue", e.target.value)}
           />
         </fieldset>
-        <p className="mt-3 text-xs text-slate-500">
+        <p className="mt-3 text-xs text-ink-muted">
           {t("advisor.settings.modelInfo", { model: s.model, prompt: s.promptVersion })}
         </p>
       </Card>
@@ -308,7 +308,7 @@ function WidgetCard({ s }: { s: AdvisorSettings }) {
           );
         }}
       >
-        <p className="text-sm text-slate-600 dark:text-slate-400">{t("advisor.widget.intro")}</p>
+        <p className="text-sm text-ink-muted ">{t("advisor.widget.intro")}</p>
         <div className="grid gap-4 md:grid-cols-3">
           <Select
             label={t("advisor.widget.siteKey")}
@@ -346,7 +346,7 @@ function WidgetCard({ s }: { s: AdvisorSettings }) {
         {snippet.data?.html ? (
           <>
             <pre
-              className="overflow-x-auto rounded bg-slate-100 p-3 text-xs dark:bg-slate-900"
+              className="overflow-x-auto rounded bg-surface-200 p-3 text-xs "
               data-testid="widget-snippet"
             >
               {snippet.data.html}
@@ -366,12 +366,12 @@ function WidgetCard({ s }: { s: AdvisorSettings }) {
             </div>
             {preview && (
               <>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-ink-muted">
                   {t("advisor.widget.previewHint", { domain: window.location.hostname })}
                 </p>
                 <iframe
                   title={t("advisor.widget.preview")}
-                  className="h-[36rem] w-full rounded border border-slate-200 bg-white dark:border-slate-800"
+                  className="h-[36rem] w-full rounded border border-border bg-surface-100 "
                   sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
                   srcDoc={`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="font-family:sans-serif;margin:16px;color:#334155">${snippet.data.html}</body></html>`}
                 />
@@ -379,7 +379,7 @@ function WidgetCard({ s }: { s: AdvisorSettings }) {
             )}
           </>
         ) : (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-ink-muted">
             {t("advisor.widget.needKey")}{" "}
             <TextLink to="/settings/crm">{t("advisor.widget.keysLink")}</TextLink>
           </p>
@@ -398,7 +398,7 @@ function SlotRow({ slot }: { slot: VisitSlots }) {
   const readOnly = !can("advisor.manage");
   return (
     <form
-      className="flex flex-col gap-3 border-b border-slate-100 pb-4 dark:border-slate-800"
+      className="flex flex-col gap-3 border-b border-border pb-4 "
       onSubmit={(e) => {
         e.preventDefault();
         void run(
@@ -502,13 +502,13 @@ function VisitSlotsCard() {
   });
   return (
     <Card title={t("advisor.slots.title")}>
-      <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">{t("advisor.slots.intro")}</p>
+      <p className="mb-3 text-sm text-ink-muted ">{t("advisor.slots.intro")}</p>
       {q.isPending ? (
         <Spinner />
       ) : q.isError ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : q.data.items.length === 0 ? (
-        <p className="text-sm text-slate-500">{t("advisor.slots.noProjects")}</p>
+        <p className="text-sm text-ink-muted">{t("advisor.slots.noProjects")}</p>
       ) : (
         <div className="flex flex-col gap-4">
           {q.data.items.map((slot) => (

@@ -34,8 +34,8 @@ function Steps({ current }: { current: (typeof STEPS)[number] }) {
           aria-current={s === current ? "step" : undefined}
           className={
             s === current
-              ? "rounded-full bg-brand-700 px-3 py-1 text-white"
-              : "rounded-full bg-slate-100 px-3 py-1 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+              ? "rounded-full bg-primary px-3 py-1 text-white"
+              : "rounded-full bg-surface-200 px-3 py-1 text-ink-muted "
           }
         >
           {i + 1}. {t(`onboarding.steps.${s}`)}
@@ -124,7 +124,7 @@ function TeamStep() {
   });
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-slate-600 dark:text-slate-400">{t("onboarding.team.intro")}</p>
+      <p className="text-sm text-ink-muted ">{t("onboarding.team.intro")}</p>
       <InviteForm onInvited={(email) => setSent((s) => [...s, email])} />
       {sent.length > 0 && (
         <Alert tone="success">{t("onboarding.team.sent", { emails: sent.join(", ") })}</Alert>

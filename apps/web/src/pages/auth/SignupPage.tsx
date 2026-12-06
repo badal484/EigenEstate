@@ -116,7 +116,7 @@ export function SignupPage() {
       </form>
       <p className="mt-4 text-sm">
         {t("auth.signup.haveAccount")}{" "}
-        <Link to="/login" className="text-brand-700 underline dark:text-brand-500">
+        <Link to="/login" className="text-brand-marigold underline ">
           {t("auth.signup.login")}
         </Link>
       </p>

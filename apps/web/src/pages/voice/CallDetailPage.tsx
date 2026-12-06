@@ -55,7 +55,7 @@ export function CallDetailPage() {
                 {t("voice.detail.noAudioSupport")}
               </audio>
             ) : (
-              <p className="text-sm text-slate-500">{enumT("recordingState", c.recordingState)}</p>
+              <p className="text-sm text-ink-muted">{enumT("recordingState", c.recordingState)}</p>
             )}
           </Card>
           <Card title={t("voice.detail.summary")}>
@@ -69,7 +69,7 @@ export function CallDetailPage() {
                 )}
               </div>
             ) : (
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-ink-muted">
                 {c.endedAt ? t("voice.detail.summaryPending") : t("voice.detail.inProgress")}
               </p>
             )}
@@ -117,7 +117,7 @@ export function CallDetailPage() {
                 ]}
               />
             ) : (
-              <p className="text-sm text-slate-500">{t("voice.detail.noHandover")}</p>
+              <p className="text-sm text-ink-muted">{t("voice.detail.noHandover")}</p>
             )}
           </Card>
           <Card title={t("voice.detail.tools")}>
@@ -132,7 +132,7 @@ export function CallDetailPage() {
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-slate-500">{t("voice.detail.noTools")}</p>
+              <p className="text-sm text-ink-muted">{t("voice.detail.noTools")}</p>
             )}
           </Card>
           <Card title={t("voice.detail.cost")}>
@@ -175,9 +175,7 @@ export function CallDetailPage() {
                 ],
               ]}
             />
-            {c.coachingNotes && (
-              <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{c.coachingNotes}</p>
-            )}
+            {c.coachingNotes && <p className="mt-2 text-sm text-ink-muted ">{c.coachingNotes}</p>}
           </Card>
         </div>
       </div>
@@ -187,7 +185,7 @@ export function CallDetailPage() {
             <table className="w-full text-sm">
               <caption className="sr-only">{t("voice.detail.speed")}</caption>
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800">
+                <tr className="border-b border-border ">
                   <th scope="col" className="py-2 pr-4 text-left font-medium">
                     {t("voice.detail.turn")}
                   </th>
@@ -200,7 +198,7 @@ export function CallDetailPage() {
               </thead>
               <tbody>
                 {agentTurns.map((turn) => (
-                  <tr key={turn.seq} className="border-b border-slate-100 dark:border-slate-800">
+                  <tr key={turn.seq} className="border-b border-border ">
                     <td className="max-w-xs truncate py-2 pr-4">{turn.text}</td>
                     {METRIC_KEYS.map((k) => (
                       <td key={k} className="py-2 pr-4 text-right tabular-nums">
@@ -213,7 +211,7 @@ export function CallDetailPage() {
             </table>
           </div>
         ) : (
-          <p className="text-sm text-slate-500">{t("voice.detail.noSpeed")}</p>
+          <p className="text-sm text-ink-muted">{t("voice.detail.noSpeed")}</p>
         )}
       </Card>
     </div>

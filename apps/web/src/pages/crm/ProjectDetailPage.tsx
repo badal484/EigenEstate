@@ -57,13 +57,11 @@ import { ProjectForm, UnitCounts } from "./ProjectsPage.tsx";
 type Tab = "UNITS" | "PRICES" | "PLANS" | "MEDIA" | "DETAILS";
 
 const GRID_TONE: Record<string, string> = {
-  AVAILABLE:
-    "bg-green-100 border-green-500 text-green-900 dark:bg-green-900/40 dark:text-green-100",
-  ON_HOLD: "bg-amber-100 border-amber-500 text-amber-900 dark:bg-amber-900/40 dark:text-amber-100",
-  BOOKED: "bg-sky-100 border-sky-500 text-sky-900 dark:bg-sky-900/40 dark:text-sky-100",
-  SOLD: "bg-violet-100 border-violet-500 text-violet-900 dark:bg-violet-900/40 dark:text-violet-100",
-  NOT_FOR_SALE:
-    "bg-slate-100 border-slate-400 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
+  AVAILABLE: "bg-success-soft border-success text-success ",
+  ON_HOLD: "bg-warning-soft border-warning text-warning ",
+  BOOKED: "bg-sky-100 border-sky-500 text-sky-900 ",
+  SOLD: "bg-violet-100 border-violet-500 text-violet-900 ",
+  NOT_FOR_SALE: "bg-surface-200 border-border-control text-ink-muted ",
 };
 
 function UnitForm({
@@ -218,12 +216,12 @@ function UnitsTab({ project }: { project: ProjectDto }) {
           <section key={g.id ?? "none"} aria-label={g.name} className="flex flex-col gap-2">
             <h3 className="font-semibold">{g.name}</h3>
             {floorsDesc.length === 0 && (
-              <p className="text-sm text-slate-500">{t("crm.units.none")}</p>
+              <p className="text-sm text-ink-muted">{t("crm.units.none")}</p>
             )}
             <div className="flex flex-col gap-1" data-testid="unit-grid">
               {floorsDesc.map((floor) => (
                 <div key={floor} className="flex items-center gap-2">
-                  <span className="w-16 shrink-0 text-xs text-slate-500">
+                  <span className="w-16 shrink-0 text-xs text-ink-muted">
                     {t("crm.units.floorN", { floor })}
                   </span>
                   <div className="flex flex-wrap gap-1">
@@ -238,7 +236,7 @@ function UnitsTab({ project }: { project: ProjectDto }) {
                           to={`/units/${u.id}`}
                           title={`${u.unitNumber} · ${enumT("unitType", u.unitType)} · ${enumT("unitStatus", u.status)}`}
                           aria-label={`${u.unitNumber}, ${enumT("unitStatus", u.status)}`}
-                          className={`min-w-14 rounded border px-2 py-1 text-center text-xs font-medium focus-visible:outline-2 focus-visible:outline-brand-600 ${GRID_TONE[u.status]}`}
+                          className={`min-w-14 rounded border px-2 py-1 text-center text-xs font-medium focus-visible:outline-2 focus-visible:outline-focus-ring ${GRID_TONE[u.status]}`}
                         >
                           {u.unitNumber}
                         </Link>
@@ -461,7 +459,7 @@ function PricesTab({ project }: { project: ProjectDto }) {
   const latest = [...lists.data].sort((a, b) => b.version - a.version)[0];
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-slate-600 dark:text-slate-400">{t("crm.prices.intro")}</p>
+      <p className="text-sm text-ink-muted ">{t("crm.prices.intro")}</p>
       <Table
         caption={t("crm.prices.title")}
         captionHidden
@@ -588,7 +586,7 @@ function PlanForm({ projectId, onDone }: { projectId: string; onDone: () => void
       {rows.map((r, i) => (
         <fieldset
           key={i}
-          className="grid grid-cols-1 gap-2 rounded-md border border-slate-200 p-3 md:grid-cols-4 dark:border-slate-700"
+          className="grid grid-cols-1 gap-2 rounded-md border border-border p-3 md:grid-cols-4 "
         >
           <legend className="px-1 text-sm font-medium">
             {t("crm.plans.milestoneN", { n: i + 1 })}
@@ -667,7 +665,7 @@ function PlanForm({ projectId, onDone }: { projectId: string; onDone: () => void
         </Button>
         <span
           role="status"
-          className={totalBps === 10_000 ? "text-sm text-green-700" : "text-sm text-amber-700"}
+          className={totalBps === 10_000 ? "text-sm text-success" : "text-sm text-warning"}
         >
           {t("crm.plans.total", { percent: totalBps / 100 })}
         </span>
@@ -695,7 +693,7 @@ function PlansTab({ project }: { project: ProjectDto }) {
   if (plans.isError) return <ErrorState error={plans.error} />;
   return (
     <div className="flex flex-col gap-4">
-      {plans.data.length === 0 && <p className="text-sm text-slate-500">{t("crm.plans.empty")}</p>}
+      {plans.data.length === 0 && <p className="text-sm text-ink-muted">{t("crm.plans.empty")}</p>}
       {plans.data.map((p) => (
         <section key={p.id} aria-label={p.name} className="flex flex-col gap-2">
           <h3 className="font-semibold">
@@ -801,7 +799,7 @@ export function MediaTab({
               cell: (f) => (
                 <a
                   href={`/api/v1/crm/media/${f.id}`}
-                  className="font-medium text-brand-700 underline-offset-2 hover:underline dark:text-brand-100"
+                  className="font-medium text-brand-marigold underline-offset-2 hover:underline "
                 >
                   {f.fileName}
                 </a>

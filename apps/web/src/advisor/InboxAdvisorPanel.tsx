@@ -36,7 +36,7 @@ export function InboxAdvisorPanel({
   return (
     <section
       aria-label={t("advisor.inbox.label")}
-      className="flex flex-col gap-2 rounded-md border border-violet-200 bg-violet-50/50 p-3 dark:border-violet-900 dark:bg-violet-950/20"
+      className="flex flex-col gap-2 rounded-md border border-violet-200 bg-violet-50/50 p-3 "
       data-testid="inbox-advisor"
     >
       <div className="flex flex-wrap items-center gap-2 text-sm">

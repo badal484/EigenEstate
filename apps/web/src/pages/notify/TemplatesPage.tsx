@@ -150,7 +150,7 @@ export function TemplatesPage() {
                 cell: (r) => (
                   <span className="flex flex-col">
                     <TextLink to={`/settings/templates/${r.id}`}>{r.name}</TextLink>
-                    <span className="text-xs text-slate-500">{r.key}</span>
+                    <span className="text-xs text-ink-muted">{r.key}</span>
                   </span>
                 ),
               },
@@ -348,10 +348,8 @@ function VersionEditor({
         />
       )}
       {channel === "SMS" && (
-        <div className="flex flex-col gap-3 rounded-md border border-slate-200 p-3 dark:border-slate-700">
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            {t("notify.templates.dltIntro")}
-          </p>
+        <div className="flex flex-col gap-3 rounded-md border border-border p-3 ">
+          <p className="text-sm text-ink-muted ">{t("notify.templates.dltIntro")}</p>
           <div className="grid gap-3 sm:grid-cols-3">
             <Input
               label={t("notify.templates.dltTemplateId")}
@@ -381,12 +379,8 @@ function VersionEditor({
       )}
       {showPreview.error && <Alert tone="error">{showPreview.error}</Alert>}
       {preview && (
-        <div
-          className="rounded-md bg-slate-50 p-3 dark:bg-slate-800"
-          data-testid="preview"
-          lang={locale}
-        >
-          <p className="mb-1 text-xs font-semibold text-slate-500 uppercase">
+        <div className="rounded-md bg-surface-200 p-3 " data-testid="preview" lang={locale}>
+          <p className="mb-1 text-xs font-semibold text-ink-muted uppercase">
             {t("notify.templates.preview")}
           </p>
           {preview.error ? (
@@ -398,12 +392,12 @@ function VersionEditor({
               {preview.subject && <p className="font-medium">{preview.subject}</p>}
               <MessageText>{preview.text}</MessageText>
               {preview.dltText && (
-                <p className="mt-2 text-xs text-slate-500">
+                <p className="mt-2 text-xs text-ink-muted">
                   {t("notify.templates.dltForm", { text: preview.dltText })}
                 </p>
               )}
               {preview.smsParts !== null && (
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-ink-muted">
                   {t("notify.templates.smsParts", { count: preview.smsParts })}
                 </p>
               )}
@@ -447,13 +441,10 @@ function VersionCard({
   const run = useRun();
   const { can } = useSession();
   return (
-    <div
-      className="flex flex-col gap-2 rounded-md border border-slate-200 p-3 dark:border-slate-700"
-      data-testid="version"
-    >
+    <div className="flex flex-col gap-2 rounded-md border border-border p-3 " data-testid="version">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">{enumT("channel", version.channel)}</span>
-        <span className="text-sm text-slate-500">
+        <span className="text-sm text-ink-muted">
           {t("notify.templates.versionN", { n: version.version })} ·{" "}
           {fmt.dateTime(version.createdAt)}
         </span>
@@ -472,7 +463,7 @@ function VersionCard({
         </Alert>
       )}
       {version.channel === "SMS" && (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-ink-muted">
           {t("notify.templates.dltSummary", {
             id: version.dltTemplateId ?? "—",
             header: version.dltHeader ?? "—",
@@ -519,7 +510,7 @@ function VersionCard({
         )}
       </div>
       {template.archived && (
-        <p className="text-xs text-slate-500">{t("notify.templates.archivedNote")}</p>
+        <p className="text-xs text-ink-muted">{t("notify.templates.archivedNote")}</p>
       )}
     </div>
   );
@@ -589,9 +580,7 @@ export function TemplateDetailPage() {
               }))}
             />
           </div>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            {t("notify.templates.fallbackNote")}
-          </p>
+          <p className="text-sm text-ink-muted ">{t("notify.templates.fallbackNote")}</p>
         </div>
       </Card>
       {EDIT_CHANNELS.filter((c) => tpl.defaultChannels.includes(c)).map((channel) => {
@@ -614,7 +603,7 @@ export function TemplateDetailPage() {
               />
             ) : (
               <div className="flex flex-col gap-2">
-                <p className="text-sm text-slate-500">{t("notify.templates.noVersion")}</p>
+                <p className="text-sm text-ink-muted">{t("notify.templates.noVersion")}</p>
                 {can("templates.manage") && (
                   <div>
                     <Button

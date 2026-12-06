@@ -135,7 +135,7 @@ function SupportAccess() {
   const active = grants.data?.find((g) => g.active);
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-slate-600 dark:text-slate-400">{t("settings.support.intro")}</p>
+      <p className="text-sm text-ink-muted ">{t("settings.support.intro")}</p>
       {active ? (
         <Alert tone="warning" className="flex flex-wrap items-center justify-between gap-2">
           <span>

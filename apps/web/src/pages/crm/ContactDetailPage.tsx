@@ -90,14 +90,14 @@ function ConsentPanel({ contact }: { contact: ContactDto }) {
   const decision = (channel: string, purpose: string) => {
     const i = pairs.findIndex((p) => p.channel === channel && p.purpose === purpose);
     const q = checks[i]!;
-    if (q.isPending) return <span className="text-slate-500">…</span>;
-    if (q.isError || !q.data) return <span className="text-slate-500">—</span>;
+    if (q.isPending) return <span className="text-ink-muted">…</span>;
+    if (q.isError || !q.data) return <span className="text-ink-muted">—</span>;
     return q.data.allowed ? (
       <Badge tone="green">{t("crm.consent.allowed")}</Badge>
     ) : (
       <span className="flex flex-col gap-0.5">
         <Badge tone="red">{t("crm.consent.blocked")}</Badge>
-        <span className="text-xs text-slate-600 dark:text-slate-400">
+        <span className="text-xs text-ink-muted ">
           {enumT("reason", q.data.reason)}
           {q.data.nextAllowedAt &&
             ` · ${t("crm.consent.nextAllowed", { time: fmt.dateTime(q.data.nextAllowedAt) })}`}
@@ -107,7 +107,7 @@ function ConsentPanel({ contact }: { contact: ContactDto }) {
   };
   return (
     <Card title={t("crm.consent.title")}>
-      <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">{t("crm.consent.intro")}</p>
+      <p className="mb-3 text-sm text-ink-muted ">{t("crm.consent.intro")}</p>
       {contact.optedOutAll && (
         <Alert tone="warning">
           {t("crm.consent.optedOutAt", { time: fmt.dateTime(contact.optedOutAt) })}
@@ -117,7 +117,7 @@ function ConsentPanel({ contact }: { contact: ContactDto }) {
         <table className="w-full text-sm" data-testid="consent-grid">
           <caption className="sr-only">{t("crm.consent.title")}</caption>
           <thead>
-            <tr className="border-b border-slate-200 dark:border-slate-800">
+            <tr className="border-b border-border ">
               <th scope="col" className="py-2 pr-4 text-left font-medium">
                 {t("crm.consent.channel")}
               </th>
@@ -130,7 +130,7 @@ function ConsentPanel({ contact }: { contact: ContactDto }) {
           </thead>
           <tbody>
             {CONTACT_CHANNELS.map((c) => (
-              <tr key={c} className="border-b border-slate-100 dark:border-slate-800">
+              <tr key={c} className="border-b border-border ">
                 <th scope="row" className="py-2 pr-4 text-left font-medium">
                   {enumT("channel", c)}
                 </th>
@@ -284,12 +284,12 @@ export function Timeline({ path, queryKey }: { path: string; queryKey: readonly 
   if (items.isPending) return <Spinner />;
   if (items.isError) return <ErrorState error={items.error} onRetry={() => void items.refetch()} />;
   if (!items.data.length)
-    return <p className="text-sm text-slate-500">{t("crm.timeline.empty")}</p>;
+    return <p className="text-sm text-ink-muted">{t("crm.timeline.empty")}</p>;
   return (
     <ol className="flex flex-col gap-3" data-testid="timeline">
       {items.data.map((a) => (
-        <li key={a.id} className="border-l-2 border-slate-200 pl-3 dark:border-slate-700">
-          <p className="text-xs text-slate-500">
+        <li key={a.id} className="border-l-2 border-border pl-3 ">
+          <p className="text-xs text-ink-muted">
             {fmt.dateTime(a.occurredAt)} · {enumT("activity", a.type)}
             {a.actorName ? ` · ${a.actorName}` : ""}
           </p>
@@ -553,7 +553,7 @@ function MergeForm({ contact }: { contact: ContactDto }) {
   });
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-slate-600 dark:text-slate-400">{t("crm.merge.intro")}</p>
+      <p className="text-sm text-ink-muted ">{t("crm.merge.intro")}</p>
       <form
         role="search"
         className="flex items-end gap-2"

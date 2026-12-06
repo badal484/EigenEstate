@@ -113,21 +113,17 @@ export function PrivacyPage() {
       {create.error && <Alert tone="error">{create.error}</Alert>}
       <div className="grid gap-4 sm:grid-cols-2">
         <Card title={t("privacy.export.title")}>
-          <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
-            {t("privacy.export.body")}
-          </p>
+          <p className="mb-3 text-sm text-ink-muted ">{t("privacy.export.body")}</p>
           {can("privacy.export.request") ? (
             <Button loading={create.busy} onClick={() => void create.run("EXPORT")}>
               {t("privacy.export.submit")}
             </Button>
           ) : (
-            <p className="text-sm text-slate-500">{t("privacy.ownerOnly")}</p>
+            <p className="text-sm text-ink-muted">{t("privacy.ownerOnly")}</p>
           )}
         </Card>
         <Card title={t("privacy.deletion.title")}>
-          <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
-            {t("privacy.deletion.body")}
-          </p>
+          <p className="mb-3 text-sm text-ink-muted ">{t("privacy.deletion.body")}</p>
           {can("privacy.deletion.request") ? (
             <ConfirmButton
               variant="danger"
@@ -137,7 +133,7 @@ export function PrivacyPage() {
               {t("privacy.deletion.submit")}
             </ConfirmButton>
           ) : (
-            <p className="text-sm text-slate-500">{t("privacy.ownerOnly")}</p>
+            <p className="text-sm text-ink-muted">{t("privacy.ownerOnly")}</p>
           )}
         </Card>
       </div>
@@ -186,7 +182,7 @@ export function PrivacyPage() {
                   <div className="flex gap-2">
                     {r.type === "EXPORT" && r.exportReady && can("privacy.export.request") && (
                       <a
-                        className="text-sm font-medium text-indigo-600 underline dark:text-indigo-400"
+                        className="text-sm font-medium text-info underline "
                         href={`/api/v1/privacy-requests/${r.id}/download`}
                       >
                         {t("privacy.export.download")}
@@ -212,9 +208,7 @@ export function PrivacyPage() {
       </Card>
 
       <Card title={t("privacy.principals.title")}>
-        <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
-          {t("privacy.principals.intro")}
-        </p>
+        <p className="mb-3 text-sm text-ink-muted ">{t("privacy.principals.intro")}</p>
         <div className="flex flex-wrap items-end gap-3">
           <Input
             label={t("privacy.principals.contactIdLabel")}
@@ -236,9 +230,9 @@ export function PrivacyPage() {
           </Alert>
         )}
         {principal && (
-          <div className="mt-4 flex flex-col gap-3 rounded-lg border border-slate-200 p-4 dark:border-slate-800">
+          <div className="mt-4 flex flex-col gap-3 rounded-lg border border-border p-4 ">
             <div className="text-sm font-medium">{principal.contact.name}</div>
-            <div className="text-sm text-slate-600 dark:text-slate-400">
+            <div className="text-sm text-ink-muted ">
               {t("privacy.principals.summary", {
                 messages: principal.messages.length,
                 calls: principal.calls.length,

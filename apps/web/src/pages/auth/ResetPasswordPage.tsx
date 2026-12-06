@@ -47,7 +47,7 @@ export function ResetPasswordPage() {
         </form>
       )}
       <p className="mt-4 text-sm">
-        <Link to="/login" className="text-brand-700 underline dark:text-brand-500">
+        <Link to="/login" className="text-brand-marigold underline ">
           {t("auth.backToLogin")}
         </Link>
       </p>

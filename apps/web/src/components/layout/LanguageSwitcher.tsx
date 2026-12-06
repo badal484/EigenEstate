@@ -30,7 +30,7 @@ export function LanguageSwitcher() {
             await sessionState?.refresh();
           }
         }}
-        className="h-9 rounded-md border border-slate-300 bg-white px-2 text-sm focus-visible:outline-2 focus-visible:outline-brand-600 dark:border-slate-700 dark:bg-slate-900"
+        className="h-9 rounded-md border border-border-control bg-surface-100 px-2 text-sm focus-visible:outline-2 focus-visible:outline-focus-ring "
       >
         {SUPPORTED_LOCALES.map((l) => (
           <option key={l.code} value={l.code} lang={l.code}>

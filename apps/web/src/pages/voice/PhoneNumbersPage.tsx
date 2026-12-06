@@ -196,13 +196,13 @@ export function PhoneNumbersPage() {
                 checked={draft.a2pDeclared}
                 onChange={(e) => setDraft({ ...draft, a2pDeclared: e.target.checked })}
               />
-              <p className="text-xs text-slate-500">{t("voice.numbers.a2pHint")}</p>
+              <p className="text-xs text-ink-muted">{t("voice.numbers.a2pHint")}</p>
             </div>
           )}
           {draft.purpose === "INBOUND_ADVISOR" && (
             <fieldset className="mt-4 flex flex-col gap-2">
               <legend className="text-sm font-medium">{t("voice.numbers.greeting")}</legend>
-              <p className="text-xs text-slate-500">{t("voice.numbers.greetingHint")}</p>
+              <p className="text-xs text-ink-muted">{t("voice.numbers.greetingHint")}</p>
               {LOCALE_CODES.filter(
                 (l) => l === "en" || l === "hi" || draft.greeting[l] !== undefined,
               ).map((locale) => (
@@ -254,7 +254,7 @@ export function PhoneNumbersPage() {
                 cell: (n) => (
                   <span className="flex flex-col">
                     <span className="font-medium tabular-nums">{n.e164}</span>
-                    {n.label && <span className="text-xs text-slate-500">{n.label}</span>}
+                    {n.label && <span className="text-xs text-ink-muted">{n.label}</span>}
                   </span>
                 ),
               },
@@ -300,7 +300,7 @@ export function PhoneNumbersPage() {
                         failed: n.health.failed,
                       })}
                     </span>
-                    <span className="text-slate-500">
+                    <span className="text-ink-muted">
                       {n.health.lastCallAt
                         ? t("voice.numbers.lastCall", { when: fmt.dateTime(n.health.lastCallAt) })
                         : t("voice.numbers.noCalls")}

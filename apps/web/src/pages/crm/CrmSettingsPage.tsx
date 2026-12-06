@@ -78,9 +78,7 @@ function ContactRulesForm({ initial }: { initial: CrmSettingsDto }) {
         void run(() => api.put("/crm/settings", s), t("common.saved"), [["crm", "settings"]]);
       }}
     >
-      <p className="text-sm text-slate-600 md:col-span-2 dark:text-slate-400">
-        {t("crm.settings.rulesIntro")}
-      </p>
+      <p className="text-sm text-ink-muted md:col-span-2 ">{t("crm.settings.rulesIntro")}</p>
       <Input
         label={t("crm.settings.quietEnds")}
         hint={t("crm.settings.quietEndsHint")}
@@ -224,14 +222,12 @@ function PipelineForm({ stages }: { stages: Stage[] }) {
         );
       }}
     >
-      <p className="text-sm text-slate-600 dark:text-slate-400">
-        {t("crm.settings.pipelineIntro")}
-      </p>
+      <p className="text-sm text-ink-muted ">{t("crm.settings.pipelineIntro")}</p>
       <ol className="flex flex-col gap-2" data-testid="pipeline-editor">
         {rows.map((r, i) => (
           <li
             key={r.id ?? `new-${i}`}
-            className="grid grid-cols-1 items-end gap-2 rounded-md border border-slate-200 p-2 md:grid-cols-6 dark:border-slate-700"
+            className="grid grid-cols-1 items-end gap-2 rounded-md border border-border p-2 md:grid-cols-6 "
           >
             <Input
               label={t("crm.settings.stageName")}
@@ -368,12 +364,12 @@ function Teams() {
   const nameOf = (id: string) => all.find((m) => m.userId === id)?.name ?? "—";
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-sm text-slate-600 dark:text-slate-400">{t("crm.settings.teamsIntro")}</p>
+      <p className="text-sm text-ink-muted ">{t("crm.settings.teamsIntro")}</p>
       {teams.data.map((team) => (
         <TeamRow key={team.id} team={team} members={all} />
       ))}
       {teams.data.length === 0 && (
-        <p className="text-sm text-slate-500">{t("crm.settings.noTeams")}</p>
+        <p className="text-sm text-ink-muted">{t("crm.settings.noTeams")}</p>
       )}
       <Disclosure label={t("crm.settings.newTeam")}>
         {(close) => (
@@ -438,7 +434,7 @@ function Teams() {
                       [["members"]],
                     )
                   }
-                  className="h-8 rounded-md border border-slate-300 bg-white px-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+                  className="h-8 rounded-md border border-border-control bg-surface-100 px-2 text-sm "
                 >
                   <option value="COMPANY">{enumT("managerScope", "COMPANY")}</option>
                   <option value="TEAMS">{enumT("managerScope", "TEAMS")}</option>
@@ -457,7 +453,7 @@ function Teams() {
                       [["members"]],
                     )
                   }
-                  className="h-8 rounded-md border border-slate-300 bg-white px-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+                  className="h-8 rounded-md border border-border-control bg-surface-100 px-2 text-sm "
                 >
                   <option value="">{t("crm.settings.noFirm")}</option>
                   {(firms.data ?? []).map((f) => (
@@ -484,7 +480,7 @@ function TeamRow({ team, members }: { team: TeamDto; members: MemberOption[] }) 
   return (
     <section
       aria-label={team.name}
-      className="flex flex-col gap-2 rounded-md border border-slate-200 p-3 dark:border-slate-700"
+      className="flex flex-col gap-2 rounded-md border border-border p-3 "
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-medium">{team.name}</h3>
@@ -506,9 +502,7 @@ function TeamRow({ team, members }: { team: TeamDto; members: MemberOption[] }) 
           </ConfirmButton>
         </span>
       </div>
-      <p className="text-sm text-slate-600 dark:text-slate-400">
-        {names.join(", ") || t("crm.settings.noMembers")}
-      </p>
+      <p className="text-sm text-ink-muted ">{names.join(", ") || t("crm.settings.noMembers")}</p>
       {editing && (
         <form
           className="flex flex-col gap-3"
@@ -555,7 +549,7 @@ function AssignmentRules() {
   const nameOf = (id: string) => members.data?.find((m) => m.userId === id)?.name ?? "—";
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-slate-600 dark:text-slate-400">{t("crm.settings.assignIntro")}</p>
+      <p className="text-sm text-ink-muted ">{t("crm.settings.assignIntro")}</p>
       <Table
         caption={t("crm.settings.assignRules")}
         captionHidden
@@ -754,13 +748,13 @@ function LeadForms() {
   if (keys.isError) return <ErrorState error={keys.error} />;
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-slate-600 dark:text-slate-400">{t("crm.forms.intro")}</p>
-      {keys.data.length === 0 && <p className="text-sm text-slate-500">{t("crm.forms.none")}</p>}
+      <p className="text-sm text-ink-muted ">{t("crm.forms.intro")}</p>
+      {keys.data.length === 0 && <p className="text-sm text-ink-muted">{t("crm.forms.none")}</p>}
       {keys.data.map((k) => (
         <section
           key={k.id}
           aria-label={k.name}
-          className="flex flex-col gap-2 rounded-md border border-slate-200 p-3 dark:border-slate-700"
+          className="flex flex-col gap-2 rounded-md border border-border p-3 "
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-medium">
@@ -792,7 +786,7 @@ function LeadForms() {
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-600 dark:text-slate-400">
+          <p className="text-xs text-ink-muted ">
             {t("crm.forms.domains", { domains: k.allowedDomains.join(", ") })} ·{" "}
             {t("crm.forms.version", { version: k.consentVersion })} · {fmt.dateTime(k.createdAt)}
           </p>
@@ -880,7 +874,7 @@ function Suppressions() {
   const [f, setF] = useState({ kind: "PHONE", value: "", reason: "" });
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-slate-600 dark:text-slate-400">{t("crm.suppression.intro")}</p>
+      <p className="text-sm text-ink-muted ">{t("crm.suppression.intro")}</p>
       <form
         className="grid grid-cols-1 items-end gap-3 md:grid-cols-4"
         onSubmit={(e) => {

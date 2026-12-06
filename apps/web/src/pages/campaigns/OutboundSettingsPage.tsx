@@ -98,7 +98,7 @@ export function OutboundSettingsPage() {
         <fieldset disabled={!editable} className="flex flex-col gap-6">
           <Card title={t("campaigns.outbound.window")}>
             <div className="flex flex-col gap-4">
-              <p className="text-sm text-slate-600 dark:text-slate-300">
+              <p className="text-sm text-ink-muted ">
                 {t("campaigns.outbound.legal", {
                   start: minuteToTime(legal.startMinute),
                   end: minuteToTime(legal.endMinute),
@@ -148,9 +148,7 @@ export function OutboundSettingsPage() {
             <Card key={group} title={t(`campaigns.outbound.${group}`)}>
               <div className="flex flex-col gap-4">
                 {group === "autoPause" && (
-                  <p className="text-sm text-slate-600 dark:text-slate-300">
-                    {t("campaigns.outbound.autoPauseHint")}
-                  </p>
+                  <p className="text-sm text-ink-muted ">{t("campaigns.outbound.autoPauseHint")}</p>
                 )}
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   {NUMBER_FIELDS[group].map((f) => (
@@ -205,9 +203,7 @@ export function OutboundSettingsPage() {
 
       <Card title={t("campaigns.outbound.holidays")}>
         <fieldset disabled={!editable} className="flex flex-col gap-3">
-          <p className="text-sm text-slate-600 dark:text-slate-300">
-            {t("campaigns.outbound.holidaysHint")}
-          </p>
+          <p className="text-sm text-ink-muted ">{t("campaigns.outbound.holidaysHint")}</p>
           {saveHolidays.error && <Alert tone="error">{saveHolidays.error}</Alert>}
           {holidays.map((h, i) => (
             <div key={i} className="grid grid-cols-1 items-end gap-3 md:grid-cols-[12rem_1fr_auto]">

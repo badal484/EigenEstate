@@ -29,10 +29,10 @@ function LogoCard({ org }: { org: OrganizationResponse }) {
           <img
             src={`/api/v1/organization/logo?v=${version}`}
             alt={t("settings.company.logoAlt", { company: org.name })}
-            className="size-20 rounded border border-slate-200 object-contain"
+            className="size-20 rounded border border-border object-contain"
           />
         ) : (
-          <div className="flex size-20 items-center justify-center rounded border border-dashed border-slate-300 text-xs text-slate-500">
+          <div className="flex size-20 items-center justify-center rounded border border-dashed border-border-control text-xs text-ink-muted">
             {t("settings.company.noLogo")}
           </div>
         )}
@@ -59,7 +59,7 @@ function LogoCard({ org }: { org: OrganizationResponse }) {
             >
               {t("settings.company.chooseLogo")}
             </Button>
-            <p className="text-xs text-slate-500">{t("settings.company.logoHint")}</p>
+            <p className="text-xs text-ink-muted">{t("settings.company.logoHint")}</p>
           </div>
         )}
       </div>

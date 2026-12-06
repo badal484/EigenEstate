@@ -38,7 +38,7 @@ export function TicketsPage() {
           can("support.tickets.create") ? (
             <Link
               to="/support/new"
-              className="rounded-md bg-brand-700 px-3 py-2 text-sm font-medium text-white"
+              className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-white"
             >
               {t("support.tickets.new")}
             </Link>
@@ -64,7 +64,7 @@ export function TicketsPage() {
                 cell: (r) => (
                   <Link
                     to={`/support/${r.id}`}
-                    className="font-medium text-brand-700 underline dark:text-brand-400"
+                    className="font-medium text-brand-marigold underline "
                   >
                     #{r.number}
                   </Link>
@@ -278,11 +278,8 @@ export function TicketDetailPage() {
       <Card title={t("support.tickets.messages")}>
         <ol className="flex flex-col gap-3">
           {d.messages.map((m) => (
-            <li
-              key={m.id}
-              className="rounded-md border border-slate-200 p-3 text-sm dark:border-slate-800"
-            >
-              <p className="text-xs text-slate-500">
+            <li key={m.id} className="rounded-md border border-border p-3 text-sm ">
+              <p className="text-xs text-ink-muted">
                 {m.author === "STAFF"
                   ? t("support.tickets.staff")
                   : m.author === "CUSTOMER"
@@ -398,7 +395,7 @@ export function TicketDetailPage() {
             {JSON.stringify(d.diagnosis, null, 2)}
           </pre>
           {d.requestIds.length > 0 && (
-            <p className="mt-2 text-xs text-slate-500">
+            <p className="mt-2 text-xs text-ink-muted">
               {t("support.tickets.requestIds")}: {d.requestIds.join(", ")}
             </p>
           )}

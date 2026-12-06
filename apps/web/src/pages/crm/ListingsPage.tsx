@@ -347,7 +347,7 @@ export function ListingsPage() {
                 cell: (l) => (
                   <button
                     type="button"
-                    className="text-left font-medium text-brand-700 underline-offset-2 hover:underline dark:text-brand-100"
+                    className="text-left font-medium text-brand-marigold underline-offset-2 hover:underline "
                     onClick={() => setParams({ open: l.id })}
                   >
                     {l.title}

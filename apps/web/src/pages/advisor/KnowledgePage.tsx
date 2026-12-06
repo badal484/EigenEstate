@@ -174,18 +174,15 @@ function SearchTry() {
       {result && (
         <ol className="mt-3 flex flex-col gap-2 text-sm" data-testid="knowledge-results">
           {result.passages.length === 0 && (
-            <li className="text-slate-500">{t("advisor.knowledge.noResults")}</li>
+            <li className="text-ink-muted">{t("advisor.knowledge.noResults")}</li>
           )}
           {result.passages.map((p, i) => (
-            <li
-              key={`${p.sourceId}-${i}`}
-              className="rounded border border-slate-200 p-2 dark:border-slate-800"
-            >
+            <li key={`${p.sourceId}-${i}`} className="rounded border border-border p-2 ">
               <p className="font-medium">
                 {p.title}
                 {p.page ? ` · ${t("advisor.knowledge.page", { page: p.page })}` : ""}
               </p>
-              <p className="text-slate-600 dark:text-slate-400">{p.content.slice(0, 300)}</p>
+              <p className="text-ink-muted ">{p.content.slice(0, 300)}</p>
             </li>
           ))}
         </ol>
@@ -267,9 +264,9 @@ export function KnowledgePage() {
                   <span className="flex flex-col">
                     <span className="font-medium">{s.title}</span>
                     {s.answer && (
-                      <span className="text-xs text-slate-500">{s.answer.slice(0, 120)}</span>
+                      <span className="text-xs text-ink-muted">{s.answer.slice(0, 120)}</span>
                     )}
-                    {s.error && <span className="text-xs text-red-700">{s.error}</span>}
+                    {s.error && <span className="text-xs text-danger">{s.error}</span>}
                   </span>
                 ),
               },

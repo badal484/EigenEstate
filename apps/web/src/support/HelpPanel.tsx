@@ -42,12 +42,12 @@ function ArticleView({ slug, onBack }: { slug: string; onBack: () => void }) {
           <h3 className="text-lg font-semibold">{q.data.title}</h3>
           <div className="text-sm whitespace-pre-wrap">{q.data.bodyMd}</div>
           {q.data.lastReviewedOn && (
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-ink-muted">
               {t("support.help.reviewed", { date: q.data.lastReviewedOn })}
             </p>
           )}
           {voted ? (
-            <p className="text-sm text-slate-600">{t("support.help.thanks")}</p>
+            <p className="text-sm text-ink-muted">{t("support.help.thanks")}</p>
           ) : (
             <div className="flex items-center gap-2 text-sm">
               <span>{t("support.help.helpful")}</span>
@@ -94,15 +94,13 @@ function Assistant() {
   return (
     <section aria-label={t("support.assistant.title")} className="flex flex-col gap-3">
       <h3 className="font-semibold">{t("support.assistant.title")}</h3>
-      <p className="text-xs text-slate-500">{t("support.assistant.aiLabel")}</p>
+      <p className="text-xs text-ink-muted">{t("support.assistant.aiLabel")}</p>
       <ol className="flex flex-col gap-2" aria-live="polite">
         {turns.map((x, i) => (
           <li key={i} className="flex flex-col gap-1 text-sm">
-            <p className="self-end rounded-md bg-brand-50 px-3 py-2 dark:bg-brand-800/30">
-              {x.question}
-            </p>
+            <p className="self-end rounded-md bg-brand-marigold-soft px-3 py-2 ">{x.question}</p>
             {x.reply ? (
-              <div className="rounded-md bg-slate-100 px-3 py-2 dark:bg-slate-800">
+              <div className="rounded-md bg-surface-200 px-3 py-2 ">
                 <p className="whitespace-pre-wrap">{x.reply.answer}</p>
                 {x.reply.links.length > 0 && (
                   <ul className="mt-2 flex flex-wrap gap-2">
@@ -110,7 +108,7 @@ function Assistant() {
                       <li key={l.href}>
                         <Link
                           to={l.href}
-                          className="rounded border border-brand-600 px-2 py-1 text-xs font-medium text-brand-700 dark:text-brand-400"
+                          className="rounded border border-brand-marigold px-2 py-1 text-xs font-medium text-brand-marigold "
                         >
                           {l.label}
                         </Link>
@@ -128,7 +126,7 @@ function Assistant() {
         ))}
       </ol>
       {last?.reply?.offerPerson && ticket === null && (
-        <div className="flex flex-col gap-2 rounded-md border border-slate-200 p-3 text-sm dark:border-slate-800">
+        <div className="flex flex-col gap-2 rounded-md border border-border p-3 text-sm ">
           <p>{t("support.assistant.offerPerson")}</p>
           <Button size="sm" onClick={() => open.mutate()} disabled={open.isPending}>
             {t("support.assistant.talkToPerson")}
@@ -207,7 +205,7 @@ export function HelpButton() {
           role="dialog"
           aria-modal="false"
           aria-label={t("support.help.title")}
-          className="fixed inset-y-0 right-0 z-40 flex w-full max-w-md flex-col gap-4 overflow-y-auto border-l border-slate-200 bg-white p-4 shadow-xl dark:border-slate-800 dark:bg-slate-950"
+          className="fixed inset-y-0 right-0 z-40 flex w-full max-w-md flex-col gap-4 overflow-y-auto border-l border-border bg-surface-100 p-4 shadow-xl "
         >
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold">{t("support.help.title")}</h2>
@@ -236,23 +234,23 @@ export function HelpButton() {
                     <li key={a.id}>
                       <button
                         type="button"
-                        className="w-full rounded-md p-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-800"
+                        className="w-full rounded-md p-2 text-left text-sm hover:bg-surface-200 "
                         onClick={() => setSlug(a.slug)}
                       >
                         <span className="font-medium">{a.title}</span>
-                        <span className="block text-xs text-slate-500">{a.excerpt}</span>
+                        <span className="block text-xs text-ink-muted">{a.excerpt}</span>
                       </button>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-slate-500">{t("support.help.none")}</p>
+                <p className="text-sm text-ink-muted">{t("support.help.none")}</p>
               )}
             </section>
           )}
           {can("support.tickets.view") && <Assistant />}
           {presence.data && (
-            <p className="text-xs text-slate-600 dark:text-slate-400">
+            <p className="text-xs text-ink-muted ">
               {presence.data.staffAvailable
                 ? t("support.live.open")
                 : presence.data.inBusinessHours
@@ -267,7 +265,7 @@ export function HelpButton() {
           {can("support.tickets.view") && (
             <Link
               to="/support"
-              className="text-sm font-medium text-brand-700 underline dark:text-brand-400"
+              className="text-sm font-medium text-brand-marigold underline "
               onClick={() => setOpen(false)}
             >
               {t("nav.supportTickets")}

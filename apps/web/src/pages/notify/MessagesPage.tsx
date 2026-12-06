@@ -92,7 +92,7 @@ export function MessagesPage() {
                   cell: (m) => (
                     <span className="flex flex-col">
                       <span>{m.contactName ?? enumT("recipientType", m.recipientType)}</span>
-                      <span className="text-xs text-slate-500">{m.toAddress ?? ""}</span>
+                      <span className="text-xs text-ink-muted">{m.toAddress ?? ""}</span>
                     </span>
                   ),
                 },
@@ -105,7 +105,7 @@ export function MessagesPage() {
                         {m.direction === "INBOUND" ? "← " : "→ "}
                         {enumT("channel", m.channel)}
                       </span>
-                      <span className="text-xs text-slate-500">{m.templateKey ?? ""}</span>
+                      <span className="text-xs text-ink-muted">{m.templateKey ?? ""}</span>
                     </span>
                   ),
                 },
@@ -118,9 +118,7 @@ export function MessagesPage() {
                   key: "preview",
                   header: t("notify.messages.preview"),
                   cell: (m) => (
-                    <span className="line-clamp-2 max-w-md text-slate-600 dark:text-slate-400">
-                      {m.preview ?? ""}
-                    </span>
+                    <span className="line-clamp-2 max-w-md text-ink-muted ">{m.preview ?? ""}</span>
                   ),
                 },
               ]}
@@ -199,16 +197,16 @@ export function MessageDetailPage() {
       )}
       <Card title={t("notify.detail.content")}>
         {m.hasSecret ? (
-          <p className="text-sm text-slate-500">{t("notify.detail.secret")}</p>
+          <p className="text-sm text-ink-muted">{t("notify.detail.secret")}</p>
         ) : m.contentDeleted ? (
-          <p className="text-sm text-slate-500">{t("notify.detail.deleted")}</p>
+          <p className="text-sm text-ink-muted">{t("notify.detail.deleted")}</p>
         ) : (
           <div className="flex flex-col gap-2">
             {m.subject && <p className="font-medium">{m.subject}</p>}
             <MessageText>{m.bodyText ?? ""}</MessageText>
             {m.hasMedia && (
               <a
-                className="text-sm font-medium text-brand-700 underline"
+                className="text-sm font-medium text-brand-marigold underline"
                 href={`${API_PREFIX}/messages/${m.id}/media`}
               >
                 {t("notify.detail.download")}
@@ -221,14 +219,12 @@ export function MessageDetailPage() {
         <ol className="flex flex-col gap-2" data-testid="history">
           {m.history.map((h, i) => (
             <li key={i} className="flex flex-wrap items-start gap-3 text-sm">
-              <span className="w-40 shrink-0 text-slate-500">{fmt.dateTime(h.occurredAt)}</span>
+              <span className="w-40 shrink-0 text-ink-muted">{fmt.dateTime(h.occurredAt)}</span>
               <StatusBadge group="messageStatus" value={h.status} />
               {!h.applied && (
-                <span className="text-xs text-slate-500">{t("notify.detail.notApplied")}</span>
+                <span className="text-xs text-ink-muted">{t("notify.detail.notApplied")}</span>
               )}
-              <span className="min-w-0 flex-1 break-words text-slate-700 dark:text-slate-300">
-                {h.detail}
-              </span>
+              <span className="min-w-0 flex-1 break-words text-ink-muted ">{h.detail}</span>
             </li>
           ))}
         </ol>

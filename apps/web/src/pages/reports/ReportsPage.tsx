@@ -100,7 +100,7 @@ export function ReportsPage() {
             </Button>
             {can("reports.export") && (
               <a
-                className="text-sm font-medium text-brand-700 underline dark:text-brand-400"
+                className="text-sm font-medium text-brand-marigold underline "
                 href={`/api/v1/reports/${board}/export.csv${qs(applied)}`}
               >
                 {t("reports.export")}
@@ -116,7 +116,7 @@ export function ReportsPage() {
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : (
         <>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
+          <p className="text-sm text-ink-muted ">
             {t("reports.scope", { scope: t(`reports.scopeValue.${q.data.scope}`) })} · {q.data.from}{" "}
             – {q.data.to}
           </p>
@@ -124,9 +124,7 @@ export function ReportsPage() {
             {q.data.tiles.map((tile) => {
               const inner = (
                 <>
-                  <span className="text-sm text-slate-600 dark:text-slate-400">
-                    {metric(tile.key)}
-                  </span>
+                  <span className="text-sm text-ink-muted ">{metric(tile.key)}</span>
                   <span className="text-2xl font-semibold">{value(tile.value, tile.format)}</span>
                 </>
               );
@@ -134,14 +132,14 @@ export function ReportsPage() {
                 <Link
                   key={tile.key}
                   to={tile.link}
-                  className="flex flex-col gap-1 rounded-lg border border-slate-200 bg-white p-4 hover:border-brand-600 dark:border-slate-800 dark:bg-slate-900"
+                  className="flex flex-col gap-1 rounded-lg border border-border bg-surface-100 p-4 hover:border-brand-marigold "
                 >
                   {inner}
                 </Link>
               ) : (
                 <div
                   key={tile.key}
-                  className="flex flex-col gap-1 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+                  className="flex flex-col gap-1 rounded-lg border border-border bg-surface-100 p-4 "
                 >
                   {inner}
                 </div>
@@ -159,7 +157,7 @@ export function ReportsPage() {
                       <li
                         key={p.day}
                         title={`${p.day}: ${p.value}`}
-                        className="min-w-1 flex-1 rounded-t bg-brand-600/80"
+                        className="min-w-1 flex-1 rounded-t bg-primary/80"
                         style={{ height: `${Math.max(2, (p.value / max) * 100)}%` }}
                       />
                     ))}
@@ -172,10 +170,7 @@ export function ReportsPage() {
               <table className="w-full text-sm">
                 <tbody>
                   {tb.rows.map((r) => (
-                    <tr
-                      key={String(r[0])}
-                      className="border-t border-slate-100 dark:border-slate-800"
-                    >
+                    <tr key={String(r[0])} className="border-t border-border ">
                       <td className="py-1">{String(r[0])}</td>
                       <td className="py-1 text-right">{formatNumber(Number(r[1]), locale)}</td>
                     </tr>
@@ -185,7 +180,7 @@ export function ReportsPage() {
             </Card>
           ))}
           {q.data.tiles.every((x) => x.value === "0") && (
-            <p className="text-sm text-slate-500">{t("reports.noData")}</p>
+            <p className="text-sm text-ink-muted">{t("reports.noData")}</p>
           )}
         </>
       )}

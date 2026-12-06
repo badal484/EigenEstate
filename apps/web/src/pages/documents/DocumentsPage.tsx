@@ -56,7 +56,7 @@ export function DocumentTable({ rows, caption }: { rows: DocumentSummary[]; capt
           cell: (d) => (
             <span className="flex flex-col gap-1">
               <TextLink to={`/documents/${d.id}`}>{d.fileName}</TextLink>
-              <span className="text-xs text-slate-600 dark:text-slate-400">
+              <span className="text-xs text-ink-muted ">
                 {dt("type", d.type)}
                 {d.pageCount ? ` · ${t("documents.list.pages", { count: d.pageCount })}` : ""}
               </span>
@@ -158,9 +158,7 @@ export function DocumentsPage() {
               label: t(`documents.list.inbox.${k}`),
             }))}
           />
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            {t(`documents.list.inboxHint.${inbox}`)}
-          </p>
+          <p className="text-sm text-ink-muted ">{t(`documents.list.inboxHint.${inbox}`)}</p>
           <div className="max-w-sm">
             <Input
               label={t("documents.list.search")}

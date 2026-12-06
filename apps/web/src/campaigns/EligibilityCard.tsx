@@ -52,7 +52,7 @@ export function EligibilityCard(props: {
       }
     >
       <div className="flex flex-col gap-4">
-        <p className="text-sm text-slate-600 dark:text-slate-300">
+        <p className="text-sm text-ink-muted ">
           {props.channels.length
             ? t("campaigns.eligibility.intro")
             : t("campaigns.eligibility.chooseChannels")}
@@ -65,15 +65,11 @@ export function EligibilityCard(props: {
             </p>
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div>
-                <dt className="text-sm text-slate-600 dark:text-slate-300">
-                  {t("campaigns.eligibility.size")}
-                </dt>
+                <dt className="text-sm text-ink-muted ">{t("campaigns.eligibility.size")}</dt>
                 <dd className="text-xl font-semibold">{fmt.number(result.audienceSize)}</dd>
               </div>
               <div>
-                <dt className="text-sm text-slate-600 dark:text-slate-300">
-                  {t("campaigns.eligibility.reachable")}
-                </dt>
+                <dt className="text-sm text-ink-muted ">{t("campaigns.eligibility.reachable")}</dt>
                 <dd className="text-xl font-semibold">{fmt.number(result.reachable)}</dd>
               </div>
             </dl>

@@ -317,7 +317,7 @@ function StepList({
   return (
     <ol className="flex flex-col gap-3">
       {steps.map((s, i) => (
-        <li key={s.id} className="rounded-md border border-slate-200 p-3 dark:border-slate-700">
+        <li key={s.id} className="rounded-md border border-border p-3 ">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <span className="font-medium">
               {i + 1}. {dt(`campaigns.journeys.stepType.${s.type}`)}
@@ -353,7 +353,7 @@ function StepList({
           </div>
           <StepFields step={s} purpose={purpose} onChange={(n) => replace(i, n)} />
           {s.type === "CONDITION" && depth < 3 && (
-            <div className="mt-3 grid grid-cols-1 gap-3 border-s-2 border-slate-200 ps-3 dark:border-slate-700 lg:grid-cols-2">
+            <div className="mt-3 grid grid-cols-1 gap-3 border-s-2 border-border ps-3 lg:grid-cols-2">
               {(["yes", "no"] as const).map((branch) => (
                 <div key={branch} className="flex flex-col gap-2">
                   <h4 className="text-sm font-semibold">{t(`campaigns.journeys.${branch}`)}</h4>
@@ -619,7 +619,7 @@ export function JourneyEditPage() {
       {results.data && (
         <Card title={t("campaigns.journeys.results")}>
           <div className="flex flex-col gap-4">
-            <p className="text-sm text-slate-600 dark:text-slate-300">
+            <p className="text-sm text-ink-muted ">
               {t("campaigns.detail.attributionRule", results.data.windows)}
             </p>
             <p className="text-sm">
@@ -681,7 +681,7 @@ function JourneyPeople({ journeyId }: { journeyId: string }) {
   return (
     <Card title={t("campaigns.journeys.people")}>
       {people.data.length === 0 ? (
-        <p className="text-sm text-slate-500">{t("campaigns.journeys.nobody")}</p>
+        <p className="text-sm text-ink-muted">{t("campaigns.journeys.nobody")}</p>
       ) : (
         <Table<JourneyPersonView>
           caption={t("campaigns.journeys.people")}

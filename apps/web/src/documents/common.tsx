@@ -116,13 +116,13 @@ export function UploadBox({
       onDrop={drop}
       className={cn(
         "flex flex-col items-start gap-2 rounded-md border-2 border-dashed p-4",
-        over ? "border-brand-600 bg-brand-50 dark:bg-brand-800/20" : "border-slate-300",
+        over ? "border-brand-marigold bg-brand-marigold-soft " : "border-border-control",
       )}
     >
       <label htmlFor={inputId} className="text-sm font-medium">
         {t("documents.upload.label")}
       </label>
-      <p className="text-xs text-slate-600 dark:text-slate-400">{t("documents.upload.hint")}</p>
+      <p className="text-xs text-ink-muted ">{t("documents.upload.hint")}</p>
       <input
         ref={input}
         id={inputId}
@@ -190,10 +190,10 @@ export function AskPanel({ dealId, documentId }: { dealId?: string; documentId?:
             <p className="font-medium">{answer.answer}</p>
             <ul className="flex flex-col gap-2">
               {answer.citations.map((c, i) => (
-                <li key={i} className="rounded-md bg-slate-50 p-2 text-sm dark:bg-slate-900">
+                <li key={i} className="rounded-md bg-surface-200 p-2 text-sm ">
                   <blockquote className="italic">“{c.quote}”</blockquote>
                   <a
-                    className="text-xs text-brand-700 underline dark:text-brand-100"
+                    className="text-xs text-brand-marigold underline "
                     href={`/documents/${c.documentId}?page=${c.page}`}
                   >
                     {t("documents.ask.source", { file: c.fileName, page: c.page })}

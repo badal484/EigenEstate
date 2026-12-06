@@ -60,7 +60,7 @@ function JobProgress({ jobId }: { jobId: string }) {
       {j.failedCount > 0 && (
         <a
           href={`/api/v1/crm/imports/${j.id}/errors.csv`}
-          className="text-sm font-medium text-brand-700 underline dark:text-brand-100"
+          className="text-sm font-medium text-brand-marigold underline "
         >
           {t("crm.import.downloadErrors")}
         </a>
@@ -140,9 +140,7 @@ function ImportWizard() {
           void upload.run();
         }}
       >
-        <p className="text-sm text-slate-600 md:col-span-4 dark:text-slate-400">
-          {t("crm.import.intro")}
-        </p>
+        <p className="text-sm text-ink-muted md:col-span-4 ">{t("crm.import.intro")}</p>
         {audienceId && kind !== "UNITS" && (
           <div className="md:col-span-4">
             <Alert tone="info">{t("crm.import.intoAudience")}</Alert>
@@ -208,7 +206,7 @@ function ImportWizard() {
             {preview.sampleRows.map((r, i) => (
               <tr key={i}>
                 {r.map((c, j) => (
-                  <td key={j} className="border-b border-slate-100 px-2 py-1 dark:border-slate-800">
+                  <td key={j} className="border-b border-border px-2 py-1 ">
                     {c}
                   </td>
                 ))}
@@ -283,7 +281,7 @@ function ImportWizard() {
           {t("common.cancel")}
         </Button>
       </div>
-      <p className="text-xs text-slate-500">{t("crm.import.nothingSaved")}</p>
+      <p className="text-xs text-ink-muted">{t("crm.import.nothingSaved")}</p>
     </div>
   );
 }
@@ -362,7 +360,7 @@ function SearchBox() {
         </Button>
       </form>
       {results.isError && <ErrorState error={results.error} />}
-      {none && <p className="text-sm text-slate-500">{t("crm.search.none")}</p>}
+      {none && <p className="text-sm text-ink-muted">{t("crm.search.none")}</p>}
       {r && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2" data-testid="search-results">
           {r.contacts.length > 0 && (
@@ -450,7 +448,7 @@ export function DataPage() {
       )}
       {can("crm.export") && (
         <Card title={t("crm.export.title")}>
-          <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mb-3 text-sm text-ink-muted ">
             {can("crm.export.full") ? t("crm.export.full") : t("crm.export.masked")}
           </p>
           <div className="flex flex-wrap gap-3">
@@ -458,7 +456,7 @@ export function DataPage() {
               <a
                 key={e}
                 href={`/api/v1/crm/export?entity=${e}`}
-                className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-brand-600 dark:border-slate-700 dark:hover:bg-slate-800"
+                className="rounded-md border border-border-control px-3 py-2 text-sm font-medium hover:bg-surface-200 focus-visible:outline-2 focus-visible:outline-focus-ring "
               >
                 {t(`crm.export.${e}`)}
               </a>

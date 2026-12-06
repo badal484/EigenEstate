@@ -25,9 +25,9 @@ interface ToastApi {
 const ToastContext = createContext<ToastApi | null>(null);
 
 const tones: Record<ToastTone, string> = {
-  info: "border-slate-300 dark:border-slate-700",
-  success: "border-brand-600",
-  error: "border-red-600",
+  info: "border-border-control ",
+  success: "border-brand-marigold",
+  error: "border-danger",
 };
 
 export function ToastProvider({
@@ -69,7 +69,7 @@ export function ToastProvider({
             key={item.id}
             role={item.tone === "error" ? "alert" : "status"}
             className={cn(
-              "pointer-events-auto flex items-start justify-between gap-3 rounded-md border-l-4 bg-white p-3 text-sm shadow-lg dark:bg-slate-900",
+              "pointer-events-auto flex items-start justify-between gap-3 rounded-md border-l-4 bg-surface-100 p-3 text-sm shadow-lg ",
               tones[item.tone],
             )}
           >
@@ -78,7 +78,7 @@ export function ToastProvider({
               type="button"
               onClick={() => dismiss(item.id)}
               aria-label={t("toast.dismiss")}
-              className="rounded px-1 text-slate-500 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-brand-600 dark:hover:text-white"
+              className="rounded px-1 text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-focus-ring "
             >
               <span aria-hidden="true">×</span>
             </button>

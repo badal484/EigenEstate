@@ -57,7 +57,7 @@ function RequirementEditor({ enquiry }: { enquiry: EnquiryDto }) {
         void action.run();
       }}
     >
-      <p className="text-sm text-slate-600 dark:text-slate-400">{t("crm.enquiries.editIntro")}</p>
+      <p className="text-sm text-ink-muted ">{t("crm.enquiries.editIntro")}</p>
       {action.error && (
         <Alert tone="error">
           {action.error}
@@ -97,7 +97,7 @@ function StartDeal({ enquiry, match }: { enquiry: EnquiryDto; match?: MatchDto }
       <Button size="sm" variant="secondary" loading={action.busy} onClick={() => void action.run()}>
         {t("crm.enquiries.startDeal")}
       </Button>
-      {action.error && <span className="text-xs text-red-700">{action.error}</span>}
+      {action.error && <span className="text-xs text-danger">{action.error}</span>}
     </span>
   );
 }
@@ -152,9 +152,7 @@ export function EnquiryDetailPage() {
       />
       {pending.length > 0 && (
         <Card title={t("crm.enquiries.suggestions")}>
-          <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
-            {t("crm.enquiries.suggestionsIntro")}
-          </p>
+          <p className="mb-3 text-sm text-ink-muted ">{t("crm.enquiries.suggestionsIntro")}</p>
           <ul className="flex flex-col gap-3" data-testid="suggestions">
             {pending.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-2">
@@ -209,7 +207,7 @@ export function EnquiryDetailPage() {
                 reqText(f, e.requirement[f]),
               ])}
             />
-            <p className="mt-2 text-xs text-slate-500">
+            <p className="mt-2 text-xs text-ink-muted">
               {t("crm.enquiries.version", { version: e.requirementVersion })}
             </p>
             {canEdit && (
@@ -283,11 +281,8 @@ export function EnquiryDetailPage() {
             {history.data && (
               <ol className="flex flex-col gap-3" data-testid="requirement-history">
                 {[...history.data].reverse().map((v) => (
-                  <li
-                    key={v.version}
-                    className="border-l-2 border-slate-200 pl-3 text-sm dark:border-slate-700"
-                  >
-                    <p className="text-xs text-slate-500">
+                  <li key={v.version} className="border-l-2 border-border pl-3 text-sm ">
+                    <p className="text-xs text-ink-muted">
                       {t("crm.enquiries.version", { version: v.version })} ·{" "}
                       {fmt.dateTime(v.createdAt)} · {enumT("reqSource", v.source)}
                     </p>

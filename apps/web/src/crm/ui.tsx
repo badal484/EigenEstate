@@ -22,12 +22,12 @@ export interface MemberOption {
 }
 
 const TONES = {
-  green: "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200",
-  amber: "bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-100",
-  blue: "bg-sky-100 text-sky-900 dark:bg-sky-900/40 dark:text-sky-100",
-  red: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200",
-  slate: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200",
-  violet: "bg-violet-100 text-violet-800 dark:bg-violet-900/40 dark:text-violet-200",
+  green: "bg-success-soft text-success ",
+  amber: "bg-warning-soft text-warning ",
+  blue: "bg-sky-100 text-sky-900 ",
+  red: "bg-danger-soft text-danger ",
+  slate: "bg-surface-200 text-ink-muted ",
+  violet: "bg-violet-100 text-violet-800 ",
 } as const;
 export type Tone = keyof typeof TONES;
 
@@ -65,14 +65,14 @@ export const TextArea = forwardRef<
         rows={3}
         aria-describedby={hint ? `${fieldId}-hint` : undefined}
         className={cn(
-          "rounded-md border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900",
-          "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-600",
+          "rounded-md border border-border-control bg-surface-100 px-3 py-2 text-sm ",
+          "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus-ring",
           className,
         )}
         {...rest}
       />
       {hint && (
-        <p id={`${fieldId}-hint`} className="text-xs text-slate-600 dark:text-slate-400">
+        <p id={`${fieldId}-hint`} className="text-xs text-ink-muted ">
           {hint}
         </p>
       )}
@@ -86,7 +86,7 @@ export function Facts({ items }: { items: Array<[string, ReactNode]> }) {
     <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
       {items.map(([label, value]) => (
         <div key={label} className="flex flex-col">
-          <dt className="text-slate-500 dark:text-slate-400">{label}</dt>
+          <dt className="text-ink-muted ">{label}</dt>
           <dd className="font-medium break-words">{value ?? "—"}</dd>
         </div>
       ))}
@@ -107,11 +107,7 @@ export function Tabs<K extends string>({
   label: string;
 }) {
   return (
-    <div
-      role="group"
-      aria-label={label}
-      className="flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-800"
-    >
+    <div role="group" aria-label={label} className="flex flex-wrap gap-1 border-b border-border ">
       {tabs.map((tab) => (
         <button
           key={tab.key}
@@ -119,10 +115,10 @@ export function Tabs<K extends string>({
           aria-pressed={tab.key === value}
           onClick={() => onChange(tab.key)}
           className={cn(
-            "-mb-px border-b-2 px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-brand-600",
+            "-mb-px border-b-2 px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-focus-ring",
             tab.key === value
-              ? "border-brand-700 text-brand-800 dark:text-brand-100"
-              : "border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-400",
+              ? "border-brand-marigold text-brand-marigold "
+              : "border-transparent text-ink-muted hover:text-ink ",
           )}
         >
           {tab.label}
@@ -136,7 +132,7 @@ export function TextLink({ to, children }: { to: string; children: ReactNode }) 
   return (
     <Link
       to={to}
-      className="font-medium text-brand-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-brand-100"
+      className="font-medium text-brand-marigold underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring "
     >
       {children}
     </Link>
@@ -161,7 +157,7 @@ export function Disclosure({
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
-          className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-brand-600 dark:border-slate-700 dark:hover:bg-slate-800"
+          className="rounded-md border border-border-control px-3 py-1.5 text-sm font-medium hover:bg-surface-200 focus-visible:outline-2 focus-visible:outline-focus-ring "
         >
           {open ? "−" : "+"} {label}
         </button>

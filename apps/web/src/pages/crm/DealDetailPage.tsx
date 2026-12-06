@@ -199,7 +199,7 @@ function UnitPanel({ deal }: { deal: DealDto }) {
       ["crm", "unit", deal.unitId],
     ]);
   });
-  if (!deal.unitId) return <p className="text-sm text-slate-500">{t("crm.deals.noUnit")}</p>;
+  if (!deal.unitId) return <p className="text-sm text-ink-muted">{t("crm.deals.noUnit")}</p>;
   if (unit.isPending) return <Spinner />;
   if (unit.isError) return <ErrorState error={unit.error} />;
   const u = unit.data;
@@ -283,7 +283,7 @@ function UnitPanel({ deal }: { deal: DealDto }) {
           {can("bookings.create") &&
             (u.status === "AVAILABLE" || (u.status === "ON_HOLD" && active)) && (
               <form
-                className="grid grid-cols-1 gap-3 rounded-md border border-slate-200 p-3 md:grid-cols-2 dark:border-slate-700"
+                className="grid grid-cols-1 gap-3 rounded-md border border-border p-3 md:grid-cols-2 "
                 aria-label={t("crm.bookings.book")}
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -359,9 +359,9 @@ function Attribution({ deal }: { deal: DealDto }) {
     firms.data?.find((f) => f.id === id)?.name ?? t("crm.partners.firm");
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-slate-600 dark:text-slate-400">{t("crm.attribution.intro")}</p>
+      <p className="text-sm text-ink-muted ">{t("crm.attribution.intro")}</p>
       {rows.data && rows.data.length === 0 && (
-        <p className="text-sm text-slate-500">{t("crm.attribution.none")}</p>
+        <p className="text-sm text-ink-muted">{t("crm.attribution.none")}</p>
       )}
       <ol className="flex flex-col gap-2" data-testid="attribution">
         {(rows.data ?? []).map((a) => (

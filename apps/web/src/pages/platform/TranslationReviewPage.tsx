@@ -60,7 +60,7 @@ export function TranslationReviewPage() {
               <div className="text-lg font-semibold">
                 {p.approved}/{p.total}
               </div>
-              <div className="text-xs text-slate-500">
+              <div className="text-xs text-ink-muted">
                 {t("platform.translations.needsReview", { count: p.needsReview })}
               </div>
             </Card>
@@ -88,7 +88,7 @@ export function TranslationReviewPage() {
             return (
               <Card key={row.key} title={`${row.key} (${row.status})`}>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="rounded bg-slate-50 p-2 text-sm dark:bg-slate-900">{row.en}</div>
+                  <div className="rounded bg-surface-200 p-2 text-sm ">{row.en}</div>
                   <div className="flex items-end gap-2">
                     <Input
                       label={locale.toUpperCase()}

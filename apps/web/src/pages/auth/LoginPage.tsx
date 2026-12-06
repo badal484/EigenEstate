@@ -54,12 +54,12 @@ export function LoginPage() {
         </Button>
       </form>
       <div className="mt-4 flex flex-col gap-2 text-sm">
-        <Link to="/forgot-password" className="text-brand-700 underline dark:text-brand-500">
+        <Link to="/forgot-password" className="text-brand-marigold underline ">
           {t("auth.login.forgot")}
         </Link>
         <p>
           {t("auth.login.noAccount")}{" "}
-          <Link to="/signup" className="text-brand-700 underline dark:text-brand-500">
+          <Link to="/signup" className="text-brand-marigold underline ">
             {t("auth.login.signup")}
           </Link>
         </p>

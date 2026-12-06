@@ -10,7 +10,7 @@ import { useSession } from "../lib/session.tsx";
 import { useStageName } from "../crm/format.ts";
 
 function StatusDot({ tone }: { tone: "ok" | "error" | "pending" }) {
-  const color = tone === "ok" ? "bg-green-600" : tone === "error" ? "bg-red-600" : "bg-amber-500";
+  const color = tone === "ok" ? "bg-success" : tone === "error" ? "bg-danger" : "bg-warning";
   return <span aria-hidden="true" className={`inline-block size-2.5 rounded-full ${color}`} />;
 }
 
@@ -56,10 +56,10 @@ function CrmCounts() {
           <Link
             key={label}
             to={to}
-            className="rounded-md border border-slate-200 p-3 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-brand-600 dark:border-slate-700 dark:hover:bg-slate-800"
+            className="rounded-md border border-border p-3 hover:bg-surface-200 focus-visible:outline-2 focus-visible:outline-focus-ring "
           >
             <p className="text-2xl font-semibold tabular-nums">{n}</p>
-            <p className="text-sm text-slate-600 dark:text-slate-400">{label}</p>
+            <p className="text-sm text-ink-muted ">{label}</p>
           </Link>
         ))}
       </div>
@@ -73,9 +73,9 @@ function CrmCounts() {
                 className="grid grid-cols-[10rem_1fr_2rem] items-center gap-2 text-sm"
               >
                 <span className="truncate">{stageName(s)}</span>
-                <span aria-hidden="true" className="h-2 rounded bg-slate-100 dark:bg-slate-800">
+                <span aria-hidden="true" className="h-2 rounded bg-surface-200 ">
                   <span
-                    className="block h-2 rounded bg-brand-600"
+                    className="block h-2 rounded bg-primary"
                     style={{ width: `${(s.count / max) * 100}%` }}
                   />
                 </span>
@@ -118,29 +118,29 @@ function Checklist() {
   };
   return (
     <Card title={t("home.checklist.heading")}>
-      <ul className="flex flex-col divide-y divide-slate-100 dark:divide-slate-800">
+      <ul className="flex flex-col divide-y divide-border ">
         {visible.map((item) => (
           <li key={item.key} className="flex flex-wrap items-center justify-between gap-2 py-3">
             <div>
               <p className="font-medium">{t(`home.checklist.items.${item.key}.title`)}</p>
-              <p className="text-sm text-slate-600 dark:text-slate-400">
+              <p className="text-sm text-ink-muted ">
                 {t(`home.checklist.items.${item.key}.body`)}
               </p>
             </div>
             <div className="flex items-center gap-2">
               {item.status === "DONE" ? (
-                <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-800 dark:bg-green-900/40 dark:text-green-200">
+                <span className="rounded-full bg-success-soft px-2 py-0.5 text-xs text-success ">
                   {t("home.checklist.done")}
                 </span>
               ) : item.status === "TODO" && CHECKLIST_LINKS[item.key] ? (
                 <Link
                   to={CHECKLIST_LINKS[item.key]!}
-                  className="rounded-md bg-brand-700 px-3 py-1 text-sm font-medium text-white hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-brand-600"
+                  className="rounded-md bg-primary px-3 py-1 text-sm font-medium text-white hover:bg-primary focus-visible:outline-2 focus-visible:outline-focus-ring"
                 >
                   {t("home.checklist.start")}
                 </Link>
               ) : (
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                <span className="rounded-full bg-surface-200 px-2 py-0.5 text-xs text-ink-muted ">
                   {t("nav.comingSoon")}
                 </span>
               )}
@@ -154,7 +154,7 @@ function Checklist() {
         ))}
       </ul>
       {visible.length === 0 && (
-        <p className="text-sm text-slate-600">{t("home.checklist.allHidden")}</p>
+        <p className="text-sm text-ink-muted">{t("home.checklist.allHidden")}</p>
       )}
       {hidden.length > 0 && can("onboarding.manage") && (
         <Button
@@ -196,24 +196,22 @@ export function SystemStatus() {
           </p>
         ) : health.isError ? (
           <>
-            <p className="flex items-center gap-2 font-medium text-red-700 dark:text-red-400">
+            <p className="flex items-center gap-2 font-medium text-danger ">
               <StatusDot tone="error" />
               {t("home.status.error")}
             </p>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
-              {t("home.status.errorHint")}
-            </p>
+            <p className="text-sm text-ink-muted ">{t("home.status.errorHint")}</p>
           </>
         ) : (
           <>
             <p
-              className="flex items-center gap-2 font-medium text-green-700 dark:text-green-400"
+              className="flex items-center gap-2 font-medium text-success "
               data-testid="health-ok"
             >
               <StatusDot tone="ok" />
               {t("home.status.ok")}
             </p>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
+            <p className="text-sm text-ink-muted ">
               {t("home.status.version", { version: health.data.version })}
               {" · "}
               {t("home.status.checkedAt", { time: formatDateTime(health.data.time, { locale }) })}

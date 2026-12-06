@@ -153,9 +153,7 @@ function SettingsForm({ s }: { s: Settings }) {
         </fieldset>
         <fieldset className="flex flex-col gap-1">
           <legend className="text-sm font-medium">{t("documents.settings.shareable")}</legend>
-          <p className="text-xs text-slate-600 dark:text-slate-400">
-            {t("documents.settings.shareableHint")}
-          </p>
+          <p className="text-xs text-ink-muted ">{t("documents.settings.shareableHint")}</p>
           {DOCUMENT_TYPES.filter((d) => d !== "ID_DOCUMENT").map((k) => (
             <Checkbox
               key={k}
@@ -203,7 +201,7 @@ function LegalRules() {
             cell: (r) => (
               <span className="flex flex-col gap-1">
                 <span className="font-medium">{r.name[locale] ?? r.name.en}</span>
-                <span className="text-xs text-slate-600 dark:text-slate-400">
+                <span className="text-xs text-ink-muted ">
                   {r.explanation[locale] ?? r.explanation.en}
                 </span>
               </span>
@@ -214,7 +212,7 @@ function LegalRules() {
             header: t("documents.legal.law"),
             cell: (r) => (
               <a
-                className="text-brand-700 underline dark:text-brand-100"
+                className="text-brand-marigold underline "
                 href={r.sourceUrl}
                 target="_blank"
                 rel="noreferrer noopener"

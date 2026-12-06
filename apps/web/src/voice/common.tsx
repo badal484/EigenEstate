@@ -75,7 +75,7 @@ export function Transcript({ turns }: { turns: CallDetail["transcript"] }) {
   const { t } = useTranslation();
   const enumT = useEnumT();
   const ms = useMs();
-  if (!turns.length) return <p className="text-sm text-slate-500">{t("voice.detail.noTurns")}</p>;
+  if (!turns.length) return <p className="text-sm text-ink-muted">{t("voice.detail.noTurns")}</p>;
   return (
     <ol className="flex flex-col gap-2" data-testid="call-transcript">
       {turns.map((turn) => (
@@ -84,13 +84,13 @@ export function Transcript({ turns }: { turns: CallDetail["transcript"] }) {
           className={cn(
             "flex max-w-[92%] flex-col gap-1 rounded-lg px-3 py-2 text-sm",
             turn.speaker === "CALLER"
-              ? "self-end bg-brand-50 dark:bg-brand-800/30"
+              ? "self-end bg-brand-marigold-soft "
               : turn.speaker === "SYSTEM"
-                ? "self-center bg-slate-100 text-slate-600 italic dark:bg-slate-800 dark:text-slate-300"
-                : "self-start bg-white shadow-sm dark:bg-slate-800",
+                ? "self-center bg-surface-200 text-ink-muted italic "
+                : "self-start bg-surface-100 shadow-sm ",
           )}
         >
-          <span className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          <span className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
             <span className="font-medium">{enumT("callSpeaker", turn.speaker)}</span>
             <span className="tabular-nums">{clock(turn.atMs)}</span>
             {turn.locale && <span>{turn.locale}</span>}
@@ -105,7 +105,7 @@ export function Transcript({ turns }: { turns: CallDetail["transcript"] }) {
                 </Badge>
               ))}
               {turn.metrics?.totalMs !== undefined && turn.metrics.totalMs !== null && (
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-ink-muted">
                   {t("voice.detail.turnSpeed", { total: ms(turn.metrics.totalMs) })}
                 </span>
               )}
@@ -131,8 +131,8 @@ export function CanCallNotice({
       className={cn(
         "rounded-md border px-3 py-2 text-sm",
         result.allowed
-          ? "border-green-200 bg-green-50 text-green-900 dark:border-green-900 dark:bg-green-950 dark:text-green-100"
-          : "border-red-200 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-100",
+          ? "border-green-200 bg-success-soft text-success "
+          : "border-danger/30 bg-danger-soft text-danger ",
       )}
     >
       {result.allowed

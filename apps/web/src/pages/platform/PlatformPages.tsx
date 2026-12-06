@@ -104,7 +104,7 @@ export function PlatformHomePage() {
                 cell: (c) => (
                   <Link
                     to={`/platform/companies/${c.id}`}
-                    className="font-medium text-brand-700 underline dark:text-brand-500"
+                    className="font-medium text-brand-marigold underline "
                   >
                     {c.name}
                   </Link>
@@ -247,9 +247,7 @@ function SupportViewCard({ id }: { id: string }) {
   });
   return (
     <Card title={t("platform.support.title")}>
-      <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
-        {t("platform.support.intro")}
-      </p>
+      <p className="mb-3 text-sm text-ink-muted ">{t("platform.support.intro")}</p>
       {!open ? (
         <Button variant="secondary" onClick={() => setOpen(true)}>
           {t("platform.support.open")}
@@ -346,18 +344,15 @@ export function PlatformCompanyPage() {
   };
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
-      <Link to="/platform" className="text-sm text-brand-700 underline dark:text-brand-500">
+      <Link to="/platform" className="text-sm text-brand-marigold underline ">
         {t("platform.back")}
       </Link>
       <PageHeader title={d.name} />
       <Card title={t("platform.summary")}>
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
           {rows.map(([k, v]) => (
-            <div
-              key={k}
-              className="flex justify-between gap-3 border-b border-slate-100 py-1 dark:border-slate-800"
-            >
-              <dt className="text-slate-600 dark:text-slate-400">{k}</dt>
+            <div key={k} className="flex justify-between gap-3 border-b border-border py-1 ">
+              <dt className="text-ink-muted ">{k}</dt>
               <dd className="font-medium">{v}</dd>
             </div>
           ))}

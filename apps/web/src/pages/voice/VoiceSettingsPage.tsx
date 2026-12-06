@@ -113,9 +113,7 @@ export function VoiceSettingsPage() {
       </Card>
 
       <Card title={t("voice.settings.voices")}>
-        <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
-          {t("voice.settings.voicesHint")}
-        </p>
+        <p className="mb-3 text-sm text-ink-muted ">{t("voice.settings.voicesHint")}</p>
         <div className="flex flex-col gap-3">
           {languages.map((locale) => (
             <div key={locale} className="flex flex-wrap items-end gap-3">
@@ -140,14 +138,12 @@ export function VoiceSettingsPage() {
           ))}
         </div>
         {s.usingFakeSpeech && (
-          <p className="mt-2 text-xs text-slate-500">{t("voice.settings.sampleFake")}</p>
+          <p className="mt-2 text-xs text-ink-muted">{t("voice.settings.sampleFake")}</p>
         )}
       </Card>
 
       <Card title={t("voice.settings.opening")}>
-        <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
-          {t("voice.settings.openingHint")}
-        </p>
+        <p className="mb-3 text-sm text-ink-muted ">{t("voice.settings.openingHint")}</p>
         <div className="flex flex-col gap-3">
           {languages.map((locale) => (
             <Input
@@ -250,14 +246,12 @@ export function VoiceSettingsPage() {
       </Card>
 
       <Card title={t("voice.settings.fillers")}>
-        <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
-          {t("voice.settings.fillersHint")}
-        </p>
+        <p className="mb-3 text-sm text-ink-muted ">{t("voice.settings.fillersHint")}</p>
         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {languages.map((locale) => (
             <div key={locale}>
               <dt className="text-sm font-medium">{localeName(locale)}</dt>
-              <dd className="text-sm text-slate-600 dark:text-slate-300">
+              <dd className="text-sm text-ink-muted ">
                 {(s.fillers[locale] ?? []).join(" · ") || "—"}
               </dd>
             </div>
@@ -266,9 +260,7 @@ export function VoiceSettingsPage() {
       </Card>
 
       <Card title={t("voice.settings.pronunciations")}>
-        <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
-          {t("voice.settings.pronunciationsHint")}
-        </p>
+        <p className="mb-3 text-sm text-ink-muted ">{t("voice.settings.pronunciationsHint")}</p>
         <ul className="flex flex-col gap-2">
           {form.pronunciations.map((p, i) => (
             <li key={i} className="flex flex-wrap items-end gap-2">
@@ -324,15 +316,10 @@ export function VoiceSettingsPage() {
       </Card>
 
       <Card title={t("voice.settings.transfers")}>
-        <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
-          {t("voice.settings.transfersHint")}
-        </p>
+        <p className="mb-3 text-sm text-ink-muted ">{t("voice.settings.transfersHint")}</p>
         <ul className="flex flex-col gap-4">
           {targets.map((target, i) => (
-            <li
-              key={i}
-              className="flex flex-col gap-3 rounded-md border border-slate-200 p-3 dark:border-slate-800"
-            >
+            <li key={i} className="flex flex-col gap-3 rounded-md border border-border p-3 ">
               <div className="flex flex-wrap items-end gap-3">
                 <Input
                   label={t("voice.settings.targetName")}
@@ -449,7 +436,7 @@ export function VoiceSettingsPage() {
         >
           {t("voice.settings.addTarget")}
         </Button>
-        <p className="mt-2 text-xs text-slate-500">{t("voice.settings.outsideHoursNote")}</p>
+        <p className="mt-2 text-xs text-ink-muted">{t("voice.settings.outsideHoursNote")}</p>
       </Card>
 
       {save.error && <Alert tone="error">{save.error}</Alert>}

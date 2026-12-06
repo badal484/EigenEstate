@@ -36,22 +36,17 @@ function SimulatedCalls() {
   });
   return (
     <Card title={t("notify.sim.calls")}>
-      <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
-        {t("notify.sim.callsIntro")}
-      </p>
+      <p className="mb-3 text-sm text-ink-muted ">{t("notify.sim.callsIntro")}</p>
       {!calls.data?.length ? (
-        <p className="text-sm text-slate-500">{t("notify.sim.noCalls")}</p>
+        <p className="text-sm text-ink-muted">{t("notify.sim.noCalls")}</p>
       ) : (
-        <ul
-          className="flex flex-col divide-y divide-slate-100 dark:divide-slate-800"
-          data-testid="sim-calls"
-        >
+        <ul className="flex flex-col divide-y divide-border " data-testid="sim-calls">
           {calls.data.map((c) => (
             <li key={c.id} className="flex flex-col gap-1 py-3">
               <span className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="font-medium">{c.contactName ?? c.to}</span>
-                <span className="text-slate-500">→ {c.to}</span>
-                <span className="text-xs text-slate-500">{fmt.dateTime(c.createdAt)}</span>
+                <span className="text-ink-muted">→ {c.to}</span>
+                <span className="text-xs text-ink-muted">{fmt.dateTime(c.createdAt)}</span>
                 <StatusBadge group="callStatus" value={c.status} />
                 {c.failureReason && <span className="text-xs">{c.failureReason}</span>}
                 <TextLink to={`/voice/calls/${c.id}`}>{t("notify.sim.open")}</TextLink>
@@ -125,9 +120,7 @@ export function SimulatorPage() {
       <PageHeader title={t("notify.sim.title")} intro={t("notify.sim.intro")} />
       <Alert tone="info">{t("notify.sim.devOnly")}</Alert>
       <Card title={t("notify.sim.setup")}>
-        <p className="mb-2 text-sm text-slate-600 dark:text-slate-400">
-          {t("notify.sim.setupIntro")}
-        </p>
+        <p className="mb-2 text-sm text-ink-muted ">{t("notify.sim.setupIntro")}</p>
         <p className="mb-3 text-sm">
           {s.connections.length
             ? s.connections
@@ -246,18 +239,15 @@ export function SimulatorPage() {
       </Card>
       <Card title={t("notify.sim.outbox")}>
         {s.outbound.length === 0 ? (
-          <p className="text-sm text-slate-500">{t("notify.sim.nothingSent")}</p>
+          <p className="text-sm text-ink-muted">{t("notify.sim.nothingSent")}</p>
         ) : (
-          <ul
-            className="flex flex-col divide-y divide-slate-100 dark:divide-slate-800"
-            data-testid="sim-outbox"
-          >
+          <ul className="flex flex-col divide-y divide-border " data-testid="sim-outbox">
             {s.outbound.map((o) => (
               <li key={o.id} className="flex flex-col gap-1 py-3">
                 <span className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="font-medium">{enumT("channel", o.channel)}</span>
-                  <span className="text-slate-500">→ {o.to}</span>
-                  <span className="text-xs text-slate-500">{fmt.dateTime(o.createdAt)}</span>
+                  <span className="text-ink-muted">→ {o.to}</span>
+                  <span className="text-xs text-ink-muted">{fmt.dateTime(o.createdAt)}</span>
                   <StatusBadge group="messageStatus" value={o.status} />
                   {o.messageId && (
                     <TextLink to={`/messages/${o.messageId}`}>{t("notify.sim.open")}</TextLink>

@@ -35,7 +35,7 @@ function PageText({ text, quote }: { text: string; quote?: string }) {
   return (
     <>
       {text.slice(0, at)}
-      <mark className="rounded bg-amber-200 px-0.5 dark:bg-amber-700/60">{quote}</mark>
+      <mark className="rounded bg-warning-soft px-0.5 ">{quote}</mark>
       {text.slice(at + quote.length)}
     </>
   );
@@ -58,7 +58,7 @@ function PageImage({ docId, page, quote }: { docId: string; page: DocPage; quote
       })
     : [];
   return (
-    <div className="relative w-full overflow-hidden rounded-md border border-slate-200 dark:border-slate-800">
+    <div className="relative w-full overflow-hidden rounded-md border border-border ">
       <img
         src={`${API_PREFIX}/documents/${docId}/pages/${page.pageNumber}/image`}
         alt={t("documents.detail.pageImage", { page: page.pageNumber })}
@@ -69,7 +69,7 @@ function PageImage({ docId, page, quote }: { docId: string; page: DocPage; quote
           key={i}
           data-quote-box=""
           aria-hidden="true"
-          className="pointer-events-none absolute rounded-sm bg-amber-300/40 ring-2 ring-amber-500"
+          className="pointer-events-none absolute rounded-sm bg-warning-soft/70 ring-2 ring-warning"
           style={{
             left: `${b.box!.x1 * 100}%`,
             top: `${b.box!.y1 * 100}%`,
@@ -131,7 +131,7 @@ function FieldRow({
     <li
       className={cn(
         "flex flex-col gap-2 rounded-md border p-3",
-        selected ? "border-brand-600" : "border-slate-200 dark:border-slate-800",
+        selected ? "border-brand-marigold" : "border-border ",
       )}
     >
       <button type="button" onClick={onSelect} className="flex flex-col items-start text-left">
@@ -146,7 +146,7 @@ function FieldRow({
           )}
         </span>
         <span className="text-lg">{f.displayValue}</span>
-        <span className="text-xs text-slate-600 dark:text-slate-400">
+        <span className="text-xs text-ink-muted ">
           {t("documents.review.quoteOnPage", { page: f.page })} “{f.quote}”
         </span>
         {f.note && (
@@ -332,7 +332,7 @@ function LinkForm({ d, invalidate }: { d: DocumentDetail; invalidate: readonly u
           {suggestions.slice(0, 3).map((s) => (
             <div key={s.dealId} className="flex flex-wrap items-center gap-2 text-sm">
               <TextLink to={`/deals/${s.dealId}`}>{t("documents.list.openDeal")}</TextLink>
-              <span className="text-xs text-slate-600 dark:text-slate-400">
+              <span className="text-xs text-ink-muted ">
                 {s.reasons.map((r) => dt("linkReason", r)).join(", ")}
               </span>
               <Button
@@ -485,9 +485,7 @@ export function DocumentDetailPage() {
         }
       />
       {d.originalViewable && (
-        <p className="text-xs text-slate-600 dark:text-slate-400">
-          {t("documents.detail.originalNotice")}
-        </p>
+        <p className="text-xs text-ink-muted ">{t("documents.detail.originalNotice")}</p>
       )}
       {linkError && <Alert tone="error">{linkError}</Alert>}
       <NeedsAction d={d} invalidate={key} />
@@ -522,16 +520,12 @@ export function DocumentDetailPage() {
                       page={shown}
                       quote={current?.page === shown.pageNumber ? current.quote : undefined}
                     />
-                    <p className="text-xs text-slate-600 dark:text-slate-400">
-                      {t("documents.detail.imageNotice")}
-                    </p>
+                    <p className="text-xs text-ink-muted ">{t("documents.detail.imageNotice")}</p>
                     <h3 className="text-sm font-medium">{t("documents.detail.showText")}</h3>
                   </>
                 )}
-                <p className="text-xs text-slate-600 dark:text-slate-400">
-                  {t("documents.detail.maskedNotice")}
-                </p>
-                <pre className="max-h-[32rem] overflow-auto rounded-md bg-slate-50 p-3 text-sm whitespace-pre-wrap dark:bg-slate-900">
+                <p className="text-xs text-ink-muted ">{t("documents.detail.maskedNotice")}</p>
+                <pre className="max-h-[32rem] overflow-auto rounded-md bg-surface-200 p-3 text-sm whitespace-pre-wrap ">
                   <PageText
                     text={shown?.text ?? ""}
                     quote={current?.page === shown?.pageNumber ? current?.quote : undefined}
@@ -551,9 +545,7 @@ export function DocumentDetailPage() {
         </div>
         <div className="flex flex-col gap-6">
           <Card title={t("documents.review.title")}>
-            <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
-              {t("documents.review.intro")}
-            </p>
+            <p className="mb-3 text-sm text-ink-muted ">{t("documents.review.intro")}</p>
             {ordered.length === 0 ? (
               <p className="text-sm">{t("documents.review.none")}</p>
             ) : (
@@ -583,9 +575,7 @@ export function DocumentDetailPage() {
             <ul className="flex flex-col gap-1 text-sm">
               {d.activity.map((a, i) => (
                 <li key={i}>
-                  <span className="text-slate-600 dark:text-slate-400">
-                    {fmt.dateTime(a.createdAt)}
-                  </span>{" "}
+                  <span className="text-ink-muted ">{fmt.dateTime(a.createdAt)}</span>{" "}
                   {dt("activity", a.action)}
                 </li>
               ))}

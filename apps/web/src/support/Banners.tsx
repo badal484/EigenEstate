@@ -15,8 +15,8 @@ export function IncidentBanner() {
   if (!incident) return null;
   const tone =
     incident.severity === "SERIOUS"
-      ? "bg-red-100 text-red-900 dark:bg-red-900/40 dark:text-red-100"
-      : "bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-100";
+      ? "bg-danger-soft text-danger "
+      : "bg-warning-soft text-warning ";
   return (
     <div role="status" className={`px-4 py-2 text-center text-sm ${tone}`}>
       <strong>{t("support.incident.label")}: </strong>
@@ -39,28 +39,21 @@ export function AlertsCard() {
         {items.map((a) => (
           <li
             key={a.id}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 p-3 text-sm dark:border-slate-800"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-3 text-sm "
           >
             <span>
               <span
-                className={
-                  a.severity === "SERIOUS"
-                    ? "font-semibold text-red-700 dark:text-red-300"
-                    : "font-medium"
-                }
+                className={a.severity === "SERIOUS" ? "font-semibold text-danger " : "font-medium"}
               >
                 {hi ? ALERT_TITLES[a.kind].hi : ALERT_TITLES[a.kind].en}
               </span>
               {a.occurrences > 1 && (
-                <span className="ml-2 text-xs text-slate-500">
+                <span className="ml-2 text-xs text-ink-muted">
                   {t("support.alerts.seen", { count: a.occurrences })}
                 </span>
               )}
             </span>
-            <Link
-              to={a.fixLink}
-              className="font-medium text-brand-700 underline dark:text-brand-400"
-            >
+            <Link to={a.fixLink} className="font-medium text-brand-marigold underline ">
               {t("support.alerts.fix")}
             </Link>
           </li>

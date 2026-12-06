@@ -42,7 +42,7 @@ export function ToolCalls({
 }) {
   const { t } = useTranslation();
   if (!calls.length)
-    return <span className="text-xs text-slate-500">{t("advisor.turn.noTools")}</span>;
+    return <span className="text-xs text-ink-muted">{t("advisor.turn.noTools")}</span>;
   return (
     <ul className="flex flex-wrap gap-1" aria-label={t("advisor.turn.tools")}>
       {calls.map((c, i) => (
@@ -108,14 +108,14 @@ export function AdvisorMessage({
       className={cn(
         "flex max-w-[90%] flex-col gap-1 rounded-lg px-3 py-2",
         customer
-          ? "self-start bg-white shadow-sm dark:bg-slate-800"
+          ? "self-start bg-surface-100 shadow-sm "
           : message.role === "HUMAN"
-            ? "self-end bg-emerald-50 dark:bg-emerald-900/30"
-            : "self-end bg-brand-50 dark:bg-brand-800/30",
+            ? "self-end bg-success-soft "
+            : "self-end bg-brand-marigold-soft ",
       )}
       data-testid={`advisor-message-${message.role.toLowerCase()}`}
     >
-      <span className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+      <span className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
         <span className="font-medium">{enumT("advisorRole", message.role)}</span>
         {fmt.dateTime(message.createdAt)}
         {message.role === "ADVISOR" && (
@@ -173,7 +173,7 @@ export function AdvisorMessage({
             type="button"
             aria-pressed={message.feedback === "UP"}
             aria-label={t("advisor.feedback.up")}
-            className="rounded border px-2 py-0.5 aria-pressed:bg-emerald-100 dark:aria-pressed:bg-emerald-900"
+            className="rounded border px-2 py-0.5 aria-pressed:bg-success-soft "
             onClick={() => void feedback.run("UP")}
           >
             👍
@@ -182,7 +182,7 @@ export function AdvisorMessage({
             type="button"
             aria-pressed={message.feedback === "DOWN"}
             aria-label={t("advisor.feedback.down")}
-            className="rounded border px-2 py-0.5 aria-pressed:bg-red-100 dark:aria-pressed:bg-red-900"
+            className="rounded border px-2 py-0.5 aria-pressed:bg-danger-soft "
             onClick={() => void feedback.run("DOWN")}
           >
             👎
@@ -195,7 +195,7 @@ export function AdvisorMessage({
         </div>
       )}
       {message.feedbackNote && !noteOpen && (
-        <p className="text-xs text-slate-600 dark:text-slate-400">
+        <p className="text-xs text-ink-muted ">
           {t("advisor.feedback.noteShown", { note: message.feedbackNote })}
         </p>
       )}

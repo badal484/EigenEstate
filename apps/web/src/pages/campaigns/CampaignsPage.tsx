@@ -103,7 +103,7 @@ export function CampaignsPage() {
             {can("campaigns.manage") && (
               <Link
                 to="/campaigns/new"
-                className="inline-flex h-10 items-center rounded-md bg-brand-700 px-4 text-sm font-medium text-white hover:bg-brand-800"
+                className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-medium text-white hover:bg-primary"
               >
                 {t("campaigns.list.new")}
               </Link>

@@ -77,7 +77,7 @@ function MemberActions({ m }: { m: Member }) {
         onChange={(e) =>
           void run(() => api.patch(base, { role: e.target.value }), t("team.members.roleChanged"))
         }
-        className="h-8 rounded-md border border-slate-300 bg-white px-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+        className="h-8 rounded-md border border-border-control bg-surface-100 px-2 text-sm "
       >
         {ROLES_BY_LEVEL.filter((r) => canAssignRole(myRole, r)).map((r) => (
           <option key={r} value={r}>
@@ -137,7 +137,7 @@ function TransferOwnership({ members }: { members: Member[] }) {
     await refresh();
   });
   if (!candidates.length)
-    return <p className="text-sm text-slate-600">{t("team.transfer.noCandidates")}</p>;
+    return <p className="text-sm text-ink-muted">{t("team.transfer.noCandidates")}</p>;
   if (done) return <Alert tone="success">{t("team.transfer.done")}</Alert>;
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -145,7 +145,7 @@ function TransferOwnership({ members }: { members: Member[] }) {
   };
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
-      <p className="text-sm text-slate-600 dark:text-slate-400">{t("team.transfer.intro")}</p>
+      <p className="text-sm text-ink-muted ">{t("team.transfer.intro")}</p>
       {action.error && <Alert tone="error">{action.error}</Alert>}
       <Select
         label={t("team.transfer.to")}
@@ -238,10 +238,10 @@ export function TeamPage() {
                     <p className="font-medium">
                       {m.name}{" "}
                       {m.isYou && (
-                        <span className="text-xs text-slate-500">({t("team.members.you")})</span>
+                        <span className="text-xs text-ink-muted">({t("team.members.you")})</span>
                       )}
                     </p>
-                    <p className="text-xs text-slate-500">{m.email}</p>
+                    <p className="text-xs text-ink-muted">{m.email}</p>
                   </div>
                 ),
               },

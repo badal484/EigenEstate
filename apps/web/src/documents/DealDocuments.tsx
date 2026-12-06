@@ -118,7 +118,7 @@ function Checklists({ dealId }: { dealId: string }) {
                 </Badge>
                 <span>{dt("checklistItem", i.key)}</span>
                 {i.optional && (
-                  <span className="text-xs text-slate-600 dark:text-slate-400">
+                  <span className="text-xs text-ink-muted ">
                     {t("documents.checklists.optional")}
                   </span>
                 )}
@@ -185,7 +185,7 @@ function BrokeragePanel({ dealId }: { dealId: string }) {
                   })}
                 </p>
               ))}
-              <p className="text-slate-600 dark:text-slate-400">
+              <p className="text-ink-muted ">
                 {t("documents.brokerage.estimates", {
                   gst: fmt.money(b.calculation.gstEstimateMinor),
                   tds: fmt.money(b.calculation.tdsEstimateMinor),
@@ -324,7 +324,7 @@ function EvidencePackButton({ dealId }: { dealId: string }) {
   };
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm text-slate-600 dark:text-slate-400">{t("documents.evidence.intro")}</p>
+      <p className="text-sm text-ink-muted ">{t("documents.evidence.intro")}</p>
       <div>
         <Button size="sm" variant="secondary" loading={busy} onClick={() => void download()}>
           {t("documents.evidence.download")}

@@ -133,7 +133,7 @@ export function ServiceListPage() {
                 cell: (r) => (
                   <Link
                     to={`/service/${r.id}`}
-                    className="font-medium text-brand-700 underline dark:text-brand-400"
+                    className="font-medium text-brand-marigold underline "
                   >
                     {r.reference}
                   </Link>
@@ -236,14 +236,14 @@ function RefundCard({ id }: { id: string }) {
           {r.cancellationTerms.map((c, i) => (
             <li key={i} className="mt-1">
               <q>{c.quote}</q>{" "}
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-ink-muted">
                 ({t("service.refund.page", { page: c.page })})
               </span>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-slate-500">{t("service.refund.noTerms")}</p>
+        <p className="text-sm text-ink-muted">{t("service.refund.noTerms")}</p>
       )}
       <h3 className="mt-3 text-sm font-semibold">{t("service.refund.payments")}</h3>
       <ul className="text-sm">
@@ -333,9 +333,9 @@ export function ServiceDetailPage() {
           {d.messages.map((m) => (
             <li
               key={m.id}
-              className={`rounded-md border p-3 text-sm ${m.internal ? "border-amber-300 bg-amber-50 dark:bg-amber-900/20" : "border-slate-200 dark:border-slate-800"}`}
+              className={`rounded-md border p-3 text-sm ${m.internal ? "border-warning bg-warning-soft " : "border-border "}`}
             >
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-ink-muted">
                 {m.authorName ?? m.author} · {when(m.createdAt)}
                 {m.deliveryStatus && ` · ${t("service.delivery", { status: m.deliveryStatus })}`}
               </p>
@@ -410,7 +410,7 @@ export function ServiceDetailPage() {
         actions={
           <a
             href={`/api/v1/service/requests/${id}/snags.pdf`}
-            className="text-sm font-medium text-brand-700 underline dark:text-brand-400"
+            className="text-sm font-medium text-brand-marigold underline "
             target="_blank"
             rel="noreferrer"
           >
@@ -419,20 +419,20 @@ export function ServiceDetailPage() {
         }
       >
         {d.snags.length === 0 ? (
-          <p className="text-sm text-slate-500">{t("service.noSnags")}</p>
+          <p className="text-sm text-ink-muted">{t("service.noSnags")}</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {d.snags.map((s) => (
               <li
                 key={s.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 p-2 text-sm dark:border-slate-800"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-2 text-sm "
               >
                 <span>
                   <strong>{t(`service.roomValue.${s.room as (typeof SNAG_ROOMS)[number]}`)}</strong>{" "}
                   ·{" "}
                   {t(`service.snagCategoryValue.${s.category as (typeof SNAG_CATEGORIES)[number]}`)}{" "}
                   · {s.description}{" "}
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-ink-muted">
                     {t("service.photos", {
                       before: s.beforeDocumentIds.length,
                       after: s.afterDocumentIds.length,
