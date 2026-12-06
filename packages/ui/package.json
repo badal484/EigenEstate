@@ -1,0 +1,33 @@
+{
+  "name": "@eigen/ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Eigen Estate shared design system tokens and accessible React primitives",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tokens.css": "./src/tokens.css",
+    "./theme.css": "./src/theme.css"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:integration": "echo 'no integration tests in @eigen/ui'"
+  },
+  "dependencies": {
+    "lucide-react": "^0.511.0"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@eigen/config": "workspace:*",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.7"
+  }
+}

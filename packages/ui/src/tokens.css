@@ -1,0 +1,208 @@
+/* GENERATED FROM brand/tokens.json BY scripts/brand-build.mjs — DO NOT EDIT BY HAND. */
+
+:root {
+  color-scheme: light;
+  --surface-0: #fafaf8;
+  --surface-100: #ffffff;
+  --surface-200: #f2f1ee;
+  --surface-300: #e8e6e1;
+  --border: #e4e2dd;
+  --border-control: #8f8b83;
+  --ink: #0b0b0c;
+  --ink-muted: #5c5a55;
+  --primary: #0b0b0c;
+  --on-primary: #ffffff;
+  --brand-marigold: #c2410c;
+  --on-marigold: #ffffff;
+  --brand-marigold-soft: #ffedd5;
+  --brand-peach: #fdba74;
+  --on-peach: #0b0b0c;
+  --brand-sand: #fde9cf;
+  --success: #15803d;
+  --success-soft: #dcfce7;
+  --warning: #b45309;
+  --warning-soft: #fef3c7;
+  --danger: #b91c1c;
+  --danger-soft: #fee2e2;
+  --info: #1d4ed8;
+  --info-soft: #dbeafe;
+  --focus-ring: #c2410c;
+  --chart-1: #c2410c;
+  --chart-2: #0b0b0c;
+  --chart-3: #0f766e;
+  --chart-4: #a8a59e;
+  --font-display: "Outfit", "Noto Sans Devanagari", "Noto Sans", system-ui, sans-serif;
+  --font-sans: "Inter", "Noto Sans Devanagari", "Noto Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-24: 96px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 9999px;
+  --control-sm: 32px;
+  --control-md: 40px;
+  --control-lg: 48px;
+  --sidebar-width: 240px;
+  --content-max: 1200px;
+  --row-height: 44px;
+  --shadow-1: 0 1px 2px rgba(11,11,12,0.06), 0 1px 1px rgba(11,11,12,0.04);
+  --shadow-2: 0 8px 24px rgba(11,11,12,0.10), 0 2px 6px rgba(11,11,12,0.06);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-0: #0b0b0c;
+  --surface-100: #141416;
+  --surface-200: #1c1c1f;
+  --surface-300: #26262a;
+  --border: #2a2a2e;
+  --border-control: #6e6e76;
+  --ink: #f4f4f2;
+  --ink-muted: #a3a29e;
+  --primary: #f4f4f2;
+  --on-primary: #0b0b0c;
+  --brand-marigold: #fb923c;
+  --on-marigold: #0b0b0c;
+  --brand-marigold-soft: #3a1e0b;
+  --brand-peach: #fdba74;
+  --on-peach: #0b0b0c;
+  --brand-sand: #2b1a0d;
+  --success: #4ade80;
+  --success-soft: #0f2a1a;
+  --warning: #fbbf24;
+  --warning-soft: #2e220a;
+  --danger: #f87171;
+  --danger-soft: #2e1010;
+  --info: #60a5fa;
+  --info-soft: #0f1b33;
+  --focus-ring: #fb923c;
+  --chart-1: #fb923c;
+  --chart-2: #f4f4f2;
+  --chart-3: #2dd4bf;
+  --chart-4: #5c5b58;
+  --shadow-1: 0 1px 2px rgba(0,0,0,0.5);
+  --shadow-2: 0 8px 24px rgba(0,0,0,0.6), 0 2px 6px rgba(0,0,0,0.4);
+}
+
+.display-xl {
+  font-family: var(--font-display);
+  font-size: 64px;
+  line-height: 68px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.display-l {
+  font-family: var(--font-display);
+  font-size: 48px;
+  line-height: 54px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.heading-1 {
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.heading-2 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+}
+
+.heading-3 {
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 600;
+}
+
+.body-l {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 26px;
+  font-weight: 400;
+}
+
+.body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 400;
+}
+
+.body-strong {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.caption {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+}
+
+.overline {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.data {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Indian scripts need ~15% extra room and never uppercase or letter-spacing. */
+:lang(hi) .overline,
+:lang(mr) .overline,
+:lang(gu) .overline,
+:lang(ta) .overline,
+:lang(te) .overline,
+:lang(kn) .overline,
+:lang(bn) .overline,
+:lang(ml) .overline,
+:lang(pa) .overline,
+:lang(or) .overline {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

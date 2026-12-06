@@ -1,0 +1,13 @@
+<!-- @dsCard group="Forms" height=230 subtitle="Text input with label, helper, error and focus" -->
+<!doctype html><html><head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"><style>body{margin:0;background:var(--surface-0);color:var(--ink);font-family:var(--font-sans);font-size:14px;line-height:22px}
+.wrap{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-5);padding:var(--space-5)}
+label{display:block;font-weight:600;margin-bottom:var(--space-1)}
+input{box-sizing:border-box;width:100%;height:var(--control-md);padding:0 var(--space-3);border:1px solid var(--border-control);border-radius:var(--radius-md);background:var(--surface-100);color:var(--ink);font:400 14px var(--font-sans)}
+input:focus,.focus{outline:2px solid var(--focus-ring);outline-offset:2px}
+.help{color:var(--ink-muted);font-size:12px;line-height:18px;margin-top:var(--space-1)}
+.err input{border-color:var(--danger)}.err .help{color:var(--danger)}</style></head><body>
+<div class="wrap"><div><label for="a">Buyer name</label><input id="a" value="Priya Sharma"><div class="help">As written on their ID.</div></div>
+<div><label for="b">Budget (maximum)</label><input id="b" class="focus" value="₹80,00,000"><div class="help">Shown to the advisor as "80 lakh".</div></div>
+<div class="err"><label for="c">Phone</label><input id="c" value="98765 4321"><div class="help">Enter a 10-digit mobile number.</div></div>
+<div><label for="d">पसंदीदा इलाका</label><input id="d" placeholder="जैसे वाकड, बानेर"><div class="help">हिंदी में भी लिख सकते हैं।</div></div></div>
+</body></html>

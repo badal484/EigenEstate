@@ -71,7 +71,37 @@ export const noHardcodedUiText = {
   },
 };
 
+/** Disallows arbitrary hex colors (`[#...]`) and raw pixel classes (`[...px]`) in className. */
+export const noArbitraryTokens = {
+  meta: {
+    type: "problem",
+    docs: { description: "Disallow arbitrary hex colors and raw pixel classes in Tailwind className" },
+    messages: {
+      arbitrary: 'Avoid arbitrary Tailwind value "{{match}}". Use tokens from brand/tokens.json.',
+    },
+    schema: [],
+  },
+  create(context) {
+    const check = (node, str) => {
+      const m = str.match(/\[(?:#[0-9a-fA-F]{3,8}|[0-9]+px)\]/);
+      if (m) context.report({ node, messageId: "arbitrary", data: { match: m[0] } });
+    };
+    return {
+      JSXAttribute(node) {
+        const name = node.name.type === "JSXIdentifier" ? node.name.name : null;
+        if (name !== "className" || !node.value) return;
+        if (node.value.type === "Literal" && typeof node.value.value === "string") {
+          check(node.value, node.value.value);
+        }
+      },
+    };
+  },
+};
+
 export const eigenPlugin = {
   meta: { name: "eslint-plugin-eigen" },
-  rules: { "no-hardcoded-ui-text": noHardcodedUiText },
+  rules: {
+    "no-hardcoded-ui-text": noHardcodedUiText,
+    "no-arbitrary-tailwind-values": noArbitraryTokens,
+  },
 };

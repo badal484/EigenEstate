@@ -10,6 +10,8 @@
   },
   "scripts": {
     "dev": "pnpm --parallel --filter @eigen/api --filter @eigen/worker --filter @eigen/web dev",
+    "brand:build": "node scripts/brand-build.mjs",
+    "brand:check": "node scripts/brand-build.mjs --check",
     "build": "pnpm -r build",
     "lint": "eslint . --max-warnings=0 && prettier --check .",
     "format": "prettier --write .",
