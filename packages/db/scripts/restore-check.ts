@@ -149,7 +149,9 @@ async function main() {
   } finally {
     try {
       unlinkSync(tmpSql);
-    } catch {}
+    } catch {
+      // Temp file may already be removed.
+    }
     const cleanup = new pg.Client({ connectionString: adminUrl.toString() });
     await cleanup.connect();
     try {

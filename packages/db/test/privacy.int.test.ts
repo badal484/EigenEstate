@@ -125,7 +125,7 @@ describe("privacy & compliance", () => {
           source: "UPLOAD",
         },
       });
-      const acct = await tx.billingAccount.findUniqueOrThrow({
+      await tx.billingAccount.findUniqueOrThrow({
         where: { organizationId: orgId },
       });
       await tx.invoice.create({

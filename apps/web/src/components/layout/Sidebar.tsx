@@ -144,6 +144,7 @@ const GROUPS: Array<{ heading?: NavKey; items: Item[] }> = [
       { key: "platformHelp", to: "/platform/help", platform: true },
       { key: "platformIncident", to: "/platform/incident", platform: true },
       { key: "platformSystemHealth", to: "/platform/system-health", platform: true },
+      { key: "platformTranslations", to: "/platform/translations", platform: true },
     ],
   },
 ];

@@ -22,15 +22,15 @@
   },
   "nav": {
     "label": "Main navigation",
-    "home": "Home",
+    "home": "મુખ્ય પૃષ્ઠ",
     "team": "Team",
     "properties": "Properties",
-    "documents": "Documents",
+    "documents": "દસ્તાવેજો",
     "settings": "Company settings",
     "company": "Company profile",
     "security": "Security",
     "audit": "Audit log",
-    "privacy": "Data and privacy",
+    "privacy": "ડેટા અને ગોપનીયતા",
     "account": "My account",
     "profile": "Profile and language",
     "sessions": "My sessions",
@@ -43,8 +43,8 @@
     "search": "Search",
     "partnerPortal": "My partner portal",
     "sales": "Sales",
-    "contacts": "Contacts",
-    "deals": "Deals",
+    "contacts": "સંપર્કો",
+    "deals": "સોદા",
     "tasks": "My tasks",
     "visits": "Site visits",
     "partners": "Channel partners",
@@ -54,7 +54,7 @@
     "bookings": "Holds and bookings",
     "crmSettings": "CRM settings",
     "messaging": "Messaging",
-    "inbox": "Inbox",
+    "inbox": "ઇનબૉક્સ",
     "messages": "Message log",
     "templates": "Message templates",
     "channels": "Channels",
@@ -78,7 +78,7 @@
     "documentsList": "All documents",
     "deadlines": "Deadlines",
     "documentSettings": "Document settings",
-    "billing": "Billing",
+    "billing": "બિલિંગ",
     "platformBilling": "Billing",
     "help": "Help",
     "supportTickets": "Support tickets",
@@ -89,6 +89,8 @@
     "platformSupport": "Support console",
     "platformHelp": "Help centre",
     "platformIncident": "Incident banner",
+    "platformSystemHealth": "System health",
+    "platformTranslations": "Translations",
     "platformDashboard": "Platform numbers"
   },
   "header": {
@@ -522,13 +524,33 @@
     "export": {
       "title": "Export your data",
       "body": "Get a copy of your company's data.",
-      "submit": "Request a data export"
+      "submit": "Request a data export",
+      "download": "Download ZIP"
     },
     "deletion": {
       "title": "Delete your company",
       "body": "Ask us to permanently delete your company and its data.",
       "submit": "Request company deletion",
-      "confirm": "Request permanent deletion of this company?"
+      "confirm": "Request permanent deletion of this company?",
+      "cancel": "Cancel deletion",
+      "graceUntil": "Scheduled for {{date}}"
+    },
+    "principals": {
+      "title": "Buyer (data principal) rights",
+      "intro": "Find everything stored about one buyer, export it, correct it, or erase it (with legal retention checks).",
+      "contactIdLabel": "Contact ID",
+      "lookup": "Find buyer data",
+      "export": "Export buyer data",
+      "correct": "Correct name",
+      "newNameLabel": "Corrected name",
+      "erase": "Erase buyer data",
+      "eraseConfirm": "Erase personal data for this buyer? Legally required booking/tax records will be kept and listed.",
+      "summary": "Found: {{messages}} messages, {{calls}} calls, {{documents}} documents, {{bookings}} bookings, {{consents}} consents.",
+      "blockedTitle": "Some records were kept by law:",
+      "erasedOk": "Buyer personal data erased.",
+      "logTitle": "Buyer rights request log",
+      "kind": "Action",
+      "due": "Due date"
     },
     "ownerOnly": "Only an owner can make this request.",
     "requests": "Requests",
@@ -548,6 +570,27 @@
   },
   "platform": {
     "title": "Eigen Estate staff area",
+    "systemHealth": {
+      "title": "System health",
+      "intro": "Live outbox lag, database connections, webhook failures, AI cost and uptime targets.",
+      "release": "Release",
+      "outbox": "Outbox pending",
+      "database": "DB connections",
+      "webhooks": "Webhook failures (1h)",
+      "aiCost": "AI cost (1h)",
+      "uptime": "External uptime targets",
+      "status": {
+        "healthy": "All systems healthy",
+        "degraded": "Degraded — active alerts"
+      }
+    },
+    "translations": {
+      "title": "Translation review",
+      "intro": "Review and approve machine-translated strings side by side with English.",
+      "language": "Language",
+      "needsReview": "{{count}} needs review",
+      "approve": "Approve"
+    },
     "intro": "Every action here is recorded. Company data is visible only with the company's permission.",
     "created": "Created",
     "members": "Members",
@@ -2316,7 +2359,7 @@
   "widget": {
     "open": "Chat with us",
     "close": "Close chat",
-    "title": "Chat with {{name}}",
+    "title": "{{name}} સાથે વાત કરો",
     "aiNotice": "You are chatting with an AI assistant. Prices are indicative. A person from our team can take over at any time.",
     "language": "Language",
     "consentDefault": "I agree that my messages are stored and used to answer my questions.",

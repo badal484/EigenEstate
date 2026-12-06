@@ -90,6 +90,7 @@
     "platformHelp": "Help centre",
     "platformIncident": "Incident banner",
     "platformSystemHealth": "System health",
+    "platformTranslations": "Translations",
     "platformDashboard": "Platform numbers"
   },
   "header": {
@@ -582,6 +583,13 @@
         "healthy": "All systems healthy",
         "degraded": "Degraded — active alerts"
       }
+    },
+    "translations": {
+      "title": "Translation review",
+      "intro": "Review and approve machine-translated strings side by side with English.",
+      "language": "Language",
+      "needsReview": "{{count}} needs review",
+      "approve": "Approve"
     },
     "intro": "Every action here is recorded. Company data is visible only with the company's permission.",
     "created": "Created",

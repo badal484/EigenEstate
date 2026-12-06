@@ -91,6 +91,7 @@ import {
   PlatformTicketPage,
 } from "./pages/platform/PlatformSupportPages.tsx";
 import { SystemHealthPage } from "./pages/platform/SystemHealthPage.tsx";
+import { TranslationReviewPage } from "./pages/platform/TranslationReviewPage.tsx";
 import { ReportsPage } from "./pages/reports/ReportsPage.tsx";
 import {
   ServiceDetailPage,
@@ -297,6 +298,7 @@ export const routes = [
               { path: "help", element: <PlatformHelpPage /> },
               { path: "incident", element: <PlatformIncidentPage /> },
               { path: "system-health", element: <SystemHealthPage /> },
+              { path: "translations", element: <TranslationReviewPage /> },
             ],
           },
           { path: "*", element: <NotFoundPage /> },

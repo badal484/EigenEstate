@@ -151,7 +151,13 @@ function Board({ deals, stages }: { deals: DealDto[]; stages: Stage[] }) {
   const stageName = useStageName();
   const active = stages.filter((s) => s.isActive);
   return (
-    <div className="flex gap-3 overflow-x-auto pb-2" data-testid="kanban">
+    <div
+      className="flex gap-3 overflow-x-auto pb-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+      data-testid="kanban"
+      tabIndex={0}
+      role="region"
+      aria-label={t("crm.deals.title")}
+    >
       {active.map((s) => {
         const inStage = deals.filter((d) => d.stageId === s.id);
         return (
@@ -169,7 +175,9 @@ function Board({ deals, stages }: { deals: DealDto[]; stages: Stage[] }) {
                 <DealCard key={d.id} deal={d} stages={stages} />
               ))}
               {inStage.length === 0 && (
-                <li className="px-1 text-xs text-slate-400">{t("crm.deals.noneInStage")}</li>
+                <li className="px-1 text-xs text-slate-600 dark:text-slate-300">
+                  {t("crm.deals.noneInStage")}
+                </li>
               )}
             </ul>
           </section>

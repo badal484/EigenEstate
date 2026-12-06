@@ -16,7 +16,10 @@ import {
 } from "@eigen/shared";
 import { requirePlatformAdmin } from "../lib/auth.ts";
 import type { AppContext } from "../lib/context.ts";
-import { metrics } from "@eigen/shared/node";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { findRepoRoot, metrics } from "@eigen/shared/node";
+import { LOCALE_CODES } from "@eigen/shared";
 
 const tags = ["platform"];
 const idParams = z.object({ id: z.uuid() });
@@ -381,6 +384,107 @@ export const platformRoutes =
         return reply
           .header("content-type", "text/plain; version=0.0.4")
           .send(metrics.renderPrometheus());
+      },
+    );
+
+    const localesDir = () => join(findRepoRoot() ?? process.cwd(), "apps/web/src/locales");
+    const reviewFile = () =>
+      join(findRepoRoot() ?? process.cwd(), "apps/web/src/i18n/review-status.json");
+    const flattenTree = (tree: Record<string, unknown>, prefix = ""): Record<string, string> => {
+      const out: Record<string, string> = {};
+      for (const [k, v] of Object.entries(tree)) {
+        const key = prefix ? `${prefix}.${k}` : k;
+        if (typeof v === "string") out[key] = v;
+        else if (v && typeof v === "object")
+          Object.assign(out, flattenTree(v as Record<string, unknown>, key));
+      }
+      return out;
+    };
+    const setNested = (obj: Record<string, unknown>, key: string, val: string) => {
+      const parts = key.split(".");
+      let cur = obj;
+      for (let i = 0; i < parts.length - 1; i++) {
+        cur = (cur[parts[i]!] ??= {}) as Record<string, unknown>;
+      }
+      cur[parts[parts.length - 1]!] = val;
+    };
+
+    app.get(
+      "/platform/translations",
+      { schema: { tags: ["platform"], summary: "Translation review progress per language" } },
+      async (req) => {
+        requirePlatformAdmin(req);
+        const en = flattenTree(JSON.parse(readFileSync(join(localesDir(), "en.json"), "utf8")));
+        const total = Object.keys(en).length;
+        const statusMap: Record<string, Record<string, string>> = existsSync(reviewFile())
+          ? JSON.parse(readFileSync(reviewFile(), "utf8"))
+          : {};
+        return LOCALE_CODES.filter((c) => c !== "en").map((locale) => {
+          const statuses = statusMap[locale] ?? {};
+          const approved = Object.values(statuses).filter((s) => s === "approved").length;
+          return { locale, total, approved, needsReview: total - approved };
+        });
+      },
+    );
+
+    app.get(
+      "/platform/translations/:locale",
+      {
+        schema: {
+          tags: ["platform"],
+          summary: "Side-by-side English and target translations for native review",
+          params: z.object({ locale: z.enum(LOCALE_CODES) }),
+        },
+      },
+      async (req) => {
+        requirePlatformAdmin(req);
+        const loc = req.params.locale;
+        const en = flattenTree(JSON.parse(readFileSync(join(localesDir(), "en.json"), "utf8")));
+        const target = flattenTree(
+          JSON.parse(readFileSync(join(localesDir(), `${loc}.json`), "utf8")),
+        );
+        const statusMap: Record<string, Record<string, string>> = existsSync(reviewFile())
+          ? JSON.parse(readFileSync(reviewFile(), "utf8"))
+          : {};
+        const statuses = statusMap[loc] ?? {};
+        return Object.entries(en).map(([key, enText]) => ({
+          key,
+          en: enText,
+          text: target[key] ?? enText,
+          status: statuses[key] ?? "needs_review",
+        }));
+      },
+    );
+
+    app.put(
+      "/platform/translations/:locale",
+      {
+        schema: {
+          tags: ["platform"],
+          summary: "Edit and approve a translated string",
+          params: z.object({ locale: z.enum(LOCALE_CODES) }),
+          body: z.object({
+            key: z.string().min(1),
+            text: z.string(),
+            approve: z.boolean().default(true),
+          }),
+        },
+      },
+      async (req) => {
+        requirePlatformAdmin(req);
+        const loc = req.params.locale;
+        const file = join(localesDir(), `${loc}.json`);
+        const tree = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+        setNested(tree, req.body.key, req.body.text);
+        writeFileSync(file, `${JSON.stringify(tree, null, 2)}\n`);
+
+        const statusMap: Record<string, Record<string, string>> = existsSync(reviewFile())
+          ? JSON.parse(readFileSync(reviewFile(), "utf8"))
+          : {};
+        statusMap[loc] ??= {};
+        statusMap[loc]![req.body.key] = req.body.approve ? "approved" : "needs_review";
+        writeFileSync(reviewFile(), `${JSON.stringify(statusMap, null, 2)}\n`);
+        return { ok: true as const };
       },
     );
   };

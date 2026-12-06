@@ -41,7 +41,12 @@ export function SystemHealthPage() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Card title={t("platform.systemHealth.outbox")}>
               <div className="text-2xl font-semibold">{q.data.outbox.pending}</div>
-              <div className="text-sm text-slate-500">{q.data.outbox.lagSeconds}s</div>
+              <div className="text-sm text-slate-500">
+                {t("platform.systemHealth.lagSeconds", {
+                  defaultValue: "{{value}}s",
+                  value: q.data.outbox.lagSeconds,
+                })}
+              </div>
             </Card>
             <Card title={t("platform.systemHealth.database")}>
               <div className="text-2xl font-semibold">
