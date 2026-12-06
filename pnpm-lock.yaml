@@ -241,6 +241,9 @@ importers:
       heic-convert:
         specifier: ^2.1.0
         version: 2.1.0
+      jose:
+        specifier: ^6.2.19
+        version: 6.2.19
       pg:
         specifier: ^8.23.1
         version: 8.23.1

@@ -12,14 +12,14 @@ import type { MembershipRole } from "@eigen/shared";
 import { createLogger } from "@eigen/shared/node";
 import { createNotificationBus } from "../src/lib/notification-bus.ts";
 import { MemoryRateLimiter } from "../src/lib/rate-limiter.ts";
-import { hashPassword } from "../src/lib/security/passwords.ts";
+import { fakeCode } from "../src/lib/google.ts";
 import { createSecretBox } from "../src/lib/security/secret-box.ts";
 import { generateTotpSecret, totpAt } from "../src/lib/security/totp.ts";
 import { fakeStorage, testApp } from "./helpers.ts";
 
-export const PASSWORD = "Sunlit-Courtyard-2026";
+/** SESSION_SECRET of the test app (signs FAKE Google codes). */
+export const TEST_SESSION_SECRET = "local-dev-only-session-secret-for-tests";
 export const MFA_KEY = "local-dev-only-two-step-key-for-tests";
-let passwordHash: Promise<string> | undefined;
 
 export async function ownerQuery(sql: string, params: unknown[] = []) {
   const client = new pg.Client({ connectionString: testDatabaseUrls().owner });
@@ -137,23 +137,77 @@ export class Browser {
   patch = (url: string, body?: Body) => this.request("PATCH", url, body ?? {});
   delete = (url: string) => this.request("DELETE", url);
 
-  async login(email: string, password = PASSWORD) {
-    return this.post("/api/v1/auth/login", { email, password });
+  /**
+   * Signs in with the FAKE Google provider, the way a browser does: start, the FAKE page's
+   * code, then Google's redirect back. `signup` ticks Terms and Privacy (needed for a new person).
+   * A custom `subject` or `emailVerified` stands for a different Google account or an unverified
+   * address (the code is then signed directly with the test secret).
+   */
+  async login(
+    email: string,
+    options: {
+      name?: string;
+      signup?: boolean;
+      subject?: string;
+      emailVerified?: boolean;
+      next?: string;
+    } = {},
+  ): Promise<GoogleLogin> {
+    const query = new URLSearchParams({ intent: options.signup ? "signup" : "login" });
+    if (options.signup) query.set("terms", "accepted");
+    if (options.next) query.set("next", options.next);
+    const start = await this.get(`/api/v1/auth/google/start?${query}`);
+    if (start.statusCode !== 302) return { status: "START_FAILED", location: "", response: start };
+    const page = new URL(String(start.headers.location));
+    const state = page.searchParams.get("state") ?? "";
+    const nonce = page.searchParams.get("nonce") ?? "";
+    const name = options.name ?? email.split("@")[0]!;
+    let code: string;
+    if (options.subject !== undefined || options.emailVerified !== undefined) {
+      code = fakeCode(TEST_SESSION_SECRET, {
+        email,
+        name,
+        nonce,
+        subject: options.subject,
+        emailVerified: options.emailVerified,
+      });
+    } else {
+      const res = await this.post("/api/v1/auth/google/fake-code", { email, name, nonce });
+      if (res.statusCode !== 200) return { status: "START_FAILED", location: "", response: res };
+      code = (res.json() as { code: string }).code;
+    }
+    const callback = await this.get(
+      `/api/v1/auth/google/callback?${new URLSearchParams({ code, state })}`,
+    );
+    const location = new URL(String(callback.headers.location ?? "/"), "http://web.test");
+    const problem = location.searchParams.get("error");
+    const status = problem
+      ? problem
+      : location.pathname === "/two-step"
+        ? "TWO_STEP_REQUIRED"
+        : "SIGNED_IN";
+    return { status, location: `${location.pathname}${location.search}`, response: callback };
   }
+}
+
+export interface GoogleLogin {
+  /** SIGNED_IN, TWO_STEP_REQUIRED, START_FAILED or a GoogleSignInProblem. */
+  status: string;
+  /** Where the browser is sent next (path and query). */
+  location: string;
+  response: LightMyRequestResponse;
 }
 
 export const api = (path: string) => `/api/v1${path}`;
 export const errorCode = (res: LightMyRequestResponse) =>
   (res.json() as { error?: { code: string } }).error?.code;
 
-/** A verified person with the shared test password. */
+/** A verified person (they sign in with the FAKE Google account of their email). */
 export async function person(db: Db, label = "Person", extra: { verified?: boolean } = {}) {
-  passwordHash ??= hashPassword(PASSWORD);
   const suffix = randomUUID().slice(0, 8);
   return createUser(db, {
     email: `${label.toLowerCase().replace(/\W+/g, "-")}-${suffix}@example.com`,
     name: `${label} ${suffix}`,
-    passwordHash: await passwordHash,
     verified: extra.verified ?? true,
   });
 }
@@ -163,7 +217,7 @@ export async function signedIn(t: IntApp, label = "Person") {
   const user = await person(t.db, label);
   const browser = new Browser(t.app);
   const res = await browser.login(user.email);
-  if (res.statusCode !== 200) throw new Error(`login failed: ${res.body}`);
+  if (res.status !== "SIGNED_IN") throw new Error(`login failed: ${res.status} ${res.location}`);
   return { user, browser };
 }
 

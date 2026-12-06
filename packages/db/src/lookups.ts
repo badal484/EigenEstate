@@ -12,6 +12,13 @@ export async function lookupUserIdByEmail(db: Db, email: string): Promise<string
   return rows[0]?.id ?? null;
 }
 
+/** The account tied to a Google account id ("sub"), if any (ADR 0063). */
+export async function lookupUserIdByGoogleSubject(db: Db, subject: string): Promise<string | null> {
+  const rows = await db.prisma.$queryRaw<Array<{ id: string | null }>>`
+    SELECT auth_user_id_by_google_subject(${subject}) AS id`;
+  return rows[0]?.id ?? null;
+}
+
 export async function lookupSession(
   db: Db,
   tokenHash: string,

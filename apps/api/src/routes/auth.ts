@@ -1,26 +1,23 @@
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
-import { emitEvent, lookupAuthToken, lookupUserIdByEmail, Prisma } from "@eigen/db";
+import { emitEvent, lookupUserIdByEmail, lookupUserIdByGoogleSubject, Prisma } from "@eigen/db";
 import {
+  API_PREFIX,
   AppError,
-  emailBodySchema,
+  emailSchema,
   ErrorCode,
+  type GoogleSignInProblem,
   LEGAL_VERSIONS,
-  loginBodySchema,
+  localeSchema,
   loginResultSchema,
   permissionsFor,
   type MembershipRole,
-  resetPasswordBodySchema,
   sessionResponseSchema,
   type SessionResponse,
-  signupBodySchema,
-  tokenBodySchema,
   twoStepBodySchema,
 } from "@eigen/shared";
-import { hashToken } from "@eigen/shared/node";
 import {
   type Auth,
-  assertGoodPassword,
   clearSessionCookie,
   createSession,
   defaultActiveOrganization,
@@ -32,11 +29,19 @@ import {
 } from "../lib/auth.ts";
 import type { AppContext } from "../lib/context.ts";
 import {
-  burnPasswordCheck,
-  hashPassword,
-  needsRehash,
-  verifyPassword,
-} from "../lib/security/passwords.ts";
+  codeChallenge,
+  fakeCode,
+  fakeGoogleProvider,
+  type GoogleProvider,
+  googleProvider,
+  newOAuthState,
+  OAUTH_COOKIE,
+  OAUTH_COOKIE_MINUTES,
+  oauthStateSchema,
+  safeNextPath,
+  sign,
+  unsign,
+} from "../lib/google.ts";
 
 const ok = z.object({ ok: z.literal(true) });
 const tags = ["auth"];
@@ -120,10 +125,10 @@ export const authRoutes =
         schema: {
           tags,
           summary: "Which sign-in methods are switched on",
-          response: { 200: z.object({ password: z.boolean(), google: z.boolean() }) },
+          response: { 200: z.object({ google: z.literal(true), fake: z.boolean() }) },
         },
       },
-      async () => ({ password: true, google: env.GOOGLE_SIGNIN_ENABLED }),
+      async () => ({ google: true as const, fake: env.GOOGLE_SIGNIN_PROVIDER === "fake" }),
     );
 
     app.get(
@@ -143,95 +148,182 @@ export const authRoutes =
       },
     );
 
-    app.post(
-      "/auth/signup",
+    // ---------- Google sign-in (the only way in, ADR 0063) ----------
+
+    const google: GoogleProvider =
+      ctx.google ??
+      (env.GOOGLE_SIGNIN_PROVIDER === "google"
+        ? googleProvider({
+            clientId: env.GOOGLE_CLIENT_ID ?? "",
+            clientSecret: env.GOOGLE_CLIENT_SECRET ?? "",
+          })
+        : fakeGoogleProvider({
+            secret: env.SESSION_SECRET,
+            pageUrl: new URL("/fake-google", env.APP_BASE_URL).toString(),
+          }));
+    // Through the web app's address, so the session cookie belongs to the web app.
+    const redirectUri = new URL(`${API_PREFIX}/auth/google/callback`, env.APP_BASE_URL).toString();
+    const webUrl = (path: string) => new URL(path, env.APP_BASE_URL).toString();
+    const oauthCookie = {
+      path: `${API_PREFIX}/auth/google`,
+      httpOnly: true,
+      secure: env.COOKIE_SECURE,
+      sameSite: "lax" as const,
+    };
+
+    app.get(
+      "/auth/google/start",
       {
         schema: {
           tags,
-          summary: "Create an account (email + password). Sends a verification email.",
-          body: signupBodySchema,
-          response: { 201: loginResultSchema },
+          summary: "Start signing in (or signing up) with Google",
+          description:
+            "Sends the browser to Google. Sign-up needs terms=accepted (the Terms and Privacy tick).",
+          querystring: z.object({
+            intent: z.enum(["login", "signup"]).default("login"),
+            terms: z.literal("accepted").optional(),
+            locale: localeSchema.default("en"),
+            next: z.string().max(500).optional(),
+          }),
         },
       },
       async (req, reply) => {
-        const body = req.body;
-        await limitAttempts(ctx, req, "signup", body.email);
-        assertGoodPassword(body.password, { email: body.email, name: body.name });
-        // Accepted trade-off (ADR 0010): sign-up says when an email is taken.
-        if (await lookupUserIdByEmail(db, body.email)) throw new AppError(ErrorCode.EMAIL_IN_USE);
-        const passwordHash = await hashPassword(body.password);
-        const userId = crypto.randomUUID();
-        const now = new Date();
-        try {
-          const token = await db.withContext({ actor: "system", userId }, async (tx) => {
-            await tx.user.create({
-              data: {
-                id: userId,
-                email: body.email,
-                name: body.name,
-                locale: body.locale,
-                status: "ACTIVE",
-                passwordHash,
-                termsVersion: LEGAL_VERSIONS.terms,
-                termsAcceptedAt: now,
-                privacyVersion: LEGAL_VERSIONS.privacy,
-                privacyAcceptedAt: now,
-                lastLoginAt: now,
-              },
-            });
-            await emitEvent(tx, {
-              type: "user.signed_up",
-              userId,
-              payload: { userId },
-              actor: { type: "USER", userId, label: body.name },
-              metadata: {
-                termsVersion: LEGAL_VERSIONS.terms,
-                privacyVersion: LEGAL_VERSIONS.privacy,
-              },
-              ip: req.ip,
-            });
-            const { token } = await createSession(ctx, tx, {
-              userId,
-              activeOrganizationId: null,
-              twoStepPending: false,
-              req,
-            });
-            return token;
-          });
-          setSessionCookie(ctx, reply, token);
-        } catch (error) {
-          if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-            throw new AppError(ErrorCode.EMAIL_IN_USE);
-          }
-          throw error;
+        await limitAttempts(ctx, req, "google-start");
+        const q = req.query;
+        const next = safeNextPath(q.next);
+        if (q.intent === "signup" && q.terms !== "accepted") {
+          return reply.redirect(webUrl(`/signup?error=TERMS_REQUIRED`), 302);
         }
-        return reply.status(201).send({ status: "SIGNED_IN" as const });
+        const state = newOAuthState({
+          intent: q.intent,
+          termsAccepted: q.terms === "accepted",
+          locale: q.locale,
+          next,
+        });
+        reply.setCookie(OAUTH_COOKIE, sign(env.SESSION_SECRET, state), {
+          ...oauthCookie,
+          maxAge: OAUTH_COOKIE_MINUTES * 60,
+        });
+        const target = google.authorizationUrl({
+          state: state.state,
+          nonce: state.nonce,
+          codeChallenge: codeChallenge(state.codeVerifier),
+          redirectUri,
+        });
+        return reply.redirect(target, 302);
       },
     );
 
-    app.post(
-      "/auth/login",
+    app.get(
+      "/auth/google/callback",
       {
         schema: {
           tags,
-          summary: "Log in with email and password",
-          description: "Wrong email, wrong password and a paused account all give the same error.",
-          body: loginBodySchema,
-          response: { 200: loginResultSchema },
+          summary: "Google sends the browser back here; signs the person in",
+          querystring: z.object({
+            code: z.string().max(4096).optional(),
+            state: z.string().max(256).optional(),
+            error: z.string().max(256).optional(),
+          }),
         },
       },
       async (req, reply) => {
-        const { email, password } = req.body;
-        await limitAttempts(ctx, req, "login", email);
-        const userId = await lookupUserIdByEmail(db, email);
-        if (!userId) {
-          await burnPasswordCheck(password);
-          throw new AppError(ErrorCode.INVALID_CREDENTIALS);
+        const back = (path: string) => {
+          reply.clearCookie(OAUTH_COOKIE, oauthCookie);
+          return reply.redirect(webUrl(path), 302);
+        };
+        const fail = (code: GoogleSignInProblem, page: "/login" | "/signup" = "/login") =>
+          back(`${page}?error=${code}`);
+
+        await limitAttempts(ctx, req, "google-callback");
+        const parsed = oauthStateSchema.safeParse(
+          unsign(env.SESSION_SECRET, req.cookies[OAUTH_COOKIE]),
+        );
+        const saved = parsed.success ? parsed.data : null;
+        if (!saved || saved.expiresAt < Date.now() || req.query.state !== saved.state) {
+          return fail("SIGN_IN_EXPIRED");
         }
+        if (req.query.error || !req.query.code) return fail("GOOGLE_CANCELLED");
+
+        let identity;
+        try {
+          identity = await google.exchange({
+            code: req.query.code,
+            codeVerifier: saved.codeVerifier,
+            redirectUri,
+            nonce: saved.nonce,
+          });
+        } catch (error) {
+          req.log.warn({ err: error }, "google sign-in rejected");
+          return fail("GOOGLE_FAILED");
+        }
+        if (!identity.emailVerified) return fail("EMAIL_NOT_VERIFIED");
+
+        const userId =
+          (await lookupUserIdByGoogleSubject(db, identity.subject)) ??
+          (await lookupUserIdByEmail(db, identity.email));
+
+        if (!userId) {
+          // New people come only from the sign-up page, with the Terms and Privacy tick.
+          if (saved.intent !== "signup" || !saved.termsAccepted) {
+            return fail("NO_ACCOUNT", "/signup");
+          }
+          const newId = crypto.randomUUID();
+          const now = new Date();
+          try {
+            const token = await db.withContext({ actor: "system", userId: newId }, async (tx) => {
+              await tx.user.create({
+                data: {
+                  id: newId,
+                  email: identity.email,
+                  name: identity.name,
+                  locale: saved.locale,
+                  status: "ACTIVE",
+                  googleSubject: identity.subject,
+                  emailVerifiedAt: now,
+                  termsVersion: LEGAL_VERSIONS.terms,
+                  termsAcceptedAt: now,
+                  privacyVersion: LEGAL_VERSIONS.privacy,
+                  privacyAcceptedAt: now,
+                  lastLoginAt: now,
+                },
+              });
+              await emitEvent(tx, {
+                type: "user.signed_up",
+                userId: newId,
+                payload: { userId: newId },
+                actor: { type: "USER", userId: newId, label: identity.name },
+                metadata: {
+                  termsVersion: LEGAL_VERSIONS.terms,
+                  privacyVersion: LEGAL_VERSIONS.privacy,
+                  via: "google",
+                },
+                ip: req.ip,
+              });
+              const { token } = await createSession(ctx, tx, {
+                userId: newId,
+                activeOrganizationId: null,
+                twoStepPending: false,
+                req,
+              });
+              return token;
+            });
+            setSessionCookie(ctx, reply, token);
+          } catch (error) {
+            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+              return fail("GOOGLE_ACCOUNT_MISMATCH");
+            }
+            throw error;
+          }
+          return back(saved.next);
+        }
+
         const result = await db.withUser(userId, async (tx) => {
           const user = await tx.user.findUniqueOrThrow({ where: { id: userId } });
           const actor = { type: "USER" as const, userId, label: user.name };
-          const fail = async (reason: "BAD_PASSWORD" | "LOCKED" | "DISABLED") => {
+          const refuse = async (
+            reason: "DISABLED" | "GOOGLE_ACCOUNT_MISMATCH",
+          ): Promise<{ ok: false; problem: GoogleSignInProblem }> => {
             await emitEvent(tx, {
               type: "auth.login_failed",
               userId,
@@ -239,47 +331,35 @@ export const authRoutes =
               actor,
               ip: req.ip,
             });
-            return { ok: false as const };
+            return {
+              ok: false,
+              problem: reason === "DISABLED" ? "ACCOUNT_DISABLED" : "GOOGLE_ACCOUNT_MISMATCH",
+            };
           };
-          if (user.status === "DISABLED" || !user.passwordHash) {
-            await burnPasswordCheck(password);
-            return fail("DISABLED");
+          // One Google account per person: a different Google account with the same email
+          // address never takes over an account that is already linked.
+          if (user.googleSubject && user.googleSubject !== identity.subject) {
+            return refuse("GOOGLE_ACCOUNT_MISMATCH");
           }
-          const passwordOk = await verifyPassword(user.passwordHash, password);
-          if (user.lockedUntil && user.lockedUntil > new Date()) return fail("LOCKED");
-          if (!passwordOk) {
-            const failures = user.failedLoginCount + 1;
-            const lock = failures >= env.LOGIN_MAX_FAILURES;
-            const until = new Date(Date.now() + env.LOGIN_LOCK_MINUTES * 60_000);
-            await tx.user.update({
-              where: { id: userId },
-              data: lock
-                ? { failedLoginCount: 0, lockedUntil: until }
-                : { failedLoginCount: failures },
-            });
-            if (lock) {
-              await emitEvent(tx, {
-                type: "auth.locked",
-                userId,
-                payload: { userId, until: until.toISOString() },
-                actor,
-                ip: req.ip,
-              });
-            }
-            return fail("BAD_PASSWORD");
-          }
-
+          if (user.status === "DISABLED") return refuse("DISABLED");
+          const linking = !user.googleSubject;
           await tx.user.update({
             where: { id: userId },
             data: {
-              failedLoginCount: 0,
-              lockedUntil: null,
+              googleSubject: identity.subject,
+              emailVerifiedAt: user.emailVerifiedAt ?? new Date(),
               lastLoginAt: new Date(),
-              ...(needsRehash(user.passwordHash)
-                ? { passwordHash: await hashPassword(password) }
-                : {}),
             },
           });
+          if (linking) {
+            await emitEvent(tx, {
+              type: "auth.google_linked",
+              userId,
+              payload: { userId },
+              actor,
+              ip: req.ip,
+            });
+          }
           const memberships = await tx.membership.findMany({
             where: { userId },
             include: { organization: true },
@@ -297,11 +377,36 @@ export const authRoutes =
           if (!twoStepPending) await announceLogin(tx, session.id, userId, actor, req.ip);
           return { ok: true as const, token, twoStepPending };
         });
-        if (!result.ok) throw new AppError(ErrorCode.INVALID_CREDENTIALS);
+        if (!result.ok) return fail(result.problem);
         setSessionCookie(ctx, reply, result.token);
-        return { status: result.twoStepPending ? "TWO_STEP_REQUIRED" : "SIGNED_IN" } as const;
+        return back(
+          result.twoStepPending ? `/two-step?next=${encodeURIComponent(saved.next)}` : saved.next,
+        );
       },
     );
+
+    if (env.GOOGLE_SIGNIN_PROVIDER === "fake" && env.NODE_ENV !== "production") {
+      app.post(
+        "/auth/google/fake-code",
+        {
+          schema: {
+            tags,
+            summary: "Development and tests only: the FAKE Google page's answer",
+            description: "Refused in production (the FAKE provider cannot be configured there).",
+            body: z.object({
+              nonce: z.string().min(20).max(100),
+              email: emailSchema,
+              name: z.string().trim().min(1).max(100),
+            }),
+            response: { 200: z.object({ code: z.string() }) },
+          },
+        },
+        async (req) => {
+          await limitAttempts(ctx, req, "google-fake");
+          return { code: fakeCode(env.SESSION_SECRET, req.body) };
+        },
+      );
+    }
 
     app.post(
       "/auth/two-step",
@@ -369,175 +474,6 @@ export const authRoutes =
           });
         }
         clearSessionCookie(ctx, reply);
-        return { ok: true as const };
-      },
-    );
-
-    app.post(
-      "/auth/verify-email",
-      {
-        schema: {
-          tags,
-          summary: "Confirm an email address with the link from the email",
-          body: tokenBodySchema,
-          response: { 200: ok },
-        },
-      },
-      async (req) => {
-        await limitAttempts(ctx, req, "verify-email");
-        const found = await lookupAuthToken(db, hashToken(req.body.token), "VERIFY_EMAIL");
-        if (!found) throw new AppError(ErrorCode.TOKEN_INVALID);
-        const used = await db.withContext({ actor: "system", userId: found.userId }, async (tx) => {
-          const claimed = await tx.authToken.updateMany({
-            where: { id: found.tokenId, usedAt: null, expiresAt: { gt: new Date() } },
-            data: { usedAt: new Date() },
-          });
-          if (claimed.count !== 1) return false;
-          const user = await tx.user.findUniqueOrThrow({ where: { id: found.userId } });
-          if (!user.emailVerifiedAt) {
-            await tx.user.update({
-              where: { id: user.id },
-              data: { emailVerifiedAt: new Date() },
-            });
-            await emitEvent(tx, {
-              type: "user.email_verified",
-              userId: user.id,
-              payload: { userId: user.id },
-              actor: { type: "USER", userId: user.id, label: user.name },
-              ip: req.ip,
-            });
-          }
-          return true;
-        });
-        if (!used) throw new AppError(ErrorCode.TOKEN_INVALID);
-        return { ok: true as const };
-      },
-    );
-
-    app.post(
-      "/auth/resend-verification",
-      {
-        schema: {
-          tags,
-          summary: "Send a new verification email to the signed-in person",
-          response: { 202: ok },
-        },
-      },
-      async (req, reply) => {
-        const auth = requireUser(req, { allowSetupRequired: true });
-        await limitAttempts(ctx, req, "resend-verification", auth.user.id);
-        if (!auth.user.emailVerifiedAt) {
-          await db.withUser(auth.user.id, (tx) =>
-            emitEvent(tx, {
-              type: "user.verification_requested",
-              userId: auth.user.id,
-              payload: { userId: auth.user.id },
-              actor: { type: "USER", userId: auth.user.id, label: auth.user.name },
-            }),
-          );
-        }
-        return reply.status(202).send({ ok: true as const });
-      },
-    );
-
-    app.post(
-      "/auth/forgot-password",
-      {
-        schema: {
-          tags,
-          summary: "Email a password reset link",
-          description: "Always answers the same, whether or not the email has an account.",
-          body: emailBodySchema,
-          response: { 202: ok },
-        },
-      },
-      async (req, reply) => {
-        await limitAttempts(ctx, req, "forgot-password", req.body.email);
-        const userId = await lookupUserIdByEmail(db, req.body.email);
-        if (userId) {
-          await db.withContext({ actor: "system", userId }, (tx) =>
-            emitEvent(tx, {
-              type: "user.password_reset_requested",
-              userId,
-              payload: { userId },
-              ip: req.ip,
-            }),
-          );
-        }
-        return reply.status(202).send({ ok: true as const });
-      },
-    );
-
-    app.post(
-      "/auth/reset-password",
-      {
-        schema: {
-          tags,
-          summary: "Choose a new password with the link from the email",
-          description: "Logs out every other session of the account.",
-          body: resetPasswordBodySchema,
-          response: { 200: ok },
-        },
-      },
-      async (req) => {
-        await limitAttempts(ctx, req, "reset-password");
-        const found = await lookupAuthToken(db, hashToken(req.body.token), "RESET_PASSWORD");
-        if (!found) throw new AppError(ErrorCode.TOKEN_INVALID);
-        const keepSessionId = req.auth?.user.id === found.userId ? req.auth.session.id : undefined;
-        const passwordHash = await db.withContext(
-          { actor: "system", userId: found.userId },
-          async (tx) => {
-            const user = await tx.user.findUniqueOrThrow({ where: { id: found.userId } });
-            assertGoodPassword(req.body.password, { email: user.email, name: user.name });
-            return hashPassword(req.body.password);
-          },
-        );
-        const done = await db.withContext({ actor: "system", userId: found.userId }, async (tx) => {
-          const claimed = await tx.authToken.updateMany({
-            where: { id: found.tokenId, usedAt: null, expiresAt: { gt: new Date() } },
-            data: { usedAt: new Date() },
-          });
-          if (claimed.count !== 1) return false;
-          // Other reset links stop working too.
-          await tx.authToken.updateMany({
-            where: { userId: found.userId, purpose: "RESET_PASSWORD", usedAt: null },
-            data: { usedAt: new Date() },
-          });
-          const user = await tx.user.update({
-            where: { id: found.userId },
-            data: { passwordHash, failedLoginCount: 0, lockedUntil: null },
-          });
-          await tx.session.updateMany({
-            where: {
-              userId: user.id,
-              revokedAt: null,
-              ...(keepSessionId ? { id: { not: keepSessionId } } : {}),
-            },
-            data: { revokedAt: new Date(), revokedReason: "PASSWORD_RESET" },
-          });
-          const actor = { type: "USER" as const, userId: user.id, label: user.name };
-          await emitEvent(tx, {
-            type: "user.password_reset",
-            userId: user.id,
-            payload: { userId: user.id },
-            actor,
-            ip: req.ip,
-          });
-          await emitEvent(tx, {
-            type: "session.revoked",
-            userId: user.id,
-            payload: {
-              userId: user.id,
-              sessionId: null,
-              scope: keepSessionId ? "OTHERS" : "ALL",
-              reason: "PASSWORD_RESET",
-            },
-            actor,
-            ip: req.ip,
-          });
-          return true;
-        });
-        if (!done) throw new AppError(ErrorCode.TOKEN_INVALID);
         return { ok: true as const };
       },
     );

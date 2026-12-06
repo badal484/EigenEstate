@@ -12,7 +12,6 @@ import {
   intApp,
   member,
   ownerQuery,
-  PASSWORD,
   person,
   signedIn,
 } from "./int-helpers.ts";
@@ -275,18 +274,27 @@ describe("team permissions", () => {
     ).toBe(404);
   });
 
-  it("transfers ownership after confirming the password", async () => {
+  it("transfers ownership after a recent Google sign-in (or a two-step code)", async () => {
     const { owner, ownerBrowser: b, orgId } = await companyWithOwner(t);
     const admin = await member(t, orgId, "ADMIN");
-    const wrong = await b.post(api("/team/ownership-transfer"), {
+    // A sign-in older than a few minutes must be repeated first.
+    const ownerSessions = () =>
+      t.db.withUser(owner.id, (tx) =>
+        tx.session.updateMany({
+          where: { revokedAt: null },
+          data: { createdAt: new Date(Date.now() - 11 * 60_000) },
+        }),
+      );
+    await ownerSessions();
+    const stale = await b.post(api("/team/ownership-transfer"), {
       toMembershipId: admin.membershipId,
-      password: "Wrong-Password-123",
     });
-    expect(errorCode(wrong)).toBe("INVALID_CREDENTIALS");
+    expect(errorCode(stale)).toBe("RECENT_SIGN_IN_REQUIRED");
+    await b.login(owner.email);
+    await b.post(api("/account/active-organization"), { organizationId: orgId });
     const before = b.sessionCookie;
     const ok = await b.post(api("/team/ownership-transfer"), {
       toMembershipId: admin.membershipId,
-      password: PASSWORD,
     });
     expect(ok.statusCode).toBe(200);
     expect(b.sessionCookie).not.toBe(before);
@@ -298,10 +306,7 @@ describe("team permissions", () => {
     // A former owner (now ADMIN) cannot transfer again.
     expect(
       errorCode(
-        await b.post(api("/team/ownership-transfer"), {
-          toMembershipId: admin.membershipId,
-          password: PASSWORD,
-        }),
+        await b.post(api("/team/ownership-transfer"), { toMembershipId: admin.membershipId }),
       ),
     ).toBe("FORBIDDEN");
   });
@@ -367,20 +372,16 @@ describe("invitations", () => {
     expect(await eventTypes({ organizationId: orgId })).toContain("member.joined");
   });
 
-  it("a new person creates an account and joins in one step", async () => {
+  it("a new person signs up with Google from the invite, then accepts", async () => {
     const { ownerBrowser: b, orgId } = await companyWithOwner(t);
     const email = `newbie-${randomUUID().slice(0, 8)}@example.com`;
     const inv = (await b.post(api("/team/invitations"), { email, role: "VIEWER" })).json();
     const token = await inviteLink(orgId, inv.id);
     const nb = new Browser(t.app);
-    const res = await nb.post(api("/invitations/accept-new"), {
-      token,
-      name: "Nisha Rao",
-      password: PASSWORD,
-      locale: "en",
-      acceptTerms: true,
-    });
-    expect(res.statusCode).toBe(201);
+    const signup = await nb.login(email, { name: "Nisha Rao", signup: true, next: "/invite" });
+    expect(signup).toMatchObject({ status: "SIGNED_IN", location: "/invite" });
+    const res = await nb.post(api("/invitations/accept"), { token });
+    expect(res.statusCode).toBe(200);
     const session = (await nb.get(api("/auth/session"))).json();
     expect(session.user).toMatchObject({ email, emailVerified: true });
     expect(session.activeOrganization.role).toBe("VIEWER");

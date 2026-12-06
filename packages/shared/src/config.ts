@@ -299,8 +299,13 @@ export const apiEnvSchema = z
     LOGIN_LOCK_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
     /** Sign-in/sign-up/reset requests allowed per minute per IP address and per email. */
     AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(10),
-    /** Google sign-in arrives in a later prompt; it must stay false until then. */
-    GOOGLE_SIGNIN_ENABLED: booleanFlag(false),
+    /**
+     * Sign-in is with Google only (ADR 0063). "fake" is a local stand-in page for development and
+     * tests; production needs "google" with the OAuth client id and secret.
+     */
+    GOOGLE_SIGNIN_PROVIDER: z.enum(["google", "fake"]).default("fake"),
+    GOOGLE_CLIENT_ID: z.string().optional(),
+    GOOGLE_CLIENT_SECRET: z.string().optional(),
     ...masterKey,
     ...messaging,
     ...advisor,
@@ -316,12 +321,23 @@ export const apiEnvSchema = z
     refineMasterKey(env, ctx);
     refineAdvisorModel(env, ctx);
     refineDocuments(env, ctx);
-    if (env.GOOGLE_SIGNIN_ENABLED) {
+    if (env.GOOGLE_SIGNIN_PROVIDER === "fake" && env.NODE_ENV === "production") {
       ctx.addIssue({
         code: "custom",
-        path: ["GOOGLE_SIGNIN_ENABLED"],
-        message: "Google sign-in is not built yet; keep this false.",
+        path: ["GOOGLE_SIGNIN_PROVIDER"],
+        message: "The FAKE Google sign-in is for development and tests; use google in production",
       });
+    }
+    if (env.GOOGLE_SIGNIN_PROVIDER === "google") {
+      for (const key of ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"] as const) {
+        if (!env[key]?.trim()) {
+          ctx.addIssue({
+            code: "custom",
+            path: [key],
+            message: "Required when GOOGLE_SIGNIN_PROVIDER=google",
+          });
+        }
+      }
     }
     if (env.NODE_ENV === "production") {
       if (env.CORS_ORIGINS.length === 0) {

@@ -23,7 +23,6 @@ import {
   verifySecondFactor,
 } from "../lib/auth.ts";
 import type { AppContext } from "../lib/context.ts";
-import { verifyPassword } from "../lib/security/passwords.ts";
 
 const tags = ["team"];
 const ok = z.object({ ok: z.literal(true) });
@@ -51,6 +50,9 @@ export async function assertNotLastOwner(tx: TenantTx, target: { role: string; s
     throw new AppError(ErrorCode.LAST_OWNER);
   }
 }
+
+/** How recent a Google sign-in must be to confirm handing over ownership. */
+export const RECENT_SIGN_IN_MINUTES = 10;
 
 export const teamRoutes =
   (ctx: AppContext): FastifyPluginAsyncZod =>
@@ -189,16 +191,21 @@ export const teamRoutes =
       async (req, reply) => {
         const m = requireMember(req, "ownership.transfer");
         await limitAttempts(ctx, req, "ownership-transfer", m.userId);
+        // Confirm it is really the owner: their two-step code, or (without two-step) a Google
+        // sign-in in the last few minutes (ADR 0063).
         const confirmed = await db.withUser(m.userId, async (tx) => {
           const user = await tx.user.findUniqueOrThrow({ where: { id: m.userId } });
-          if (req.body.code) return verifySecondFactor(ctx, tx, user, req.body.code);
-          return !!user.passwordHash && verifyPassword(user.passwordHash, req.body.password!);
+          if (user.twoStepEnabledAt) {
+            if (!req.body.code) throw new AppError(ErrorCode.TWO_STEP_INVALID);
+            return verifySecondFactor(ctx, tx, user, req.body.code);
+          }
+          const signedInAt = req.auth?.session.createdAt.getTime() ?? 0;
+          if (Date.now() - signedInAt > RECENT_SIGN_IN_MINUTES * 60_000) {
+            throw new AppError(ErrorCode.RECENT_SIGN_IN_REQUIRED);
+          }
+          return true;
         });
-        if (!confirmed) {
-          throw new AppError(
-            req.body.code ? ErrorCode.TWO_STEP_INVALID : ErrorCode.INVALID_CREDENTIALS,
-          );
-        }
+        if (!confirmed) throw new AppError(ErrorCode.TWO_STEP_INVALID);
         await db.withMember(m, async (tx) => {
           const target = await tx.membership.findUnique({ where: { id: req.body.toMembershipId } });
           if (!target) throw new AppError(ErrorCode.NOT_FOUND);

@@ -154,8 +154,10 @@ model User {
   name                    String
   locale                  String     @default("en")
   status                  UserStatus @default(INVITED)
-  /// argon2id hash. Null for people who have not set a password.
+  /// Unused since Google-only sign-in (ADR 0063); kept so old rows need no migration.
   passwordHash            String?    @map("password_hash")
+  /// Google account id ("sub" of the ID token). Set at the first Google sign-in.
+  googleSubject           String?    @unique @map("google_subject")
   emailVerifiedAt         DateTime?  @map("email_verified_at") @db.Timestamptz(3)
   failedLoginCount        Int        @default(0) @map("failed_login_count")
   lockedUntil             DateTime?  @map("locked_until") @db.Timestamptz(3)

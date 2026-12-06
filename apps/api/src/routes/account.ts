@@ -4,11 +4,9 @@ import { z } from "zod";
 import { emitEvent } from "@eigen/db";
 import {
   AppError,
-  changePasswordBodySchema,
   describeUserAgent,
   ErrorCode,
   loginResultSchema,
-  passwordOrCodeSchema,
   profileBodySchema,
   recoveryCodesResponseSchema,
   sessionListSchema,
@@ -17,7 +15,6 @@ import {
 } from "@eigen/shared";
 import {
   actorOf,
-  assertGoodPassword,
   type Auth,
   limitAttempts,
   requireUser,
@@ -26,7 +23,6 @@ import {
   verifySecondFactor,
 } from "../lib/auth.ts";
 import type { AppContext } from "../lib/context.ts";
-import { hashPassword, verifyPassword } from "../lib/security/passwords.ts";
 import { generateRecoveryCodes, hashRecoveryCode } from "../lib/security/recovery-codes.ts";
 import { generateTotpSecret, totpUri, verifyTotp } from "../lib/security/totp.ts";
 
@@ -68,60 +64,6 @@ export const accountRoutes =
         await db.withUser(auth.user.id, (tx) =>
           tx.user.update({ where: { id: auth.user.id }, data: req.body }),
         );
-        return { ok: true as const };
-      },
-    );
-
-    app.post(
-      "/account/password",
-      {
-        schema: {
-          tags,
-          summary: "Change my password (logs out my other sessions)",
-          body: changePasswordBodySchema,
-          response: { 200: ok },
-        },
-      },
-      async (req, reply) => {
-        const auth = requireUser(req, setup);
-        await limitAttempts(ctx, req, "change-password", auth.user.id);
-        if (
-          !auth.user.passwordHash ||
-          !(await verifyPassword(auth.user.passwordHash, req.body.currentPassword))
-        ) {
-          throw new AppError(ErrorCode.INVALID_CREDENTIALS);
-        }
-        assertGoodPassword(req.body.newPassword, { email: auth.user.email, name: auth.user.name });
-        const passwordHash = await hashPassword(req.body.newPassword);
-        const token = await db.withUser(auth.user.id, async (tx) => {
-          await tx.user.update({ where: { id: auth.user.id }, data: { passwordHash } });
-          await tx.session.updateMany({
-            where: { userId: auth.user.id, revokedAt: null, id: { not: auth.session.id } },
-            data: { revokedAt: new Date(), revokedReason: "PASSWORD_CHANGED" },
-          });
-          const actor = actorOf(auth);
-          await emitEvent(tx, {
-            type: "user.password_changed",
-            userId: auth.user.id,
-            payload: { userId: auth.user.id },
-            actor,
-            ip: req.ip,
-          });
-          await emitEvent(tx, {
-            type: "session.revoked",
-            userId: auth.user.id,
-            payload: {
-              userId: auth.user.id,
-              sessionId: null,
-              scope: "OTHERS",
-              reason: "PASSWORD_CHANGED",
-            },
-            actor,
-            ip: req.ip,
-          });
-          return rotateSession(tx, auth.session.id);
-        });
-        setSessionCookie(ctx, reply, token);
         return { ok: true as const };
       },
     );
@@ -280,8 +222,8 @@ export const accountRoutes =
       {
         schema: {
           tags,
-          summary: "Turn off two-step login (needs password or a code)",
-          body: passwordOrCodeSchema,
+          summary: "Turn off two-step login (needs a current code or a recovery code)",
+          body: twoStepBodySchema,
           response: { 200: ok },
         },
       },
@@ -292,10 +234,7 @@ export const accountRoutes =
         if (twoStepIsRequired(auth)) throw new AppError(ErrorCode.FORBIDDEN);
         const token = await db.withUser(auth.user.id, async (tx) => {
           const user = await tx.user.findUniqueOrThrow({ where: { id: auth.user.id } });
-          const confirmed = req.body.code
-            ? await verifySecondFactor(ctx, tx, user, req.body.code)
-            : !!user.passwordHash && (await verifyPassword(user.passwordHash, req.body.password!));
-          if (!confirmed) return null;
+          if (!(await verifySecondFactor(ctx, tx, user, req.body.code))) return null;
           await tx.user.update({
             where: { id: user.id },
             data: {
@@ -315,10 +254,7 @@ export const accountRoutes =
           });
           return rotateSession(tx, auth.session.id, { twoStepVerifiedAt: null });
         });
-        if (!token)
-          throw new AppError(
-            req.body.code ? ErrorCode.TWO_STEP_INVALID : ErrorCode.INVALID_CREDENTIALS,
-          );
+        if (!token) throw new AppError(ErrorCode.TWO_STEP_INVALID);
         setSessionCookie(ctx, reply, token);
         return { ok: true as const };
       },

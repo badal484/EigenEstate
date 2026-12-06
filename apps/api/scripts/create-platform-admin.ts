@@ -1,7 +1,8 @@
 /**
  * Creates (or promotes) an Eigen Estate platform admin. Run: pnpm platform:create-admin
  *
- * Asks for the email (and, for a new person, name and password) in the terminal.
+ * Asks for the email (and, for a new person, the name) in the terminal. There is no password:
+ * the person signs in with the Google account of that email (ADR 0063).
  * Never available through the website. Uses the migration owner login only to add the
  * platform_admins row, which the app login is not allowed to write.
  * The admin must set up two-step login at their first sign-in.
@@ -10,9 +11,8 @@ import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
 import pg from "pg";
 import { createDb, createUser, lookupUserIdByEmail } from "@eigen/db";
-import { checkPassword, emailSchema } from "@eigen/shared";
-import { isCommonPassword, loadDotEnv } from "@eigen/shared/node";
-import { hashPassword } from "../src/lib/security/passwords.ts";
+import { emailSchema } from "@eigen/shared";
+import { loadDotEnv } from "@eigen/shared/node";
 
 loadDotEnv();
 const appUrl = process.env.DATABASE_URL;
@@ -43,17 +43,7 @@ try {
   } else {
     const name = await ask("Full name: ");
     if (!name) throw new Error("A name is required.");
-    if (stdin.isTTY)
-      console.log("(The password is shown while you type; clear the terminal afterwards.)");
-    const password = await ask("Password (at least 10 characters): ");
-    const problems = checkPassword(password, { email, name, isCommon: isCommonPassword });
-    if (problems.length) throw new Error(`Password not accepted: ${problems.join(", ")}`);
-    const user = await createUser(db, {
-      email,
-      name,
-      passwordHash: await hashPassword(password),
-      verified: true,
-    });
+    const user = await createUser(db, { email, name, verified: true });
     userId = user.id;
     console.log("Account created.");
   }
@@ -69,7 +59,9 @@ try {
     [userId],
   );
   console.log(`Platform admin ready (id ${res.rows[0].id}).`);
-  console.log("Sign in on the website; you will be asked to set up two-step login first.");
+  console.log(
+    "Sign in on the website with the Google account of this email; you will be asked to set up two-step login first.",
+  );
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;

@@ -25,7 +25,7 @@ async function staff() {
   await makePlatformAdmin(user.id);
   const { code } = await enableTwoStep(t.db, user.id);
   const browser = new Browser(t.app);
-  expect((await browser.login(user.email)).json().status).toBe("TWO_STEP_REQUIRED");
+  expect((await browser.login(user.email)).status).toBe("TWO_STEP_REQUIRED");
   expect((await browser.post(api("/auth/two-step"), { code: code() })).statusCode).toBe(200);
   return { user, browser };
 }

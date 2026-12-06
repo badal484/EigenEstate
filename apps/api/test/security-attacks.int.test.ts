@@ -12,15 +12,14 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createContact } from "@eigen/db";
 import { fakePhone } from "@eigen/db/testing";
-import { generateToken, hashToken } from "@eigen/shared/node";
 import {
   api,
+  Browser,
   companyWithOwner,
   intApp,
   type IntApp,
   member,
   ownerQuery,
-  PASSWORD,
 } from "./int-helpers.ts";
 
 let ctx: IntApp;
@@ -94,29 +93,26 @@ describe("attack tests", () => {
     expect(inviteOwner.statusCode).toBe(403);
   });
 
-  it("replayed tokens: used reset token and pre-rotation session cookie are rejected", async () => {
+  it("replayed sign-in: a Google answer cannot be used twice", async () => {
     const a = await companyWithOwner(ctx, "Replay A");
-    const token = generateToken();
-    await ctx.db.withContext({ actor: "system", userId: a.owner.id }, (tx) =>
-      tx.authToken.create({
-        data: {
-          userId: a.owner.id,
-          purpose: "RESET_PASSWORD",
-          tokenHash: hashToken(token),
-          expiresAt: new Date(Date.now() + 60_000),
-        },
-      }),
-    );
-    const first = await a.ownerBrowser.post(api("/auth/reset-password"), {
-      token,
-      password: `${PASSWORD}-New1`,
-    });
-    expect(first.statusCode).toBe(200);
-    const replay = await a.ownerBrowser.post(api("/auth/reset-password"), {
-      token,
-      password: `${PASSWORD}-New2`,
-    });
-    expect([400, 401, 404]).toContain(replay.statusCode);
+    const b = new Browser(ctx.app);
+    const start = await b.get(api("/auth/google/start"));
+    const page = new URL(String(start.headers.location));
+    const { code } = (
+      await b.post(api("/auth/google/fake-code"), {
+        email: a.owner.email,
+        name: "Replay",
+        nonce: page.searchParams.get("nonce"),
+      })
+    ).json();
+    const query = new URLSearchParams({ code, state: page.searchParams.get("state")! });
+    const first = await b.get(api(`/auth/google/callback?${query}`));
+    expect(String(first.headers.location)).not.toMatch(/error=/);
+    // The one-time state cookie is gone, so the same answer is refused (also in another browser).
+    const replay = await b.get(api(`/auth/google/callback?${query}`));
+    expect(String(replay.headers.location)).toMatch(/error=SIGN_IN_EXPIRED/);
+    const elsewhere = await new Browser(ctx.app).get(api(`/auth/google/callback?${query}`));
+    expect(String(elsewhere.headers.location)).toMatch(/error=SIGN_IN_EXPIRED/);
   });
 
   it("CSP and no inline scripts: API sends CSP header and web index.html has no inline <script>", async () => {

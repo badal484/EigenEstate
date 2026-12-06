@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { generateToken, hashToken } from "@eigen/shared/node";
 import {
   api,
   Browser,
@@ -9,185 +8,154 @@ import {
   eventTypes,
   type IntApp,
   intApp,
-  PASSWORD,
   person,
   signedIn,
 } from "./int-helpers.ts";
 
 let t: IntApp;
 beforeAll(async () => {
-  t = await intApp({ env: { LOGIN_MAX_FAILURES: "3" } });
+  t = await intApp();
 });
 afterAll(async () => t?.close());
 
 const newEmail = () => `signup-${randomUUID().slice(0, 8)}@example.com`;
 
-/** Creates a one-time link for a person, as the worker does when it sends the email. */
-async function linkToken(
-  userId: string,
-  purpose: "VERIFY_EMAIL" | "RESET_PASSWORD",
-  expiresInMs = 3_600_000,
-) {
-  const token = generateToken();
-  await t.db.withContext({ actor: "system", userId }, (tx) =>
-    tx.authToken.create({
-      data: {
-        userId,
-        purpose,
-        tokenHash: hashToken(token),
-        expiresAt: new Date(Date.now() + expiresInMs),
-      },
-    }),
-  );
-  return token;
+async function userRow(userId: string) {
+  return t.db.withUser(userId, (tx) => tx.user.findUniqueOrThrow({ where: { id: userId } }));
 }
 
-describe("sign-up", () => {
-  it("creates an unverified account, signs in and announces user.signed_up", async () => {
+describe("sign-up with Google", () => {
+  it("creates a verified account tied to the Google id, with the terms recorded", async () => {
     const b = new Browser(t.app);
     const email = newEmail();
-    const res = await b.post(api("/auth/signup"), {
-      name: "Meera Shah",
-      email: email.toUpperCase(),
-      password: PASSWORD,
-      locale: "hi",
-      acceptTerms: true,
-    });
-    expect(res.statusCode).toBe(201);
-    expect(b.sessionCookie).toBeTruthy();
-    const cookie = res.cookies.find((c) => c.name === "eigen_session")!;
+    const res = await b.login(email.toUpperCase(), { name: "Meera Shah", signup: true });
+    expect(res.status).toBe("SIGNED_IN");
+    expect(res.location).toBe("/");
+    const cookie = res.response.cookies.find((c) => c.name === "eigen_session")!;
     expect(cookie.httpOnly).toBe(true);
     expect(cookie.sameSite).toBe("Lax");
     const session = (await b.get(api("/auth/session"))).json();
-    expect(session.user).toMatchObject({ email, locale: "hi", emailVerified: false });
+    expect(session.user).toMatchObject({ email, name: "Meera Shah", emailVerified: true });
     expect(await eventTypes({ userId: session.user.id })).toContain("user.signed_up");
-    const [row] = (await t.db.withUser(session.user.id, (tx) => tx.user.findMany())).filter(
-      (u) => u.id === session.user.id,
-    );
-    expect(row!.termsVersion).toMatch(/draft/);
-    expect(row!.termsAcceptedAt).toBeInstanceOf(Date);
-    expect(row!.passwordHash).toMatch(/^\$argon2id\$/);
+    const row = await userRow(session.user.id);
+    expect(row.googleSubject).toMatch(/^fake-/);
+    expect(row.passwordHash).toBeNull();
+    expect(row.termsVersion).toMatch(/draft/);
+    expect(row.termsAcceptedAt).toBeInstanceOf(Date);
   });
 
-  it("refuses weak passwords with the reasons", async () => {
-    const res = await new Browser(t.app).post(api("/auth/signup"), {
-      name: "Ravi Kumar",
-      email: newEmail(),
-      password: "password123",
-      locale: "en",
-      acceptTerms: true,
-    });
-    expect(res.statusCode).toBe(400);
-    expect(res.json().error.code).toBe("PASSWORD_REJECTED");
-    expect(res.json().error.details.problems).toContain("TOO_COMMON");
+  it("needs the Terms and Privacy tick", async () => {
+    const res = await new Browser(t.app).get(api("/auth/google/start?intent=signup"));
+    expect(res.statusCode).toBe(302);
+    expect(res.headers.location).toMatch(/\/signup\?error=TERMS_REQUIRED$/);
   });
 
-  it("requires accepting the terms", async () => {
-    const res = await new Browser(t.app).post(api("/auth/signup"), {
-      name: "Ravi",
-      email: newEmail(),
-      password: PASSWORD,
-      locale: "en",
-      acceptTerms: false,
-    });
-    expect(errorCode(res)).toBe("VALIDATION_FAILED");
+  it("log in with an unknown Google account does not create one", async () => {
+    const email = newEmail();
+    const res = await new Browser(t.app).login(email);
+    expect(res.status).toBe("NO_ACCOUNT");
+    expect(res.location).toMatch(/^\/signup\?/);
+    expect(res.response.cookies.find((c) => c.name === "eigen_session")).toBeUndefined();
   });
 
-  it("says when the email is taken", async () => {
-    const existing = await person(t.db);
-    const res = await new Browser(t.app).post(api("/auth/signup"), {
-      name: "Again",
-      email: existing.email,
-      password: PASSWORD,
-      locale: "en",
-      acceptTerms: true,
-    });
-    expect(res.statusCode).toBe(409);
-    expect(errorCode(res)).toBe("EMAIL_IN_USE");
-  });
-
-  it("an unverified person cannot create a company", async () => {
-    const user = await person(t.db, "Unverified", { verified: false });
-    const b = new Browser(t.app);
-    await b.login(user.email);
-    const res = await b.post(api("/organizations"), {
-      name: "Too Soon",
-      type: "OTHER",
-      city: "Pune",
-      state: "MH",
-    });
-    expect(errorCode(res)).toBe("EMAIL_NOT_VERIFIED");
+  it("refuses an email Google has not verified", async () => {
+    const res = await new Browser(t.app).login(newEmail(), { signup: true, emailVerified: false });
+    expect(res.status).toBe("EMAIL_NOT_VERIFIED");
   });
 });
 
-describe("email verification", () => {
-  it("works once; used, expired and unknown links are refused", async () => {
-    const user = await person(t.db, "Verify", { verified: false });
-    const token = await linkToken(user.id, "VERIFY_EMAIL");
+describe("log in with Google", () => {
+  it("links an existing account at the first sign-in, then recognises the Google id", async () => {
+    const user = await person(t.db, "Existing");
+    const first = await new Browser(t.app).login(user.email);
+    expect(first.status).toBe("SIGNED_IN");
+    const row = await userRow(user.id);
+    expect(row.googleSubject).toBeTruthy();
+    expect(await eventTypes({ userId: user.id })).toContain("auth.google_linked");
+    expect((await new Browser(t.app).login(user.email)).status).toBe("SIGNED_IN");
+    const linked = (await eventTypes({ userId: user.id })).filter(
+      (e) => e === "auth.google_linked",
+    );
+    expect(linked).toHaveLength(1);
+  });
+
+  it("a different Google account with the same email cannot take over", async () => {
+    const user = await person(t.db, "Owned");
+    expect((await new Browser(t.app).login(user.email)).status).toBe("SIGNED_IN");
+    const intruder = await new Browser(t.app).login(user.email, { subject: "another-google-id" });
+    expect(intruder.status).toBe("GOOGLE_ACCOUNT_MISMATCH");
+    expect(intruder.response.cookies.find((c) => c.name === "eigen_session")).toBeUndefined();
+    expect(await eventTypes({ userId: user.id })).toContain("auth.login_failed");
+  });
+
+  it("refuses a disabled account", async () => {
+    const user = await person(t.db, "Disabled");
+    await t.db.withUser(user.id, (tx) =>
+      tx.user.update({ where: { id: user.id }, data: { status: "DISABLED" } }),
+    );
+    expect((await new Browser(t.app).login(user.email)).status).toBe("ACCOUNT_DISABLED");
+  });
+
+  it("refuses a wrong or missing state (another site cannot finish a sign-in)", async () => {
     const b = new Browser(t.app);
-    expect((await b.post(api("/auth/verify-email"), { token })).statusCode).toBe(200);
-    expect(errorCode(await b.post(api("/auth/verify-email"), { token }))).toBe("TOKEN_INVALID");
-    const expired = await linkToken(user.id, "VERIFY_EMAIL", -1000);
-    expect(errorCode(await b.post(api("/auth/verify-email"), { token: expired }))).toBe(
-      "TOKEN_INVALID",
+    const start = await b.get(api("/auth/google/start"));
+    const nonce = new URL(String(start.headers.location)).searchParams.get("nonce")!;
+    const { code } = (
+      await b.post(api("/auth/google/fake-code"), {
+        email: newEmail(),
+        name: "X",
+        nonce,
+      })
+    ).json();
+    const forged = await b.get(
+      api(`/auth/google/callback?${new URLSearchParams({ code, state: "forged-state-value" })}`),
     );
-    expect(errorCode(await b.post(api("/auth/verify-email"), { token: generateToken() }))).toBe(
-      "TOKEN_INVALID",
+    expect(String(forged.headers.location)).toMatch(/error=SIGN_IN_EXPIRED/);
+    const noCookie = await new Browser(t.app).get(
+      api(`/auth/google/callback?${new URLSearchParams({ code, state: "x" })}`),
     );
-    await b.login(user.email);
-    expect((await b.get(api("/auth/session"))).json().user.emailVerified).toBe(true);
-    expect(await eventTypes({ userId: user.id })).toContain("user.email_verified");
+    expect(String(noCookie.headers.location)).toMatch(/error=SIGN_IN_EXPIRED/);
   });
 
-  it("a reset link cannot verify an email", async () => {
-    const user = await person(t.db, "Purpose", { verified: false });
-    const token = await linkToken(user.id, "RESET_PASSWORD");
-    expect(errorCode(await new Browser(t.app).post(api("/auth/verify-email"), { token }))).toBe(
-      "TOKEN_INVALID",
-    );
-  });
-
-  it("resend asks the worker for a new email", async () => {
-    const user = await person(t.db, "Resend", { verified: false });
+  it("refuses a code signed for another sign-in (nonce) or tampered with", async () => {
     const b = new Browser(t.app);
-    await b.login(user.email);
-    expect((await b.post(api("/auth/resend-verification"))).statusCode).toBe(202);
-    expect(await eventTypes({ userId: user.id })).toContain("user.verification_requested");
-  });
-});
-
-describe("login", () => {
-  it("gives the same error for an unknown email and a wrong password", async () => {
-    const user = await person(t.db);
-    const unknown = await new Browser(t.app).login(newEmail());
-    const wrong = await new Browser(t.app).login(user.email, "Wrong-Password-123");
-    expect(unknown.statusCode).toBe(401);
-    expect(wrong.statusCode).toBe(401);
-    expect(unknown.json().error.code).toBe(wrong.json().error.code);
-    expect(unknown.json().error.message).toBe(wrong.json().error.message);
-  });
-
-  it("pauses the account after too many failures, even for the right password", async () => {
-    const user = await person(t.db, "Lock");
-    for (let i = 0; i < 3; i++) await new Browser(t.app).login(user.email, "Wrong-Password-123");
-    const right = await new Browser(t.app).login(user.email);
-    expect(errorCode(right)).toBe("INVALID_CREDENTIALS");
-    const types = await eventTypes({ userId: user.id });
-    expect(types).toContain("auth.locked");
-    expect(types.filter((x) => x === "auth.login_failed").length).toBe(4);
+    const start = await b.get(api("/auth/google/start"));
+    const state = new URL(String(start.headers.location)).searchParams.get("state")!;
+    const { code } = (
+      await b.post(api("/auth/google/fake-code"), {
+        email: newEmail(),
+        name: "X",
+        nonce: "a-nonce-from-some-other-sign-in",
+      })
+    ).json();
+    const res = await b.get(api(`/auth/google/callback?${new URLSearchParams({ code, state })}`));
+    expect(String(res.headers.location)).toMatch(/error=GOOGLE_FAILED/);
+    const b2 = new Browser(t.app);
+    const start2 = await b2.get(api("/auth/google/start"));
+    const state2 = new URL(String(start2.headers.location)).searchParams.get("state")!;
+    const tampered = await b2.get(
+      api(`/auth/google/callback?${new URLSearchParams({ code: `${code}x`, state: state2 })}`),
+    );
+    expect(String(tampered.headers.location)).toMatch(/error=GOOGLE_FAILED/);
   });
 
-  it("rotates the session secret on every login and logout ends it", async () => {
+  it("only sends people back to pages of the web app", async () => {
+    const user = await person(t.db, "Next");
+    const ok = await new Browser(t.app).login(user.email, { next: "/team?tab=invites" });
+    expect(ok.location).toBe("/team?tab=invites");
+    for (const next of ["//evil.example.com", "https://evil.example.com", "/\\evil.example.com"]) {
+      const res = await new Browser(t.app).login(user.email, { next });
+      expect(res.location).toBe("/");
+    }
+  });
+
+  it("rotates the session secret on every sign-in and logout ends it", async () => {
     const user = await person(t.db);
     const b = new Browser(t.app);
     await b.login(user.email);
     const first = b.sessionCookie;
     await b.login(user.email);
     expect(b.sessionCookie).not.toBe(first);
-    const old = new Browser(t.app);
-    old.cookies = { eigen_session: first! };
-    // The first session still exists (a separate login), so it still works on its own.
-    expect((await old.get(api("/auth/session"))).statusCode).toBe(200);
     const kept = b.sessionCookie!;
     expect((await b.post(api("/auth/logout"))).statusCode).toBe(200);
     const after = new Browser(t.app);
@@ -205,7 +173,7 @@ describe("login", () => {
     expect(errorCode(await browser.get(api("/auth/session")))).toBe("SESSION_EXPIRED");
   });
 
-  it("flags a login from a new browser", async () => {
+  it("flags a sign-in from a new browser", async () => {
     const user = await person(t.db, "Device");
     await new Browser(t.app, "Mozilla/5.0 (Windows NT 10.0) Firefox/133.0").login(user.email);
     await new Browser(t.app, "Mozilla/5.0 (Windows NT 10.0) Firefox/133.0").login(user.email);
@@ -225,16 +193,33 @@ describe("login", () => {
     ]);
   });
 
-  it("is rate limited per email", async () => {
+  it("is rate limited", async () => {
     const limited = await intApp({ limit: 2 });
     try {
       const user = await person(limited.db);
       const codes = [];
-      for (let i = 0; i < 3; i++)
-        codes.push((await new Browser(limited.app).login(user.email)).statusCode);
-      expect(codes).toEqual([200, 200, 429]);
+      for (let i = 0; i < 3; i++) {
+        const res = await new Browser(limited.app).login(user.email);
+        codes.push(res.status === "START_FAILED" ? res.response.statusCode : res.status);
+      }
+      expect(codes).toEqual(["SIGNED_IN", "SIGNED_IN", 429]);
     } finally {
       await limited.close();
+    }
+  });
+
+  it("the old password routes are gone", async () => {
+    const b = new Browser(t.app);
+    for (const path of [
+      "/auth/signup",
+      "/auth/login",
+      "/auth/forgot-password",
+      "/auth/reset-password",
+      "/auth/verify-email",
+      "/account/password",
+      "/invitations/accept-new",
+    ]) {
+      expect((await b.post(api(path), {})).statusCode, path).toBe(404);
     }
   });
 
@@ -242,56 +227,6 @@ describe("login", () => {
     const res = await new Browser(t.app).get(api("/organization"));
     expect(res.statusCode).toBe(401);
     expect(errorCode(res)).toBe("UNAUTHENTICATED");
-  });
-});
-
-describe("password reset", () => {
-  it("forgot-password answers the same for unknown and known emails", async () => {
-    const user = await person(t.db);
-    const known = await new Browser(t.app).post(api("/auth/forgot-password"), {
-      email: user.email,
-    });
-    const unknown = await new Browser(t.app).post(api("/auth/forgot-password"), {
-      email: newEmail(),
-    });
-    expect(known.statusCode).toBe(202);
-    expect(unknown.statusCode).toBe(202);
-    expect(known.body).toBe(unknown.body);
-    expect(await eventTypes({ userId: user.id })).toContain("user.password_reset_requested");
-  });
-
-  it("sets a new password, logs out every session, and works only once", async () => {
-    const { user, browser } = await signedIn(t, "Reset");
-    const token = await linkToken(user.id, "RESET_PASSWORD");
-    const newPassword = "Monsoon-Terrace-4821";
-    const res = await new Browser(t.app).post(api("/auth/reset-password"), {
-      token,
-      password: newPassword,
-    });
-    expect(res.statusCode).toBe(200);
-    expect(errorCode(await browser.get(api("/auth/session")))).toBe("SESSION_EXPIRED");
-    expect((await new Browser(t.app).login(user.email, newPassword)).statusCode).toBe(200);
-    expect(errorCode(await new Browser(t.app).login(user.email, PASSWORD))).toBe(
-      "INVALID_CREDENTIALS",
-    );
-    const again = await new Browser(t.app).post(api("/auth/reset-password"), {
-      token,
-      password: "Another-Fresh-Phrase-77",
-    });
-    expect(errorCode(again)).toBe("TOKEN_INVALID");
-    const types = await eventTypes({ userId: user.id });
-    expect(types).toContain("user.password_reset");
-    expect(types).toContain("session.revoked");
-  });
-
-  it("refuses an expired link", async () => {
-    const user = await person(t.db);
-    const token = await linkToken(user.id, "RESET_PASSWORD", -1);
-    const res = await new Browser(t.app).post(api("/auth/reset-password"), {
-      token,
-      password: "Monsoon-Terrace-4821",
-    });
-    expect(errorCode(res)).toBe("TOKEN_INVALID");
   });
 });
 
@@ -319,7 +254,7 @@ describe("two-step login", () => {
     expect(stored.map((c) => c.codeHash)).not.toContain(codes[0]);
 
     const b = new Browser(t.app);
-    expect((await b.login(user.email)).json().status).toBe("TWO_STEP_REQUIRED");
+    expect((await b.login(user.email)).status).toBe("TWO_STEP_REQUIRED");
     expect(errorCode(await b.get(api("/account/sessions")))).toBe("TWO_STEP_REQUIRED");
     expect((await b.get(api("/auth/session"))).json().twoStepPending).toBe(true);
     // The code used to enable cannot be replayed.
@@ -344,14 +279,12 @@ describe("two-step login", () => {
     expect(types).toContain("mfa.enabled");
   });
 
-  it("can be turned off with the password, unless required", async () => {
+  it("can be turned off with a current code", async () => {
     const { user, browser } = await signedIn(t);
-    await enableTwoStep(t.db, user.id);
-    const wrong = await browser.post(api("/account/two-step/disable"), {
-      password: "Wrong-Password-123",
-    });
-    expect(errorCode(wrong)).toBe("INVALID_CREDENTIALS");
-    const ok = await browser.post(api("/account/two-step/disable"), { password: PASSWORD });
+    const totp = await enableTwoStep(t.db, user.id);
+    const wrong = await browser.post(api("/account/two-step/disable"), { code: "000000" });
+    expect(errorCode(wrong)).toBe("TWO_STEP_INVALID");
+    const ok = await browser.post(api("/account/two-step/disable"), { code: totp.code() });
     expect(ok.statusCode).toBe(200);
     expect(await eventTypes({ userId: user.id })).toContain("mfa.disabled");
   });
@@ -384,20 +317,5 @@ describe("my sessions", () => {
     const two = await signedIn(t);
     const [other] = (await two.browser.get(api("/account/sessions"))).json();
     expect((await one.browser.delete(api(`/account/sessions/${other.id}`))).statusCode).toBe(404);
-  });
-
-  it("changing the password logs out other sessions and keeps this one", async () => {
-    const user = await person(t.db);
-    const a = new Browser(t.app);
-    const b = new Browser(t.app);
-    await a.login(user.email);
-    await b.login(user.email);
-    const res = await a.post(api("/account/password"), {
-      currentPassword: PASSWORD,
-      newPassword: "Coconut-Harbour-9071",
-    });
-    expect(res.statusCode).toBe(200);
-    expect((await a.get(api("/auth/session"))).statusCode).toBe(200);
-    expect(errorCode(await b.get(api("/auth/session")))).toBe("SESSION_EXPIRED");
   });
 });

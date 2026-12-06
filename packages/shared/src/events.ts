@@ -40,9 +40,17 @@ export const EVENT_DEFINITIONS = {
     scope: "user",
     payload: z.object({
       userId: id,
-      reason: z.enum(["BAD_PASSWORD", "LOCKED", "DISABLED", "BAD_TWO_STEP_CODE"]),
+      reason: z.enum([
+        "BAD_PASSWORD",
+        "LOCKED",
+        "DISABLED",
+        "BAD_TWO_STEP_CODE",
+        "GOOGLE_ACCOUNT_MISMATCH",
+      ]),
     }),
   },
+  /** First Google sign-in of an existing account: the account is now tied to that Google id. */
+  "auth.google_linked": { scope: "user", payload: z.object({ userId: id }) },
   "auth.locked": { scope: "user", payload: z.object({ userId: id, until: z.iso.datetime() }) },
   "session.revoked": {
     scope: "user",

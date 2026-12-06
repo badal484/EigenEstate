@@ -29,6 +29,7 @@ event below is in the company's audit log even when no worker handler listens to
 | `auth.login_succeeded`          | `userId`, `sessionId`, `newDevice` (personal)       | email: new device (only when `newDevice`) |
 | `auth.login_failed`             | `userId`, `reason` (personal)                       | no listener yet                           |
 | `auth.locked`                   | `userId`, `until` (personal)                        | no listener yet                           |
+| `auth.google_linked`            | `userId` (personal)                                 | no listener yet                           |
 | `session.revoked`               | `userId`, `sessionId`, `scope`, `reason` (personal) | no listener yet                           |
 | `mfa.enabled`                   | `userId` (personal)                                 | no listener yet                           |
 | `mfa.disabled`                  | `userId` (personal)                                 | no listener yet                           |

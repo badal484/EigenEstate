@@ -95,6 +95,8 @@ export interface AppDeps {
   voiceRooms?: VoiceRooms;
   /** Override document pieces (tests: FAKE scanner, reader and model, a temporary folder). */
   documents?: Partial<DocumentDeps>;
+  /** Override Google sign-in (tests). */
+  google?: AppContext["google"];
   /** Optional route inspection hook (used by the permission sweep test). */
   onRoute?: (route: { method: string; url: string; handlerSource: string }) => void;
 }
@@ -123,6 +125,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       logger: deps.logger.child({ module: "documents" }),
       ...deps.documents,
     }),
+    google: deps.google,
     limiters: deps.limiters ?? {
       ip: new PostgresRateLimiter(deps.db, "ip", env.AUTH_RATE_LIMIT_PER_MINUTE, 60_000),
       email: new PostgresRateLimiter(deps.db, "who", env.AUTH_RATE_LIMIT_PER_MINUTE, 60_000),

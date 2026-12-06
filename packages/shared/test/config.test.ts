@@ -51,6 +51,10 @@ const prodSecrets = {
   DOCUMENT_STORAGE: "s3",
   DOCUMENT_SCANNER: "clamav",
   DOCUMENT_LOCAL_OCR: "tesseract",
+  // Production sign-in: real Google (the FAKE page is refused).
+  GOOGLE_SIGNIN_PROVIDER: "google",
+  GOOGLE_CLIENT_ID: "placeholder-client.apps.googleusercontent.com",
+  GOOGLE_CLIENT_SECRET: "placeholder-not-a-real-secret",
 };
 
 describe(".env.example", () => {
@@ -105,6 +109,9 @@ describe("api config per environment", () => {
     expect(() => parseEnv(apiEnvSchema, { ...prod, ENABLE_DEMO_LOGIN: "true" })).toThrow(
       /ENABLE_DEMO_LOGIN/,
     );
+    expect(() => parseEnv(apiEnvSchema, { ...prod, GOOGLE_SIGNIN_PROVIDER: "fake" })).toThrow(
+      /GOOGLE_SIGNIN_PROVIDER/,
+    );
     expect(() => parseEnv(apiEnvSchema, { ...prod, SESSION_SECRET: base.SESSION_SECRET })).toThrow(
       /SESSION_SECRET: Replace the local placeholder/,
     );
@@ -144,15 +151,22 @@ describe("api config per environment", () => {
 });
 
 describe("sign-in settings", () => {
-  it("has safe defaults and keeps Google sign-in off", () => {
+  it("has safe defaults and uses the FAKE Google sign-in outside production", () => {
     const env = parseEnv(apiEnvSchema, base);
     expect(env.SESSION_IDLE_HOURS).toBe(12);
     expect(env.SESSION_MAX_DAYS).toBe(30);
     expect(env.COOKIE_SECURE).toBe(true);
-    expect(env.GOOGLE_SIGNIN_ENABLED).toBe(false);
-    expect(() => parseEnv(apiEnvSchema, { ...base, GOOGLE_SIGNIN_ENABLED: "true" })).toThrow(
-      /GOOGLE_SIGNIN_ENABLED/,
+    expect(env.GOOGLE_SIGNIN_PROVIDER).toBe("fake");
+    expect(() => parseEnv(apiEnvSchema, { ...base, GOOGLE_SIGNIN_PROVIDER: "google" })).toThrow(
+      /GOOGLE_CLIENT_ID/,
     );
+    const google = parseEnv(apiEnvSchema, {
+      ...base,
+      GOOGLE_SIGNIN_PROVIDER: "google",
+      GOOGLE_CLIENT_ID: "test-client.apps.googleusercontent.com",
+      GOOGLE_CLIENT_SECRET: "test-client-secret",
+    });
+    expect(google.GOOGLE_SIGNIN_PROVIDER).toBe("google");
     expect(() => parseEnv(apiEnvSchema, { ...base, SESSION_SECRET: "short" })).toThrow(
       /SESSION_SECRET/,
     );

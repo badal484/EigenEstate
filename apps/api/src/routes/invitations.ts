@@ -4,29 +4,18 @@ import {
   type InvitationPreview,
   lookupInvitation,
   lookupUserIdByEmail,
-  Prisma,
 } from "@eigen/db";
 import {
-  acceptInviteNewUserSchema,
   AppError,
   ErrorCode,
   invitationPreviewSchema,
-  LEGAL_VERSIONS,
   loginResultSchema,
   type MembershipRole,
   tokenBodySchema,
 } from "@eigen/shared";
 import { hashToken } from "@eigen/shared/node";
-import {
-  assertGoodPassword,
-  createSession,
-  limitAttempts,
-  requireUser,
-  rotateSession,
-  setSessionCookie,
-} from "../lib/auth.ts";
+import { limitAttempts, requireUser, rotateSession, setSessionCookie } from "../lib/auth.ts";
 import type { AppContext } from "../lib/context.ts";
-import { hashPassword } from "../lib/security/passwords.ts";
 
 const tags = ["invitations"];
 
@@ -136,77 +125,6 @@ export const invitationRoutes =
         );
         setSessionCookie(ctx, reply, token);
         return { status: "SIGNED_IN" as const };
-      },
-    );
-
-    app.post(
-      "/invitations/accept-new",
-      {
-        schema: {
-          tags,
-          summary: "Create an account and accept an invitation in one step",
-          body: acceptInviteNewUserSchema,
-          response: { 201: loginResultSchema },
-        },
-      },
-      async (req, reply) => {
-        const body = req.body;
-        await limitAttempts(ctx, req, "invite-accept-new");
-        const inv = await pendingInvitation(ctx, body.token);
-        if (await lookupUserIdByEmail(db, inv.email)) throw new AppError(ErrorCode.EMAIL_IN_USE);
-        assertGoodPassword(body.password, { email: inv.email, name: body.name });
-        const passwordHash = await hashPassword(body.password);
-        const userId = crypto.randomUUID();
-        const now = new Date();
-        try {
-          await db.withContext({ actor: "system", userId }, async (tx) => {
-            await tx.user.create({
-              data: {
-                id: userId,
-                email: inv.email,
-                name: body.name,
-                locale: body.locale,
-                status: "ACTIVE",
-                passwordHash,
-                emailVerifiedAt: now,
-                termsVersion: LEGAL_VERSIONS.terms,
-                termsAcceptedAt: now,
-                privacyVersion: LEGAL_VERSIONS.privacy,
-                privacyAcceptedAt: now,
-                lastLoginAt: now,
-              },
-            });
-            await emitEvent(tx, {
-              type: "user.signed_up",
-              userId,
-              payload: { userId },
-              actor: { type: "USER", userId, label: body.name },
-              metadata: {
-                termsVersion: LEGAL_VERSIONS.terms,
-                privacyVersion: LEGAL_VERSIONS.privacy,
-                viaInvitation: true,
-              },
-              ip: req.ip,
-            });
-          });
-        } catch (error) {
-          if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-            throw new AppError(ErrorCode.EMAIL_IN_USE);
-          }
-          throw error;
-        }
-        await join(ctx, inv, { id: userId, name: body.name });
-        const token = await db.withUser(userId, async (tx) => {
-          const { token } = await createSession(ctx, tx, {
-            userId,
-            activeOrganizationId: inv.organizationId,
-            twoStepPending: false,
-            req,
-          });
-          return token;
-        });
-        setSessionCookie(ctx, reply, token);
-        return reply.status(201).send({ status: "SIGNED_IN" as const });
       },
     );
   };

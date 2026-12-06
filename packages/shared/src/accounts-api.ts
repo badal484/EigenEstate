@@ -7,7 +7,6 @@ import {
   normalizeTaxId,
 } from "./india.ts";
 import { LOCALE_CODES } from "./locales.ts";
-import { PASSWORD_MAX_LENGTH } from "./password.ts";
 import { PERMISSIONS } from "./permissions.ts";
 import {
   MEMBERSHIP_ROLES,
@@ -27,7 +26,6 @@ import {
 export const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email());
 export const localeSchema = z.enum(LOCALE_CODES);
 export const roleSchema = z.enum(MEMBERSHIP_ROLES);
-const passwordSchema = z.string().min(1).max(PASSWORD_MAX_LENGTH);
 const nameSchema = z.string().trim().min(1).max(100);
 /** One-time link secret from an email. */
 export const linkTokenSchema = z.string().trim().min(20).max(200);
@@ -42,34 +40,12 @@ const optionalText = (max: number) =>
     .nullish()
     .transform((v) => (v ? v : null));
 
-// ---------- sign-up and login ----------
-export const signupBodySchema = z.object({
-  name: nameSchema,
-  email: emailSchema,
-  password: passwordSchema,
-  locale: localeSchema,
-  acceptTerms: z.literal(true),
-});
-export type SignupBody = z.infer<typeof signupBodySchema>;
-
-export const loginBodySchema = z.object({ email: emailSchema, password: passwordSchema });
-export const emailBodySchema = z.object({ email: emailSchema });
+// ---------- sign-in (Google only, ADR 0063) ----------
 export const tokenBodySchema = z.object({ token: linkTokenSchema });
-export const resetPasswordBodySchema = z.object({
-  token: linkTokenSchema,
-  password: passwordSchema,
-});
 export const twoStepBodySchema = z.object({ code: twoStepCodeSchema });
-export const changePasswordBodySchema = z.object({
-  currentPassword: passwordSchema,
-  newPassword: passwordSchema,
-});
 export const profileBodySchema = z
   .object({ name: nameSchema.optional(), locale: localeSchema.optional() })
   .refine((v) => v.name !== undefined || v.locale !== undefined, "Nothing to change");
-export const passwordOrCodeSchema = z
-  .object({ password: passwordSchema.optional(), code: twoStepCodeSchema.optional() })
-  .refine((v) => v.password || v.code, "Give your password or a two-step code");
 
 export const loginResultSchema = z.object({
   /** SIGNED_IN, or TWO_STEP_REQUIRED (enter a code next). */
@@ -229,28 +205,19 @@ export const invitationSchema = z.object({
   lastSentAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),
 });
-export const ownershipTransferBodySchema = z
-  .object({
-    toMembershipId: z.uuid(),
-    password: passwordSchema.optional(),
-    code: twoStepCodeSchema.optional(),
-  })
-  .refine((v) => v.password || v.code, "Give your password or a two-step code");
+export const ownershipTransferBodySchema = z.object({
+  toMembershipId: z.uuid(),
+  /** Needed when the owner uses two-step login; otherwise a recent Google sign-in is. */
+  code: twoStepCodeSchema.optional(),
+});
 
 export const invitationPreviewSchema = z.object({
   organizationName: z.string(),
   email: z.string(),
   role: roleSchema,
   status: z.enum(["PENDING", "EXPIRED", "ACCEPTED", "REVOKED", "COMPANY_SUSPENDED"]),
-  /** True if an account with this email already exists (then log in to accept). */
+  /** True if an account with this email already exists (then sign in with Google to accept). */
   accountExists: z.boolean(),
-});
-export const acceptInviteNewUserSchema = z.object({
-  token: linkTokenSchema,
-  name: nameSchema,
-  password: passwordSchema,
-  locale: localeSchema,
-  acceptTerms: z.literal(true),
 });
 
 // ---------- audit, privacy, support ----------
@@ -366,3 +333,19 @@ export const platformCompanyDetailSchema = z.object({
   supportAccessUntil: z.iso.datetime().nullable(),
 });
 export const suspendBodySchema = z.object({ reason: z.string().trim().min(3).max(500) });
+
+/**
+ * Why a Google sign-in did not finish (ADR 0063). The API sends the browser to
+ * /login?error=<problem> (or /signup for NO_ACCOUNT and TERMS_REQUIRED).
+ */
+export const GOOGLE_SIGN_IN_PROBLEMS = [
+  "SIGN_IN_EXPIRED",
+  "GOOGLE_CANCELLED",
+  "GOOGLE_FAILED",
+  "EMAIL_NOT_VERIFIED",
+  "NO_ACCOUNT",
+  "TERMS_REQUIRED",
+  "GOOGLE_ACCOUNT_MISMATCH",
+  "ACCOUNT_DISABLED",
+] as const;
+export type GoogleSignInProblem = (typeof GOOGLE_SIGN_IN_PROBLEMS)[number];
