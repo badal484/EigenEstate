@@ -31,7 +31,7 @@ export default defineConfig(() => {
       proxy: { "/api": { target: settings.apiTarget, changeOrigin: false } },
     },
     build: {
-      sourcemap: true,
+      sourcemap: "hidden",
       rollupOptions: {
         output: {
           // Libraries change rarely: separate files stay cached between releases.

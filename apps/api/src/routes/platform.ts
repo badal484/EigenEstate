@@ -16,6 +16,7 @@ import {
 } from "@eigen/shared";
 import { requirePlatformAdmin } from "../lib/auth.ts";
 import type { AppContext } from "../lib/context.ts";
+import { metrics } from "@eigen/shared/node";
 
 const tags = ["platform"];
 const idParams = z.object({ id: z.uuid() });
@@ -274,6 +275,112 @@ export const platformRoutes =
           throw new AppError(ErrorCode.FORBIDDEN);
         }
         return view;
+      },
+    );
+
+    app.get(
+      "/platform/system-health",
+      {
+        schema: {
+          tags: ["platform"],
+          summary:
+            "Platform system health, queue lag, DB connections, AI cost and alert thresholds",
+        },
+      },
+      async (req) => {
+        requirePlatformAdmin(req);
+        const [outboxLag, dbStats, webhookFails, aiCost] = await Promise.all([
+          db.prisma.$queryRaw<Array<{ pending: string; lag_seconds: number | null }>>`
+            SELECT count(*)::text AS pending,
+                   extract(epoch FROM (now() - min(created_at)))::int AS lag_seconds
+              FROM outbox_events WHERE status = 'PENDING'`
+            .then((r) => r[0] ?? { pending: "0", lag_seconds: 0 })
+            .catch(() => ({ pending: "0", lag_seconds: 0 })),
+          db.prisma.$queryRaw<Array<{ active: number; max_conn: number }>>`
+            SELECT (SELECT count(*)::int FROM pg_stat_activity) AS active,
+                   current_setting('max_connections')::int AS max_conn`
+            .then((r) => r[0] ?? { active: 0, max_conn: 100 })
+            .catch(() => ({ active: 0, max_conn: 100 })),
+          db.prisma.$queryRaw<Array<{ count: string }>>`
+            SELECT count(*)::text AS count FROM webhook_events
+             WHERE status = 'FAILED' AND created_at > now() - interval '1 hour'`
+            .then((r) => Number(r[0]?.count ?? 0))
+            .catch(() => 0),
+          db.prisma.$queryRaw<Array<{ paise: string }>>`
+            SELECT coalesce(sum(cost_minor), 0)::text AS paise FROM advisor_turns
+             WHERE created_at > now() - interval '1 hour'`
+            .then((r) => Number(r[0]?.paise ?? 0))
+            .catch(() => 0),
+        ]);
+
+        const lagSec = outboxLag.lag_seconds ?? 0;
+        const dbPct =
+          dbStats.max_conn > 0 ? Math.round((dbStats.active / dbStats.max_conn) * 100) : 0;
+        const thresholds = {
+          outboxLagSeconds: ctx.env.ALERT_OUTBOX_LAG_SECONDS,
+          queueBacklog: ctx.env.ALERT_QUEUE_BACKLOG,
+          dbConnPct: ctx.env.ALERT_DB_CONN_PCT,
+          errorRatePct: ctx.env.ALERT_ERROR_RATE_PCT,
+          p95Ms: ctx.env.ALERT_P95_MS,
+        };
+        const activeAlerts: Array<{
+          kind: string;
+          severity: string;
+          value: number;
+          threshold: number;
+        }> = [];
+        if (lagSec > thresholds.outboxLagSeconds) {
+          activeAlerts.push({
+            kind: "OUTBOX_LAG",
+            severity: "HIGH",
+            value: lagSec,
+            threshold: thresholds.outboxLagSeconds,
+          });
+        }
+        if (dbPct > thresholds.dbConnPct) {
+          activeAlerts.push({
+            kind: "DB_CONNECTIONS_HIGH",
+            severity: "HIGH",
+            value: dbPct,
+            threshold: thresholds.dbConnPct,
+          });
+        }
+
+        return {
+          status: activeAlerts.length ? "degraded" : "healthy",
+          release: ctx.env.APP_RELEASE,
+          outbox: { pending: Number(outboxLag.pending), lagSeconds: lagSec },
+          database: {
+            activeConnections: dbStats.active,
+            maxConnections: dbStats.max_conn,
+            usedPct: dbPct,
+          },
+          webhooks: { failedLastHour: webhookFails },
+          ai: { costPaiseLastHour: aiCost },
+          thresholds,
+          activeAlerts,
+          uptimeTargets: [
+            { name: "Web App", url: ctx.env.APP_BASE_URL },
+            { name: "API Health", url: `${ctx.env.API_PUBLIC_URL}/api/v1/health` },
+            { name: "Chat Widget", url: `${ctx.env.APP_BASE_URL}/widget.js` },
+          ],
+        };
+      },
+    );
+
+    app.get(
+      "/platform/metrics",
+      {
+        schema: {
+          tags: ["platform"],
+          summary: "Prometheus metrics (platform staff only)",
+        },
+      },
+      async (req, reply) => {
+        requirePlatformAdmin(req);
+        return reply
+          .header("content-type", "text/plain; version=0.0.4")
+          .send(metrics.renderPrometheus());
       },
     );
   };

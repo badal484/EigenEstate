@@ -6,6 +6,7 @@ import { dirname, isAbsolute, join } from "node:path";
 export { createLogger, type Logger } from "./logger.ts";
 export * from "./notify/signatures.ts";
 export * from "./ssrf.ts";
+export * from "./telemetry.ts";
 
 /**
  * Loads the repository's .env file (if present) into process.env.

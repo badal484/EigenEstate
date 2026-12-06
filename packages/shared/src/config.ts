@@ -26,6 +26,14 @@ const common = {
   LOG_LEVEL: logLevelSchema,
   /** CERT-In directions require retaining ICT logs in India for at least 180 days. */
   LOG_RETENTION_DAYS: z.coerce.number().int().min(180).default(180),
+  OTEL_EXPORTER_OTLP_ENDPOINT: z.string().optional(),
+  SENTRY_DSN: z.string().optional(),
+  APP_RELEASE: z.string().default("dev"),
+  ALERT_OUTBOX_LAG_SECONDS: z.coerce.number().int().min(10).default(120),
+  ALERT_QUEUE_BACKLOG: z.coerce.number().int().min(10).default(500),
+  ALERT_DB_CONN_PCT: z.coerce.number().int().min(50).max(99).default(80),
+  ALERT_ERROR_RATE_PCT: z.coerce.number().min(0.1).max(100).default(5),
+  ALERT_P95_MS: z.coerce.number().int().min(50).default(1000),
   /** App database login (role eigen_app: no BYPASSRLS, owns no tables). */
   DATABASE_URL: postgresUrl,
   /** Size of the database connection pool per process. */

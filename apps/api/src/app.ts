@@ -13,9 +13,13 @@ import {
   type ZodTypeProvider,
 } from "fastify-type-provider-zod";
 import { API_PREFIX, type ApiEnv } from "@eigen/shared";
-import type { Logger } from "@eigen/shared/node";
 import { type Db, encryptionFromEnv } from "@eigen/db";
-import { unsubscribeSigningKey } from "@eigen/shared/node";
+import {
+  configureSentry,
+  configureTelemetry,
+  type Logger,
+  unsubscribeSigningKey,
+} from "@eigen/shared/node";
 import { type AdvisorEngine, engineFromConfig, liveKitRooms, type VoiceRooms } from "@eigen/agent";
 import { type DocumentDeps, documentDepsFromEnv } from "@eigen/documents";
 import type { AppContext } from "./lib/context.ts";
@@ -97,6 +101,8 @@ export interface AppDeps {
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const { env } = deps;
+  configureTelemetry({ otlpEndpoint: env.OTEL_EXPORTER_OTLP_ENDPOINT, serviceName: "eigen-api" });
+  configureSentry({ dsn: env.SENTRY_DSN, release: env.APP_RELEASE, environment: env.NODE_ENV });
   const encryption = encryptionFromEnv(env);
   const ctx: AppContext = {
     env,

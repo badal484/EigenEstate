@@ -8,6 +8,7 @@ company provider keys, no masked customer values.
 
 from __future__ import annotations
 
+import secrets
 from typing import Any, Literal, Protocol
 
 import httpx
@@ -205,6 +206,7 @@ class HttpGateway:
         self._client = client or httpx.AsyncClient(timeout=httpx.Timeout(15.0, connect=3.0))
         self._call_id: str | None = None
         self._call_token: str | None = None
+        self._trace_id: str = secrets.token_hex(16)
 
     def bind(self, start: StartInfo) -> None:
         self._call_id = start.callId
@@ -214,7 +216,12 @@ class HttpGateway:
         await self._client.aclose()
 
     def _headers(self, with_call: bool) -> dict[str, str]:
-        h = {"x-advisor-service-token": self._service_token}
+        span_id = secrets.token_hex(8)
+        h = {
+            "x-advisor-service-token": self._service_token,
+            "x-trace-id": self._trace_id,
+            "traceparent": f"00-{self._trace_id}-{span_id}-01",
+        }
         if with_call:
             if not self._call_token:
                 raise RuntimeError("gateway is not bound to a call yet")

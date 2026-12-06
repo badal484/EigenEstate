@@ -6,6 +6,7 @@ import {
   type LoggerOptions,
 } from "pino";
 import { redactString, redactValue } from "./redact.ts";
+import { currentTraceId } from "./telemetry.ts";
 
 export type { Logger } from "pino";
 
@@ -48,6 +49,10 @@ export function createLogger(
     name: options.name,
     level: options.level,
     base: options.base,
+    mixin() {
+      const traceId = currentTraceId();
+      return traceId ? { traceId } : {};
+    },
     timestamp: pino.stdTimeFunctions.isoTime,
     serializers,
     formatters: {

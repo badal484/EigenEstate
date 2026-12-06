@@ -1,0 +1,25 @@
+{
+  "region": "ap-south-1",
+  "intervalSeconds": 60,
+  "checks": [
+    {
+      "name": "Web App",
+      "url": "https://app.eigenestate.example.com/",
+      "expectedStatus": 200,
+      "timeoutMs": 5000
+    },
+    {
+      "name": "API Health",
+      "url": "https://api.eigenestate.example.com/api/v1/health",
+      "expectedStatus": 200,
+      "expectedBodyContains": "\"status\":\"ok\"",
+      "timeoutMs": 5000
+    },
+    {
+      "name": "Chat Widget Script",
+      "url": "https://app.eigenestate.example.com/widget.js",
+      "expectedStatus": 200,
+      "timeoutMs": 5000
+    }
+  ]
+}

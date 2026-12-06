@@ -9,6 +9,7 @@ import {
   ErrorCode,
   errorMessage,
 } from "@eigen/shared";
+import { captureException } from "@eigen/shared/node";
 
 function codeForStatus(status: number): ErrorCode {
   switch (status) {
@@ -98,6 +99,7 @@ export const errorsPlugin = fp(async (app) => {
       "statusCode" in error && typeof error.statusCode === "number" ? error.statusCode : 500;
     if (status >= 500) {
       req.log.error({ err: error }, "unhandled error");
+      void captureException(error, { requestId: req.id, method: req.method, url: req.url });
       return send(req, reply, ErrorCode.INTERNAL);
     }
     req.log.info(

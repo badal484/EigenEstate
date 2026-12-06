@@ -89,6 +89,7 @@
     "platformSupport": "Support console",
     "platformHelp": "Help centre",
     "platformIncident": "Incident banner",
+    "platformSystemHealth": "System health",
     "platformDashboard": "Platform numbers"
   },
   "header": {
@@ -568,6 +569,20 @@
   },
   "platform": {
     "title": "Eigen Estate staff area",
+    "systemHealth": {
+      "title": "System health",
+      "intro": "Live outbox lag, database connections, webhook failures, AI cost and uptime targets.",
+      "release": "Release",
+      "outbox": "Outbox pending",
+      "database": "DB connections",
+      "webhooks": "Webhook failures (1h)",
+      "aiCost": "AI cost (1h)",
+      "uptime": "External uptime targets",
+      "status": {
+        "healthy": "All systems healthy",
+        "degraded": "Degraded — active alerts"
+      }
+    },
     "intro": "Every action here is recorded. Company data is visible only with the company's permission.",
     "created": "Created",
     "members": "Members",
