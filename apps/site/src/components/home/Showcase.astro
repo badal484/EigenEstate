@@ -1,0 +1,109 @@
+---
+import type { HomeContent } from "../../content/home.types";
+
+export interface Props {
+  showcase: HomeContent["showcase"];
+}
+const { showcase } = Astro.props;
+const { documents: doc, deadlines, campaign, brokerage } = showcase;
+---
+
+<section class="showcase" aria-label="Product features">
+  <div class="cards-2">
+    <div class="feat">
+      <div>
+        <h3 class="disp feat-title">{doc.title}</h3>
+        <div class="feat-body">{doc.body}</div>
+      </div>
+      <div class="panel stack">
+        <div class="label-caps">{doc.source}</div>
+        <div class="quote">
+          {doc.quoteBefore}<mark>{doc.quoteMark}</mark>{doc.quoteAfter}
+        </div>
+        <div class="field-row">
+          <span class="field-text"><b>{doc.fieldName}</b>{doc.fieldValue}</span>
+          <span class="field-actions" aria-hidden="true">
+            <span class="fake-btn-dark">{doc.confirm}</span><span class="fake-btn-line"
+              >{doc.edit}</span
+            >
+          </span>
+        </div>
+      </div>
+      <div class="feat-note">{doc.note}</div>
+    </div>
+
+    <div class="feat">
+      <div>
+        <h3 class="disp feat-title">{deadlines.title}</h3>
+        <div class="feat-body">{deadlines.body}</div>
+      </div>
+      <ul class="dl-list">
+        {
+          deadlines.items.map((d) => (
+            <li class="dl-row">
+              <div class="dl-date">
+                <div class="dl-mon">{d.mon}</div>
+                <div class="disp dl-day">{d.day}</div>
+              </div>
+              <div class="dl-main">
+                <div class="dl-what">{d.what}</div>
+                <div class="dl-who">{d.who}</div>
+              </div>
+              <span class={`status status-${d.tone}`}>{d.status}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    <div class="feat">
+      <div>
+        <h3 class="disp feat-title">{campaign.title}</h3>
+        <div class="feat-body">{campaign.body}</div>
+      </div>
+      <div class="panel">
+        <div class="camp-top">
+          <span>{campaign.name}</span><span class="mono">{campaign.count}</span>
+        </div>
+        <div class="bar" aria-hidden="true">
+          {campaign.reach.map((r) => <div class={`bar-${r.tone}`} style={`width:${r.pct}%`} />)}
+        </div>
+        <div class="legend">
+          {
+            campaign.reach.map((r) => (
+              <span>
+                <b>{r.pct}%</b> {r.label}
+              </span>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="feat" data-theme="dark">
+      <div>
+        <h3 class="disp feat-title">{brokerage.title}</h3>
+        <div class="feat-body">{brokerage.body}</div>
+      </div>
+      <div class="panel stack">
+        <div class="row-between">
+          <span>{brokerage.deal}</span><span class="ok-text">{brokerage.status}</span>
+        </div>
+        <div class="row-between muted">
+          <span>{brokerage.rule}</span><span class="ink-mono">{brokerage.amount}</span>
+        </div>
+        <div class="evidence">
+          <svg
+            class="ico-shield"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke-width="1.8"
+            aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"></path></svg
+          >{brokerage.evidence}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

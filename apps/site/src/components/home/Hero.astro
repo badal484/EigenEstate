@@ -1,0 +1,190 @@
+---
+import type { HomeContent } from "../../content/home.types";
+
+export interface Props {
+  hero: HomeContent["hero"];
+  demoHref: string;
+}
+const { hero, demoHref } = Astro.props;
+
+// The waveform from the design: 10 played bars, then 16 still to come.
+const played = [
+  [14, 8],
+  [9, 18],
+  [4, 28],
+  [11, 14],
+  [6, 24],
+  [13, 10],
+  [2, 32],
+  [9, 18],
+  [12, 12],
+  [5, 26],
+];
+const idle = [
+  [13, 10],
+  [10, 16],
+  [14, 8],
+  [8, 20],
+  [12, 12],
+  [15, 6],
+  [10, 16],
+  [13, 10],
+  [9, 18],
+  [14, 8],
+  [11, 14],
+  [15, 6],
+  [12, 12],
+  [14, 8],
+  [10, 16],
+  [15, 6],
+];
+---
+
+<section id="top" class="hero">
+  <div class="hero-in">
+    <div class="hero-copy">
+      <div class="hero-badge">
+        <span class="hero-badge-tag">{hero.badgeTag}</span>{hero.badge}
+      </div>
+      <h1 class="disp h1">
+        {hero.titleLine1}<br /><span aria-hidden="true">{hero.titleLine2}</span><span
+          class="hero-word"
+          aria-hidden="true"
+          data-rotating-word
+          data-words={JSON.stringify(hero.words)}>{hero.words[0]}</span
+        ><span class="sr-only-site">{hero.srWord}</span>
+      </h1>
+      <p class="hero-lead">{hero.lead}</p>
+      <div class="hero-ctas">
+        <a href={demoHref} class="pill-dark btn btn-lg"
+          >{hero.primaryCta}
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg
+          ></a
+        >
+        <a href="#hear" class="pill-line btn btn-lg">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
+            ><path d="M8 5v14l11-7z"></path></svg
+          >{hero.secondaryCta}</a
+        >
+      </div>
+      <div class="hero-checks">
+        {
+          hero.checks.map((c) => (
+            <span>
+              <svg
+                class="icon-ok"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <path d="M5 12l5 5L20 7" />
+              </svg>
+              {c}
+            </span>
+          ))
+        }
+      </div>
+    </div>
+
+    <div class="scene" role="img" aria-label={hero.sceneLabel}>
+      <div class="chat" aria-hidden="true">
+        <div class="chat-head">
+          <div class="avatar">{hero.chat.initials}</div>
+          <div class="chat-who">
+            <div class="chat-name">{hero.chat.name}</div>
+            <div class="chat-channel">{hero.chat.channel}</div>
+          </div>
+          <span class="tag-ai">{hero.chat.aiTag}</span>
+        </div>
+        <div class="chat-body" lang="hi">
+          {
+            hero.chat.messages.map((m) => (
+              <div
+                class={`bubble ${m.from === "buyer" ? "bubble-in" : "bubble-out"}${m.short ? " bubble-short" : ""}`}
+              >
+                {m.text}
+              </div>
+            ))
+          }
+          <div class="booked" lang="en">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg
+            >{hero.chat.booked}
+          </div>
+        </div>
+      </div>
+
+      <div class="call" data-theme="dark" aria-hidden="true">
+        <div class="call-top">
+          <span class="call-live"><span class="dot"></span>{hero.call.label}</span>
+          <span class="call-time">{hero.call.time}</span>
+        </div>
+        <svg class="wave" viewBox="0 0 260 36" preserveAspectRatio="none" aria-hidden="true">
+          <g class="wave-on">
+            {played.map(([y, h], i) => <rect x={i * 10} y={y} width="4" height={h} rx="2" />)}
+          </g>
+          <g class="wave-off">
+            {idle.map(([y, h], i) => <rect x={100 + i * 10} y={y} width="4" height={h} rx="2" />)}
+          </g>
+        </svg>
+        <p class="call-line" lang="ta">{hero.call.line}</p>
+        <p class="call-tr">{hero.call.translation}</p>
+      </div>
+
+      <div class="deal" aria-hidden="true">
+        <div class="deal-top">
+          <span class="label-caps">{hero.deal.label}</span><span class="deal-when"
+            >{hero.deal.when}</span
+          >
+        </div>
+        <div class="deal-title">{hero.deal.title}</div>
+        <div class="chips">
+          {hero.deal.tags.map((tag) => <span class="chip">{tag}</span>)}<span class="chip chip-hot"
+            >{hero.deal.hotTag}</span
+          >
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  // The one piece of JavaScript the home page needs: the rotating language name.
+  // It changes every 2.2 seconds and stays still for people who prefer reduced motion.
+  const el = document.querySelector<HTMLElement>("[data-rotating-word]");
+  if (el) {
+    const words = JSON.parse(el.dataset.words ?? "[]") as string[];
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let i = 0;
+    let timer: number | undefined;
+    const start = () => {
+      if (timer !== undefined || motion.matches || words.length < 2) return;
+      timer = window.setInterval(() => {
+        i = (i + 1) % words.length;
+        el.textContent = words[i] ?? "";
+      }, 2200);
+    };
+    const stop = () => {
+      window.clearInterval(timer);
+      timer = undefined;
+    };
+    motion.addEventListener("change", () => (motion.matches ? stop() : start()));
+    start();
+  }
+</script>

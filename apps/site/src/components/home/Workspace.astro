@@ -1,0 +1,30 @@
+---
+import type { HomeContent } from "../../content/home.types";
+
+export interface Props {
+  workspace: HomeContent["workspace"];
+}
+const { workspace } = Astro.props;
+---
+
+<section id="product" class="workspace">
+  <div class="sec-head">
+    <div class="overline">{workspace.overline}</div>
+    <h2 class="disp h2">{workspace.title}</h2>
+    <p class="sec-intro">{workspace.body}</p>
+  </div>
+  <div class="steps">
+    {
+      workspace.steps.map((st) => (
+        <div class="step">
+          <div class="step-top">
+            <span class="step-n">{st.n}</span>
+            <span class="tag">{st.tag}</span>
+          </div>
+          <h3 class="disp step-title">{st.title}</h3>
+          <div class="step-body">{st.body}</div>
+        </div>
+      ))
+    }
+  </div>
+</section>

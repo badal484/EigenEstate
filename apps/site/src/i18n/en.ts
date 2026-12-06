@@ -14,6 +14,8 @@ export const en = {
     menuToggle: "Menu",
   },
   footer: {
+    dataNote: "Your data is stored in India.",
+    email: "badalkumar@eigenestate.com",
     tagline:
       "AI Property Advisor, Real Estate CRM, and Document Intelligence built for Indian brokerages, channel partners, and developers.",
     productHeading: "Product",

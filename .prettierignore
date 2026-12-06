@@ -9,3 +9,6 @@ packages/shared/data
 apps/site/.astro
 apps/site/public/widget
 packages/ui/src/tokens.css
+apps/site/src/styles/site.css
+apps/site/src/styles/fonts.css
+brand/landing

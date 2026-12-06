@@ -1,0 +1,62 @@
+---
+/**
+ * The website header from the approved design: sticky, blurred, logo, navigation, language
+ * switch (inner pages only; the home page is English only), sign in and "Book a demo".
+ */
+export interface Props {
+  homeHref: string;
+  homeLabel: string;
+  links: Array<{ label: string; href: string; current?: boolean }>;
+  signIn: { label: string; href: string };
+  bookDemo: { label: string; href: string };
+  menuLabel: string;
+  lang?: { label: string; href: string; testId: string; hreflang: string };
+}
+const { homeHref, homeLabel, links, signIn, bookDemo, menuLabel, lang } = Astro.props;
+---
+
+<header class="hdr cb">
+  <div class="hdr-in">
+    <a href={homeHref} aria-label={homeLabel} class="hdr-logo">
+      <img
+        src="/brand/eigen-estate-lockup-black.png"
+        alt="Eigen Estate"
+        width="159"
+        height="30"
+        decoding="async"
+      />
+    </a>
+    <nav aria-label="Main" class="hdr-nav hidem">
+      {
+        links.map((l) => (
+          <a class="navlink" href={l.href} aria-current={l.current ? "page" : undefined}>
+            {l.label}
+          </a>
+        ))
+      }
+    </nav>
+    <div class="hdr-actions">
+      {
+        lang ? (
+          <a
+            href={lang.href}
+            hreflang={lang.hreflang}
+            class="navlink hdr-lang"
+            data-testid={lang.testId}
+          >
+            {lang.label}
+          </a>
+        ) : null
+      }
+      <a href={signIn.href} class="navlink hdr-signin hidem">{signIn.label}</a>
+      <a href={bookDemo.href} class="pill-dark btn btn-sm">{bookDemo.label}</a>
+      <details class="hdr-menu">
+        <summary>{menuLabel}</summary>
+        <nav aria-label="Mobile" class="hdr-menu-list">
+          {links.map((l) => <a href={l.href}>{l.label}</a>)}
+          <a href={signIn.href}>{signIn.label}</a>
+        </nav>
+      </details>
+    </div>
+  </div>
+</header>

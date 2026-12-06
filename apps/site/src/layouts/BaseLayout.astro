@@ -1,14 +1,14 @@
 ---
+/**
+ * Every website page: head (SEO, hreflang, structured data), the header and footer from the
+ * approved design (brand/landing/landing-design.dc.html). The home page is English only (owner's
+ * choice, 6 December 2026): it has no language switch and no Hindi alternate.
+ */
 import "../styles/global.css";
-import {
-  ANALYTICS_SCRIPT_URL,
-  API_URL,
-  APP_URL,
-  LANGUAGE_LIST,
-  SITE_KEY,
-  SITE_URL,
-  type SiteLocale,
-} from "../config/site";
+import { ANALYTICS_SCRIPT_URL, API_URL, APP_URL, SITE_KEY, SITE_URL, type SiteLocale } from "../config/site";
+import SiteFooter from "../components/site/SiteFooter.astro";
+import SiteHeader from "../components/site/SiteHeader.astro";
+import { homeEn } from "../content/home.en";
 import { alternateLocale, getCopy, localizedPath } from "../i18n";
 
 export interface Props {
@@ -18,23 +18,90 @@ export interface Props {
   description: string;
   faqSchema?: Array<{ q: string; a: string }>;
   noindex?: boolean;
+  /** The home page: section anchors in the header, English only. */
+  home?: boolean;
+  /** Pages with no Hindi version (the home page and the 404 page). */
+  englishOnly?: boolean;
 }
 
-const { locale, slug = "", title, description, faqSchema, noindex = false } = Astro.props;
+const {
+  locale,
+  slug = "",
+  title,
+  description,
+  faqSchema,
+  noindex = false,
+  home = false,
+  englishOnly = home,
+} = Astro.props;
 const t = getCopy(locale);
 const otherLocale = alternateLocale(locale);
+const homeHref = "/en";
 const canonicalUrl = `${SITE_URL}${localizedPath(locale, slug)}`;
 const enUrl = `${SITE_URL}${localizedPath("en", slug)}`;
 const hiUrl = `${SITE_URL}${localizedPath("hi", slug)}`;
-const ogImageUrl = `${SITE_URL}/og/og-${locale}.png`;
+const ogImageUrl = `${SITE_URL}/og/og-${englishOnly ? "en" : locale}.png`;
 
-const navLinks = [
-  { href: localizedPath(locale, "features"), label: t.nav.features },
-  { href: localizedPath(locale, "channel-partners"), label: t.nav.channelPartners },
-  { href: localizedPath(locale, "developers"), label: t.nav.developers },
-  { href: localizedPath(locale, "pricing"), label: t.nav.pricing },
-  { href: localizedPath(locale, "security"), label: t.nav.security },
-];
+const sectionLinks = homeEn.nav.sections.map((s) => ({
+  label: s.label,
+  href: home ? s.href : `/en${s.href}`,
+}));
+const pageLinks = [
+  { slug: "features", label: t.nav.features },
+  { slug: "channel-partners", label: t.nav.channelPartners },
+  { slug: "developers", label: t.nav.developers },
+  { slug: "pricing", label: t.nav.pricing },
+  { slug: "security", label: t.nav.security },
+].map((l) => ({ label: l.label, href: localizedPath(locale, l.slug), current: l.slug === slug }));
+const links = locale === "en" ? sectionLinks : pageLinks;
+
+const lang = englishOnly
+  ? undefined
+  : {
+      label: locale === "en" ? "EN · हिन्दी" : "हिन्दी · EN",
+      href: localizedPath(otherLocale, slug),
+      hreflang: otherLocale,
+      testId: `switch-lang-${otherLocale}`,
+    };
+
+const footer =
+  locale === "en"
+    ? homeEn.footer
+    : {
+        tagline: t.footer.tagline,
+        email: t.footer.email,
+        copyright: t.footer.copyright,
+        dataNote: t.footer.dataNote,
+        columns: [
+          {
+            title: t.footer.productHeading,
+            links: [
+              { label: t.nav.features, href: localizedPath(locale, "features") },
+              { label: t.nav.pricing, href: localizedPath(locale, "pricing") },
+              { label: t.nav.security, href: localizedPath(locale, "security") },
+              { label: t.nav.bookDemo, href: localizedPath(locale, "demo") },
+            ],
+          },
+          {
+            title: t.footer.companyHeading,
+            links: [
+              { label: t.nav.channelPartners, href: localizedPath(locale, "channel-partners") },
+              { label: t.nav.developers, href: localizedPath(locale, "developers") },
+              { label: t.footer.about, href: localizedPath(locale, "about") },
+              { label: t.footer.contact, href: localizedPath(locale, "contact") },
+            ],
+          },
+          {
+            title: t.footer.legalHeading,
+            links: [
+              { label: t.footer.privacy, href: localizedPath(locale, "legal/privacy") },
+              { label: t.footer.terms, href: localizedPath(locale, "legal/terms") },
+              { label: t.footer.grievance, href: localizedPath(locale, "legal/grievance-officer") },
+              { label: t.footer.cookies, href: localizedPath(locale, "legal/cookies") },
+            ],
+          },
+        ],
+      };
 
 const organizationSchema = {
   "@context": "https://schema.org",
@@ -42,6 +109,7 @@ const organizationSchema = {
   name: "Eigen Estate",
   url: SITE_URL,
   logo: `${SITE_URL}/brand/eigen-estate-lockup-black.png`,
+  email: homeEn.footer.email,
   areaServed: "IN",
 };
 
@@ -52,7 +120,7 @@ const softwareSchema = {
   applicationCategory: "BusinessApplication",
   operatingSystem: "Web",
   url: SITE_URL,
-  inLanguage: ["en-IN", "hi-IN"],
+  inLanguage: englishOnly ? ["en-IN"] : ["en-IN", "hi-IN"],
   description,
 };
 
@@ -64,10 +132,7 @@ const faqJsonLd =
         mainEntity: faqSchema.map((item) => ({
           "@type": "Question",
           name: item.q,
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: item.a,
-          },
+          acceptedAnswer: { "@type": "Answer", text: item.a },
         })),
       }
     : null;
@@ -86,7 +151,7 @@ const faqJsonLd =
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="alternate" hreflang="en" href={enUrl} />
-    <link rel="alternate" hreflang="hi" href={hiUrl} />
+    {englishOnly ? null : <link rel="alternate" hreflang="hi" href={hiUrl} />}
     <link rel="alternate" hreflang="x-default" href={enUrl} />
 
     <meta property="og:type" content="website" />
@@ -95,6 +160,8 @@ const faqJsonLd =
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta property="og:locale" content={locale === "hi" ? "hi_IN" : "en_IN"} />
 
     <meta name="twitter:card" content="summary_large_image" />
@@ -107,213 +174,34 @@ const faqJsonLd =
     {faqJsonLd ? <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} /> : null}
     {ANALYTICS_SCRIPT_URL ? <script defer src={ANALYTICS_SCRIPT_URL} /> : null}
   </head>
-  <body class="min-h-screen bg-surface-0 text-ink antialiased flex flex-col">
-    <a
-      href="#main-content"
-      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-pill focus:bg-primary focus:px-4 focus:py-2 focus:caption focus:font-semibold focus:text-on-primary focus:shadow-2"
-    >
-      {t.skipToContent}
-    </a>
+  <body class="site">
+    <a href="#main-content" class="skip-link">{t.skipToContent}</a>
 
-    <header class="sticky top-0 z-40 border-b border-border bg-surface-0/95 backdrop-blur">
-      <div class="mx-auto flex max-w-content items-center justify-between gap-space-4 px-space-4 py-space-3 sm:px-space-6">
-        <a
-          href={localizedPath(locale)}
-          class="flex shrink-0 items-center rounded-md focus:outline-none focus-visible:outline-2 focus-visible:outline-focus-ring"
-        >
-          <img
-            src="/brand/eigen-estate-lockup-black.png"
-            alt={t.brand}
-            width="160"
-            height="28"
-            decoding="async"
-            class="h-7 w-auto"
-          />
-        </a>
+    <SiteHeader
+      homeHref={homeHref}
+      homeLabel={homeEn.nav.homeLabel}
+      links={links}
+      signIn={{ label: locale === "en" ? homeEn.nav.signIn : t.nav.signIn, href: APP_URL }}
+      bookDemo={{
+        label: locale === "en" ? homeEn.nav.bookDemo : t.nav.bookDemo,
+        href: localizedPath(locale, "demo"),
+      }}
+      menuLabel={locale === "en" ? homeEn.nav.menu : t.nav.menuToggle}
+      lang={lang}
+    />
 
-        <nav aria-label="Primary" class="hidden items-center gap-space-6 md:flex">
-          {
-            navLinks.map((link) => (
-              <a
-                href={link.href}
-                class="body font-medium text-ink-muted hover:text-brand-marigold rounded px-1 py-0.5 transition-colors duration-150"
-              >
-                {link.label}
-              </a>
-            ))
-          }
-        </nav>
-
-        <div class="flex items-center gap-space-2 sm:gap-space-3">
-          <details class="relative">
-            <summary
-              class="list-none cursor-pointer inline-flex min-h-control-md items-center rounded-pill border border-border-control bg-surface-100 px-3 caption font-semibold text-ink hover:bg-surface-200"
-              aria-label={t.nav.languageLabel}
-              data-testid="language-switcher-toggle"
-            >
-              {locale === "en" ? "EN / हिन्दी" : "हिन्दी / EN"}
-            </summary>
-            <div class="absolute right-0 mt-2 w-56 rounded-md border border-border bg-surface-100 p-2 shadow-2 z-50">
-              <div class="mb-1 px-2 py-1 overline text-ink-muted">
-                {t.nav.languageLabel}
-              </div>
-              <a
-                href={localizedPath(otherLocale, slug)}
-                data-testid={`switch-lang-${otherLocale}`}
-                class="flex items-center justify-between rounded-sm px-2 py-1.5 body-strong text-brand-marigold hover:bg-brand-marigold-soft"
-              >
-                <span>{otherLocale === "hi" ? "हिन्दी (Hindi)" : "English"}</span>
-                <span class="caption font-semibold">Switch</span>
-              </a>
-              <div class="my-1 border-t border-border"></div>
-              <div class="max-h-52 overflow-y-auto space-y-0.5">
-                {
-                  LANGUAGE_LIST.filter((l) => !l.siteAvailable).map((lang) => (
-                    <div class="flex items-center justify-between rounded-sm px-2 py-1 caption text-ink-muted">
-                      <span>{lang.nativeName}</span>
-                      <span class="rounded-pill bg-surface-200 px-2 py-0.5 text-[11px] font-medium text-ink">
-                        {t.nav.comingSoonBadge}
-                      </span>
-                    </div>
-                  ))
-                }
-              </div>
-            </div>
-          </details>
-
-          <a
-            href={APP_URL}
-            class="hidden sm:inline-flex min-h-control-md items-center rounded-pill border border-border-control bg-surface-100 px-4 body-strong text-ink hover:bg-surface-200 transition-colors duration-150"
-          >
-            {t.nav.signIn}
-          </a>
-
-          <a
-            href={localizedPath(locale, "demo")}
-            class="inline-flex min-h-control-md items-center rounded-pill bg-primary px-4 body-strong text-on-primary hover:opacity-90 transition-opacity duration-150"
-          >
-            {t.nav.bookDemo}
-          </a>
-
-          <details class="relative md:hidden">
-            <summary
-              class="list-none cursor-pointer inline-flex min-h-control-md items-center rounded-pill border border-border-control bg-surface-100 px-3 caption font-semibold text-ink"
-              aria-label={t.nav.menuToggle}
-            >
-              {t.nav.menuToggle}
-            </summary>
-            <nav
-              aria-label="Mobile"
-              class="absolute right-0 mt-2 w-56 rounded-md border border-border bg-surface-100 p-2 shadow-2 z-50 flex flex-col gap-1"
-            >
-              {
-                navLinks.map((link) => (
-                  <a
-                    href={link.href}
-                    class="rounded-sm px-3 py-2 body-strong text-ink hover:bg-surface-300"
-                  >
-                    {link.label}
-                  </a>
-                ))
-              }
-              <a
-                href={APP_URL}
-                class="rounded-sm px-3 py-2 body-strong text-ink hover:bg-surface-300"
-              >
-                {t.nav.signIn}
-              </a>
-            </nav>
-          </details>
-        </div>
-      </div>
-    </header>
-
-    <main id="main-content" class="flex-1">
+    <main id="main-content">
       <slot />
     </main>
 
-    <footer data-theme="dark" class="border-t border-border bg-surface-0 text-ink">
-      <div class="mx-auto max-w-content px-space-4 py-space-16 sm:px-space-6">
-        <div class="grid gap-space-8 sm:grid-cols-2 lg:grid-cols-5">
-          <div class="lg:col-span-2">
-            <a href={localizedPath(locale)} class="inline-flex items-center">
-              <img
-                src="/brand/eigen-estate-lockup-white.png"
-                alt={t.brand}
-                width="160"
-                height="28"
-                loading="lazy"
-                decoding="async"
-                class="h-7 w-auto"
-              />
-            </a>
-            <p class="mt-space-4 max-w-sm body text-ink-muted">{t.footer.tagline}</p>
-            <p class="mt-space-3 caption text-ink-muted">{t.footer.draftNote}</p>
-          </div>
-
-          <div>
-            <h2 class="overline text-ink-muted">{t.footer.productHeading}</h2>
-            <ul class="mt-space-3 space-y-2 body">
-              <li><a href={localizedPath(locale, "features")} class="hover:text-brand-marigold">{t.nav.features}</a></li>
-              <li><a href={localizedPath(locale, "pricing")} class="hover:text-brand-marigold">{t.nav.pricing}</a></li>
-              <li><a href={localizedPath(locale, "security")} class="hover:text-brand-marigold">{t.nav.security}</a></li>
-              <li><a href={localizedPath(locale, "demo")} class="hover:text-brand-marigold">{t.nav.bookDemo}</a></li>
-            </ul>
-          </div>
-
-          <div>
-            <h2 class="overline text-ink-muted">{t.footer.solutionsHeading}</h2>
-            <ul class="mt-space-3 space-y-2 body">
-              <li>
-                <a href={localizedPath(locale, "channel-partners")} class="hover:text-brand-marigold">
-                  {t.nav.channelPartners}
-                </a>
-              </li>
-              <li>
-                <a href={localizedPath(locale, "developers")} class="hover:text-brand-marigold">
-                  {t.nav.developers}
-                </a>
-              </li>
-              <li><a href={localizedPath(locale, "about")} class="hover:text-brand-marigold">{t.footer.about}</a></li>
-              <li><a href={localizedPath(locale, "contact")} class="hover:text-brand-marigold">{t.footer.contact}</a></li>
-            </ul>
-          </div>
-
-          <div>
-            <h2 class="overline text-ink-muted">{t.footer.legalHeading}</h2>
-            <ul class="mt-space-3 space-y-2 body">
-              <li>
-                <a href={localizedPath(locale, "legal/privacy")} class="hover:text-brand-marigold">
-                  {t.footer.privacy}
-                </a>
-              </li>
-              <li>
-                <a href={localizedPath(locale, "legal/terms")} class="hover:text-brand-marigold">
-                  {t.footer.terms}
-                </a>
-              </li>
-              <li>
-                <a href={localizedPath(locale, "legal/grievance-officer")} class="hover:text-brand-marigold">
-                  {t.footer.grievance}
-                </a>
-              </li>
-              <li>
-                <a href={localizedPath(locale, "legal/cookies")} class="hover:text-brand-marigold">
-                  {t.footer.cookies}
-                </a>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <div class="mt-space-12 border-t border-border pt-space-6 caption text-ink-muted flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <span>{t.footer.copyright}</span>
-          <span>
-            <a href="/sitemap.xml" class="hover:text-brand-marigold underline">Sitemap</a>
-          </span>
-        </div>
-      </div>
-    </footer>
+    <SiteFooter
+      homeHref={homeHref}
+      tagline={footer.tagline}
+      email={footer.email}
+      columns={footer.columns}
+      copyright={footer.copyright}
+      note={footer.dataNote}
+    />
 
     <script
       src="/widget/eigen-chat.js"

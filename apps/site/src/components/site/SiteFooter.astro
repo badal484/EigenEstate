@@ -1,0 +1,46 @@
+---
+/** The website footer from the approved design. */
+export interface Props {
+  homeHref: string;
+  tagline: string;
+  email: string;
+  columns: Array<{ title: string; links: Array<{ label: string; href: string }> }>;
+  copyright: string;
+  note: string;
+}
+const { homeHref, tagline, email, columns, copyright, note } = Astro.props;
+---
+
+<footer class="ftr cb">
+  <div class="ftr-top">
+    <div class="ftr-brand">
+      <a href={homeHref} class="hdr-logo">
+        <img
+          src="/brand/eigen-estate-lockup-black.png"
+          alt="Eigen Estate"
+          width="148"
+          height="28"
+          loading="lazy"
+          decoding="async"
+        />
+      </a>
+      <p class="ftr-tag">{tagline}</p>
+      <a href={`mailto:${email}`} class="ftr-mail">{email}</a>
+    </div>
+    <div class="ftr-cols">
+      {
+        columns.map((col) => (
+          <div class="ftr-col">
+            <h2 class="label-caps">{col.title}</h2>
+            {col.links.map((lk) => (
+              <a href={lk.href}>{lk.label}</a>
+            ))}
+          </div>
+        ))
+      }
+    </div>
+  </div>
+  <div class="ftr-bottom">
+    <span>{copyright}</span><span>{note}</span>
+  </div>
+</footer>

@@ -1,0 +1,30 @@
+---
+import type { HomeContent } from "../../content/home.types";
+
+export interface Props {
+  languages: HomeContent["languages"];
+}
+const { languages } = Astro.props;
+---
+
+<section id="languages" class="langs" data-theme="dark">
+  <div class="langs-in">
+    <div class="langs-head">
+      <div class="overline">{languages.overline}</div>
+      <h2 class="disp h2 langs-title">{languages.title}</h2>
+      <p class="sec-intro">{languages.body}</p>
+    </div>
+    <ul class="langs-grid">
+      {
+        languages.items.map((l) => (
+          <li class="lang">
+            <div class="disp lang-native" lang={l.lang}>
+              {l.native}
+            </div>
+            <div class="lang-name">{l.name}</div>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>

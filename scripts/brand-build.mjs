@@ -38,6 +38,11 @@ for (const group of [raw.spacing, raw.radius, raw.control, raw.layout]) {
   }
 }
 
+// Website-only sizes from the landing design (apps/site/src/styles/site.css uses them).
+for (const token of raw.site?.tokens ?? []) {
+  lightLines.push(`  --${token.name}: ${token.value};`);
+}
+
 for (const token of raw.shadow.tokens) {
   lightLines.push(`  --${token.name}: ${token.value.light};`);
   darkLines.push(`  --${token.name}: ${token.value.dark};`);

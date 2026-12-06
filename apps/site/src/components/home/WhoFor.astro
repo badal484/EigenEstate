@@ -1,0 +1,47 @@
+---
+import type { HomeContent } from "../../content/home.types";
+
+export interface Props {
+  who: HomeContent["who"];
+}
+const { who } = Astro.props;
+---
+
+<section id="who" class="who">
+  <div class="sec-head sec-head-tight">
+    <div class="overline">{who.overline}</div>
+    <h2 class="disp h2">{who.title}</h2>
+  </div>
+  <div class="who-grid">
+    {
+      who.panels.map((panel) => (
+        <div class={`who-panel who-${panel.tone}`}>
+          <h3 class="disp who-title">{panel.title}</h3>
+          <ul class="ticks">
+            {panel.items.map((item) => (
+              <li>
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke-width="1.8"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12l5 5L20 7" />
+                </svg>
+                {item}
+              </li>
+            ))}
+          </ul>
+          <a
+            href={panel.href}
+            class={`btn btn-md ${panel.tone === "soft" ? "pill-dark" : "pill-line"}`}
+          >
+            {panel.cta}
+          </a>
+        </div>
+      ))
+    }
+  </div>
+</section>

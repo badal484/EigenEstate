@@ -287,18 +287,6 @@ importers:
       '@eigen/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@fontsource/inter':
-        specifier: ^5.2.8
-        version: 5.3.0
-      '@fontsource/jetbrains-mono':
-        specifier: ^5.3.0
-        version: 5.3.0
-      '@fontsource/noto-sans-devanagari':
-        specifier: ^5.2.8
-        version: 5.3.0
-      '@fontsource/outfit':
-        specifier: ^5.3.0
-        version: 5.3.0
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@7.3.8(@types/node@22.20.7)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.15)(yaml@2.9.1))

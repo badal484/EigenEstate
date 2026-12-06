@@ -1,0 +1,2 @@
+These font files are from Google Fonts (Outfit, Inter, JetBrains Mono and the Noto Sans family)
+and are licensed under the SIL Open Font License 1.1: https://openfontlicense.org

@@ -16,6 +16,8 @@ export const hi: SiteCopy = {
     menuToggle: "मेनू",
   },
   footer: {
+    dataNote: "आपका डेटा भारत में रखा जाता है।",
+    email: "badalkumar@eigenestate.com",
     tagline:
       "भारतीय ब्रोकरेज, चैनल पार्टनर्स और डेवलपर्स के लिए बनाया गया AI प्रॉपर्टी एडवाइज़र, रियल एस्टेट CRM और डॉक्यूमेंट इंटेलिजेंस।",
     productHeading: "प्रोडक्ट",

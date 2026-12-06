@@ -1,0 +1,27 @@
+---
+import type { HomeContent } from "../../content/home.types";
+
+export interface Props {
+  faq: HomeContent["faq"];
+}
+const { faq } = Astro.props;
+---
+
+<section class="faq" aria-labelledby="faq-title">
+  <h2 id="faq-title" class="disp faq-title">{faq.title}</h2>
+  <div class="faq-list">
+    {
+      faq.items.map((f) => (
+        <details>
+          <summary>
+            {f.q}
+            <span class="plus" aria-hidden="true">
+              +
+            </span>
+          </summary>
+          <p class="faq-a">{f.a}</p>
+        </details>
+      ))
+    }
+  </div>
+</section>

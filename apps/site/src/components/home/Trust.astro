@@ -1,0 +1,28 @@
+---
+import type { HomeContent } from "../../content/home.types";
+
+export interface Props {
+  trust: HomeContent["trust"];
+}
+const { trust } = Astro.props;
+---
+
+<section id="india" class="india">
+  <div class="india-in">
+    <div class="sec-head">
+      <div class="overline">{trust.overline}</div>
+      <h2 class="disp h2">{trust.title}</h2>
+      <p class="sec-intro">{trust.body}</p>
+    </div>
+    <div class="trust-grid">
+      {
+        trust.items.map((item) => (
+          <div class="trust">
+            <h3 class="disp trust-title">{item.title}</h3>
+            <div class="trust-body">{item.body}</div>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>

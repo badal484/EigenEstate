@@ -1,165 +1,48 @@
 ---
-import { LANGUAGE_LIST } from "../../config/site";
-import { getCopy, localeStaticPaths, localizedPath, type SiteLocale } from "../../i18n";
+/**
+ * The home page, built exactly from the approved design (brand/landing/landing-design.dc.html).
+ * English only (owner's choice, 6 December 2026); /hi sends visitors to /en.
+ */
+import DemoBand from "../../components/home/DemoBand.astro";
+import Faq from "../../components/home/Faq.astro";
+import HearStrip from "../../components/home/HearStrip.astro";
+import Hero from "../../components/home/Hero.astro";
+import Languages from "../../components/home/Languages.astro";
+import Pricing from "../../components/home/Pricing.astro";
+import Showcase from "../../components/home/Showcase.astro";
+import Trust from "../../components/home/Trust.astro";
+import WhoFor from "../../components/home/WhoFor.astro";
+import Workspace from "../../components/home/Workspace.astro";
+import { APP_URL } from "../../config/site";
+import { homeEn as c } from "../../content/home.en";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 
-export const getStaticPaths = localeStaticPaths;
+export function getStaticPaths() {
+  return [{ params: { locale: "en" } }];
+}
 
-const locale = Astro.params.locale as SiteLocale;
-const t = getCopy(locale);
-const h = t.home;
+const demoHref = "/en/demo";
+const signupHref = `${APP_URL}/signup`;
 ---
 
-<BaseLayout locale={locale} slug="" title={h.title} description={h.description}>
-  <section class="hero-glow py-space-16 sm:py-space-24">
-    <div class="mx-auto max-w-content px-space-4 sm:px-space-6">
-      <div class="max-w-content">
-        <span class="inline-flex items-center rounded-pill bg-brand-marigold-soft px-3.5 py-1 caption text-ink">
-          {h.heroBadge}
-        </span>
-        <h1 class="mt-space-5 font-display text-4xl font-semibold tracking-tight text-ink sm:display-xl">
-          {h.heroHeadline}
-        </h1>
-        <p class="mt-space-6 max-w-2xl body-l text-ink-muted">
-          {h.heroSubheadline}
-        </p>
-        <div class="mt-space-8 flex flex-wrap items-center gap-space-4">
-          <a
-            href={localizedPath(locale, "demo")}
-            class="inline-flex min-h-control-lg items-center justify-center rounded-pill bg-primary px-6 body-strong text-on-primary hover:opacity-90 transition-opacity duration-150"
-          >
-            {h.heroCtaPrimary}
-          </a>
-          <a
-            href={localizedPath(locale, "features")}
-            class="inline-flex min-h-control-lg items-center justify-center rounded-pill border border-border-control bg-surface-100 px-6 body-strong text-ink hover:bg-surface-200 transition-colors duration-150"
-          >
-            {h.heroCtaSecondary}
-          </a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="border-t border-border py-space-16 sm:py-space-24">
-    <div class="mx-auto max-w-content px-space-4 sm:px-space-6">
-      <h2 class="font-display text-3xl font-semibold text-ink sm:display-l">{h.problemHeading}</h2>
-      <p class="mt-space-3 max-w-2xl body-l text-ink-muted">{h.problemLead}</p>
-      <div class="mt-space-12 grid gap-space-6 sm:grid-cols-2 lg:grid-cols-4">
-        {
-          h.problems.map((item) => (
-            <div class="rounded-lg border border-border bg-surface-100 p-space-6">
-              <h3 class="heading-3 text-ink">{item.title}</h3>
-              <p class="mt-space-2 body text-ink-muted">{item.body}</p>
-            </div>
-          ))
-        }
-      </div>
-    </div>
-  </section>
-
-  <section class="bg-surface-200 py-space-16 sm:py-space-24">
-    <div class="mx-auto max-w-content px-space-4 sm:px-space-6">
-      <h2 class="font-display text-3xl font-semibold text-ink sm:display-l">{h.stepsHeading}</h2>
-      <div class="mt-space-12 grid gap-space-6 sm:grid-cols-2 lg:grid-cols-4">
-        {
-          h.steps.map((s) => (
-            <div class="rounded-lg border border-border bg-surface-100 p-space-6">
-              <span class="inline-block rounded-pill bg-brand-marigold-soft px-3 py-1 caption font-semibold text-ink">
-                {s.step}
-              </span>
-              <h3 class="mt-space-4 heading-3 text-ink">{s.title}</h3>
-              <p class="mt-space-2 body text-ink-muted">{s.body}</p>
-            </div>
-          ))
-        }
-      </div>
-    </div>
-  </section>
-
-  <section class="py-space-16 sm:py-space-24">
-    <div class="mx-auto max-w-content px-space-4 sm:px-space-6">
-      <h2 class="font-display text-3xl font-semibold text-ink sm:display-l">{h.modulesHeading}</h2>
-      <p class="mt-space-3 max-w-2xl body-l text-ink-muted">{h.modulesLead}</p>
-      <div class="mt-space-12 grid gap-space-6 sm:grid-cols-2 lg:grid-cols-3">
-        {
-          h.modules.map((mod) => (
-            <div class="rounded-lg border border-border bg-surface-100 p-space-6">
-              <h3 class="heading-3 text-ink">{mod.title}</h3>
-              <p class="mt-space-2 body text-ink-muted">{mod.body}</p>
-            </div>
-          ))
-        }
-      </div>
-    </div>
-  </section>
-
-  <section class="border-t border-border bg-surface-200 py-space-16 sm:py-space-24">
-    <div class="mx-auto max-w-content px-space-4 sm:px-space-6">
-      <h2 class="font-display text-3xl font-semibold text-ink sm:display-l">{h.languagesHeading}</h2>
-      <p class="mt-space-3 max-w-content body-l text-ink-muted">{h.languagesLead}</p>
-      <div class="mt-space-8 grid grid-cols-2 gap-space-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-        {
-          LANGUAGE_LIST.map((lang) => (
-            <div class="rounded-md border border-border bg-surface-100 px-space-3 py-space-2">
-              <div class="body-strong text-ink">{lang.nativeName}</div>
-              <div class="caption text-ink-muted">{lang.name}</div>
-            </div>
-          ))
-        }
-      </div>
-    </div>
-  </section>
-
-  <section class="py-space-16 sm:py-space-24">
-    <div class="mx-auto max-w-content px-space-4 sm:px-space-6">
-      <h2 class="font-display text-3xl font-semibold text-ink sm:display-l">{h.safetyHeading}</h2>
-      <p class="mt-space-3 max-w-content body-l text-ink-muted">{h.safetyLead}</p>
-      <div class="mt-space-12 grid gap-space-6 sm:grid-cols-2">
-        {
-          h.safetyPoints.map((pt) => (
-            <div class="rounded-lg border border-border bg-surface-100 p-space-6">
-              <h3 class="heading-3 text-ink">{pt.title}</h3>
-              <p class="mt-space-2 body text-ink-muted">{pt.body}</p>
-            </div>
-          ))
-        }
-      </div>
-    </div>
-  </section>
-
-  <!-- Reserved slots for real customer testimonials & logos (published only with written permission) -->
-  <section class="border-t border-border bg-surface-200 py-space-16 sm:py-space-24" aria-label={h.trustHeading}>
-    <div class="mx-auto max-w-content px-space-4 sm:px-space-6">
-      <h2 class="heading-2 text-ink">{h.trustHeading}</h2>
-      <p class="mt-space-2 max-w-2xl body text-ink-muted">{h.trustNote}</p>
-      <div class="mt-space-6 grid gap-space-4 sm:grid-cols-3">
-        {
-          h.trustSlots.map((slot) => (
-            <div
-              data-slot="testimonial-placeholder"
-              class="flex min-h-24 items-center justify-center rounded-lg border border-dashed border-border-control bg-surface-100 p-space-5 text-center caption text-ink-muted"
-            >
-              {slot}
-            </div>
-          ))
-        }
-      </div>
-    </div>
-  </section>
-
-  <section class="bg-brand-marigold-soft py-space-16 sm:py-space-24">
-    <div class="mx-auto max-w-content px-space-4 text-center sm:px-space-6">
-      <h2 class="font-display text-3xl font-semibold text-ink sm:display-l">{h.ctaHeading}</h2>
-      <p class="mt-space-4 body-l text-ink-muted">{h.ctaBody}</p>
-      <div class="mt-space-8">
-        <a
-          href={localizedPath(locale, "demo")}
-          class="inline-flex min-h-control-lg items-center justify-center rounded-pill bg-primary px-6 body-strong text-on-primary hover:opacity-90 transition-opacity duration-150"
-        >
-          {h.ctaButton}
-        </a>
-      </div>
-    </div>
-  </section>
+<BaseLayout
+  locale="en"
+  slug=""
+  title={c.meta.title}
+  description={c.meta.description}
+  faqSchema={c.faq.items}
+  home
+>
+  <div class="cb">
+  <Hero hero={c.hero} demoHref={demoHref} />
+  <HearStrip hear={c.hear} />
+  <Workspace workspace={c.workspace} />
+  <Showcase showcase={c.showcase} />
+  <Languages languages={c.languages} />
+  <WhoFor who={c.who} />
+  <Trust trust={c.trust} />
+  <Pricing pricing={c.pricing} signupHref={signupHref} demoHref={demoHref} />
+  <Faq faq={c.faq} />
+  <DemoBand demo={c.demo} demoHref={demoHref} />
+  </div>
 </BaseLayout>

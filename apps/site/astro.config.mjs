@@ -5,6 +5,8 @@ export default defineConfig({
   output: "static",
   site: process.env.SITE_URL || "https://eigenestate.in",
   trailingSlash: "never",
+  // The home page is English only (owner's choice); the other pages keep their Hindi versions.
+  redirects: { "/hi": "/en" },
   build: {
     format: "directory",
   },

@@ -1,0 +1,24 @@
+---
+import type { HomeContent } from "../../content/home.types";
+
+export interface Props {
+  demo: HomeContent["demo"];
+  demoHref: string;
+}
+const { demo, demoHref } = Astro.props;
+---
+
+<section id="demo" class="demo">
+  <div class="demo-card" data-theme="dark">
+    <div class="demo-copy">
+      <h2 class="disp h2">{demo.title}</h2>
+      <p class="sec-intro">{demo.body}</p>
+    </div>
+    <div class="demo-actions">
+      <a href={demoHref} class="demo-cta">{demo.cta}</a>
+      <span class="demo-write">
+        {demo.writeTo} <a href={`mailto:${demo.email}`}>{demo.email}</a>
+      </span>
+    </div>
+  </div>
+</section>
