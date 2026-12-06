@@ -3,6 +3,7 @@
 Goal: Thank the caller for visiting, capture honest feedback on the property, address any questions, and agree the next step.
 
 Stages:
+
 1. **opening**: Greet by name, state company and AI assistant disclosure, and thank them for their recent site visit.
 2. **availability_check**: Ask if they have a minute to share feedback.
 3. **discovery**: Ask what they liked or had concerns about (layout, price, location, possession).

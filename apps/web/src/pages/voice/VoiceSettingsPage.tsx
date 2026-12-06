@@ -207,6 +207,45 @@ export function VoiceSettingsPage() {
             value={form.silenceMaxPrompts}
             onChange={(e) => set("silenceMaxPrompts", Number(e.target.value))}
           />
+          <Input
+            type="number"
+            min={0.75}
+            max={1.3}
+            step={0.05}
+            label={t("voice.settings.speechSpeed")}
+            value={form.speechSpeed ?? 1.0}
+            onChange={(e) => set("speechSpeed", Number(e.target.value))}
+          />
+          <Select
+            label={t("voice.settings.speechWarmth")}
+            value={form.speechWarmth ?? "warm"}
+            onChange={(e) => set("speechWarmth", e.target.value as Form["speechWarmth"])}
+            options={[
+              { value: "calm", label: t("voice.settings.warmthCalm") },
+              { value: "warm", label: t("voice.settings.warmthWarm") },
+              { value: "energetic", label: t("voice.settings.warmthEnergetic") },
+            ]}
+          />
+          <Select
+            label={t("voice.settings.vadSensitivity")}
+            value={form.vadSensitivity ?? "normal"}
+            onChange={(e) => set("vadSensitivity", e.target.value as Form["vadSensitivity"])}
+            options={[
+              { value: "low", label: t("voice.settings.vadLow") },
+              { value: "normal", label: t("voice.settings.vadNormal") },
+              { value: "high", label: t("voice.settings.vadHigh") },
+            ]}
+          />
+          <Select
+            label={t("voice.settings.noiseProfile")}
+            value={form.noiseProfile ?? "phone"}
+            onChange={(e) => set("noiseProfile", e.target.value as Form["noiseProfile"])}
+            options={[
+              { value: "quiet", label: t("voice.settings.noiseQuiet") },
+              { value: "phone", label: t("voice.settings.noisePhone") },
+              { value: "noisy", label: t("voice.settings.noiseNoisy") },
+            ]}
+          />
         </div>
       </Card>
 

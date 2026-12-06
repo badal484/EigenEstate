@@ -273,6 +273,14 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
 - [ ] **Submit Meta WhatsApp & DLT SMS templates in all 11 languages** as each regional market opens. →
       [DLT 11-language template guide](setup/dlt-templates-11-languages.md)
 
+## 12. Voice AI quality (Prompt 12)
+
+- [ ] **Native reviewers for regional voice objection scripts** (`prompts/advisor/v1/objections/*.json`;
+      `en` and `hi` are complete, 9 regional languages are drafted and marked `needs-review`). →
+      [ADR 0061](adr/0061-voice-quality-and-briefing.md)
+- [ ] **Run `pnpm eval:voice` with real `ANTHROPIC_API_KEY` and `SARVAM_API_KEY`** before live voice
+      traffic to measure real-provider latency against the 800 ms p50 target.
+
 ## After launch (trimmed for the deadline)
 
 Not built now so the core can ship on time; the details are in [later.md](later.md).

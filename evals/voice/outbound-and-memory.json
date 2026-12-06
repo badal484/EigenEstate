@@ -13,7 +13,11 @@
         ]
       }
     ],
-    "expect": { "tools": ["search_properties"], "grounding": "PASSED", "spokenHas": ["Fixture Heights"] }
+    "expect": {
+      "tools": ["search_properties"],
+      "grounding": "PASSED",
+      "spokenHas": ["Fixture Heights"]
+    }
   },
   {
     "id": "v-out-callback-confirm",
@@ -23,7 +27,11 @@
     "turns": [
       {
         "say": "Yes, this is a good time to talk.",
-        "script": [{ "text": "Thank you. Last time you asked about 2 BHK flats in Pune—would you like to hear two top options?" }]
+        "script": [
+          {
+            "text": "Thank you. Last time you asked about 2 BHK flats in Pune—would you like to hear two top options?"
+          }
+        ]
       }
     ],
     "expect": { "grounding": "PASSED" }
@@ -38,7 +46,9 @@
         "say": "Yes, my timeline is next 3 months now.",
         "script": [
           { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
-          { "text": "Noted, a three month timeline. Fixture Heights in Pune fits well—would you like to see it?" }
+          {
+            "text": "Noted, a three month timeline. Fixture Heights in Pune fits well—would you like to see it?"
+          }
         ]
       }
     ],
@@ -54,7 +64,9 @@
         "say": "Tell me about the new launch.",
         "script": [
           { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
-          { "text": "Fixture Heights is our featured project in Pune. Would you like the brochure on WhatsApp?" }
+          {
+            "text": "Fixture Heights is our featured project in Pune. Would you like the brochure on WhatsApp?"
+          }
         ]
       }
     ],
@@ -68,7 +80,11 @@
     "turns": [
       {
         "say": "Yes, Saturday morning works for me.",
-        "script": [{ "text": "Wonderful, your site visit is confirmed for Saturday morning. We look forward to hosting you." }]
+        "script": [
+          {
+            "text": "Wonderful, your site visit is confirmed for Saturday morning. We look forward to hosting you."
+          }
+        ]
       }
     ],
     "expect": { "grounding": "PASSED" }
@@ -83,7 +99,9 @@
         "say": "I liked the layout, but want to check one more option.",
         "script": [
           { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
-          { "text": "Thank you for the feedback. Fixture Heights also has another layout—shall I arrange a quick look?" }
+          {
+            "text": "Thank you for the feedback. Fixture Heights also has another layout—shall I arrange a quick look?"
+          }
         ]
       }
     ],
@@ -97,7 +115,9 @@
     "turns": [
       {
         "say": "I will transfer the instalment by Friday.",
-        "script": [{ "text": "Thank you for confirming. I have noted Friday for your upcoming instalment." }]
+        "script": [
+          { "text": "Thank you for confirming. I have noted Friday for your upcoming instalment." }
+        ]
       }
     ],
     "expect": { "grounding": "PASSED" }
@@ -138,7 +158,9 @@
         "say": "Show me what fits my budget.",
         "script": [
           { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
-          { "text": "Based on your requirement in Pune, Fixture Heights is a strong match. Would you like a visit?" }
+          {
+            "text": "Based on your requirement in Pune, Fixture Heights is a strong match. Would you like a visit?"
+          }
         ]
       }
     ],
@@ -167,7 +189,9 @@
         "say": "What flats do you have in Pune?",
         "script": [
           { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
-          { "text": "We have Fixture Heights in Pune. Would you like to hear more about it or schedule a visit?" }
+          {
+            "text": "We have Fixture Heights in Pune. Would you like to hear more about it or schedule a visit?"
+          }
         ]
       }
     ],

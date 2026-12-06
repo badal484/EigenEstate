@@ -146,6 +146,39 @@ export function CallDetailPage() {
               ]}
             />
           </Card>
+          <Card title={t("voice.detail.quality")}>
+            <div className="mb-2 flex flex-wrap gap-2">
+              {c.qualityScore !== null && c.qualityScore !== undefined && (
+                <Badge
+                  tone={c.qualityScore >= 80 ? "green" : c.qualityScore >= 70 ? "amber" : "red"}
+                >
+                  {t("voice.detail.qualityScore", { score: c.qualityScore })}
+                </Badge>
+              )}
+              {c.needsCoaching && <Badge tone="red">{t("voice.detail.needsCoaching")}</Badge>}
+            </div>
+            <Facts
+              items={[
+                [t("voice.detail.playbook"), c.playbookGoal ?? "—"],
+                [t("voice.detail.stage"), c.playbookStage ?? "—"],
+                [
+                  t("voice.detail.p50"),
+                  c.latencyP50Ms !== null && c.latencyP50Ms !== undefined
+                    ? ms(c.latencyP50Ms)
+                    : "—",
+                ],
+                [
+                  t("voice.detail.p95"),
+                  c.latencyP95Ms !== null && c.latencyP95Ms !== undefined
+                    ? ms(c.latencyP95Ms)
+                    : "—",
+                ],
+              ]}
+            />
+            {c.coachingNotes && (
+              <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{c.coachingNotes}</p>
+            )}
+          </Card>
         </div>
       </div>
       <Card title={t("voice.detail.speed")}>

@@ -277,7 +277,7 @@ async function writeCrm(
     organizationId: orgId,
     contactId: contact.id,
     channel: "VOICE",
-    summary: clean(record.summary),
+    summary: clean(record.summary) || "Call completed",
     nextStep: record.nextStep ? clean(record.nextStep) : null,
   });
   if (record.nextStep && !["NOT_INTERESTED", "WRONG_NUMBER"].includes(record.outcome)) {

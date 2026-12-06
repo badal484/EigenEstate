@@ -207,7 +207,12 @@ into `main` only when the owner says so.
   - Backups & monitoring: `pnpm backup:db` & `pnpm restore:check` drill, W3C `traceparent`/OTel spans, Prometheus `/platform/metrics`, `/platform/system-health`, PII-scrubbed Sentry adapter, alert thresholds & runbook
   - Performance & Docker: 100k contacts / 1M messages DB benchmark + performance indexes, `k6` load scripts, multi-stage Dockerfiles for api/worker/web/voice-agent, production refusal of fake adapters
   - Translations & accessibility: `scripts/translate-all.ts`, 11-language locale sync, Noto fonts, staff Translation Review page (`/platform/translations`), 11-language glyph & `axe-core` accessibility Playwright tests
-- [ ] Prompt 12: Voice AI quality (branch `phase-12-voice-quality`)
+- [x] **Prompt 12: Voice AI quality** (branch `phase-12-voice-quality`)
+  - Pre-call briefing & cross-channel rolling `relationship_summary` on `Contact`, `doNotAskAgain` tracking, speculative pre-fetch, returning-caller personalized greetings
+  - Versioned call playbooks (8 goals, 8 tracked stages) & 11-language objection library (`en`/`hi` complete, 9 drafted for native review)
+  - Speech naturalness (`prepareSpeakableSentence`, Sarvam speed/warmth/VAD/noise tuning), smart barge-in (ignores backchannels like `haan`/`ji`/`ok`), 67-scenario voice eval suite
+  - Post-call quality scoring (0–100 across 7 dimensions), coaching flags, p50/p95 latency tracking, and Voice Settings / Call Detail UI updates
+- [ ] **Prompt 13: Full test, staging in AWS Mumbai & go-live readiness** (branch `phase-13-launch`)
 - [ ] Prompt 10: Site visits, follow-ups and tasks
 - [ ] Prompt 11: Deals, bookings and commissions
 - [ ] Prompt 12: Channel partner and developer portals

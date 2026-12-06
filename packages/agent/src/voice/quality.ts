@@ -43,11 +43,17 @@ export function scoreCallQuality(input: ScoreCallInput): CallQualityResult {
   // 2. No repeat questions (15)
   const agentText = agentTurns.map((t) => t.text.toLowerCase()).join(" ");
   let repeatPenalty = 0;
-  if (input.doNotAskAgain.includes("budget") && /\b(what is your budget|kitna budget)\b/i.test(agentText)) {
+  if (
+    input.doNotAskAgain.includes("budget") &&
+    /\b(what is your budget|kitna budget)\b/i.test(agentText)
+  ) {
     repeatPenalty += 5;
     notes.push("Re-asked budget even though it was in the pre-call briefing.");
   }
-  if (input.doNotAskAgain.includes("location") && /\b(which (area|location)|kaunsi location)\b/i.test(agentText)) {
+  if (
+    input.doNotAskAgain.includes("location") &&
+    /\b(which (area|location)|kaunsi location)\b/i.test(agentText)
+  ) {
     repeatPenalty += 5;
     notes.push("Re-asked location even though it was already known.");
   }
@@ -60,7 +66,8 @@ export function scoreCallQuality(input: ScoreCallInput): CallQualityResult {
     input.languagesUsed.includes(targetLang) ||
     agentTurns.some((t) => t.locale === targetLang);
   const languageMatch = matchedLang ? 15 : 8;
-  if (!matchedLang) notes.push(`Caller preferred ${targetLang}, but agent stayed in another language.`);
+  if (!matchedLang)
+    notes.push(`Caller preferred ${targetLang}, but agent stayed in another language.`);
 
   // 4. Grounding & accuracy (20)
   const failedGrounding = agentTurns.filter((t) => t.grounding === "FAILED").length;
@@ -69,7 +76,8 @@ export function scoreCallQuality(input: ScoreCallInput): CallQualityResult {
   if (failedGrounding > 0) notes.push(`${failedGrounding} turn(s) failed grounding verification.`);
 
   // 5. Clear next step (15)
-  const clearNextStep = input.nextStep && input.nextStep.trim().length > 0 ? 15 : callerTurns.length === 0 ? 10 : 6;
+  const clearNextStep =
+    input.nextStep && input.nextStep.trim().length > 0 ? 15 : callerTurns.length === 0 ? 10 : 6;
   if (clearNextStep < 10) notes.push("Call ended without a clear agreed next step.");
 
   // 6. Warmth & conciseness (10)

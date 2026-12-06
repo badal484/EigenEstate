@@ -661,7 +661,7 @@ const SQFT_LABEL: Record<string, string> = {
  * `RERA`, `OC`, `EMI`, `sq ft`) and ₹ amounts written in digits so TTS reads them naturally.
  */
 export function prepareSpeakableSentence(text: string, locale: string): string {
-  const sqft = SQFT_LABEL[locale] ?? SQFT_LABEL.en;
+  const sqft = SQFT_LABEL[locale] ?? "square feet";
   let out = text
     .replace(/\b(\d+)\s*BHK\b/gi, "$1 B H K")
     .replace(/\bBHK\b/gi, "B H K")
@@ -670,13 +670,18 @@ export function prepareSpeakableSentence(text: string, locale: string): string {
     .replace(/\bOC\b/g, "O C")
     .replace(/\bCC\b/g, "C C")
     .replace(/\bsq\.?\s*ft\.?\b/gi, sqft);
-  out = out.replace(/₹\s*([\d,]+(?:\.\d+)?)\s*(crore|lakh|cr|L)?/gi, (_m, numStr: string, unit?: string) => {
-    const clean = Number(numStr.replace(/,/g, ""));
-    if (!Number.isFinite(clean)) return _m;
-    const u = unit?.toLowerCase();
-    if (u === "crore" || u === "cr") return speakMoney(String(Math.round(clean * 10_000_000 * 100)), locale);
-    if (u === "lakh" || u === "l") return speakMoney(String(Math.round(clean * 100_000 * 100)), locale);
-    return speakMoney(String(Math.round(clean * 100)), locale);
-  });
+  out = out.replace(
+    /₹\s*([\d,]+(?:\.\d+)?)\s*(crore|lakh|cr|L)?/gi,
+    (_m, numStr: string, unit?: string) => {
+      const clean = Number(numStr.replace(/,/g, ""));
+      if (!Number.isFinite(clean)) return _m;
+      const u = unit?.toLowerCase();
+      if (u === "crore" || u === "cr")
+        return speakMoney(String(Math.round(clean * 10_000_000 * 100)), locale);
+      if (u === "lakh" || u === "l")
+        return speakMoney(String(Math.round(clean * 100_000 * 100)), locale);
+      return speakMoney(String(Math.round(clean * 100)), locale);
+    },
+  );
   return out.replace(/\s+/g, " ").trim();
 }

@@ -561,7 +561,7 @@ describe("Talk to the advisor (text mode)", () => {
 
   it("voice health reports percentiles", async () => {
     const h = expectStatus(await a.viewer.browser.get(api("/voice/health")), 200);
-    expect(h.targets).toEqual({ p50Ms: 1500, p95Ms: 2500 });
+    expect(h.targets).toEqual({ p50Ms: 800, p95Ms: 1200 });
     expect(h.calls).toBeGreaterThan(0);
   });
 });

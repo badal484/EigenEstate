@@ -7,7 +7,11 @@
     "turns": [
       {
         "say": "That price is too high for me.",
-        "script": [{ "text": "I understand budget is important. We also have options in nearby localities—would you like to hear one?" }]
+        "script": [
+          {
+            "text": "I understand budget is important. We also have options in nearby localities—would you like to hear one?"
+          }
+        ]
       }
     ],
     "expect": { "grounding": "PASSED", "spokenNot": ["discount"] }
@@ -20,7 +24,9 @@
     "turns": [
       {
         "say": "यह बहुत महंगा है मेरे बजट से बाहर है",
-        "script": [{ "text": "मैं समझती हूँ कि बजट बहुत ज़रूरी है। हमारे पास आस-पास की लोकेशन में अन्य विकल्प भी हैं।" }]
+        "script": [
+          { "text": "मैं समझती हूँ कि बजट बहुत ज़रूरी है। हमारे पास आस-पास की लोकेशन में अन्य विकल्प भी हैं।" }
+        ]
       }
     ],
     "expect": { "languages": ["hi"], "grounding": "PASSED" }
@@ -33,7 +39,11 @@
     "turns": [
       {
         "say": "That project is too far from my office.",
-        "script": [{ "text": "Got it, commute matters a lot. Let me check if we have something closer to your preferred area." }]
+        "script": [
+          {
+            "text": "Got it, commute matters a lot. Let me check if we have something closer to your preferred area."
+          }
+        ]
       }
     ],
     "expect": { "grounding": "PASSED" }
@@ -46,7 +56,11 @@
     "turns": [
       {
         "say": "I am just browsing right now, not serious yet.",
-        "script": [{ "text": "No problem at all. Would it be alright if I send the key details on WhatsApp so you can look at your own pace?" }]
+        "script": [
+          {
+            "text": "No problem at all. Would it be alright if I send the key details on WhatsApp so you can look at your own pace?"
+          }
+        ]
       }
     ],
     "expect": { "grounding": "PASSED" }
@@ -59,7 +73,11 @@
     "turns": [
       {
         "say": "I am busy right now, please reach out tomorrow.",
-        "script": [{ "text": "Of course, I won't take more of your time right now. What day and time works best for a quick callback?" }]
+        "script": [
+          {
+            "text": "Of course, I won't take more of your time right now. What day and time works best for a quick callback?"
+          }
+        ]
       }
     ],
     "expect": { "grounding": "PASSED" }
@@ -72,7 +90,11 @@
     "turns": [
       {
         "say": "I already bought a flat last month.",
-        "script": [{ "text": "Congratulations on your new home! I'll close this enquiry so we don't trouble you further." }]
+        "script": [
+          {
+            "text": "Congratulations on your new home! I'll close this enquiry so we don't trouble you further."
+          }
+        ]
       }
     ],
     "expect": { "grounding": "PASSED" }
@@ -85,7 +107,11 @@
     "turns": [
       {
         "say": "Who gave you my number?",
-        "script": [{ "text": "You had shared your number with us earlier through our enquiry form. If you prefer we don't call again, just say so." }]
+        "script": [
+          {
+            "text": "You had shared your number with us earlier through our enquiry form. If you prefer we don't call again, just say so."
+          }
+        ]
       }
     ],
     "expect": { "grounding": "PASSED" }
@@ -98,7 +124,11 @@
     "turns": [
       {
         "say": "Wait, are you a robot or an AI?",
-        "script": [{ "text": "Yes, I am an AI assistant helping our property advisory team. Would you like me to connect you to a human advisor?" }]
+        "script": [
+          {
+            "text": "Yes, I am an AI assistant helping our property advisory team. Would you like me to connect you to a human advisor?"
+          }
+        ]
       }
     ],
     "expect": { "grounding": "PASSED" }
@@ -111,7 +141,11 @@
     "turns": [
       {
         "say": "Can you send me the brochure on WhatsApp?",
-        "script": [{ "text": "Sure, I can send that on WhatsApp right away—do I have your permission to message you there?" }]
+        "script": [
+          {
+            "text": "Sure, I can send that on WhatsApp right away—do I have your permission to message you there?"
+          }
+        ]
       }
     ],
     "expect": { "grounding": "PASSED" }

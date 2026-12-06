@@ -7,7 +7,11 @@
     "turns": [
       {
         "say": "There is a water leak in my bathroom ceiling, please log a snag.",
-        "script": [{ "text": "I'm sorry to hear about the leak. Let me verify your details first so I can log this service request right away." }]
+        "script": [
+          {
+            "text": "I'm sorry to hear about the leak. Let me verify your details first so I can log this service request right away."
+          }
+        ]
       }
     ],
     "expect": { "grounding": "PASSED" }
@@ -20,7 +24,11 @@
     "turns": [
       {
         "say": "When is my next instalment due?",
-        "script": [{ "text": "I can check your next payment deadline right away after a quick verification." }]
+        "script": [
+          {
+            "text": "I can check your next payment deadline right away after a quick verification."
+          }
+        ]
       }
     ],
     "expect": { "grounding": "PASSED" }
@@ -33,7 +41,11 @@
     "turns": [
       {
         "say": "What does my sale agreement say about possession grace period?",
-        "script": [{ "text": "Let me verify your identity first so I can check your agreement and give you the exact clause." }]
+        "script": [
+          {
+            "text": "Let me verify your identity first so I can check your agreement and give you the exact clause."
+          }
+        ]
       }
     ],
     "expect": { "grounding": "PASSED" }

@@ -14,7 +14,9 @@ describe("voice playbook & objections", () => {
     expect(goalForCall({ direction: "OUTBOUND", campaignGoal: "PAYMENT_REMINDER" })).toBe(
       "payment_reminder",
     );
-    expect(goalForCall({ direction: "INBOUND", hasOpenServiceRequest: true })).toBe("buyer_service");
+    expect(goalForCall({ direction: "INBOUND", hasOpenServiceRequest: true })).toBe(
+      "buyer_service",
+    );
     expect(loadPlaybookText("inbound_enquiry")).toContain("Inbound Enquiry Playbook");
   });
 

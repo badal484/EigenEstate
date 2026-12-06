@@ -89,7 +89,9 @@ export function loadObjections(
 const OBJECTION_PATTERNS: Array<{ key: ObjectionKey; patterns: RegExp[] }> = [
   {
     key: "already_bought",
-    patterns: [/\b(already bought|bought a flat|purchased|le liya|ghar le liya|booked elsewhere)\b/i],
+    patterns: [
+      /\b(already bought|bought a flat|purchased|le liya|ghar le liya|booked elsewhere)\b/i,
+    ],
   },
   {
     key: "number_source",
@@ -101,7 +103,9 @@ const OBJECTION_PATTERNS: Array<{ key: ObjectionKey; patterns: RegExp[] }> = [
   },
   {
     key: "call_later",
-    patterns: [/\b(call (me )?later|busy right now|baad mein|abhi busy|not a good time|meeting)\b/i],
+    patterns: [
+      /\b(call (me )?later|busy right now|baad mein|abhi busy|not a good time|meeting)\b/i,
+    ],
   },
   {
     key: "send_whatsapp",
@@ -113,7 +117,9 @@ const OBJECTION_PATTERNS: Array<{ key: ObjectionKey; patterns: RegExp[] }> = [
   },
   {
     key: "price_high",
-    patterns: [/\b(too expensive|price is (too )?high|costly|out of budget|mahanga|mehenga|budget se bahar)\b/i],
+    patterns: [
+      /\b(too expensive|price is (too )?high|costly|out of budget|mahanga|mehenga|budget se bahar)\b/i,
+    ],
   },
   {
     key: "too_far",
@@ -141,7 +147,10 @@ export function advancePlaybookStage(input: {
 }): PlaybookStage {
   const { currentStage, direction, callerText, toolsExecuted, hasNextStep } = input;
   const lower = callerText.toLowerCase();
-  if (/\b(bye|thank you|thanks|dhanyavaad|shukriya|alvida|rakhta hoon)\b/i.test(lower) && hasNextStep) {
+  if (
+    /\b(bye|thank you|thanks|dhanyavaad|shukriya|alvida|rakhta hoon)\b/i.test(lower) &&
+    hasNextStep
+  ) {
     return "goodbye";
   }
   if (detectObjection(callerText)) {
@@ -149,12 +158,21 @@ export function advancePlaybookStage(input: {
   }
   if (
     toolsExecuted.some((t) =>
-      ["schedule_site_visit", "reschedule_site_visit", "handoff_to_human", "create_service_request"].includes(t),
+      [
+        "schedule_site_visit",
+        "reschedule_site_visit",
+        "handoff_to_human",
+        "create_service_request",
+      ].includes(t),
     )
   ) {
     return "confirm";
   }
-  if (toolsExecuted.some((t) => ["search_properties", "get_project_details", "get_price_quote"].includes(t))) {
+  if (
+    toolsExecuted.some((t) =>
+      ["search_properties", "get_project_details", "get_price_quote"].includes(t),
+    )
+  ) {
     return currentStage === "recommend" ? "next_step" : "recommend";
   }
   if (currentStage === "opening") {

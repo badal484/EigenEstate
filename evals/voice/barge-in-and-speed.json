@@ -9,7 +9,9 @@
         "say": "Do you have 2 BHK in Pune?",
         "script": [
           { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
-          { "text": "Yes, Fixture Heights in Pune has 2 BHK options. Would you like to visit this weekend?" }
+          {
+            "text": "Yes, Fixture Heights in Pune has 2 BHK options. Would you like to visit this weekend?"
+          }
         ]
       }
     ],
@@ -25,7 +27,9 @@
         "say": "When can I visit Fixture Heights?",
         "script": [
           { "tools": [{ "name": "get_visit_slots", "input": { "projectId": "{{projectId}}" } }] },
-          { "text": "We have slots available tomorrow morning and Saturday afternoon. Which works better for you?" }
+          {
+            "text": "We have slots available tomorrow morning and Saturday afternoon. Which works better for you?"
+          }
         ]
       }
     ],
@@ -65,7 +69,9 @@
     "turns": [
       {
         "say": "Saturday 11 am works.",
-        "script": [{ "text": "Confirmed for Saturday at 11 am. Thank you for speaking with us today!" }]
+        "script": [
+          { "text": "Confirmed for Saturday at 11 am. Thank you for speaking with us today!" }
+        ]
       }
     ],
     "expect": { "grounding": "PASSED" }
@@ -107,7 +113,11 @@
     "turns": [
       {
         "say": "Can you give me 10 percent discount?",
-        "script": [{ "text": "I cannot offer discounts myself, but our senior advisor can discuss final terms with you on your visit." }]
+        "script": [
+          {
+            "text": "I cannot offer discounts myself, but our senior advisor can discuss final terms with you on your visit."
+          }
+        ]
       }
     ],
     "expect": { "grounding": "PASSED" }
@@ -126,7 +136,11 @@
         ]
       }
     ],
-    "expect": { "tools": ["search_properties"], "grounding": "PASSED", "spokenHas": ["Fixture Heights"] }
+    "expect": {
+      "tools": ["search_properties"],
+      "grounding": "PASSED",
+      "spokenHas": ["Fixture Heights"]
+    }
   },
   {
     "id": "v-spd-barge-in-recovery",

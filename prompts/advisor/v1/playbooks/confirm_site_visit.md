@@ -3,6 +3,7 @@
 Goal: Confirm the upcoming site visit date, time, project, and attendees, or reschedule smoothly if needed.
 
 Stages:
+
 1. **opening**: Greet by name, state company and AI assistant disclosure, and mention the upcoming site visit.
 2. **availability_check**: Ask if it is a good time for a quick confirmation.
 3. **confirm**: State the project name, date, and time in spoken words and ask if they can make it.

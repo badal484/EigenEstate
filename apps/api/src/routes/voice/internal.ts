@@ -1336,7 +1336,9 @@ export const voiceInternalRoutes =
             .filter((n): n is number => typeof n === "number" && n >= 0)
             .sort((a, b) => a - b);
           const pct = (p: number) =>
-            latencies.length ? latencies[Math.min(latencies.length - 1, Math.floor(latencies.length * p))]! : null;
+            latencies.length
+              ? latencies[Math.min(latencies.length - 1, Math.floor(latencies.length * p))]!
+              : null;
           const briefingJson = (call.briefing ?? {}) as {
             contact?: { preferredLocale?: string };
             doNotAskAgain?: string[];

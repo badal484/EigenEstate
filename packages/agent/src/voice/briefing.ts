@@ -1,5 +1,5 @@
 import type { TenantTx } from "@eigen/db";
-import { addSpeakable, formatIndianWords } from "@eigen/shared";
+import { addSpeakable, formatIndianWords, money } from "@eigen/shared";
 import { goalForCall, loadPlaybookText, type PlaybookGoal } from "./playbook.ts";
 
 export interface CallBriefing {
@@ -23,7 +23,7 @@ export interface CallBriefing {
   }>;
   openDeals: Array<{ id: string; title: string; stage: string }>;
   upcomingVisits: Array<{ id: string; project: string; scheduledAt: string }>;
-  bookings: Array<{ id: string; unitLabel: string; project: string; status: string }>;
+  bookings: Array<{ id: string; reference: string; status: string }>;
   upcomingDeadlines: Array<{ title: string; dueDate: string; amountMinor: string | null }>;
   openServiceRequests: Array<{ id: string; subject: string; status: string }>;
   consentState: {
@@ -35,10 +35,25 @@ export interface CallBriefing {
   playbookGoal: PlaybookGoal;
   doNotAskAgain: string[];
   prefetched: {
-    matchingProperties: Array<{ name: string; city: string | null; locality: string | null; minPriceSpoken: string | null }>;
+    matchingProperties: Array<{
+      name: string;
+      city: string | null;
+      locality: string | null;
+      minPriceSpoken: string | null;
+    }>;
     nextVisitSlots: Array<{ label: string; date: string }>;
     nextPayment: { title: string; dueDate: string; amountMinor: string | null } | null;
   };
+}
+
+function titleText(title: unknown, locale: string): string {
+  if (typeof title === "string") return title;
+  if (title && typeof title === "object") {
+    const obj = title as Record<string, unknown>;
+    const v = obj[locale] ?? obj.en ?? Object.values(obj)[0];
+    if (typeof v === "string") return v;
+  }
+  return "Payment due";
 }
 
 /**
@@ -89,7 +104,7 @@ export async function buildCallBriefing(
       optedOutAll: true,
       city: true,
       consents: {
-        select: { channel: true, purpose: true, state: true },
+        select: { channel: true, purpose: true, status: true },
         orderBy: { createdAt: "desc" },
         take: 10,
       },
@@ -98,12 +113,8 @@ export async function buildCallBriefing(
           id: true,
           status: true,
           source: true,
-          budgetMinMinor: true,
-          budgetMaxMinor: true,
-          bhk: true,
-          localities: true,
           purpose: true,
-          timeline: true,
+          requirement: true,
         },
         orderBy: { updatedAt: "desc" },
         take: 3,
@@ -127,6 +138,8 @@ export async function buildCallBriefing(
     return buildCallBriefing(tx, { ...input, contactId: null });
   }
 
+  const contactDealIds = contact.deals.map((d) => d.deal.id);
+
   const [pastCalls, pastChats, visits, bookings, serviceRequests, projects] = await Promise.all([
     tx.call.findMany({
       where: { organizationId: input.organizationId, contactId: contact.id, status: "COMPLETED" },
@@ -139,28 +152,17 @@ export async function buildCallBriefing(
     }),
     tx.siteVisit.findMany({
       where: { organizationId: input.organizationId, contactId: contact.id },
-      select: {
-        id: true,
-        scheduledAt: true,
-        status: true,
-        project: { select: { name: true } },
-      },
+      select: { id: true, scheduledAt: true, status: true, projectId: true },
       orderBy: { scheduledAt: "desc" },
       take: 5,
     }),
-    tx.booking.findMany({
-      where: {
-        organizationId: input.organizationId,
-        deal: { contacts: { some: { contactId: contact.id } } },
-      },
-      select: {
-        id: true,
-        status: true,
-        unit: { select: { label: true, project: { select: { name: true } } } },
-        dealId: true,
-      },
-      take: 3,
-    }),
+    contactDealIds.length
+      ? tx.booking.findMany({
+          where: { organizationId: input.organizationId, dealId: { in: contactDealIds } },
+          select: { id: true, reference: true, status: true, dealId: true },
+          take: 3,
+        })
+      : Promise.resolve([]),
     tx.serviceRequest.findMany({
       where: {
         organizationId: input.organizationId,
@@ -171,12 +173,13 @@ export async function buildCallBriefing(
       take: 5,
     }),
     tx.project.findMany({
-      where: { organizationId: input.organizationId, status: "ACTIVE" },
-      select: { name: true, city: true, locality: true },
-      take: 3,
+      where: { organizationId: input.organizationId },
+      select: { id: true, name: true, city: true, locality: true },
+      take: 5,
     }),
   ]);
 
+  const projectNames = new Map(projects.map((p) => [p.id, p.name]));
   const dealIds = bookings.map((b) => b.dealId);
   const deadlines = dealIds.length
     ? await tx.deadline.findMany({
@@ -184,6 +187,7 @@ export async function buildCallBriefing(
           organizationId: input.organizationId,
           dealId: { in: dealIds },
           status: { in: ["UPCOMING", "DUE_SOON", "OVERDUE"] },
+          dueDate: { not: null },
         },
         select: { title: true, dueDate: true, amountMinor: true },
         orderBy: { dueDate: "asc" },
@@ -195,25 +199,30 @@ export async function buildCallBriefing(
   const doNotAskAgain: string[] = ["name"];
   const latestEnq = contact.enquiries[0];
   if (latestEnq) {
+    const reqObj = (latestEnq.requirement ?? {}) as Record<string, unknown>;
     const parts: string[] = [];
-    if (latestEnq.bhk) {
-      parts.push(`${latestEnq.bhk} BHK`);
+    if (typeof reqObj.bhk === "number" || typeof reqObj.bhk === "string") {
+      parts.push(`${reqObj.bhk} BHK`);
       doNotAskAgain.push("bhk");
     }
-    if (latestEnq.localities?.length) {
-      parts.push(`in ${latestEnq.localities.join(", ")}`);
+    if (Array.isArray(reqObj.localities) && reqObj.localities.length) {
+      parts.push(`in ${reqObj.localities.join(", ")}`);
       doNotAskAgain.push("location");
     }
-    if (latestEnq.budgetMaxMinor) {
-      parts.push(`around ${formatIndianWords(latestEnq.budgetMaxMinor)}`);
-      doNotAskAgain.push("budget");
+    if (typeof reqObj.budgetMaxMinor === "string" || typeof reqObj.budgetMaxMinor === "number") {
+      try {
+        parts.push(`around ${formatIndianWords(money(BigInt(reqObj.budgetMaxMinor)))}`);
+        doNotAskAgain.push("budget");
+      } catch {
+        // Ignore malformed budget values.
+      }
     }
     if (latestEnq.purpose) {
       parts.push(`(${latestEnq.purpose.toLowerCase()})`);
       doNotAskAgain.push("purpose");
     }
-    if (latestEnq.timeline) {
-      parts.push(`timeline: ${latestEnq.timeline}`);
+    if (typeof reqObj.timeline === "string" && reqObj.timeline) {
+      parts.push(`timeline: ${reqObj.timeline}`);
       doNotAskAgain.push("timeline");
     }
     if (parts.length) {
@@ -230,16 +239,18 @@ export async function buildCallBriefing(
     hasBooking: bookings.length > 0,
   });
 
-  const voiceConsent = contact.consents.find((c) => c.channel === "VOICE");
-  const nextPayment = deadlines[0]
-    ? {
-        title: deadlines[0].title,
-        dueDate: deadlines[0].dueDate.toISOString().slice(0, 10),
-        amountMinor: deadlines[0].amountMinor ? deadlines[0].amountMinor.toString() : null,
-      }
-    : null;
+  const voiceConsent = contact.consents.find((c) => c.channel === "CALL");
+  const firstDeadline = deadlines[0];
+  const nextPayment =
+    firstDeadline && firstDeadline.dueDate
+      ? {
+          title: titleText(firstDeadline.title, locale),
+          dueDate: firstDeadline.dueDate.toISOString().slice(0, 10),
+          amountMinor: firstDeadline.amountMinor ? firstDeadline.amountMinor.toString() : null,
+        }
+      : null;
 
-  const prefetchedProperties = projects.map((p) => ({
+  const prefetchedProperties = projects.slice(0, 3).map((p) => ({
     name: p.name,
     city: p.city,
     locality: p.locality,
@@ -266,26 +277,27 @@ export async function buildCallBriefing(
       openDeals: contact.deals.map((d) => ({
         id: d.deal.id,
         title: d.deal.title,
-        stage: d.deal.stage,
+        stage: titleText(d.deal.stage.name, "en"),
       })),
       upcomingVisits: visits
         .filter((v) => v.status === "SCHEDULED")
         .map((v) => ({
           id: v.id,
-          project: v.project?.name ?? "Property",
+          project: (v.projectId ? projectNames.get(v.projectId) : null) ?? "Property",
           scheduledAt: v.scheduledAt.toISOString(),
         })),
       bookings: bookings.map((b) => ({
         id: b.id,
-        unitLabel: b.unit.label,
-        project: b.unit.project.name,
+        reference: b.reference,
         status: b.status,
       })),
-      upcomingDeadlines: deadlines.map((d) => ({
-        title: d.title,
-        dueDate: d.dueDate.toISOString().slice(0, 10),
-        amountMinor: d.amountMinor ? d.amountMinor.toString() : null,
-      })),
+      upcomingDeadlines: deadlines
+        .filter((d): d is typeof d & { dueDate: Date } => Boolean(d.dueDate))
+        .map((d) => ({
+          title: titleText(d.title, locale),
+          dueDate: d.dueDate.toISOString().slice(0, 10),
+          amountMinor: d.amountMinor ? d.amountMinor.toString() : null,
+        })),
       openServiceRequests: serviceRequests.map((s) => ({
         id: s.id,
         subject: s.subject,
@@ -294,7 +306,7 @@ export async function buildCallBriefing(
       consentState: {
         optedOutAll: contact.optedOutAll,
         voiceServiceAllowed: !contact.optedOutAll,
-        voiceMarketingAllowed: !contact.optedOutAll && voiceConsent?.state !== "WITHDRAWN",
+        voiceMarketingAllowed: !contact.optedOutAll && voiceConsent?.status !== "WITHDRAWN",
       },
       campaignGoal: input.campaignGoal ?? null,
       playbookGoal,
@@ -338,7 +350,7 @@ export function formatBriefingForPrompt(briefing: CallBriefing): string {
   }
   if (briefing.bookings.length) {
     lines.push(
-      `Bookings: ${briefing.bookings.map((b) => `${b.project} ${b.unitLabel} (${b.status})`).join("; ")}`,
+      `Bookings: ${briefing.bookings.map((b) => `${b.reference} (${b.status})`).join("; ")}`,
     );
   }
   if (briefing.upcomingDeadlines.length) {
