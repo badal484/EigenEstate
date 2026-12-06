@@ -1,0 +1,15 @@
+environment              = "production"
+app_domain               = "app.eigenestate.example.com"
+alert_email              = "ops@eigenestate.example.com"
+monthly_budget_usd       = 250
+rds_instance_class       = "db.t4g.small"
+rds_allocated_storage_gb = 50
+rds_multi_az             = true
+api_cpu                  = 512
+api_memory               = 1024
+api_min_count            = 2
+api_max_count            = 6
+worker_cpu               = 512
+worker_memory            = 1024
+voice_cpu                = 512
+voice_memory             = 1024

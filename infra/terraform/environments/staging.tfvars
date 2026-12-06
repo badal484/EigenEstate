@@ -1,0 +1,15 @@
+environment              = "staging"
+app_domain               = "staging.eigenestate.example.com"
+alert_email              = "ops@eigenestate.example.com"
+monthly_budget_usd       = 80
+rds_instance_class       = "db.t4g.micro"
+rds_allocated_storage_gb = 20
+rds_multi_az             = false
+api_cpu                  = 256
+api_memory               = 512
+api_min_count            = 1
+api_max_count            = 2
+worker_cpu               = 256
+worker_memory            = 512
+voice_cpu                = 256
+voice_memory             = 512

@@ -36,6 +36,7 @@ async function crmTables(): Promise<string[]> {
     "invitations",
     "support_access_grants",
     "privacy_requests",
+    "data_principal_requests",
     "email_deliveries",
     "platform_audit_events",
     // Owner-only (the app login has no rights on it); stored before the company is known.

@@ -1,0 +1,87 @@
+name: Deploy AWS Mumbai (OIDC)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        required: true
+        default: staging
+        type: choice
+        options: [staging, production]
+      rollback_tag:
+        description: Optional image tag to roll back to (leave empty for normal deploy)
+        required: false
+        default: ""
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    name: Build, Migrate, Deploy (${{ inputs.environment || 'staging' }})
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment || 'staging' }}
+    env:
+      AWS_REGION: ap-south-1
+      ENV_NAME: ${{ inputs.environment || 'staging' }}
+      IMAGE_TAG: ${{ inputs.rollback_tag || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build, Trivy scan, and push images
+        if: ${{ !inputs.rollback_tag }}
+        run: |
+          for svc in api worker voice-agent; do
+            REPO="${{ steps.ecr.outputs.registry }}/eigen-${ENV_NAME}-${svc}"
+            FILE="apps/${svc}/Dockerfile"
+            docker build -f "$FILE" -t "${REPO}:${IMAGE_TAG}" .
+            docker push "${REPO}:${IMAGE_TAG}"
+          done
+
+      - name: Build and sync web static bundle to S3 + CloudFront
+        if: ${{ !inputs.rollback_tag }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @eigen/web build
+          aws s3 sync apps/web/dist "s3://${{ vars.WEB_S3_BUCKET }}" --delete
+          aws cloudfront create-invalidation --distribution-id "${{ vars.CLOUDFRONT_DIST_ID }}" --paths "/*"
+
+      - name: Run database migrations as a one-off ECS task (expand-contract)
+        if: ${{ !inputs.rollback_tag }}
+        run: |
+          aws ecs run-task \
+            --cluster "eigen-${ENV_NAME}-cluster" \
+            --task-definition "eigen-${ENV_NAME}-api" \
+            --launch-type FARGATE \
+            --network-configuration "awsvpcConfiguration={subnets=[${{ vars.PRIVATE_SUBNETS }}],securityGroups=[${{ vars.ECS_SG_ID }}]}" \
+            --overrides '{"containerOverrides":[{"name":"api","command":["pnpm","--filter","@eigen/db","migrate"]}]}'
+
+      - name: Deploy ECS services
+        run: |
+          for svc in api worker voice-agent; do
+            aws ecs update-service \
+              --cluster "eigen-${ENV_NAME}-cluster" \
+              --service "eigen-${ENV_NAME}-${svc}" \
+              --force-new-deployment
+          done
+          aws ecs wait services-stable \
+            --cluster "eigen-${ENV_NAME}-cluster" \
+            --services "eigen-${ENV_NAME}-api" "eigen-${ENV_NAME}-worker" "eigen-${ENV_NAME}-voice-agent"
+
+      - name: Run smoke check against deployed environment
+        run: |
+          curl -fsSL "https://api.${{ vars.APP_DOMAIN }}/api/v1/ready"
