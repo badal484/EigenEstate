@@ -148,24 +148,24 @@ export function emailFromText(input: {
     .filter(Boolean);
   const linkify = (s: string) =>
     escapeHtml(s)
-      .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#0f766e">$1</a>')
+      .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#c2410c">$1</a>')
       .replace(/\n/g, "<br>");
   const footerHtml = [
     input.footer ? escapeHtml(input.footer) : "",
     input.unsubscribe
-      ? `<a href="${escapeHtml(input.unsubscribe.url)}" style="color:#78716c">${escapeHtml(input.unsubscribe.label)}</a>`
+      ? `<a href="${escapeHtml(input.unsubscribe.url)}" style="color:#5c5a55">${escapeHtml(input.unsubscribe.label)}</a>`
       : "",
   ]
     .filter(Boolean)
     .join("<br>");
   const html = `<!doctype html>
 <html lang="${input.locale}">
-<head><meta charset="utf-8"><title>${escapeHtml(input.subject)}</title></head>
-<body style="margin:0;padding:24px;background:#f5f5f4;font-family:Arial,Helvetica,sans-serif;color:#1c1917;line-height:1.5">
-<div style="max-width:560px;margin:0 auto;background:#ffffff;padding:32px;border-radius:8px">
-<p style="margin:0 0 24px;font-weight:bold;color:#0f766e">${escapeHtml(input.companyName)}</p>
+<head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><title>${escapeHtml(input.subject)}</title></head>
+<body style="margin:0;padding:24px;background:#fafaf8;font-family:Inter,system-ui,-apple-system,sans-serif;color:#0b0b0c;line-height:1.55">
+<div style="max-width:560px;margin:0 auto;background:#ffffff;padding:32px;border:1px solid #e4e2dd;border-radius:16px">
+<p style="margin:0 0 24px;font-weight:700;font-size:16px;color:#0b0b0c">${escapeHtml(input.companyName)}</p>
 ${paragraphs.map((p) => `<p style="margin:0 0 16px">${linkify(p)}</p>`).join("\n")}
-${footerHtml ? `<hr style="border:none;border-top:1px solid #e7e5e4;margin:24px 0">\n<p style="margin:0;font-size:12px;color:#78716c">${footerHtml}</p>` : ""}
+${footerHtml ? `<hr style="border:none;border-top:1px solid #e4e2dd;margin:24px 0">\n<p style="margin:0;font-size:12px;color:#5c5a55">${footerHtml}</p>` : ""}
 </div>
 </body>
 </html>`;

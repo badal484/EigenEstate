@@ -44,22 +44,22 @@ export function renderEmail(
   const p = (s: string) => `<p style="margin:0 0 16px">${escapeHtml(s)}</p>`;
   const button =
     link && t.button
-      ? `<p style="margin:24px 0"><a href="${escapeHtml(link)}" style="background:#0f766e;color:#ffffff;padding:12px 20px;border-radius:6px;text-decoration:none;display:inline-block">${escapeHtml(t.button)}</a></p>
-<p style="margin:0 0 16px;font-size:13px;color:#555555">${escapeHtml(link)}</p>`
+      ? `<p style="margin:24px 0"><a href="${escapeHtml(link)}" style="background:#0b0b0c;color:#ffffff;padding:12px 24px;border-radius:9999px;font-weight:600;text-decoration:none;display:inline-block">${escapeHtml(t.button)}</a></p>
+<p style="margin:0 0 16px;font-size:13px;color:#5c5a55">${escapeHtml(link)}</p>`
       : "";
   const html = `<!doctype html>
 <html lang="${locale}">
-<head><meta charset="utf-8"><title>${escapeHtml(subject)}</title></head>
-<body style="margin:0;padding:24px;background:#f5f5f4;font-family:Arial,Helvetica,sans-serif;color:#1c1917;line-height:1.5">
-<div style="max-width:560px;margin:0 auto;background:#ffffff;padding:32px;border-radius:8px">
-<p style="margin:0 0 24px;font-weight:bold;color:#0f766e">Eigen Estate</p>
-<h1 style="font-size:20px;margin:0 0 16px">${escapeHtml(heading)}</h1>
+<head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><title>${escapeHtml(subject)}</title></head>
+<body style="margin:0;padding:24px;background:#fafaf8;font-family:Inter,system-ui,-apple-system,sans-serif;color:#0b0b0c;line-height:1.55">
+<div style="max-width:560px;margin:0 auto;background:#ffffff;padding:32px;border:1px solid #e4e2dd;border-radius:16px">
+<p style="margin:0 0 24px;font-weight:700;font-size:16px;color:#0b0b0c">Eigen Estate</p>
+<h1 style="font-size:20px;margin:0 0 16px;color:#0b0b0c">${escapeHtml(heading)}</h1>
 ${p(greeting)}
 ${body.map(p).join("\n")}
 ${button}
-${note ? `<p style="margin:0 0 16px;font-size:13px;color:#555555">${escapeHtml(note)}</p>` : ""}
-<hr style="border:none;border-top:1px solid #e7e5e4;margin:24px 0">
-<p style="margin:0;font-size:12px;color:#78716c">${escapeHtml(footer)}</p>
+${note ? `<p style="margin:0 0 16px;font-size:13px;color:#5c5a55">${escapeHtml(note)}</p>` : ""}
+<hr style="border:none;border-top:1px solid #e4e2dd;margin:24px 0">
+<p style="margin:0;font-size:12px;color:#5c5a55">${escapeHtml(footer)}</p>
 </div>
 </body>
 </html>`;

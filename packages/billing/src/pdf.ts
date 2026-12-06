@@ -1,5 +1,26 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { PDFDocument, type PDFFont, type PDFPage, rgb, StandardFonts } from "pdf-lib";
 import { INDIAN_STATES } from "@eigen/shared";
+
+let cachedLockup: Uint8Array | null | undefined;
+function loadBrandLockup(): Uint8Array | null {
+  if (cachedLockup !== undefined) return cachedLockup;
+  try {
+    cachedLockup = readFileSync(
+      resolve(process.cwd(), "brand/logos/eigen-estate-lockup-black.png"),
+    );
+  } catch {
+    try {
+      cachedLockup = readFileSync(
+        resolve(import.meta.dirname, "../../../brand/logos/eigen-estate-lockup-black.png"),
+      );
+    } catch {
+      cachedLockup = null;
+    }
+  }
+  return cachedLockup;
+}
 
 /**
  * The GST tax invoice (or credit note) as a PDF: English, with an optional Hindi label line
@@ -81,9 +102,17 @@ export async function renderInvoicePdf(input: InvoicePdfInput): Promise<Uint8Arr
   const right = 547;
   let y = 790;
   const text = (p: PDFPage, s: string, x: number, yy: number, size = 10, f: PDFFont = font) =>
-    p.drawText(latin(s), { x, y: yy, size, font: f, color: rgb(0.1, 0.1, 0.1) });
+    p.drawText(latin(s), { x, y: yy, size, font: f, color: rgb(0.043, 0.043, 0.047) });
   const rightText = (s: string, x: number, yy: number, size = 10, f: PDFFont = font) =>
     text(page, s, x - f.widthOfTextAtSize(latin(s), size), yy, size, f);
+
+  const lockupBytes = loadBrandLockup();
+  if (lockupBytes) {
+    const lockupImg = await doc.embedPng(lockupBytes);
+    const dims = lockupImg.scaleToFit(140, 22);
+    page.drawImage(lockupImg, { x: left, y: y - 4, width: dims.width, height: dims.height });
+    y -= 30;
+  }
 
   text(page, input.kind === "INVOICE" ? "TAX INVOICE" : "CREDIT NOTE", left, y, 18, bold);
   rightText(input.paid ? "PAID" : "", right, y, 14, bold);

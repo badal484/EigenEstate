@@ -1,36 +1,24 @@
 @import "tailwindcss";
+@import "@fontsource/outfit/latin-400.css";
+@import "@fontsource/outfit/latin-500.css";
+@import "@fontsource/outfit/latin-600.css";
+@import "@fontsource/outfit/latin-700.css";
 @import "@fontsource/inter/latin-400.css";
 @import "@fontsource/inter/latin-500.css";
 @import "@fontsource/inter/latin-600.css";
 @import "@fontsource/inter/latin-700.css";
+@import "@fontsource/jetbrains-mono/latin-400.css";
+@import "@fontsource/jetbrains-mono/latin-500.css";
 @import "@fontsource/noto-sans-devanagari/devanagari-400.css";
 @import "@fontsource/noto-sans-devanagari/devanagari-600.css";
 @import "@fontsource/noto-sans-devanagari/devanagari-700.css";
+@import "@eigen/ui/theme.css";
 
-@theme {
-  --font-sans: "Inter", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
-  --color-brand-50: #f0fdfa;
-  --color-brand-100: #ccfbf1;
-  --color-brand-500: #14b8a6;
-  --color-brand-600: #0d9488;
-  --color-brand-700: #0f766e;
-  --color-brand-800: #115e59;
-  --color-brand-900: #134e4a;
-}
-
-@layer base {
-  html {
-    scroll-behavior: smooth;
-    font-family: var(--font-sans);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  * {
-    animation: none !important;
-    transition: none !important;
-  }
+.hero-glow {
+  background: radial-gradient(
+    ellipse 85% 65% at 85% 15%,
+    color-mix(in srgb, var(--brand-peach) 45%, transparent),
+    color-mix(in srgb, var(--brand-sand) 55%, transparent) 45%,
+    var(--surface-0) 80%
+  );
 }

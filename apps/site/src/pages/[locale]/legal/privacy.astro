@@ -15,15 +15,15 @@ const t = getCopy(locale);
   title={t.legal.privacyTitle}
   description={t.legal.draftBanner}
 >
-  <article class="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-    <div class="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm font-medium text-amber-950">
+  <article class="mx-auto max-w-content px-4 py-12 sm:px-6">
+    <div class="rounded-lg border border-warning/30 bg-warning-soft p-4 text-sm font-medium text-warning">
       {t.legal.draftBanner} (version {LEGAL_VERSIONS.privacy})
     </div>
 
     {
       locale === "hi" ? (
-        <div class="mt-8 space-y-4 text-sm leading-relaxed text-slate-700">
-          <h1 class="text-3xl font-bold text-slate-900">गोपनीयता सूचना: ड्राफ़्ट ({LEGAL_VERSIONS.privacy})</h1>
+        <div class="mt-8 space-y-4 text-sm leading-relaxed text-ink-muted">
+          <h1 class="text-3xl font-bold text-ink">गोपनीयता सूचना: ड्राफ़्ट ({LEGAL_VERSIONS.privacy})</h1>
           <p><strong>हम क्या एकत्र करते हैं:</strong> आपका नाम, ईमेल पता, भाषा, कंपनी विवरण और सुरक्षा जानकारी (साइन-इन समय, डिवाइस और IP पता)।</p>
           <p><strong>क्यों:</strong> आपका खाता और कंपनी का वर्कस्पेस चलाने, उसे सुरक्षित रखने और सेवा ईमेल भेजने के लिए।</p>
           <p><strong>सहमति:</strong> साइन-अप और डेमो अनुरोध पर हम यह दर्ज करते हैं कि आपने किस संस्करण को और कब स्वीकार किया।</p>
@@ -32,8 +32,8 @@ const t = getCopy(locale);
           <p><strong>संपर्क:</strong> लॉन्च से पहले यहाँ शिकायत अधिकारी और संपर्क पता प्रकाशित किया जाएगा।</p>
         </div>
       ) : (
-        <div class="mt-8 space-y-4 text-sm leading-relaxed text-slate-700">
-          <h1 class="text-3xl font-bold text-slate-900">Privacy Notice: DRAFT ({LEGAL_VERSIONS.privacy})</h1>
+        <div class="mt-8 space-y-4 text-sm leading-relaxed text-ink-muted">
+          <h1 class="text-3xl font-bold text-ink">Privacy Notice: DRAFT ({LEGAL_VERSIONS.privacy})</h1>
           <p><strong>What we collect.</strong> Your name, email address, language, company details, and security information (sign-in times, approximate device and IP address) to keep your account safe.</p>
           <p><strong>Why.</strong> To run your account and your company's workspace, to keep it secure, and to send service emails (confirmations, invitations, security alerts).</p>
           <p><strong>Consent.</strong> At sign-up and demo submission we record which version of this notice and of the Terms you accepted, and when.</p>

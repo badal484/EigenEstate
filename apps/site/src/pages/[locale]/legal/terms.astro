@@ -15,15 +15,15 @@ const t = getCopy(locale);
   title={t.legal.termsTitle}
   description={t.legal.draftBanner}
 >
-  <article class="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-    <div class="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm font-medium text-amber-950">
+  <article class="mx-auto max-w-content px-4 py-12 sm:px-6">
+    <div class="rounded-lg border border-warning/30 bg-warning-soft p-4 text-sm font-medium text-warning">
       {t.legal.draftBanner} (version {LEGAL_VERSIONS.terms})
     </div>
 
     {
       locale === "hi" ? (
-        <div class="mt-8 space-y-4 text-sm leading-relaxed text-slate-700">
-          <h1 class="text-3xl font-bold text-slate-900">सेवा की शर्तें: ड्राफ़्ट ({LEGAL_VERSIONS.terms})</h1>
+        <div class="mt-8 space-y-4 text-sm leading-relaxed text-ink-muted">
+          <h1 class="text-3xl font-bold text-ink">सेवा की शर्तें: ड्राफ़्ट ({LEGAL_VERSIONS.terms})</h1>
           <ol class="list-decimal pl-5 space-y-2">
             <li><strong>हम कौन हैं:</strong> Eigen Estate भारत में रियल एस्टेट व्यवसायों के लिए सॉफ्टवेयर प्रदान करता है।</li>
             <li><strong>आपका खाता:</strong> अपना पासवर्ड और दो-चरणीय कोड निजी रखें।</li>
@@ -35,8 +35,8 @@ const t = getCopy(locale);
           </ol>
         </div>
       ) : (
-        <div class="mt-8 space-y-4 text-sm leading-relaxed text-slate-700">
-          <h1 class="text-3xl font-bold text-slate-900">Terms of Service: DRAFT ({LEGAL_VERSIONS.terms})</h1>
+        <div class="mt-8 space-y-4 text-sm leading-relaxed text-ink-muted">
+          <h1 class="text-3xl font-bold text-ink">Terms of Service: DRAFT ({LEGAL_VERSIONS.terms})</h1>
           <ol class="list-decimal pl-5 space-y-2">
             <li><strong>Who we are.</strong> Eigen Estate provides software for real estate businesses in India.</li>
             <li><strong>Your account.</strong> Keep your password and two-step codes private. You are responsible for what happens under your account.</li>

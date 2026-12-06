@@ -41,7 +41,7 @@ const organizationSchema = {
   "@type": "Organization",
   name: "Eigen Estate",
   url: SITE_URL,
-  logo: `${SITE_URL}/logo.png`,
+  logo: `${SITE_URL}/brand/eigen-estate-lockup-black.png`,
   areaServed: "IN",
 };
 
@@ -81,7 +81,9 @@ const faqJsonLd =
     <title>{title}</title>
     <meta name="description" content={description} />
     {noindex ? <meta name="robots" content="noindex,nofollow" /> : null}
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="alternate" hreflang="en" href={enUrl} />
     <link rel="alternate" hreflang="hi" href={hiUrl} />
@@ -103,42 +105,38 @@ const faqJsonLd =
     <script type="application/ld+json" set:html={JSON.stringify(organizationSchema)} />
     <script type="application/ld+json" set:html={JSON.stringify(softwareSchema)} />
     {faqJsonLd ? <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} /> : null}
-    {
-      ANALYTICS_SCRIPT_URL ? (
-        <script defer src={ANALYTICS_SCRIPT_URL} />
-      ) : null
-    }
+    {ANALYTICS_SCRIPT_URL ? <script defer src={ANALYTICS_SCRIPT_URL} /> : null}
   </head>
-  <body class="min-h-screen bg-white text-slate-900 antialiased flex flex-col">
+  <body class="min-h-screen bg-surface-0 text-ink antialiased flex flex-col">
     <a
       href="#main-content"
-      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-brand-700 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-pill focus:bg-primary focus:px-4 focus:py-2 focus:caption focus:font-semibold focus:text-on-primary focus:shadow-2"
     >
       {t.skipToContent}
     </a>
 
-    <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+    <header class="sticky top-0 z-40 border-b border-border bg-surface-0/95 backdrop-blur">
+      <div class="mx-auto flex max-w-content items-center justify-between gap-space-4 px-space-4 py-space-3 sm:px-space-6">
         <a
           href={localizedPath(locale)}
-          class="flex shrink-0 items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 rounded-md"
+          class="flex shrink-0 items-center rounded-md focus:outline-none focus-visible:outline-2 focus-visible:outline-focus-ring"
         >
           <img
-            src="/logo.png"
+            src="/brand/eigen-estate-lockup-black.png"
             alt={t.brand}
-            width="179"
-            height="32"
+            width="160"
+            height="28"
             decoding="async"
-            class="h-7 w-auto sm:h-8"
+            class="h-7 w-auto"
           />
         </a>
 
-        <nav aria-label="Primary" class="hidden items-center gap-5 md:flex">
+        <nav aria-label="Primary" class="hidden items-center gap-space-6 md:flex">
           {
             navLinks.map((link) => (
               <a
                 href={link.href}
-                class="text-sm font-medium text-slate-700 hover:text-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 rounded px-1 py-0.5"
+                class="body font-medium text-ink-muted hover:text-brand-marigold rounded px-1 py-0.5 transition-colors duration-150"
               >
                 {link.label}
               </a>
@@ -146,34 +144,34 @@ const faqJsonLd =
           }
         </nav>
 
-        <div class="flex items-center gap-2 sm:gap-3">
+        <div class="flex items-center gap-space-2 sm:gap-space-3">
           <details class="relative">
             <summary
-              class="list-none cursor-pointer rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
+              class="list-none cursor-pointer inline-flex min-h-control-md items-center rounded-pill border border-border-control bg-surface-100 px-3 caption font-semibold text-ink hover:bg-surface-200"
               aria-label={t.nav.languageLabel}
               data-testid="language-switcher-toggle"
             >
               {locale === "en" ? "EN / हिन्दी" : "हिन्दी / EN"}
             </summary>
-            <div class="absolute right-0 mt-2 w-56 rounded-lg border border-slate-200 bg-white p-2 shadow-lg z-50">
-              <div class="mb-1 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-slate-600">
+            <div class="absolute right-0 mt-2 w-56 rounded-md border border-border bg-surface-100 p-2 shadow-2 z-50">
+              <div class="mb-1 px-2 py-1 overline text-ink-muted">
                 {t.nav.languageLabel}
               </div>
               <a
                 href={localizedPath(otherLocale, slug)}
                 data-testid={`switch-lang-${otherLocale}`}
-                class="flex items-center justify-between rounded-md px-2 py-1.5 text-sm font-medium text-brand-700 hover:bg-brand-50"
+                class="flex items-center justify-between rounded-sm px-2 py-1.5 body-strong text-brand-marigold hover:bg-brand-marigold-soft"
               >
                 <span>{otherLocale === "hi" ? "हिन्दी (Hindi)" : "English"}</span>
-                <span class="text-xs font-semibold">Switch</span>
+                <span class="caption font-semibold">Switch</span>
               </a>
-              <div class="my-1 border-t border-slate-100"></div>
+              <div class="my-1 border-t border-border"></div>
               <div class="max-h-52 overflow-y-auto space-y-0.5">
                 {
                   LANGUAGE_LIST.filter((l) => !l.siteAvailable).map((lang) => (
-                    <div class="flex items-center justify-between rounded px-2 py-1 text-xs text-slate-600">
+                    <div class="flex items-center justify-between rounded-sm px-2 py-1 caption text-ink-muted">
                       <span>{lang.nativeName}</span>
-                      <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-700">
+                      <span class="rounded-pill bg-surface-200 px-2 py-0.5 text-[11px] font-medium text-ink">
                         {t.nav.comingSoonBadge}
                       </span>
                     </div>
@@ -185,34 +183,34 @@ const faqJsonLd =
 
           <a
             href={APP_URL}
-            class="hidden sm:inline-flex rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
+            class="hidden sm:inline-flex min-h-control-md items-center rounded-pill border border-border-control bg-surface-100 px-4 body-strong text-ink hover:bg-surface-200 transition-colors duration-150"
           >
             {t.nav.signIn}
           </a>
 
           <a
             href={localizedPath(locale, "demo")}
-            class="inline-flex rounded-md bg-brand-700 px-3.5 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2"
+            class="inline-flex min-h-control-md items-center rounded-pill bg-primary px-4 body-strong text-on-primary hover:opacity-90 transition-opacity duration-150"
           >
             {t.nav.bookDemo}
           </a>
 
           <details class="relative md:hidden">
             <summary
-              class="list-none cursor-pointer rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-800"
+              class="list-none cursor-pointer inline-flex min-h-control-md items-center rounded-pill border border-border-control bg-surface-100 px-3 caption font-semibold text-ink"
               aria-label={t.nav.menuToggle}
             >
               {t.nav.menuToggle}
             </summary>
             <nav
               aria-label="Mobile"
-              class="absolute right-0 mt-2 w-56 rounded-lg border border-slate-200 bg-white p-2 shadow-lg z-50 flex flex-col gap-1"
+              class="absolute right-0 mt-2 w-56 rounded-md border border-border bg-surface-100 p-2 shadow-2 z-50 flex flex-col gap-1"
             >
               {
                 navLinks.map((link) => (
                   <a
                     href={link.href}
-                    class="rounded-md px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50"
+                    class="rounded-sm px-3 py-2 body-strong text-ink hover:bg-surface-300"
                   >
                     {link.label}
                   </a>
@@ -220,7 +218,7 @@ const faqJsonLd =
               }
               <a
                 href={APP_URL}
-                class="rounded-md px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50"
+                class="rounded-sm px-3 py-2 body-strong text-ink hover:bg-surface-300"
               >
                 {t.nav.signIn}
               </a>
@@ -234,79 +232,73 @@ const faqJsonLd =
       <slot />
     </main>
 
-    <footer class="border-t border-slate-200 bg-slate-50 text-slate-700">
-      <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <div class="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
+    <footer data-theme="dark" class="border-t border-border bg-surface-0 text-ink">
+      <div class="mx-auto max-w-content px-space-4 py-space-16 sm:px-space-6">
+        <div class="grid gap-space-8 sm:grid-cols-2 lg:grid-cols-5">
           <div class="lg:col-span-2">
             <a href={localizedPath(locale)} class="inline-flex items-center">
               <img
-                src="/logo.png"
+                src="/brand/eigen-estate-lockup-white.png"
                 alt={t.brand}
-                width="156"
+                width="160"
                 height="28"
                 loading="lazy"
                 decoding="async"
                 class="h-7 w-auto"
               />
             </a>
-            <p class="mt-3 max-w-sm text-sm leading-relaxed text-slate-700">{t.footer.tagline}</p>
-            <p class="mt-3 text-xs leading-relaxed text-slate-600">{t.footer.draftNote}</p>
+            <p class="mt-space-4 max-w-sm body text-ink-muted">{t.footer.tagline}</p>
+            <p class="mt-space-3 caption text-ink-muted">{t.footer.draftNote}</p>
           </div>
 
           <div>
-            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-900">
-              {t.footer.productHeading}
-            </h2>
-            <ul class="mt-3 space-y-2 text-sm">
-              <li><a href={localizedPath(locale, "features")} class="hover:text-brand-700">{t.nav.features}</a></li>
-              <li><a href={localizedPath(locale, "pricing")} class="hover:text-brand-700">{t.nav.pricing}</a></li>
-              <li><a href={localizedPath(locale, "security")} class="hover:text-brand-700">{t.nav.security}</a></li>
-              <li><a href={localizedPath(locale, "demo")} class="hover:text-brand-700">{t.nav.bookDemo}</a></li>
+            <h2 class="overline text-ink-muted">{t.footer.productHeading}</h2>
+            <ul class="mt-space-3 space-y-2 body">
+              <li><a href={localizedPath(locale, "features")} class="hover:text-brand-marigold">{t.nav.features}</a></li>
+              <li><a href={localizedPath(locale, "pricing")} class="hover:text-brand-marigold">{t.nav.pricing}</a></li>
+              <li><a href={localizedPath(locale, "security")} class="hover:text-brand-marigold">{t.nav.security}</a></li>
+              <li><a href={localizedPath(locale, "demo")} class="hover:text-brand-marigold">{t.nav.bookDemo}</a></li>
             </ul>
           </div>
 
           <div>
-            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-900">
-              {t.footer.solutionsHeading}
-            </h2>
-            <ul class="mt-3 space-y-2 text-sm">
+            <h2 class="overline text-ink-muted">{t.footer.solutionsHeading}</h2>
+            <ul class="mt-space-3 space-y-2 body">
               <li>
-                <a href={localizedPath(locale, "channel-partners")} class="hover:text-brand-700">
+                <a href={localizedPath(locale, "channel-partners")} class="hover:text-brand-marigold">
                   {t.nav.channelPartners}
                 </a>
               </li>
               <li>
-                <a href={localizedPath(locale, "developers")} class="hover:text-brand-700">
+                <a href={localizedPath(locale, "developers")} class="hover:text-brand-marigold">
                   {t.nav.developers}
                 </a>
               </li>
-              <li><a href={localizedPath(locale, "about")} class="hover:text-brand-700">{t.footer.about}</a></li>
-              <li><a href={localizedPath(locale, "contact")} class="hover:text-brand-700">{t.footer.contact}</a></li>
+              <li><a href={localizedPath(locale, "about")} class="hover:text-brand-marigold">{t.footer.about}</a></li>
+              <li><a href={localizedPath(locale, "contact")} class="hover:text-brand-marigold">{t.footer.contact}</a></li>
             </ul>
           </div>
 
           <div>
-            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-900">
-              {t.footer.legalHeading}
-            </h2>
-            <ul class="mt-3 space-y-2 text-sm">
+            <h2 class="overline text-ink-muted">{t.footer.legalHeading}</h2>
+            <ul class="mt-space-3 space-y-2 body">
               <li>
-                <a href={localizedPath(locale, "legal/privacy")} class="hover:text-brand-700">
+                <a href={localizedPath(locale, "legal/privacy")} class="hover:text-brand-marigold">
                   {t.footer.privacy}
                 </a>
               </li>
               <li>
-                <a href={localizedPath(locale, "legal/terms")} class="hover:text-brand-700">
+                <a href={localizedPath(locale, "legal/terms")} class="hover:text-brand-marigold">
                   {t.footer.terms}
                 </a>
               </li>
               <li>
-                <a href={localizedPath(locale, "legal/grievance-officer")} class="hover:text-brand-700">
+                <a href={localizedPath(locale, "legal/grievance-officer")} class="hover:text-brand-marigold">
                   {t.footer.grievance}
                 </a>
               </li>
               <li>
-                <a href={localizedPath(locale, "legal/cookies")} class="hover:text-brand-700">
+                <a href={localizedPath(locale, "legal/cookies")} class="hover:text-brand-marigold">
                   {t.footer.cookies}
                 </a>
               </li>
@@ -314,10 +306,10 @@ const faqJsonLd =
           </div>
         </div>
 
-        <div class="mt-10 border-t border-slate-200 pt-6 text-xs text-slate-600 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div class="mt-space-12 border-t border-border pt-space-6 caption text-ink-muted flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <span>{t.footer.copyright}</span>
           <span>
-            <a href="/sitemap.xml" class="hover:text-brand-700 underline">Sitemap</a>
+            <a href="/sitemap.xml" class="hover:text-brand-marigold underline">Sitemap</a>
           </span>
         </div>
       </div>
