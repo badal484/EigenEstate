@@ -185,7 +185,8 @@ export function AppLayout() {
         ) : null}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-space-3 border-b border-border bg-surface-100/95 px-space-4 backdrop-blur">
+          {/* No backdrop blur here: it would trap the Help panel and menus (position: fixed) inside the 56px bar. */}
+          <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-space-3 border-b border-border bg-surface-100 px-space-4">
             <div className="flex min-w-0 items-center gap-space-2">
               <Button
                 variant="ghost"

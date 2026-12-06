@@ -207,7 +207,8 @@ export function HelpButton() {
           role="dialog"
           aria-modal="false"
           aria-label={t("support.help.title")}
-          className="fixed inset-y-0 right-0 z-40 flex w-full max-w-md flex-col gap-4 overflow-y-auto border-l border-border bg-surface-100 p-4 shadow-xl "
+          data-testid="help-panel"
+          className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col gap-4 overflow-y-auto border-l border-border bg-surface-100 p-4 shadow-xl "
         >
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold">{t("support.help.title")}</h2>
