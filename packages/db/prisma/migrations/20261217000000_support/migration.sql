@@ -749,6 +749,16 @@ CREATE FUNCTION support_tickets_due(p_now timestamptz, p_close_before timestampt
     LIMIT p_limit
   $$;
 
+-- Ticket attachments waiting for the virus scan (worker).
+CREATE FUNCTION support_attachments_pending(p_limit integer)
+  RETURNS TABLE (organization_id uuid, id uuid)
+  LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+    SELECT a.organization_id, a.id FROM support_attachments a
+     WHERE a.status = 'PENDING_SCAN' AND a.storage_key IS NOT NULL
+     ORDER BY a.created_at LIMIT p_limit
+  $$;
+GRANT EXECUTE ON FUNCTION support_attachments_pending(integer) TO eigen_app;
+
 CREATE FUNCTION service_requests_due(p_now timestamptz, p_limit integer)
   RETURNS TABLE (organization_id uuid, id uuid)
   LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$

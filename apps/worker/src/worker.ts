@@ -42,6 +42,21 @@ import {
   runBillingDays,
   runBillingTick,
 } from "./billing.ts";
+import {
+  runAttachmentScan,
+  runNightlyStats,
+  runSupportClock,
+  runSupportHealth,
+  runWeeklyReports,
+  SUPPORT_CLOCK_MS,
+  SUPPORT_HEALTH_MS,
+  SUPPORT_NIGHTLY_CRON,
+  SUPPORT_NIGHTLY_QUEUE,
+  SUPPORT_SCAN_MS,
+  type SupportWorkerDeps,
+  WEEKLY_REPORT_CRON,
+  WEEKLY_REPORT_QUEUE,
+} from "./support.ts";
 
 /** New uploads are picked up within a few seconds. */
 const DOCUMENT_TICK_MS = 3000;
@@ -66,6 +81,16 @@ export interface Worker {
   billingNow(): ReturnType<typeof runBillingTick>;
   /** The nightly billing look (trial end, renewals, reminders, restriction) now. */
   billingDayNow(now?: Date): Promise<number>;
+  /** Ticket and service request clocks now. */
+  supportClockNow(now?: Date): Promise<number>;
+  /** Health alerts for every company now. */
+  supportHealthNow(now?: Date): ReturnType<typeof runSupportHealth>;
+  /** Scans waiting ticket attachments now. */
+  attachmentScanNow(): Promise<number>;
+  /** Stores yesterday's dashboard numbers now. */
+  nightlyStatsNow(now?: Date): Promise<number>;
+  /** Sends the Monday report now. */
+  weeklyReportsNow(now?: Date): Promise<number>;
   stop(): Promise<void>;
 }
 
@@ -114,6 +139,16 @@ export async function startWorker(deps: {
     encryption: notify.encryption,
     logger: logger.child({ module: "billing" }),
   };
+  const support: SupportWorkerDeps = {
+    db,
+    hub: hubOptions(notify),
+    appBaseUrl: env.APP_BASE_URL,
+    platform: notify.platform,
+    store: documents.store,
+    scanner: documents.scanner,
+    encryption: notify.encryption,
+    logger: logger.child({ module: "support" }),
+  };
   const registry =
     deps.registry ??
     createHandlerRegistry({
@@ -124,6 +159,7 @@ export async function startWorker(deps: {
       voice,
       campaigns,
       billing,
+      support,
     });
 
   if (await ensureJobSchema(env.DATABASE_URL)) logger.info("job queue tables installed");
@@ -142,6 +178,8 @@ export async function startWorker(deps: {
   await boss.createQueue(CRM_TICK_QUEUE);
   await boss.createQueue(DEADLINE_QUEUE);
   await boss.createQueue(BILLING_DAY_QUEUE);
+  await boss.createQueue(SUPPORT_NIGHTLY_QUEUE);
+  await boss.createQueue(WEEKLY_REPORT_QUEUE);
 
   await boss.work<DispatchJobData>(
     OUTBOX_QUEUE,
@@ -185,6 +223,16 @@ export async function startWorker(deps: {
     logger.info({ companies: done }, "billing day finished");
   });
   await boss.schedule(BILLING_DAY_QUEUE, BILLING_DAY_CRON, {}, { tz: "Asia/Kolkata" });
+  await boss.work(SUPPORT_NIGHTLY_QUEUE, async () => {
+    const rows = await runNightlyStats(support);
+    logger.info({ rows }, "dashboard numbers stored");
+  });
+  await boss.schedule(SUPPORT_NIGHTLY_QUEUE, SUPPORT_NIGHTLY_CRON, {}, { tz: "Asia/Kolkata" });
+  await boss.work(WEEKLY_REPORT_QUEUE, async () => {
+    const sent = await runWeeklyReports(support);
+    logger.info({ sent }, "weekly reports sent");
+  });
+  await boss.schedule(WEEKLY_REPORT_QUEUE, WEEKLY_REPORT_CRON, {}, { tz: "Asia/Kolkata" });
   // 02:30 Asia/Kolkata by default.
   await boss.schedule(RECONCILE_QUEUE, env.RECONCILE_CRON, {}, { tz: env.RECONCILE_TZ });
 
@@ -252,6 +300,20 @@ export async function startWorker(deps: {
             .then(billingNow)
             .catch((err) => logger.error({ err }, "billing tick failed"));
         }, BILLING_WEBHOOK_TICK_MS);
+  // Support: clocks every minute, health every 10 minutes, attachment scans every few seconds.
+  const supportTimers: NodeJS.Timeout[] = [];
+  let supporting: Promise<unknown> = Promise.resolve();
+  const every = (ms: number, label: string, fn: () => Promise<unknown>) => {
+    if (deps.pollOutbox === false) return;
+    supportTimers.push(
+      setInterval(() => {
+        supporting = supporting.then(fn).catch((err) => logger.error({ err }, `${label} failed`));
+      }, ms),
+    );
+  };
+  every(SUPPORT_CLOCK_MS, "support clock", () => runSupportClock(support));
+  every(SUPPORT_HEALTH_MS, "health alerts", () => runSupportHealth(support));
+  every(SUPPORT_SCAN_MS, "attachment scan", () => runAttachmentScan(support));
   let relaying: Promise<unknown> = Promise.resolve();
   const timer =
     deps.pollOutbox === false
@@ -278,6 +340,11 @@ export async function startWorker(deps: {
     deadlinesNow: (now?: Date) => runDeadlineTick(db, logger, now),
     billingNow,
     billingDayNow: (now?: Date) => runBillingDays(billing, now),
+    supportClockNow: (now?: Date) => runSupportClock(support, now),
+    supportHealthNow: (now?: Date) => runSupportHealth(support, now),
+    attachmentScanNow: () => runAttachmentScan(support),
+    nightlyStatsNow: (now?: Date) => runNightlyStats(support, now),
+    weeklyReportsNow: (now?: Date) => runWeeklyReports(support, now),
     async stop() {
       if (timer) clearInterval(timer);
       if (notifyTimer) clearInterval(notifyTimer);
@@ -286,6 +353,7 @@ export async function startWorker(deps: {
       if (campaignTimer) clearInterval(campaignTimer);
       if (documentTimer) clearInterval(documentTimer);
       if (billingTimer) clearInterval(billingTimer);
+      for (const t of supportTimers) clearInterval(t);
       await relaying;
       await ticking;
       await advising;
@@ -293,6 +361,7 @@ export async function startWorker(deps: {
       await campaigning;
       await documenting;
       await billingWork;
+      await supporting;
       // Lets running jobs finish (up to 30s) before closing.
       await boss.stop({ graceful: true, wait: true, timeout: 30_000 });
       logger.info("worker stopped");
