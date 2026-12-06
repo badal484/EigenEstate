@@ -16,13 +16,11 @@ import { ThemeProvider } from "./lib/theme.tsx";
 import { ProfilePage } from "./pages/account/ProfilePage.tsx";
 import { SessionsPage } from "./pages/account/SessionsPage.tsx";
 import { TwoStepSetupPage } from "./pages/account/TwoStepSetupPage.tsx";
-import { ForgotPasswordPage } from "./pages/auth/ForgotPasswordPage.tsx";
+import { FakeGooglePage } from "./pages/auth/FakeGooglePage.tsx";
 import { InvitePage } from "./pages/auth/InvitePage.tsx";
 import { LoginPage } from "./pages/auth/LoginPage.tsx";
-import { ResetPasswordPage } from "./pages/auth/ResetPasswordPage.tsx";
 import { SignupPage } from "./pages/auth/SignupPage.tsx";
 import { TwoStepPage } from "./pages/auth/TwoStepPage.tsx";
-import { VerifyEmailPage } from "./pages/auth/VerifyEmailPage.tsx";
 import { HomePage } from "./pages/HomePage.tsx";
 import { DevUiPage } from "./pages/DevUiPage.tsx";
 import { NotFoundPage } from "./pages/NotFoundPage.tsx";
@@ -218,13 +216,12 @@ export const routes = [
         children: [
           { path: "/login", element: <LoginPage /> },
           { path: "/signup", element: <SignupPage /> },
-          { path: "/forgot-password", element: <ForgotPasswordPage /> },
         ],
       },
       // These work whether or not someone is signed in.
       { path: "/two-step", element: <TwoStepPage /> },
-      { path: "/reset-password", element: <ResetPasswordPage /> },
-      { path: "/verify-email", element: <VerifyEmailPage /> },
+      // Development and tests only: the FAKE Google account chooser (refuses when Google is real).
+      { path: "/fake-google", element: <FakeGooglePage /> },
       { path: "/invite", element: <InvitePage /> },
       { path: "/unsubscribe", element: <UnsubscribePage /> },
     ],

@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App.tsx";
+import { googleNavigation } from "../components/auth/GoogleSignIn.tsx";
 import { fakeApi, healthy, organization, sessionFor, unauthenticated } from "../test/fake-api.ts";
 
 const renderApp = (path = "/") =>
@@ -22,70 +23,39 @@ describe("signed out", () => {
     expect(await screen.findByRole("heading", { name: "Log in" })).toBeInTheDocument();
   });
 
-  it("logs in, sending the CSRF header, then shows the home page", async () => {
-    let signedIn = false;
-    const calls = fakeApi({
-      "GET /auth/session": () => (signedIn ? { status: 200, body: sessionFor() } : unauthenticated),
-      "GET /auth/csrf": { status: 200, body: { csrfToken: "csrf-test-token" } },
-      "POST /auth/login": () => {
-        signedIn = true;
-        return { status: 200, body: { status: "SIGNED_IN" } };
-      },
-      "GET /organization": { status: 200, body: organization },
-      "GET /health": healthy,
-    });
-    renderApp("/login");
-    await userEvent.type(
-      await screen.findByLabelText("Email address"),
-      "owner@asha-realty.example.com",
+  it("logs in with Google: the button leaves for the API's Google start page", async () => {
+    const go = vi.spyOn(googleNavigation, "go").mockImplementation(() => undefined);
+    fakeApi({ "GET /auth/session": unauthenticated });
+    renderApp("/login?next=%2Fteam");
+    expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: "Continue with Google" }));
+    expect(go).toHaveBeenCalledWith("/api/v1/auth/google/start?intent=login&next=%2Fteam");
+    go.mockRestore();
+  });
+
+  it("explains why the last Google sign-in did not finish", async () => {
+    fakeApi({ "GET /auth/session": unauthenticated });
+    renderApp("/signup?error=NO_ACCOUNT");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "There is no account for this Google account yet.",
     );
-    await userEvent.type(screen.getByLabelText("Password"), "Sunlit-Courtyard-2026");
-    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
-    expect(await screen.findByRole("heading", { name: "Welcome, Asha Owner" })).toBeInTheDocument();
-    expect(await screen.findByText("Connect WhatsApp")).toBeInTheDocument();
-    expect(await screen.findByText("API is running")).toBeInTheDocument();
-    const login = calls.find((c) => c.method === "POST" && c.path === "/auth/login")!;
-    expect(login.headers.get("x-csrf-token")).toBe("csrf-test-token");
-    expect(login.body).toEqual({
-      email: "owner@asha-realty.example.com",
-      password: "Sunlit-Courtyard-2026",
-    });
   });
 
-  it("shows the API's error message when login fails", async () => {
-    fakeApi({
-      "GET /auth/session": unauthenticated,
-      "GET /auth/csrf": { status: 200, body: { csrfToken: "x" } },
-      "POST /auth/login": {
-        status: 401,
-        body: {
-          error: {
-            code: "INVALID_CREDENTIALS",
-            message: "Incorrect email or password.",
-            requestId: "r",
-          },
-        },
-      },
-    });
-    renderApp("/login");
-    await userEvent.type(await screen.findByLabelText("Email address"), "a@example.com");
-    await userEvent.type(screen.getByLabelText("Password"), "whatever-123");
-    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Incorrect email or password.");
-  });
-
-  it("sign-up shows password strength and problems, and needs the terms", async () => {
+  it("sign-up needs the terms before going to Google, and sends the tick along", async () => {
+    const go = vi.spyOn(googleNavigation, "go").mockImplementation(() => undefined);
     fakeApi({ "GET /auth/session": unauthenticated });
     renderApp("/signup");
-    await userEvent.type(await screen.findByLabelText("Full name"), "Meera Shah");
-    await userEvent.type(screen.getByLabelText("Password"), "meera12");
-    expect(screen.getByText(/Use at least 10 characters/)).toBeInTheDocument();
-    expect(screen.getByText(/Do not use your name/)).toBeInTheDocument();
-    await userEvent.clear(screen.getByLabelText("Password"));
-    await userEvent.type(screen.getByLabelText("Password"), "Copper-Lantern-Harbour-88");
-    expect(screen.getByText("Strength: strong")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Create account" }));
+    const button = await screen.findByRole("button", { name: "Sign up with Google" });
+    await userEvent.click(button);
     expect(await screen.findByRole("alert")).toHaveTextContent("Please accept the Terms");
+    expect(go).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("checkbox"));
+    await userEvent.click(button);
+    const url = new URL(go.mock.calls[0]![0], "http://web");
+    expect(url.pathname).toBe("/api/v1/auth/google/start");
+    expect(url.searchParams.get("intent")).toBe("signup");
+    expect(url.searchParams.get("terms")).toBe("accepted");
+    go.mockRestore();
   });
 
   it("the login page works in Hindi", async () => {
@@ -132,18 +102,6 @@ describe("signed in", () => {
     await userEvent.click(screen.getByRole("button", { name: "Create company" }));
     expect(await screen.findByText(/This GSTIN is not valid/)).toBeInTheDocument();
     expect(calls.some((c) => c.path === "/organizations")).toBe(false);
-  });
-
-  it("asks unverified people to confirm their email before creating a company", async () => {
-    fakeApi({
-      "GET /auth/session": {
-        status: 200,
-        body: sessionFor({ org: null, user: { emailVerified: false } }),
-      },
-    });
-    renderApp("/");
-    expect(await screen.findByText(/We sent a confirmation link/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Send the link again" })).toBeInTheDocument();
   });
 
   it("shows a clear message for a suspended company", async () => {

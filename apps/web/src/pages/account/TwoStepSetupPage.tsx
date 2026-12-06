@@ -42,7 +42,7 @@ export function TwoStepSetupPage() {
   const [setup, setSetup] = useState<Setup | null>(null);
   const [code, setCode] = useState("");
   const [codes, setCodes] = useState<string[] | null>(null);
-  const [password, setPassword] = useState("");
+  const [disableCode, setDisableCode] = useState("");
   const start = useAction(async () => setSetup(await api.post<Setup>("/account/two-step/setup")));
   const enable = useAction(async () => {
     const res = await api.post<{ recoveryCodes: string[] }>("/account/two-step/enable", { code });
@@ -59,8 +59,8 @@ export function TwoStepSetupPage() {
     setCode("");
   });
   const disable = useAction(async () => {
-    await api.post("/account/two-step/disable", { password });
-    setPassword("");
+    await api.post("/account/two-step/disable", { code: disableCode });
+    setDisableCode("");
     setCodes(null);
     await refresh();
   });
@@ -151,12 +151,11 @@ export function TwoStepSetupPage() {
             <form onSubmit={submit(disable.run)} className="flex flex-col gap-3">
               {disable.error && <Alert tone="error">{disable.error}</Alert>}
               <Input
-                label={t("auth.fields.password")}
-                type="password"
-                autoComplete="current-password"
+                label={t("twoStep.setup.code")}
+                autoComplete="one-time-code"
                 required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                value={disableCode}
+                onChange={(e) => setDisableCode(e.target.value)}
               />
               <div>
                 <Button type="submit" variant="danger" loading={disable.busy}>

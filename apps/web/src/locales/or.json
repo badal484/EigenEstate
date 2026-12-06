@@ -134,24 +134,20 @@
     "fields": {
       "name": "Full name",
       "email": "Email address",
-      "password": "Password",
       "language": "Language"
     },
-    "backToLogin": "Back to log in",
     "linkMissing": "This link is incomplete. Open the link from your email again.",
     "login": {
       "title": "Log in",
-      "submit": "Log in",
-      "forgot": "Forgot your password?",
       "noAccount": "New to Eigen Estate?",
-      "signup": "Create an account"
+      "signup": "Create an account",
+      "intro": "Use your Google account. We never see or store a password."
     },
     "signup": {
       "title": "Create your account",
-      "intro": "Free to start. You can create your company after confirming your email.",
+      "intro": "Free to start. Accept the terms below, then continue with your Google account.",
       "accept": "I accept the <terms>Terms of Service</terms> and the <privacy>Privacy Notice</privacy>.",
       "mustAccept": "Please accept the Terms of Service and the Privacy Notice to continue.",
-      "submit": "Create account",
       "haveAccount": "Already have an account?",
       "login": "Log in"
     },
@@ -162,51 +158,33 @@
       "hint": "Lost your phone? Enter one of your recovery codes instead.",
       "submit": "Continue"
     },
-    "forgot": {
-      "title": "Reset your password",
-      "intro": "Enter your email and we will send you a link to choose a new password.",
-      "submit": "Send reset link",
-      "sent": "If an account exists for this email, a reset link is on its way. It works for 1 hour."
+    "google": {
+      "continue": "Continue with Google",
+      "signUp": "Sign up with Google",
+      "problems": {
+        "SIGN_IN_EXPIRED": "The sign-in took too long or was opened in another tab. Please try again.",
+        "GOOGLE_CANCELLED": "Google sign-in was cancelled.",
+        "GOOGLE_FAILED": "Google could not confirm who you are. Please try again.",
+        "EMAIL_NOT_VERIFIED": "Google has not confirmed this email address yet. Confirm it with Google, then try again.",
+        "NO_ACCOUNT": "There is no account for this Google account yet. Create one below.",
+        "TERMS_REQUIRED": "Please accept the Terms of Service and the Privacy Notice to continue.",
+        "GOOGLE_ACCOUNT_MISMATCH": "This email address is already linked to a different Google account. Sign in with that one.",
+        "ACCOUNT_DISABLED": "This account has been switched off. Contact support."
+      }
     },
-    "reset": {
-      "title": "Choose a new password",
-      "intro": "After this, you will be logged out on other devices.",
-      "newPassword": "New password",
-      "submit": "Save new password",
-      "done": "Your password has been changed. You can log in now."
-    },
-    "verify": {
-      "title": "Confirm your email",
-      "done": "Thank you, your email address is confirmed.",
-      "continue": "Continue to Eigen Estate"
-    }
-  },
-  "password": {
-    "label": "Password",
-    "hint": "At least 10 characters. A few unrelated words make a strong, memorable password.",
-    "strengthLabel": "Strength: {{level}}",
-    "strength": {
-      "0": "too weak",
-      "1": "weak",
-      "2": "fair",
-      "3": "good",
-      "4": "strong"
-    },
-    "problems": {
-      "TOO_SHORT": "Use at least 10 characters.",
-      "TOO_LONG": "Use at most 128 characters.",
-      "TOO_COMMON": "This password is too common.",
-      "CONTAINS_PERSONAL_INFO": "Do not use your name or email in the password."
+    "fakeGoogle": {
+      "title": "Test Google sign-in",
+      "intro": "For local development and tests only. Type any email to sign in as that person.",
+      "submit": "Sign in",
+      "off": "Test sign-in is switched off. Use Google sign-in."
     }
   },
   "invite": {
     "title": "Join {{company}}",
     "intro": "You have been invited to join {{company}} on Eigen Estate as {{role}}.",
     "accept": "Accept invitation",
-    "acceptAndCreate": "Create account and join",
     "createAccount": "Create your account for {{email}} to join.",
     "loginFirst": "An account for {{email}} already exists. Log in with it to accept.",
-    "login": "Log in to accept",
     "wrongAccount": "This invitation is for {{email}}. Log out and log in with that account to accept it.",
     "status": {
       "EXPIRED": "This invitation has expired. Ask for a new one.",
@@ -215,11 +193,6 @@
       "COMPANY_SUSPENDED": "This company's account is suspended.",
       "PENDING": "This invitation is waiting to be accepted."
     }
-  },
-  "verifyNotice": {
-    "body": "We sent a confirmation link to {{email}}. Open it to confirm your email; then you can create your company.",
-    "resend": "Send the link again",
-    "sent": "A new link is on its way."
   },
   "onboarding": {
     "title": "Set up your company",
@@ -377,24 +350,17 @@
       "title": "Transfer ownership",
       "intro": "The new owner gets full control. You will become an administrator.",
       "to": "New owner",
-      "password": "Your password",
       "code": "Code from your authenticator app",
       "submit": "Transfer ownership",
       "done": "Ownership transferred. You are now an administrator.",
-      "noCandidates": "Add another active member first."
+      "noCandidates": "Add another active member first.",
+      "signInAgain": "For safety, sign in with Google again just before handing over ownership."
     }
   },
   "account": {
     "title": "My account",
     "profile": {
       "title": "Profile and language"
-    },
-    "password": {
-      "title": "Change password",
-      "current": "Current password",
-      "new": "New password",
-      "submit": "Change password",
-      "done": "Password changed. Your other sessions have been logged out."
     },
     "sessions": {
       "title": "My sessions",

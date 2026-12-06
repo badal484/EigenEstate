@@ -1,7 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type Locale, type PasswordProblem, SUPPORTED_LOCALES } from "@eigen/shared";
-import { PasswordField } from "../../components/auth/PasswordField.tsx";
+import { type Locale, SUPPORTED_LOCALES } from "@eigen/shared";
 import { Alert, Button, Card, Input, PageHeader, Select } from "../../components/ui/index.ts";
 import { i18n } from "../../i18n/index.ts";
 import { api } from "../../lib/api.ts";
@@ -51,56 +50,6 @@ function ProfileForm() {
   );
 }
 
-function PasswordForm() {
-  const { t } = useTranslation();
-  const { session } = useSession();
-  const [current, setCurrent] = useState("");
-  const [next, setNext] = useState("");
-  const [saved, setSaved] = useState(false);
-  const action = useAction(async () => {
-    await api.post("/account/password", { currentPassword: current, newPassword: next });
-    setSaved(true);
-    setCurrent("");
-    setNext("");
-  });
-  const serverProblems =
-    action.errorCode === "PASSWORD_REJECTED"
-      ? (action.details as { problems?: PasswordProblem[] } | null)?.problems
-      : undefined;
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    setSaved(false);
-    void action.run();
-  };
-  return (
-    <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-      {action.error && <Alert tone="error">{action.error}</Alert>}
-      {saved && <Alert tone="success">{t("account.password.done")}</Alert>}
-      <Input
-        label={t("account.password.current")}
-        type="password"
-        autoComplete="current-password"
-        required
-        value={current}
-        onChange={(e) => setCurrent(e.target.value)}
-      />
-      <PasswordField
-        value={next}
-        onChange={setNext}
-        email={session?.user.email}
-        name={session?.user.name}
-        serverProblems={serverProblems}
-        label={t("account.password.new")}
-      />
-      <div>
-        <Button type="submit" loading={action.busy}>
-          {t("account.password.submit")}
-        </Button>
-      </div>
-    </form>
-  );
-}
-
 export function ProfilePage() {
   const { t } = useTranslation();
   return (
@@ -108,9 +57,6 @@ export function ProfilePage() {
       <PageHeader title={t("account.title")} />
       <Card title={t("account.profile.title")}>
         <ProfileForm />
-      </Card>
-      <Card title={t("account.password.title")}>
-        <PasswordForm />
       </Card>
     </div>
   );

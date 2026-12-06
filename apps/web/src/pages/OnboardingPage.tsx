@@ -154,9 +154,7 @@ export function OnboardingPage() {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
       <PageHeader title={t("onboarding.title")} intro={t("onboarding.intro")} />
-      {!session.user.emailVerified && !org ? (
-        <VerifyEmailNotice />
-      ) : !canManage ? (
+      {!canManage ? (
         <Alert tone="info">{t("onboarding.waitForOwner")}</Alert>
       ) : (
         <>
@@ -177,36 +175,5 @@ export function OnboardingPage() {
         </>
       )}
     </div>
-  );
-}
-
-/** Shown until the email address is confirmed. */
-export function VerifyEmailNotice() {
-  const { t } = useTranslation();
-  const { session } = useSession();
-  const [sent, setSent] = useState(false);
-  const resend = useAction(async () => {
-    await api.post("/auth/resend-verification");
-    setSent(true);
-  });
-  return (
-    <Alert tone="warning" className="flex flex-col gap-2">
-      <p>{t("verifyNotice.body", { email: session?.user.email ?? "" })}</p>
-      {sent ? (
-        <p>{t("verifyNotice.sent")}</p>
-      ) : (
-        <div>
-          <Button
-            size="sm"
-            variant="secondary"
-            loading={resend.busy}
-            onClick={() => void resend.run()}
-          >
-            {t("verifyNotice.resend")}
-          </Button>
-        </div>
-      )}
-      {resend.error && <p>{resend.error}</p>}
-    </Alert>
   );
 }

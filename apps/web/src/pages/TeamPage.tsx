@@ -8,6 +8,7 @@ import {
   type MembershipRole,
   ROLES_BY_LEVEL,
 } from "@eigen/shared";
+import { GoogleButton, googleStartUrl } from "../components/auth/GoogleSignIn.tsx";
 import { InviteForm } from "../components/InviteForm.tsx";
 import {
   Alert,
@@ -124,13 +125,12 @@ function TransferOwnership({ members }: { members: Member[] }) {
   const client = useQueryClient();
   const candidates = members.filter((m) => !m.isYou && m.status === "ACTIVE");
   const [to, setTo] = useState("");
-  const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [done, setDone] = useState(false);
   const action = useAction(async () => {
     await api.post("/team/ownership-transfer", {
       toMembershipId: to || candidates[0]?.membershipId,
-      ...(session?.user.twoStepEnabled ? { code } : { password }),
+      ...(session?.user.twoStepEnabled ? { code } : {}),
     });
     setDone(true);
     await client.invalidateQueries({ queryKey: ["members"] });
@@ -146,7 +146,19 @@ function TransferOwnership({ members }: { members: Member[] }) {
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
       <p className="text-sm text-ink-muted ">{t("team.transfer.intro")}</p>
-      {action.error && <Alert tone="error">{action.error}</Alert>}
+      {action.errorCode === "RECENT_SIGN_IN_REQUIRED" ? (
+        <Alert tone="warning" className="flex flex-col gap-2">
+          <p>{t("team.transfer.signInAgain")}</p>
+          <div>
+            <GoogleButton
+              url={googleStartUrl({ intent: "login", next: "/team" })}
+              label={t("auth.google.continue")}
+            />
+          </div>
+        </Alert>
+      ) : (
+        action.error && <Alert tone="error">{action.error}</Alert>
+      )}
       <Select
         label={t("team.transfer.to")}
         value={to || candidates[0]!.membershipId}
@@ -156,22 +168,13 @@ function TransferOwnership({ members }: { members: Member[] }) {
           label: `${m.name} (${m.email})`,
         }))}
       />
-      {session?.user.twoStepEnabled ? (
+      {session?.user.twoStepEnabled && (
         <Input
           label={t("team.transfer.code")}
           autoComplete="one-time-code"
           required
           value={code}
           onChange={(e) => setCode(e.target.value)}
-        />
-      ) : (
-        <Input
-          label={t("team.transfer.password")}
-          type="password"
-          autoComplete="current-password"
-          required
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
         />
       )}
       <div>

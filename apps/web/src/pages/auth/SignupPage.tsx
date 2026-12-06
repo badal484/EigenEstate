@@ -1,14 +1,11 @@
-import { type FormEvent, useState } from "react";
-import { Link } from "react-router";
+import { useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import { Trans, useTranslation } from "react-i18next";
-import { type Locale, type PasswordProblem, SUPPORTED_LOCALES } from "@eigen/shared";
-import { PasswordField } from "../../components/auth/PasswordField.tsx";
+import { type Locale, SUPPORTED_LOCALES } from "@eigen/shared";
+import { GoogleButton, GoogleProblem, googleStartUrl } from "../../components/auth/GoogleSignIn.tsx";
 import { AuthHeading } from "../../components/layout/AuthLayout.tsx";
-import { Alert, Button, Checkbox, Input, Select } from "../../components/ui/index.ts";
+import { Alert, Checkbox, Select } from "../../components/ui/index.ts";
 import { currentLocale } from "../../i18n/index.ts";
-import { api } from "../../lib/api.ts";
-import { useAction } from "../../lib/forms.ts";
-import { useSession } from "../../lib/session.tsx";
 
 export const LEGAL_LINKS = {
   terms: "https://github.com/badal484/EigenEstate/blob/main/docs/legal/terms.md",
@@ -50,59 +47,20 @@ export function AcceptTerms({
   );
 }
 
+/** Sign up with Google: the Terms and Privacy tick comes first (recorded with its version). */
 export function SignupPage() {
   const { t } = useTranslation();
-  const { refresh } = useSession();
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [params] = useSearchParams();
+  const next = params.get("next");
   const [locale, setLocale] = useState<Locale>(currentLocale());
   const [accept, setAccept] = useState(false);
-  const action = useAction(async () => {
-    await api.post("/auth/signup", { name, email, password, locale, acceptTerms: accept });
-    // GuestOnly sends the person on once the session is there.
-    await refresh();
-  });
-  const serverProblems =
-    action.errorCode === "PASSWORD_REJECTED"
-      ? (action.details as { problems?: PasswordProblem[] } | null)?.problems
-      : undefined;
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!accept) {
-      action.setError(t("auth.signup.mustAccept"));
-      return;
-    }
-    void action.run();
-  };
+  const [mustAccept, setMustAccept] = useState(false);
   return (
     <>
       <AuthHeading title={t("auth.signup.title")} intro={t("auth.signup.intro")} />
-      <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-        {action.error && <Alert tone="error">{action.error}</Alert>}
-        <Input
-          label={t("auth.fields.name")}
-          autoComplete="name"
-          required
-          maxLength={100}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <Input
-          label={t("auth.fields.email")}
-          type="email"
-          autoComplete="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-        <PasswordField
-          value={password}
-          onChange={setPassword}
-          email={email}
-          name={name}
-          serverProblems={serverProblems}
-        />
+      <div className="flex flex-col gap-4">
+        <GoogleProblem />
+        {mustAccept && !accept && <Alert tone="error">{t("auth.signup.mustAccept")}</Alert>}
         <Select
           label={t("auth.fields.language")}
           value={locale}
@@ -110,13 +68,19 @@ export function SignupPage() {
           options={SUPPORTED_LOCALES.map((l) => ({ value: l.code, label: l.nativeName }))}
         />
         <AcceptTerms checked={accept} onChange={setAccept} />
-        <Button type="submit" loading={action.busy}>
-          {t("auth.signup.submit")}
-        </Button>
-      </form>
+        <GoogleButton
+          url={googleStartUrl({ intent: "signup", next, locale, termsAccepted: accept })}
+          label={t("auth.google.signUp")}
+          disabled={!accept}
+          onBlocked={() => setMustAccept(true)}
+        />
+      </div>
       <p className="mt-4 text-sm">
         {t("auth.signup.haveAccount")}{" "}
-        <Link to="/login" className="text-brand-marigold underline ">
+        <Link
+          to={`/login${next ? `?next=${encodeURIComponent(next)}` : ""}`}
+          className="text-brand-marigold underline "
+        >
           {t("auth.signup.login")}
         </Link>
       </p>
