@@ -9,9 +9,10 @@ import {
 import { AuthHeading } from "../../components/layout/AuthLayout.tsx";
 import { Alert, Checkbox } from "../../components/ui/index.ts";
 
+/** The Terms and Privacy pages on our public website (apps/site, English). */
 export const LEGAL_LINKS = {
-  terms: "https://github.com/badal484/EigenEstate/blob/main/docs/legal/terms.md",
-  privacy: "https://github.com/badal484/EigenEstate/blob/main/docs/legal/privacy.md",
+  terms: `${__WEBSITE_URL__}/en/legal/terms`,
+  privacy: `${__WEBSITE_URL__}/en/legal/privacy`,
 };
 
 /** "I accept the Terms and the Privacy notice" with links. */

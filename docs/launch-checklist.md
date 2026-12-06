@@ -335,6 +335,12 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       Workspace). Tell customers and partners before launch, or ask for another sign-in method
       later. → [ADR 0063](adr/0063-google-sign-in-only.md)
 
+### Terms and Privacy links on sign-up
+
+- [ ] **Set `WEBSITE_URL` on the server** if the public website is not at `https://eigenestate.in`:
+      the sign-up page links to `<WEBSITE_URL>/en/legal/terms` and `/en/legal/privacy` (the DRAFT
+      pages until the lawyer's text replaces them). → [.env.example](../.env.example)
+
 ### App screens in English only (ADR 0064)
 
 - [ ] **Confirm: team screens stay English only**: the app no longer offers a screen language;

@@ -18,13 +18,20 @@ function devServerSettings() {
   return {
     port: Number(pick("WEB_PORT") || 5173),
     apiTarget: pick("API_PROXY_TARGET") || "http://localhost:4000",
+    websiteUrl: pick("WEBSITE_URL"),
   };
 }
 
-export default defineConfig(() => {
+/** The public website (apps/site), for the Terms and Privacy links. Not a secret. */
+export const DEFAULT_WEBSITE_URL = "https://eigenestate.in";
+
+export default defineConfig(({ command }) => {
   const settings = devServerSettings();
+  const websiteUrl =
+    settings.websiteUrl || (command === "serve" ? "http://localhost:4321" : DEFAULT_WEBSITE_URL);
   return {
     plugins: [react(), tailwindcss(), eigenWidget()],
+    define: { __WEBSITE_URL__: JSON.stringify(websiteUrl.replace(/\/+$/, "")) },
     server: {
       port: settings.port,
       strictPort: true,

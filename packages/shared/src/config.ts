@@ -483,6 +483,7 @@ export const OTHER_DOCUMENTED_ENV_KEYS = [
   "E2E_MAILPIT_URL",
   "WEB_PORT",
   "API_PROXY_TARGET",
+  "WEBSITE_URL",
   // Read by the Python voice agent (apps/voice-agent).
   "VOICE_API_URL",
   "VOICE_FAKE_LIVEKIT",
