@@ -213,6 +213,27 @@ docs/            architecture.md, permissions.md, events.md (every outbox event)
 - New document types get an extraction schema version in `@eigen/shared` (never edit an old
   version), a synthetic fixture in `fixtures/documents/` and tests.
 
+## Billing rule (Prompt 9)
+
+- **Money is paise only** (`BigInt` + currency); GST is worked out per line with
+  `splitGst` (half up) and never with floats.
+- **Card data and UPI PINs never touch our servers**: customers pay on the provider's page
+  (Razorpay payment link, or the FAKE page locally). Never add a card or UPI field.
+- **Webhooks are verified, stored raw, processed once**: the HMAC over the exact raw body is
+  checked before anything is stored (`receiveBillingWebhook`); `billing_webhook_events` is
+  unique per provider event; the worker processes each once; paid is final.
+- **The wallet is credited only from a verified paid webhook** (or a recorded staff credit with
+  a reason). The wallet ledger is immutable (database trigger); corrections are new entries.
+- **Invoice numbers are gap-free**: assigned with `billing_next_number` inside the invoice's
+  transaction (a rollback gives the number back), per financial year, at most 16 characters.
+  Issued invoices never change; corrections are credit notes.
+- **Entitlements are the one gate** for paid actions (`checkEntitlement`); never decide plan,
+  allowance or wallet questions anywhere else.
+- **One-to-one SERVICE messages and a person's own replies are never blocked** for late
+  payment (grace, PAST_DUE or RESTRICTED); only suspension stops service messages.
+- Tax rules and sources: `docs/legal-rules.md#gst-on-our-own-invoices-prompt-9`, pending a
+  chartered accountant's review.
+
 ## The five sync rules (details in docs/architecture.md)
 
 1. **One home per fact.** Every fact lives in exactly one table; other modules read it, never copy it.

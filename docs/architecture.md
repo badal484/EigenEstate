@@ -486,6 +486,35 @@ turned on "keep originals" with a reason.
 Even then, only someone with `documents.view_identity` can open the original. Every such view
 is written to the document's activity and the audit log.
 
+## Billing (Prompt 9)
+
+- **Package `@eigen/billing`**: payment providers (Razorpay payment links and a FAKE twin),
+  webhook signatures and parsing, invoice PDFs, webhook processing. Database rules live in
+  `@eigen/db` (`src/billing/`): plans, accounts, entitlements, usage, wallet, invoices,
+  payments, dunning.
+- **Plans** are versioned rows (`billing_plans`); a company is on one version until it changes.
+  New companies start a trial with ₹500 wallet credit (a database trigger). Viewers are never
+  billed seats.
+- **Entitlements** (`checkEntitlement`) is the one gate: plan features, monthly allowances
+  (AI turns, voice minutes, document pages, campaign sends), the wallet floor and the account
+  status. Callers: the notification hub (queue time and before sending), the AI turn loop,
+  the dialler, the document pipeline and campaigns.
+- **Usage** is recorded once per source event (`usage_records`, unique), from outbox events;
+  80% and 100% raise `usage.limit_reached` once per meter and month.
+- **Wallet**: an immutable ledger (`wallet_entries`). Messages are debited when queued and
+  refunded if never sent. Marketing and bulk stop at zero; service messages may use the grace
+  credit (₹200).
+- **Payments**: a payment link per invoice or top-up; the customer pays on the provider's page.
+  Webhooks are verified on the raw body, stored once (`billing_webhook_events`) and processed
+  by the worker; paid is final.
+- **Invoices**: GST tax invoices with gap-free numbers per financial year, fixed once issued,
+  PDF stored encrypted with the company key; credit notes for corrections.
+- **Dunning** (daily 02:10 India time): reminders on days 1, 3 and 5 after the due date;
+  PAST_DUE from the day after; RESTRICTED after the grace days (paid actions stop; service
+  messages and replies continue); restored at once when paid.
+- **Screens**: Billing, Plans, Usage, Wallet, Invoices, Billing details; the staff Billing page.
+  ADRs 0051 to 0054.
+
 ## The five sync rules
 
 1. **One home per fact.** Every fact has exactly one home table. Other modules read it (via
@@ -539,19 +568,19 @@ hub) and moves account emails and site visit reminders onto it.
 
 This is the expected order; each prompt may refine it.
 
-| Prompt | Module                                      | Main contents                                                                                                 |
-| ------ | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| 1      | **Foundation** (done)                       | monorepo, RLS isolation, outbox + worker, i18n, API/web base, CI                                              |
-| 2      | **Sign-in, teams and permissions** (done)   | email + password, two-step login, sessions, invitations, roles and permissions, company admin, staff area     |
-| 3      | **CRM** (done)                              | contacts, consent and canContact, enquiries, deals, projects/units/prices, holds, bookings, partners, imports |
-| 4      | **Notification hub** (done)                 | one place for WhatsApp/SMS/email/in-app; templates per language, consent/DND, quiet hours, delivery status    |
-| 5      | **AI property advisor** (done)              | WhatsApp and web chat advisor, tools, grounding check, knowledge base, handover, widget, costs, evaluations   |
-| 6      | **Voice AI agent** (done)                   | Python LiveKit agent in Indian languages, call records and transcripts, hand-off to people                    |
-| 7      | **Campaigns and journeys** (done)           | approved bulk WhatsApp/SMS/email/AI-call campaigns, follow-up journeys, safety switches, attribution          |
-| 8      | **Document Intelligence** (done)            | upload, scan, OCR, masking, extraction with quotes, review, deadlines, checklists, brokerage, Ask             |
-| 9      | Advisor brain: matching and recommendations | buyer requirements, property matching with pgvector, explanations in the buyer's language                     |
-| 10     | Site visits, follow-ups and tasks           | customer reminders via the hub, follow-up automation (visits and tasks built in Prompt 3)                     |
-| 11     | Deals, bookings and commissions             | payment collection against milestones, commissions and payouts (bookings built in Prompt 3)                   |
-| 12     | Channel partner and developer portals       | fuller partner portal, lead sharing between companies with explicit consent, developer inventory feeds        |
-| 13     | Reports and analytics                       | dashboards, funnel and agent performance, exports, more reconciliation checks                                 |
-| 14     | Production readiness                        | AWS Mumbai deployment, backups, monitoring, security review, data-protection (DPDP Act) compliance            |
+| Prompt | Module                                    | Main contents                                                                                                 |
+| ------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 1      | **Foundation** (done)                     | monorepo, RLS isolation, outbox + worker, i18n, API/web base, CI                                              |
+| 2      | **Sign-in, teams and permissions** (done) | email + password, two-step login, sessions, invitations, roles and permissions, company admin, staff area     |
+| 3      | **CRM** (done)                            | contacts, consent and canContact, enquiries, deals, projects/units/prices, holds, bookings, partners, imports |
+| 4      | **Notification hub** (done)               | one place for WhatsApp/SMS/email/in-app; templates per language, consent/DND, quiet hours, delivery status    |
+| 5      | **AI property advisor** (done)            | WhatsApp and web chat advisor, tools, grounding check, knowledge base, handover, widget, costs, evaluations   |
+| 6      | **Voice AI agent** (done)                 | Python LiveKit agent in Indian languages, call records and transcripts, hand-off to people                    |
+| 7      | **Campaigns and journeys** (done)         | approved bulk WhatsApp/SMS/email/AI-call campaigns, follow-up journeys, safety switches, attribution          |
+| 8      | **Document Intelligence** (done)          | upload, scan, OCR, masking, extraction with quotes, review, deadlines, checklists, brokerage, Ask             |
+| 9      | **Billing** (done)                        | plans and trial, entitlements, usage, wallet, GST invoices, Razorpay payment links, dunning                   |
+| 10     | Site visits, follow-ups and tasks         | customer reminders via the hub, follow-up automation (visits and tasks built in Prompt 3)                     |
+| 11     | Deals, bookings and commissions           | payment collection against milestones, commissions and payouts (bookings built in Prompt 3)                   |
+| 12     | Channel partner and developer portals     | fuller partner portal, lead sharing between companies with explicit consent, developer inventory feeds        |
+| 13     | Reports and analytics                     | dashboards, funnel and agent performance, exports, more reconciliation checks                                 |
+| 14     | Production readiness                      | AWS Mumbai deployment, backups, monitoring, security review, data-protection (DPDP Act) compliance            |

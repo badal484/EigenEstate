@@ -12,8 +12,8 @@ It is sold to companies: first brokerages and channel partners, later developers
 company (an "organization") only ever sees its own data. The database enforces this, so a bug in
 our code cannot leak it.
 
-> **Status:** foundation, sign-in, companies, teams and permissions, the CRM, the notification
-> hub and the AI advisor on WhatsApp and web chat (Prompts 1 to 5 of 14).
+> **Status:** foundation, sign-in and teams, the CRM, the notification hub, the AI advisor
+> (chat and voice), campaigns and journeys, Document Intelligence and billing (Prompts 1 to 9).
 > See [PROGRESS.md](PROGRESS.md).
 
 ---
@@ -39,7 +39,12 @@ You type the commands below into a **terminal** (on a Mac: the "Terminal" app).
 
 ### 2. Get the code and your settings file
 
+Keep the project **outside iCloud Drive** (not on the Desktop or in Documents when "Desktop and
+Documents" sync is on): iCloud can move files away while you work. We use
+`~/Developer/EigenEstate`.
+
 ```bash
+mkdir -p ~/Developer && cd ~/Developer
 git clone https://github.com/badal484/EigenEstate.git
 cd EigenEstate
 cp .env.example .env

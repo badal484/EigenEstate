@@ -96,7 +96,13 @@ repository. `.env.example` lists every setting with a safe placeholder.
 - [ ] **Usage costs**: the per-call cost estimates (phone, speech, AI model) and the dollar to
       rupee rate `ADVISOR_USD_INR_RATE` used for AI costs. → [Sarvam cost](setup/sarvam.md#cost-checked-5-december-2026)
 - [ ] **How you will bill your customers** for Eigen Estate (subscription and usage, GST on
-      invoices); billing is not built yet. → [Architecture: roadmap](architecture.md)
+      invoices). → [Architecture: billing](architecture.md#billing-prompt-9)
+- [ ] **GST on our own invoices** ⚖️: SAC 998315, 18%, place of supply, invoice fields,
+      numbering, credit notes and GST on wallet top-ups. →
+      [GST notes](legal-rules.md#gst-on-our-own-invoices-prompt-9)
+- [ ] **TDS customers deduct** from our fees (section 194J or the 2025 Act equivalent): how you
+      will record it and collect certificates. →
+      [GST notes](legal-rules.md#gst-on-our-own-invoices-prompt-9)
 
 ## 5. Settings to decide
 
@@ -183,7 +189,7 @@ repository. `.env.example` lists every setting with a safe placeholder.
       legal opinion…") in English and Hindi, and the Aadhaar masking approach (first 8 digits
       and the QR hidden; unmasked originals deleted). → [ADR 0046](adr/0046-document-pipeline-order-and-quote-rule.md)
 - [ ] **Install Tesseract on the API and worker servers** (`apt install tesseract-ocr
-  tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It finds and
+tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It finds and
       blacks out Aadhaar numbers and QR codes on our own server before Sarvam sees a page;
       production refuses to start without it, and without it scans wait.
       → [ADR 0050](adr/0050-local-aadhaar-pass-before-outside-ocr.md)
@@ -212,6 +218,24 @@ repository. `.env.example` lists every setting with a safe placeholder.
       payment reminders now follow each instalment's deadline, so a buyer gets each reminder
       once. → [ADR 0047](adr/0047-deadlines-are-the-one-home-for-due-dates.md)
 
+## 9. Billing (Prompt 9)
+
+- [ ] **Register for GST** and enter your GSTIN, legal name, address and state on the staff
+      Billing page (invoices show "placeholder" until then). →
+      [GST registration](https://www.gst.gov.in/)
+- [ ] **Open a Razorpay account and finish KYC**, then enter the key id, key secret and webhook
+      secret on the staff Billing page (stored encrypted). →
+      [Razorpay docs](https://razorpay.com/docs/payments/payment-links/)
+- [ ] **Add the webhook in Razorpay** pointing at `/api/v1/public/billing/webhooks/razorpay`
+      with the events `payment_link.paid`, `payment.failed` and `payment_link.expired`. →
+      [Razorpay webhooks](https://razorpay.com/docs/webhooks/)
+- [ ] **Set your real prices**: the Starter and Growth plans are placeholders; saving a plan
+      makes a new version (current customers keep theirs). → [ADR 0051](adr/0051-billing-design.md)
+- [ ] **Decide the trial**: length and the ₹500 trial credit. →
+      [ADR 0052](adr/0052-trial-credit-and-grace.md)
+- [ ] **Check the Sarvam agreement** covers reselling speech minutes inside your plans. →
+      [Sarvam setup](setup/sarvam.md)
+
 ## After launch (trimmed for the deadline)
 
 Not built now so the core can ship on time; the details are in [later.md](later.md).
@@ -220,6 +244,8 @@ Not built now so the core can ship on time; the details are in [later.md](later.
       browser tests (Prompt 8).
 - [ ] ICS calendar feed, second-reviewer setting, editable checklist templates, brokerage
       dashboard export (Prompt 9).
+- [ ] Billing worker "runs twice" test and full billing browser test, real Razorpay sandbox
+      test, per-channel message prices (Prompt 9 billing).
 - [ ] Stripe, e-invoice (IRN) adapter, coupons, two-admin refund approval, advanced revenue
       metrics, TDS certificates for our own fees (Prompt 10).
 - [ ] Public status page and subscriptions, announcements, feature-request board, booking

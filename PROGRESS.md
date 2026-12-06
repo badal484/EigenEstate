@@ -176,7 +176,19 @@ into `main` only when the owner says so.
     advisor tools for a verified buyer (`get_my_document_answer`, next payment from deadlines)
   - Screens in English and Hindi: documents and inboxes, review, deadlines, deal documents,
     settings with legal rules; "Upload documents" checklist item; demo seed; three browser flows
-- [ ] Prompt 9: Advisor brain (matching and recommendations; more channels)
+- [x] **Prompt 9: Billing** (branch `phase-9-billing`)
+  - Versioned plans (Starter, Growth), a trial with ₹500 credit, plan changes at the next invoice
+  - Entitlements, the one gate for paid actions; service messages never blocked for late payment
+  - Usage meters with 80% and 100% alerts; the Usage page
+  - Wallet: immutable ledger, debit at queue time with refund, zero floor for marketing, grace
+    credit for service messages; top-ups by payment link
+  - GST invoices (CGST/SGST or IGST, place of supply, amount in words), gap-free numbers per
+    financial year, encrypted PDFs, credit notes; GST research for the accountant
+  - Razorpay payment links and a FAKE twin; verified, stored-once webhooks
+  - Dunning: reminders, past due, restricted, restored when paid
+  - Staff billing page (credits, payments, credit notes, suspension, plan versions, settings)
+  - Screens in English and Hindi; "Choose a plan" checklist item; demo seed
+- [ ] Prompt 10: Advisor brain (matching and recommendations; more channels)
 - [ ] Prompt 10: Site visits, follow-ups and tasks
 - [ ] Prompt 11: Deals, bookings and commissions
 - [ ] Prompt 12: Channel partner and developer portals

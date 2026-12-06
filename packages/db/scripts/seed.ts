@@ -12,6 +12,7 @@ import { loadConfigOrExit, loadDotEnv } from "@eigen/shared/node";
 import { z } from "zod";
 import { createDb } from "../src/client.ts";
 import { createOrganizationWithOwner } from "../src/organizations.ts";
+import { seedBilling } from "./seed-billing.ts";
 import { seedCampaigns } from "./seed-campaigns.ts";
 import { seedCrm } from "./seed-crm.ts";
 import { seedNotify } from "./seed-notify.ts";
@@ -87,6 +88,10 @@ try {
   // Audiences, a finished example campaign and the starter journeys (all off; nothing sends).
   for (const [i, company] of DEMO_COMPANIES.entries()) {
     console.log(`campaign ${company.slug}: ${await seedCampaigns(db, company, i)}`);
+  }
+  // A plan, a paid top-up, two invoices, a credit note and some usage (FAKE payments only).
+  for (const [i, company] of DEMO_COMPANIES.entries()) {
+    console.log(`billing  ${company.slug}: ${await seedBilling(db, company, i)}`);
   }
   // Show isolation: each company sees only itself.
   for (const company of DEMO_COMPANIES) {

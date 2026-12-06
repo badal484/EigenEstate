@@ -169,6 +169,14 @@ brokerage.manage         | yes             | yes             | yes             |
   them by hand. `brokerage.view` sees expected brokerage; `brokerage.manage` changes terms and
   status and creates the evidence pack (audited). Document settings use `org.edit`.
 
+- **Billing (Prompt 9):** `billing.view` shows the plan, usage, wallet, payments and invoices
+  (and downloads invoice PDFs); `billing.manage` chooses or changes the plan, tops up the
+  wallet, pays invoices and edits the billing details (GSTIN, address). Only owners have both
+  today. Every member sees the billing banner (trial ending, payment overdue, restricted) so
+  they know why a paid action stopped. Platform staff can credit a wallet, record a payment,
+  issue a credit note, suspend billing, save plan versions and the payment settings; each of
+  these needs a reason and is recorded in the audit log.
+
 ## Platform staff (Eigen Estate team)
 
 Platform admins are a separate flag on a person (`is_platform_admin`), not a company role.

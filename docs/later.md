@@ -40,6 +40,16 @@ rule, the grounding check, payment correctness and security.
 - The feature-request board.
 - Booking video-call slots: live chat and "call me back" are kept.
 
+## Billing (Prompt 9)
+
+- The worker billing handlers' "runs twice" test and a full billing browser test (choose a plan,
+  pay on the FAKE page, see it paid) move to the final testing prompt (owner's choice,
+  6 December 2026). The money-safety tests (wallet floor, gap-free numbers, paid once, service
+  messages during grace, isolation) are written and run now.
+- Real Razorpay keys and a live test against Razorpay's sandbox (the adapter is tested with
+  mocked HTTP and the FAKE twin).
+- Per-message wallet prices per channel are one flat setting for now.
+
 ## Testing (speed rules)
 
 - Tests do not truncate tables between cases: each test creates its own companies with random

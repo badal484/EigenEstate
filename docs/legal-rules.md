@@ -129,11 +129,43 @@ the states it applies to (all India unless listed), its parameters and its sourc
   [TaxGarden](https://taxgarden.in/blog/tds-on-commission-brokerage-section-194h-393-guide-india).
 - The tracker shows them as **estimates**; the invoice and the accountant decide.
 
+## GST on our own invoices (Prompt 9)
+
+What Eigen Estate charges its customers. ⚠️ Pending a chartered accountant's review.
+
+- **Service and rate:** software as a service, SAC 998315 (hosting and IT infrastructure
+  provisioning services), GST 18%. Online information and database access (OIDAR, SAC 998431)
+  is also 18%; the accountant confirms which code applies. ⚠️ Secondary sources:
+  [ClearTax SAC list](https://cleartax.in/s/gst-rates-for-services),
+  [IndiaFilings: SaaS GST](https://www.indiafilings.com/learn/gst-on-saas/).
+- **Place of supply** (IGST Act section 12(2)): for a registered customer (B2B), the state in
+  their GSTIN; otherwise the address on record; otherwise ours. Same state as us: CGST 9% + SGST
+  9%; another state: IGST 18%. Source:
+  [IGST Act, s.12](https://cbic-gst.gov.in/gst-acts.html).
+- **Invoice contents** (CGST Rules, rule 46): our name, address and GSTIN; a serial number
+  unique per financial year of at most 16 characters (letters, digits, "-" and "/"); date;
+  customer name, address and GSTIN if registered; SAC; description; taxable value; rate and
+  amount of each tax; place of supply with state; total in words. Our format is
+  `EE/26-27/000001` (credit notes `CN/...`). Source:
+  [CGST Rules, rule 46](https://cbic-gst.gov.in/gst-rules.html).
+- **B2B and B2C**: a valid GSTIN (check character tested) makes the invoice B2B; e-invoicing
+  (IRN) applies only above the turnover limit and is listed in `docs/later.md`.
+- **Credit notes** (CGST Act section 34): issued against the original invoice with its number,
+  never by changing the invoice; GST reduced in the same split.
+- **Wallet top-ups**: we treat a top-up as an advance for our services and issue a tax invoice
+  when it is paid (GST included in the amount paid). ⚠️ The accountant may prefer receipt
+  vouchers (rule 50) and invoicing at use instead.
+- **TDS deducted by customers**: a company paying our fees may deduct TDS (technical or
+  professional services, section 194J up to 31 March 2026, section 393 of the Income-tax Act
+  2025 after). We show the invoice total in full; recording deducted TDS and certificates is
+  manual for now.
+- **Financial year**: April to March, numbering restarts each year.
+
 ## Before go-live ⚖️
 
 - A lawyer reviews every rule, its wording in English and Hindi, and the states it applies to,
   then platform staff tick "reviewed by a lawyer" (the badge disappears).
-- A chartered accountant confirms the Income-tax Act 2025 names, forms and due dates, and the
-  GST and TDS rates on commission.
+- A chartered accountant confirms the Income-tax Act 2025 names, forms and due dates, the
+  GST and TDS rates on commission, and the GST rules for our own invoices.
 - Re-check this page whenever the law changes: update the rule as a **new version** with its
   effective date (old events keep the old version).
