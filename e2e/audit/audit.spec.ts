@@ -2,11 +2,11 @@
  * The app audit (`pnpm audit:app`): signs in as every role of a demo company (and a platform
  * admin), opens every screen the router has, and records what is broken. See README, "App audit".
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
-import { chooseGoogleAccount, setUpTwoStep } from "../helpers.ts";
+import { chooseGoogleAccount, setUpTwoStep, totp } from "../helpers.ts";
 import { REPO_ROOT } from "../env.ts";
 import { type Finding, pageChecks } from "./checks.ts";
 import { PLATFORM_ADMIN } from "./people.ts";
@@ -83,8 +83,18 @@ async function signIn(page: Page, who: Who) {
   await chooseGoogleAccount(page, { email: emailFor(who) });
   await page.waitForURL((u) => !/\/(login|fake-google)/.test(u.pathname), { timeout: 20_000 });
   if (who === "PLATFORM") {
-    // Staff must turn on two-step login first.
-    await setUpTwoStep(page);
+    const secretFile = join(RAW_DIR, "platform-totp.txt");
+    if (new URL(page.url()).pathname === "/two-step" && existsSync(secretFile)) {
+      const secret = readFileSync(secretFile, "utf8").trim();
+      await page.getByLabel("Code").fill(totp(secret));
+      await page.getByRole("button", { name: /Verify/i }).click();
+      await page.waitForURL((u) => !/\/two-step/.test(u.pathname), { timeout: 20_000 });
+    } else {
+      // Staff must turn on two-step login first.
+      const secret = await setUpTwoStep(page);
+      mkdirSync(RAW_DIR, { recursive: true });
+      writeFileSync(secretFile, secret);
+    }
   }
 }
 
@@ -187,11 +197,12 @@ for (const pass of PASSES) {
         }
         // Every tab of the screen.
         const tabs = page.getByRole("tab");
-        for (let i = 0; i < Math.min(await tabs.count(), 12); i++) {
+        const tabCount = await tabs.count().catch(() => 0);
+        for (let i = 0; i < Math.min(tabCount, 12); i++) {
           const tab = tabs.nth(i);
-          const label = (await tab.innerText().catch(() => "")).trim();
-          await tab.click({ timeout: 3_000 }).catch(() => undefined);
-          await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => undefined);
+          const label = (await tab.innerText({ timeout: 2_000 }).catch(() => "")).trim();
+          await tab.click({ timeout: 2_000 }).catch(() => undefined);
+          await page.waitForLoadState("networkidle", { timeout: 3_000 }).catch(() => undefined);
           const more = await page.evaluate(pageChecks, { keys, phone: pass.viewport === "phone" }).catch(() => []);
           findings.push(...more.map((f) => ({ ...f, detail: `[tab ${label}] ${f.detail}` })));
         }
@@ -248,37 +259,48 @@ for (const pass of PASSES) {
 async function deadButtons(page: Page, url: string): Promise<Finding[]> {
   const out: Finding[] = [];
   const buttons = page.locator("main button:visible, main [role=button]:visible");
-  const count = Math.min(await buttons.count(), 10);
+  const count = Math.min(await buttons.count().catch(() => 0), 10);
   const labels: string[] = [];
   for (let i = 0; i < count; i++) {
     const b = buttons.nth(i);
-    const label = ((await b.getAttribute("aria-label").catch(() => null)) ?? (await b.innerText().catch(() => ""))).trim();
-    if (!label || DANGEROUS.test(label) || (await b.isDisabled().catch(() => true))) continue;
-    if ((await b.getAttribute("role")) === "tab" || (await b.getAttribute("type")) === "submit") continue;
+    const aria = await b.getAttribute("aria-label", { timeout: 1_500 }).catch(() => null);
+    const text = aria ?? (await b.innerText({ timeout: 1_500 }).catch(() => ""));
+    const label = text.trim();
+    if (!label || DANGEROUS.test(label) || (await b.isDisabled({ timeout: 1_500 }).catch(() => true))) continue;
+    const role = await b.getAttribute("role", { timeout: 1_500 }).catch(() => null);
+    const type = await b.getAttribute("type", { timeout: 1_500 }).catch(() => null);
+    if (role === "tab" || type === "submit") continue;
     labels.push(label);
   }
+  const targetPath = new URL(url, "http://x").pathname;
   for (const label of labels.slice(0, 6)) {
-    const before = { url: page.url(), html: (await page.locator("body").innerHTML().catch(() => "")).length };
+    const before = {
+      url: page.url(),
+      html: (await page.locator("body").innerHTML({ timeout: 2_000 }).catch(() => "")).length,
+    };
     let requested = false;
     const onReq = (r: { url: () => string }) => {
       if (r.url().includes("/api/")) requested = true;
     };
     page.on("request", onReq);
     const b = page.locator("main").getByRole("button", { name: label, exact: true }).first();
-    const clicked = await b.click({ timeout: 3_000 }).then(() => true).catch(() => false);
-    await page.waitForTimeout(600);
+    const clicked = await b.click({ timeout: 2_000 }).then(() => true).catch(() => false);
+    await page.waitForTimeout(400);
     page.off("request", onReq);
     if (!clicked) continue;
-    const after = { url: page.url(), html: (await page.locator("body").innerHTML().catch(() => "")).length };
-    const dialog = await page.locator("[role=dialog]:visible, [role=menu]:visible, [role=listbox]:visible").count();
-    const expanded = await b.getAttribute("aria-expanded").catch(() => null);
+    const after = {
+      url: page.url(),
+      html: (await page.locator("body").innerHTML({ timeout: 2_000 }).catch(() => "")).length,
+    };
+    const dialog = await page.locator("[role=dialog]:visible, [role=menu]:visible, [role=listbox]:visible").count().catch(() => 0);
+    const expanded = await b.getAttribute("aria-expanded", { timeout: 1_500 }).catch(() => null);
     if (after.url === before.url && !requested && !dialog && expanded === null && after.html === before.html) {
       out.push({ category: "dead-button", detail: `"${label.slice(0, 40)}" does nothing` });
     }
     await page.keyboard.press("Escape").catch(() => undefined);
-    if (page.url() !== url) {
-      await page.goto(url).catch(() => undefined);
-      await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => undefined);
+    if (new URL(page.url()).pathname !== targetPath) {
+      await page.goto(url, { waitUntil: "domcontentloaded", timeout: 10_000 }).catch(() => undefined);
+      await page.waitForLoadState("networkidle", { timeout: 3_000 }).catch(() => undefined);
     }
   }
   return out;

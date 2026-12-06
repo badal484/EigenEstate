@@ -29,7 +29,11 @@ export function Table<Row>({
 }: TableProps<Row>) {
   const { t } = useTranslation();
   return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-surface-100">
+    <div
+      tabIndex={0}
+      aria-label={caption}
+      className="overflow-x-auto rounded-lg border border-border bg-surface-100 focus-visible:outline-2 focus-visible:outline-focus-ring"
+    >
       <table className="w-full border-collapse body text-ink">
         <caption
           className={

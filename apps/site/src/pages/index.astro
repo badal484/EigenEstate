@@ -1,17 +1,43 @@
 ---
-import { SITE_URL } from "../config/site";
+/**
+ * The root (/) serves the English home page directly (English-only public website).
+ */
+import DemoBand from "../components/home/DemoBand.astro";
+import Faq from "../components/home/Faq.astro";
+import HearStrip from "../components/home/HearStrip.astro";
+import Hero from "../components/home/Hero.astro";
+import Languages from "../components/home/Languages.astro";
+import Pricing from "../components/home/Pricing.astro";
+import Showcase from "../components/home/Showcase.astro";
+import Trust from "../components/home/Trust.astro";
+import WhoFor from "../components/home/WhoFor.astro";
+import Workspace from "../components/home/Workspace.astro";
+import { APP_URL } from "../config/site";
+import { homeEn as c } from "../content/home.en";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const demoHref = "/en/demo";
+const signupHref = `${APP_URL}/signup`;
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Eigen Estate</title>
-    <meta http-equiv="refresh" content="0;url=/en" />
-    <link rel="canonical" href={`${SITE_URL}/en`} />
-  </head>
-  <body>
-    <p><a href="/en">Eigen Estate</a></p>
-  </body>
-</html>
+<BaseLayout
+  locale="en"
+  slug=""
+  title={c.meta.title}
+  description={c.meta.description}
+  faqSchema={c.faq.items}
+  home
+>
+  <div class="cb">
+    <Hero hero={c.hero} demoHref={demoHref} />
+    <HearStrip hear={c.hear} />
+    <Workspace workspace={c.workspace} />
+    <Showcase showcase={c.showcase} />
+    <Languages languages={c.languages} />
+    <WhoFor who={c.who} />
+    <Trust trust={c.trust} />
+    <Pricing pricing={c.pricing} signupHref={signupHref} demoHref={demoHref} />
+    <Faq faq={c.faq} />
+    <DemoBand demo={c.demo} demoHref={demoHref} />
+  </div>
+</BaseLayout>

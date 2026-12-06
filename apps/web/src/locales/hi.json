@@ -95,7 +95,13 @@
     "platformIncident": "घटना सूचना",
     "platformSystemHealth": "सिस्टम स्वास्थ्य",
     "platformTranslations": "अनुवाद समीक्षा",
-    "platformDashboard": "प्लेटफ़ॉर्म आंकड़े"
+    "platformDashboard": "प्लेटफ़ॉर्म आंकड़े",
+    "work": "कार्य",
+    "reach": "संपर्क और अभियान",
+    "paperwork": "दस्तावेज़",
+    "service": "सेवा",
+    "brokerage": "ब्रोकरेज",
+    "devTools": "डेवलपर टूल"
   },
   "header": {
     "language": "भाषा",
@@ -325,7 +331,13 @@
       "unassigned_one": "{{count}} open enquiry has no owner",
       "unassigned_other": "{{count}} open enquiries have no owner",
       "visitsToday_one": "{{count}} site visit today",
-      "visitsToday_other": "{{count}} site visits today"
+      "visitsToday_other": "{{count}} site visits today",
+      "docsReview_one": "{{count}} दस्तावेज़ समीक्षा के लिए प्रतीक्षा में है",
+      "docsReview_other": "{{count}} दस्तावेज़ समीक्षा के लिए प्रतीक्षा में हैं",
+      "deadlinesSoon_one": "अगले 7 दिनों में {{count}} आगामी समयसीमा",
+      "deadlinesSoon_other": "अगले 7 दिनों में {{count}} आगामी समयसीमाएं",
+      "alerts_one": "{{count}} खुला सिस्टम अलर्ट",
+      "alerts_other": "{{count}} खुले सिस्टम अलर्ट"
     },
     "activity": {
       "heading": "Recent activity",

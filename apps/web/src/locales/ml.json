@@ -95,7 +95,13 @@
     "platformIncident": "Incident banner",
     "platformSystemHealth": "System health",
     "platformTranslations": "Translations",
-    "platformDashboard": "Platform numbers"
+    "platformDashboard": "Platform numbers",
+    "work": "Work",
+    "reach": "Reach",
+    "paperwork": "Paperwork",
+    "service": "Service",
+    "brokerage": "Brokerage",
+    "devTools": "Developer tools"
   },
   "header": {
     "language": "Language",
@@ -325,7 +331,13 @@
       "unassigned_one": "{{count}} open enquiry has no owner",
       "unassigned_other": "{{count}} open enquiries have no owner",
       "visitsToday_one": "{{count}} site visit today",
-      "visitsToday_other": "{{count}} site visits today"
+      "visitsToday_other": "{{count}} site visits today",
+      "docsReview_one": "{{count}} document waiting for review",
+      "docsReview_other": "{{count}} documents waiting for review",
+      "deadlinesSoon_one": "{{count}} upcoming deadline in the next 7 days",
+      "deadlinesSoon_other": "{{count}} upcoming deadlines in the next 7 days",
+      "alerts_one": "{{count}} open system alert",
+      "alerts_other": "{{count}} open system alerts"
     },
     "activity": {
       "heading": "Recent activity",

@@ -132,7 +132,7 @@ const endpoint = `${API_URL}/api/v1/public/leads`;
               class="field"
             >
               <option value="en" selected={locale === "en"}>English</option>
-              <option value="hi" selected={locale === "hi"}>हिन्दी (Hindi)</option>
+              <option value="hi">हिन्दी (Hindi)</option>
               <option value="mr">मराठी (Marathi)</option>
               <option value="gu">ગુજરાતી (Gujarati)</option>
               <option value="ta">தமிழ் (Tamil)</option>
@@ -248,7 +248,10 @@ const endpoint = `${API_URL}/api/v1/public/leads`;
             var body = await res.json().catch(function () {
               return null;
             });
-            throw new Error((body && body.message) || form.dataset.errorGeneric);
+            throw new Error(
+              (body && ((body.error && body.error.message) || body.message)) ||
+                form.dataset.errorGeneric,
+            );
           }
           form.classList.add("hidden");
           successBox.classList.remove("hidden");

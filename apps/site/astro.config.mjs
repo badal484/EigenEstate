@@ -5,8 +5,22 @@ export default defineConfig({
   output: "static",
   site: process.env.SITE_URL || "https://eigenestate.in",
   trailingSlash: "never",
-  // The home page is English only (owner's choice); the other pages keep their Hindi versions.
-  redirects: { "/hi": "/en" },
+  // Public website is English only; permanently redirect any /hi/* URL to its English equivalent.
+  redirects: {
+    "/hi": "/en",
+    "/hi/about": "/en/about",
+    "/hi/channel-partners": "/en/channel-partners",
+    "/hi/contact": "/en/contact",
+    "/hi/demo": "/en/demo",
+    "/hi/developers": "/en/developers",
+    "/hi/features": "/en/features",
+    "/hi/pricing": "/en/pricing",
+    "/hi/security": "/en/security",
+    "/hi/legal/cookies": "/en/legal/cookies",
+    "/hi/legal/grievance-officer": "/en/legal/grievance-officer",
+    "/hi/legal/privacy": "/en/legal/privacy",
+    "/hi/legal/terms": "/en/legal/terms",
+  },
   build: {
     format: "directory",
   },

@@ -165,7 +165,10 @@ export function DataTable<T>({
       ) : null}
 
       {/* Desktop table */}
-      <div className="hidden md:block overflow-x-auto rounded-lg border border-border bg-surface-100">
+      <div
+        tabIndex={0}
+        className="hidden md:block overflow-x-auto rounded-lg border border-border bg-surface-100 focus-visible:outline-2 focus-visible:outline-focus-ring"
+      >
         <table className="w-full border-collapse text-left">
           <thead
             className={cn(

@@ -19,19 +19,7 @@ const t = getCopy(locale);
       {t.legal.draftBanner}
     </div>
 
-    {
-      locale === "hi" ? (
-        <div class="legal-body">
-          <h1 class="disp h2 legal-title">शिकायत अधिकारी (ड्राफ़्ट)</h1>
-          <p>
-            डिजिटल पर्सनल डेटा प्रोटेक्शन अधिनियम, 2023 (DPDP) और लागू भारतीय नियमों के अंतर्गत,
-            व्यावसायिक लॉन्च से पहले यहाँ एक नामित शिकायत अधिकारी का नाम, संपर्क ईमेल और डाक पता प्रकाशित किया जाएगा।
-          </p>
-          <p><strong>नाम:</strong> लॉन्च से पहले नामित किया जाएगा</p>
-          <p><strong>संपर्क:</strong> लॉन्च से पहले प्रकाशित किया जाएगा</p>
-        </div>
-      ) : (
-        <div class="legal-body">
+    <div class="legal-body">
           <h1 class="disp h2 legal-title">Grievance Officer (DRAFT)</h1>
           <p>
             In accordance with the Digital Personal Data Protection Act, 2023 (DPDP) and applicable
@@ -41,7 +29,5 @@ const t = getCopy(locale);
           <p><strong>Name:</strong> To be designated before launch</p>
           <p><strong>Contact:</strong> To be published before launch</p>
         </div>
-      )
-    }
   </article>
 </BaseLayout>

@@ -35,28 +35,24 @@ test.describe("Public marketing website (@site)", () => {
     execFileSync("pnpm", ["--filter", "@eigen/agent", "seed"], { cwd: REPO_ROOT, env: seedEnv });
   });
 
-  test("all pages load in English and Hindi with no broken internal links", async ({
+  test("all pages load in English with no broken internal links", async ({
     page,
     request,
   }) => {
     const discoveredLinks = new Set<string>();
 
-    for (const locale of ["en", "hi"] as const) {
-      for (const slug of PAGE_SLUGS) {
-        // The home page is English only (owner's choice); /hi redirects to /en.
-        if (locale === "hi" && slug === "") continue;
-        const path = slug ? `/${locale}/${slug}` : `/${locale}`;
-        const res = await page.goto(`${SITE_URL}${path}`);
-        expect(res?.status(), `GET ${path}`).toBe(200);
+    for (const slug of PAGE_SLUGS) {
+      const path = slug ? `/en/${slug}` : `/`;
+      const res = await page.goto(`${SITE_URL}${path}`);
+      expect(res?.status(), `GET ${path}`).toBe(200);
         await expect(page.locator("h1").first()).toBeVisible();
 
         const hrefs = await page
           .locator("a[href]")
           .evaluateAll((els) => els.map((e) => e.getAttribute("href") || ""));
-        for (const href of hrefs) {
-          if (href.startsWith("/") && !href.startsWith("//")) {
-            discoveredLinks.add(href.split("#")[0] ?? href);
-          }
+      for (const href of hrefs) {
+        if (href.startsWith("/") && !href.startsWith("//")) {
+          discoveredLinks.add(href.split("#")[0] ?? href);
         }
       }
     }
@@ -67,25 +63,29 @@ test.describe("Public marketing website (@site)", () => {
     }
   });
 
-  test("root and /hi go to the English home page; the language link works", async ({
+  test("root serves English home directly; /hi/* redirects to English; no language switcher", async ({
     browser,
     page,
   }) => {
     await page.goto(`${SITE_URL}/`);
-    await expect(page).toHaveURL(/\/en\/?$/);
+    await expect(page).toHaveURL(`${SITE_URL}/`);
+    await expect(page.locator("main h1")).toContainText("now fluent in");
 
-    // The home page is English only, whatever the browser language.
+    // /hi and /hi/* redirect to English, whatever the browser language.
     const hiContext = await browser.newContext({ locale: "hi-IN" });
     const hiPage = await hiContext.newPage();
     await hiPage.goto(`${SITE_URL}/`);
-    await expect(hiPage).toHaveURL(/\/en\/?$/);
+    await expect(hiPage).toHaveURL(`${SITE_URL}/`);
     await hiPage.goto(`${SITE_URL}/hi`);
     await expect(hiPage).toHaveURL(/\/en\/?$/);
+    await hiPage.goto(`${SITE_URL}/hi/pricing`);
+    await expect(hiPage).toHaveURL(/\/en\/pricing\/?$/);
     await hiContext.close();
 
-    // Inner pages stay English-only without a header language switcher.
+    // Inner pages stay English-only without a header language switcher or hreflang tags.
     await page.goto(`${SITE_URL}/en/pricing`);
     await expect(page.getByTestId("switch-lang-hi")).toHaveCount(0);
+    await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0);
   });
 
   test("home page: hero, rotating language name, FAQ by keyboard, demo button", async ({
@@ -220,18 +220,18 @@ test.describe("Public marketing website (@site)", () => {
     expect(sitemap.status()).toBe(200);
     const xml = await sitemap.text();
     expect(xml).toContain("<urlset");
-    expect(xml).toContain("/en</loc>");
-    expect(xml).toContain("/hi/pricing</loc>");
-    expect(xml).not.toContain("/hi</loc>");
-    expect(xml).toContain('hreflang="hi"');
+    expect(xml).toContain("/</loc>");
+    expect(xml).toContain("/en/pricing</loc>");
+    expect(xml).not.toContain("/hi/");
+    expect(xml).not.toContain("hreflang=");
   });
 
   test("pages pass axe accessibility checks with no serious or critical issues", async ({
     page,
   }) => {
     for (const path of [
+      "/",
       "/en",
-      "/hi/features",
       "/en/features",
       "/en/pricing",
       "/en/demo",

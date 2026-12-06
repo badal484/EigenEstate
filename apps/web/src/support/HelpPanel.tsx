@@ -2,6 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router";
+import { HelpCircle } from "lucide-react";
 import { formatDateTime } from "@eigen/shared";
 import { Alert, Button, Input, Spinner } from "../components/ui/index.ts";
 import { TextArea } from "../crm/ui.tsx";
@@ -194,11 +195,12 @@ export function HelpButton() {
       <Button
         variant="ghost"
         size="sm"
+        className="min-h-control-md min-w-control-md md:min-h-control-sm md:min-w-control-sm px-2"
         aria-label={t("support.help.open")}
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        <span aria-hidden="true">?</span>
+        <HelpCircle className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
       </Button>
       {open && (
         <div

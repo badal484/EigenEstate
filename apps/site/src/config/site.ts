@@ -158,7 +158,7 @@ export const PRICING_CONFIG = {
   ] satisfies PricingPlan[],
 };
 
-export const SITE_LOCALES = ["en", "hi"] as const;
+export const SITE_LOCALES = ["en"] as const;
 export type SiteLocale = (typeof SITE_LOCALES)[number];
 
 export interface LanguageEntry {

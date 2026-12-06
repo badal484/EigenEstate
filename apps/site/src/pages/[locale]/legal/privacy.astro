@@ -20,19 +20,7 @@ const t = getCopy(locale);
       {t.legal.draftBanner} (version {LEGAL_VERSIONS.privacy})
     </div>
 
-    {
-      locale === "hi" ? (
-        <div class="legal-body">
-          <h1 class="disp h2 legal-title">गोपनीयता सूचना: ड्राफ़्ट ({LEGAL_VERSIONS.privacy})</h1>
-          <p><strong>हम क्या एकत्र करते हैं:</strong> आपका नाम, ईमेल पता, भाषा, कंपनी विवरण और सुरक्षा जानकारी (साइन-इन समय, डिवाइस और IP पता)।</p>
-          <p><strong>क्यों:</strong> आपका खाता और कंपनी का वर्कस्पेस चलाने, उसे सुरक्षित रखने और सेवा ईमेल भेजने के लिए।</p>
-          <p><strong>सहमति:</strong> साइन-अप और डेमो अनुरोध पर हम यह दर्ज करते हैं कि आपने किस संस्करण को और कब स्वीकार किया।</p>
-          <p><strong>डेटा कहाँ रहता है:</strong> भारत में (AWS मुंबई क्षेत्र) होस्टिंग के लिए निर्मित।</p>
-          <p><strong>आपके अधिकार:</strong> आप अपनी प्रोफ़ाइल देख और सुधार सकते हैं, तथा कंपनी ओनर/एडमिन Settings → Data and privacy से डेटा एक्सपोर्ट या डिलीशन का अनुरोध कर सकते हैं।</p>
-          <p><strong>संपर्क:</strong> लॉन्च से पहले यहाँ शिकायत अधिकारी और संपर्क पता प्रकाशित किया जाएगा।</p>
-        </div>
-      ) : (
-        <div class="legal-body">
+    <div class="legal-body">
           <h1 class="disp h2 legal-title">Privacy Notice: DRAFT ({LEGAL_VERSIONS.privacy})</h1>
           <p><strong>What we collect.</strong> Your name, email address, language, company details, and security information (sign-in times, approximate device and IP address) to keep your account safe.</p>
           <p><strong>Why.</strong> To run your account and your company's workspace, to keep it secure, and to send service emails (confirmations, invitations, security alerts).</p>
@@ -42,7 +30,5 @@ const t = getCopy(locale);
           <p><strong>Our staff.</strong> Staff see your company's data only while your company has granted support access, and every view is logged in your company's audit log.</p>
           <p><strong>Contact.</strong> A grievance officer and contact address will be named here before launch.</p>
         </div>
-      )
-    }
   </article>
 </BaseLayout>

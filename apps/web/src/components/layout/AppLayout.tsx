@@ -20,7 +20,7 @@ import { useSession } from "../../lib/session.tsx";
 import { useTheme } from "../../lib/theme.tsx";
 import { Button } from "../ui/Button.tsx";
 import { CompanySwitcher } from "./CompanySwitcher.tsx";
-import { NAV_GROUPS, Sidebar, useVisibleNavItems } from "./Sidebar.tsx";
+import { COMMAND_EXTRA_ITEMS, NAV_GROUPS, Sidebar, useVisibleNavItems } from "./Sidebar.tsx";
 import { UserMenu } from "./UserMenu.tsx";
 import { NotificationBell } from "../../notify/NotificationBell.tsx";
 import { BillingBanner } from "../../pages/billing/BillingPages.tsx";
@@ -96,16 +96,23 @@ export function AppLayout() {
     });
   };
 
-  const commandItems: CommandItem[] = NAV_GROUPS.flatMap((g) =>
-    g.items
-      .filter((i) => i.to && visible(i))
-      .map((i) => ({
-        id: i.key,
-        label: t(`nav.${i.key}`),
-        group: g.heading ? t(`nav.${g.heading}`) : undefined,
-        onSelect: () => navigate(i.to!),
-      })),
-  );
+  const commandItems: CommandItem[] = [
+    ...NAV_GROUPS.flatMap((g) =>
+      g.items
+        .filter((i) => i.to && visible(i))
+        .map((i) => ({
+          id: `${g.heading ?? "nav"}-${i.key}-${i.to}`,
+          label: t(`nav.${i.key}`),
+          group: g.heading ? t(`nav.${g.heading}`) : undefined,
+          onSelect: () => navigate(i.to!),
+        })),
+    ),
+    ...COMMAND_EXTRA_ITEMS.filter((i) => i.to && visible(i)).map((i) => ({
+      id: `extra-${i.key}-${i.to}`,
+      label: t(`nav.${i.key}`),
+      onSelect: () => navigate(i.to!),
+    })),
+  ];
 
   const lockupSrc =
     theme === "dark"

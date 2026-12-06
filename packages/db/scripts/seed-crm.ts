@@ -243,6 +243,10 @@ export async function seedCrm(db: Db, company: DemoCompany, index: number): Prom
           actor,
         });
         if (dealStages[i] === "SITE_VISIT_SCHEDULED") {
+          // Schedule within today IST so "Site visits this week" (Mon-Sun) always matches the stage.
+          const istDate = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
+          const endOfIstDay = new Date(`${istDate}T23:30:00+05:30`);
+          const scheduledAt = new Date(Math.min(Date.now() + 2 * 3600_000, endOfIstDay.getTime()));
           await tx.siteVisit.create({
             data: {
               organizationId: orgId,
@@ -250,7 +254,7 @@ export async function seedCrm(db: Db, company: DemoCompany, index: number): Prom
               dealId: deal.id,
               enquiryId: enquiry.id,
               projectId: project.id,
-              scheduledAt: new Date(Date.now() + 2 * 86_400_000),
+              scheduledAt,
               ownerUserId: company.owner.id,
               hostUserId: company.owner.id,
             },

@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
+import { Bell } from "lucide-react";
 import { API_PREFIX, type NotificationView } from "@eigen/shared";
 import { Button } from "../components/ui/index.ts";
 import { useFmt } from "../crm/format.ts";
@@ -110,17 +111,18 @@ export function NotificationBell() {
       <Button
         variant="ghost"
         size="sm"
+        className="relative min-h-control-md min-w-control-md md:min-h-control-sm md:min-w-control-sm px-2"
         aria-haspopup="true"
         aria-expanded={open}
         aria-label={t("notify.bell.label", { count: unread })}
         onClick={() => setOpen((o) => !o)}
       >
-        <span aria-hidden="true">🔔</span>
+        <Bell className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
         {unread > 0 && (
           <span
             aria-hidden="true"
             data-testid="bell-count"
-            className="ml-1 rounded-pill border border-danger/30 bg-danger-soft px-1.5 caption font-semibold text-danger tabular-nums"
+            className="rounded-pill bg-brand-marigold px-1.5 py-0.5 text-[11px] leading-none font-semibold text-on-marigold tabular-nums"
           >
             {unread > 99 ? "99+" : unread}
           </span>

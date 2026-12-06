@@ -1,12 +1,13 @@
 import { useId } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
+import { Building2, ChevronDown } from "lucide-react";
 import { api } from "../../lib/api.ts";
 import { useErrorText } from "../../lib/forms.ts";
 import { useSession } from "../../lib/session.tsx";
 import { useToast } from "../ui/Toast.tsx";
 
-/** Switches the active company (only shown when the person has more than one). */
+/** Company-switcher dropdown in the top bar. */
 export function CompanySwitcher() {
   const { t } = useTranslation();
   const id = useId();
@@ -14,22 +15,23 @@ export function CompanySwitcher() {
   const toast = useToast();
   const errorText = useErrorText();
   const navigate = useNavigate();
-  if (!session || session.memberships.length < 2) {
-    return session?.activeOrganization ? (
-      <span className="hidden truncate text-sm font-medium sm:inline">
-        {session.activeOrganization.name}
-      </span>
-    ) : null;
-  }
+  if (!session || session.memberships.length === 0) return null;
+  const currentId = session.activeOrganization?.id ?? session.memberships[0]!.organizationId;
   return (
-    <div className="flex items-center gap-2">
+    <div className="relative flex items-center">
       <label htmlFor={id} className="sr-only">
         {t("header.company")}
       </label>
+      <Building2
+        className="pointer-events-none absolute left-2.5 h-4 w-4 text-ink-muted"
+        strokeWidth={1.5}
+        aria-hidden="true"
+      />
       <select
         id={id}
-        value={session.activeOrganization?.id ?? ""}
+        value={currentId}
         onChange={async (e) => {
+          if (e.target.value === currentId) return;
           try {
             await api.post("/account/active-organization", { organizationId: e.target.value });
             await refresh();
@@ -38,7 +40,7 @@ export function CompanySwitcher() {
             toast.show(errorText(error), "error");
           }
         }}
-        className="h-9 max-w-48 rounded-md border border-border-control bg-surface-100 px-2 text-sm focus-visible:outline-2 focus-visible:outline-focus-ring "
+        className="h-control-md md:h-control-sm max-w-48 appearance-none rounded-md border border-border-control bg-surface-100 pl-8 pr-7 body text-ink focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer"
       >
         {session.memberships.map((m) => (
           <option key={m.organizationId} value={m.organizationId}>
@@ -47,6 +49,11 @@ export function CompanySwitcher() {
           </option>
         ))}
       </select>
+      <ChevronDown
+        className="pointer-events-none absolute right-2 h-4 w-4 text-ink-muted"
+        strokeWidth={1.5}
+        aria-hidden="true"
+      />
     </div>
   );
 }

@@ -23,7 +23,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: "min-h-control-sm px-3 text-xs gap-1.5",
+  sm: "min-h-control-md md:min-h-control-sm px-3 text-xs gap-1.5",
   md: "min-h-control-md px-4 text-sm gap-2",
   lg: "min-h-control-lg px-5 text-base gap-2",
 };
@@ -75,7 +75,7 @@ export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonEle
 }
 
 const ICON_SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: "h-control-sm w-control-sm",
+  sm: "h-control-md w-control-md md:h-control-sm md:w-control-sm",
   md: "h-control-md w-control-md",
   lg: "h-control-lg w-control-lg",
 };
