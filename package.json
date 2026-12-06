@@ -31,6 +31,8 @@
     "db:seed": "pnpm --filter @eigen/db seed && pnpm --filter @eigen/agent help:install && pnpm --filter @eigen/agent seed && pnpm --filter @eigen/documents seed",
     "keys:rotate": "pnpm --filter @eigen/db keys:rotate",
     "db:test:prepare": "pnpm --filter @eigen/db test:prepare",
+    "backup:db": "pnpm --filter @eigen/db backup:db",
+    "restore:check": "pnpm --filter @eigen/db restore:check",
     "i18n:check": "pnpm --filter @eigen/web i18n:check && pnpm --filter @eigen/worker i18n:check",
     "platform:create-admin": "pnpm --silent --filter @eigen/api platform:create-admin",
     "help:install": "pnpm --filter @eigen/agent help:install"

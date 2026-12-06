@@ -19,6 +19,8 @@
     "reset": "tsx scripts/reset.ts",
     "seed": "tsx scripts/seed.ts",
     "test:prepare": "tsx scripts/reset.ts --test",
+    "backup:db": "tsx scripts/backup-db.ts",
+    "restore:check": "tsx scripts/restore-check.ts",
     "migration:sql": "prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script",
     "keys:rotate": "tsx scripts/rotate-keys.ts"
   },
