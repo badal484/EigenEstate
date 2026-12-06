@@ -68,6 +68,12 @@ import { deadlineRoutes } from "./routes/documents/deadlines.ts";
 import { billingRoutes } from "./routes/billing/company.ts";
 import { platformBillingRoutes } from "./routes/billing/platform.ts";
 import { billingWebhookRoutes, fakePayRoutes } from "./routes/billing/webhooks.ts";
+import { supportEmailRoutes } from "./routes/support/email.ts";
+import { supportHelpRoutes } from "./routes/support/help.ts";
+import { reportRoutes } from "./routes/support/reports.ts";
+import { serviceDeskRoutes } from "./routes/support/service.ts";
+import { supportStaffRoutes } from "./routes/support/staff.ts";
+import { supportTicketRoutes } from "./routes/support/tickets.ts";
 
 export interface AppDeps {
   env: ApiEnv;
@@ -228,6 +234,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     platformBillingRoutes,
     billingWebhookRoutes,
     fakePayRoutes,
+    supportHelpRoutes,
+    supportTicketRoutes,
+    supportStaffRoutes,
+    supportEmailRoutes,
+    serviceDeskRoutes,
+    reportRoutes,
   ]) {
     await app.register(routes(ctx), { prefix: API_PREFIX });
   }

@@ -705,6 +705,23 @@ CREATE FUNCTION service_request_next_number() RETURNS TABLE (number integer, pre
        RETURNING s.next_number - 1, s.reference_prefix;
   END $$;
 
+-- Company names for the staff ticket queues (staff only; names, nothing else).
+CREATE FUNCTION platform_organization_names(p_ids uuid[]) RETURNS TABLE (id uuid, name text)
+  LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+    SELECT o.id, o.name FROM organizations o
+     WHERE o.id = ANY(p_ids) AND app_is_platform_admin()
+  $$;
+GRANT EXECUTE ON FUNCTION platform_organization_names(uuid[]) TO eigen_app;
+
+-- A person turns their own Monday email on or off (only their own membership row).
+CREATE FUNCTION set_weekly_report(p_enabled boolean) RETURNS void
+  LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+  BEGIN
+    UPDATE memberships SET weekly_report = p_enabled
+     WHERE user_id = app_current_user_id() AND organization_id = app_current_org_id();
+  END $$;
+GRANT EXECUTE ON FUNCTION set_weekly_report(boolean) TO eigen_app;
+
 -- Live chat presence: is any support person available now (yes or no only)?
 CREATE FUNCTION support_staff_available(p_since timestamptz) RETURNS boolean
   LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
@@ -748,6 +765,15 @@ CREATE FUNCTION support_tickets_due(p_now timestamptz, p_close_before timestampt
         OR (t.status = 'WAITING_ON_CUSTOMER' AND t.last_staff_reply_at < p_close_before)
     LIMIT p_limit
   $$;
+
+-- Live chat presence: a staff member marks themself available (and seen now).
+CREATE FUNCTION support_staff_presence(p_available boolean) RETURNS void
+  LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+  BEGIN
+    UPDATE platform_admins SET chat_available = p_available, last_seen_at = now()
+     WHERE user_id = app_current_user_id() AND status = 'ACTIVE';
+  END $$;
+GRANT EXECUTE ON FUNCTION support_staff_presence(boolean) TO eigen_app;
 
 -- Ticket attachments waiting for the virus scan (worker).
 CREATE FUNCTION support_attachments_pending(p_limit integer)
