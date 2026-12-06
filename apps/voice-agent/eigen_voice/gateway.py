@@ -38,7 +38,7 @@ class ToolSpec(BaseModel):
 
 
 class ModelInfo(BaseModel):
-    provider: Literal["anthropic", "fake"]
+    provider: Literal["anthropic", "gemini", "fake"]
     name: str
     maxTokens: int
 

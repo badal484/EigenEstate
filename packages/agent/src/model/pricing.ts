@@ -17,13 +17,16 @@ export const MODEL_PRICES: Record<string, ModelPrice> = {
   "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
   "claude-haiku-5-5": { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
   "claude-fable-5-2": { input: 8, output: 40, cacheRead: 0.2, cacheWrite: 10 },
+  "gemini-2.5-flash": { input: 0.3, output: 2.5, cacheRead: 0.075, cacheWrite: 0 },
+  "gemini-2.5-pro": { input: 1.25, output: 10, cacheRead: 0.31, cacheWrite: 0 },
+  "gemini-2.0-flash": { input: 0.1, output: 0.4, cacheRead: 0.025, cacheWrite: 0 },
 };
 const FALLBACK_PRICE: ModelPrice = MODEL_PRICES["claude-fable-5-2"]!;
 
 /** Estimated cost in paise (rounded up), with the dollar rate from config. */
 export function estimateCostPaise(model: string, usage: ModelUsage, usdToInr: number): bigint {
   if (model.startsWith("fake")) return 0n;
-  const price = MODEL_PRICES[model.replace(/^anthropic:/, "")] ?? FALLBACK_PRICE;
+  const price = MODEL_PRICES[model.replace(/^(anthropic|gemini):/, "")] ?? FALLBACK_PRICE;
   const dollars =
     (usage.inputTokens * price.input +
       usage.outputTokens * price.output +

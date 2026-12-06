@@ -1,6 +1,7 @@
 """The model, streamed. Same model, prompt and tools as chat (the API says which at call start).
 
 - `LiveKitAnthropicModel`: Claude through LiveKit's Anthropic plugin (needs ANTHROPIC_API_KEY).
+- `GeminiModel`: Gemini through the Generative Language REST API (needs GEMINI_API_KEY).
 - `GatewayFakeModel`: the API's scripted FAKE model, for tests, CI and local use without keys.
 
 Messages use the same block format as @eigen/agent (text, tool_use, tool_result), so the API's
@@ -183,6 +184,122 @@ class LiveKitAnthropicModel:
                     except json.JSONDecodeError:
                         args = {}
                     yield ToolCall(id=call.call_id, name=call.name, input=args)
+        yield Finished(model=self.name, input_tokens=input_tokens, output_tokens=output_tokens)
+
+
+class GeminiModel:
+    """Gemini via the Generative Language SSE REST API."""
+
+    def __init__(self, model_name: str, api_key: str, max_tokens: int) -> None:
+        self.name = model_name
+        self._api_key = api_key
+        self._max_tokens = max_tokens
+
+    async def stream(
+        self, system: str, messages: list[Message], tools: list[ToolSpec], max_tokens: int
+    ) -> AsyncIterator[ModelEvent]:
+        import httpx
+
+        tool_names: dict[str, str] = {}
+        for m in messages:
+            if m.get("role") != "assistant":
+                continue
+            for b in m.get("content", []):
+                if b.get("type") == "tool_use" and b.get("id") and b.get("name"):
+                    tool_names[str(b["id"])] = str(b["name"])
+
+        contents: list[dict[str, Any]] = []
+        for m in messages:
+            role = m.get("role")
+            if role == "system_note":
+                contents.append({"role": "user", "parts": [{"text": f"[System note: {m.get('text', '')}]"}]})
+                continue
+            parts: list[dict[str, Any]] = []
+            for b in m.get("content", []):
+                btype = b.get("type")
+                if btype == "text":
+                    parts.append({"text": b.get("text", "")})
+                elif btype == "tool_use":
+                    args = b.get("input") if isinstance(b.get("input"), dict) else {}
+                    parts.append({"functionCall": {"name": b.get("name", ""), "args": args}})
+                elif btype == "tool_result":
+                    raw = b.get("content", "")
+                    if b.get("isError"):
+                        resp: dict[str, Any] = {"error": raw}
+                    else:
+                        try:
+                            parsed = json.loads(raw)
+                            resp = parsed if isinstance(parsed, dict) else {"result": parsed}
+                        except Exception:
+                            resp = {"result": raw}
+                    parts.append(
+                        {
+                            "functionResponse": {
+                                "name": tool_names.get(str(b.get("toolUseId", "")), str(b.get("toolUseId", ""))),
+                                "response": resp,
+                            }
+                        }
+                    )
+            contents.append({"role": "model" if role == "assistant" else "user", "parts": parts})
+
+        body: dict[str, Any] = {
+            "systemInstruction": {"parts": [{"text": system}]},
+            "contents": contents,
+            "generationConfig": {"maxOutputTokens": max_tokens or self._max_tokens},
+        }
+        if tools:
+            body["tools"] = [
+                {
+                    "functionDeclarations": [
+                        {
+                            "name": t.name,
+                            "description": t.description,
+                            "parametersJsonSchema": t.inputSchema or {"type": "object", "properties": {}},
+                        }
+                        for t in tools
+                    ]
+                }
+            ]
+
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.name}:streamGenerateContent?alt=sse"
+        input_tokens = output_tokens = 0
+        call_seq = 0
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            async with client.stream(
+                "POST",
+                url,
+                headers={"Content-Type": "application/json", "x-goog-api-key": self._api_key},
+                json=body,
+            ) as resp:
+                resp.raise_for_status()
+                async for line in resp.aiter_lines():
+                    trimmed = line.strip()
+                    if not trimmed.startswith("data:"):
+                        continue
+                    payload = trimmed[5:].strip()
+                    if not payload or payload == "[DONE]":
+                        continue
+                    chunk = json.loads(payload)
+                    meta = chunk.get("usageMetadata") or {}
+                    if meta:
+                        input_tokens = max(input_tokens, int(meta.get("promptTokenCount") or 0))
+                        output_tokens = max(
+                            output_tokens,
+                            int(meta.get("candidatesTokenCount") or 0)
+                            + int(meta.get("thoughtsTokenCount") or 0),
+                        )
+                    for cand in chunk.get("candidates") or []:
+                        for part in (cand.get("content") or {}).get("parts") or []:
+                            if "text" in part and not part.get("thought"):
+                                yield TextDelta(part["text"])
+                            elif "functionCall" in part:
+                                fc = part["functionCall"]
+                                call_seq += 1
+                                yield ToolCall(
+                                    id=fc.get("id") or f"gemini_call_{call_seq}",
+                                    name=fc.get("name", ""),
+                                    input=fc.get("args") if isinstance(fc.get("args"), dict) else {},
+                                )
         yield Finished(model=self.name, input_tokens=input_tokens, output_tokens=output_tokens)
 
 

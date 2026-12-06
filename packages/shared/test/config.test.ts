@@ -121,6 +121,24 @@ describe("api config per environment", () => {
     expect(() => parseEnv(apiEnvSchema, { ...prod, ANTHROPIC_API_KEY: "" })).toThrow(
       /ADVISOR_MODEL_PROVIDER/,
     );
+    expect(() =>
+      parseEnv(apiEnvSchema, { ...prod, ANTHROPIC_API_KEY: "", GEMINI_API_KEY: "test-gemini-key" }),
+    ).not.toThrow();
+    expect(() =>
+      parseEnv(apiEnvSchema, {
+        ...prod,
+        ANTHROPIC_API_KEY: "",
+        ADVISOR_MODEL_PROVIDER: "gemini",
+      }),
+    ).toThrow(/GEMINI_API_KEY/);
+    expect(() =>
+      parseEnv(apiEnvSchema, {
+        ...prod,
+        ANTHROPIC_API_KEY: "",
+        GEMINI_API_KEY: "test-gemini-key",
+        ADVISOR_MODEL_PROVIDER: "gemini",
+      }),
+    ).not.toThrow();
     expect(() => parseEnv(apiEnvSchema, { ...prod, ADVISOR_MODEL_PROVIDER: "fake" })).toThrow(
       /FAKE model/,
     );

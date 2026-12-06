@@ -101,7 +101,7 @@ const startSchema = z.object({
     }),
   ),
   model: z.object({
-    provider: z.enum(["anthropic", "fake"]),
+    provider: z.enum(["anthropic", "gemini", "fake"]),
     name: z.string(),
     maxTokens: z.number().int(),
   }),
@@ -297,8 +297,14 @@ export const voiceInternalRoutes =
         opening,
         tools: voiceToolSpecs(),
         model: {
-          provider: usingFake ? "fake" : "anthropic",
-          name: usingFake ? ctx.advisor.model.name : env.ADVISOR_MODEL,
+          provider: usingFake
+            ? "fake"
+            : ctx.advisor.model.name.startsWith("gemini:")
+              ? "gemini"
+              : "anthropic",
+          name: usingFake
+            ? ctx.advisor.model.name
+            : ctx.advisor.model.name.replace(/^(anthropic|gemini):/, ""),
           maxTokens: Math.min(env.ADVISOR_MAX_TOKENS, 1024),
         },
         speech: {
