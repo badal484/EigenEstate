@@ -212,13 +212,16 @@ export const simulatorRoutes =
               await endCall(tx, call.id, "COMPLETED", { at: now, actor });
               break;
             case "NO_ANSWER":
+              await tx.call.update({ where: { id: call.id }, data: { startedAt: now } });
               await endCall(tx, call.id, "NO_ANSWER", { at: now, actor });
               break;
             case "BUSY":
+              await tx.call.update({ where: { id: call.id }, data: { startedAt: now } });
               await endCall(tx, call.id, "BUSY", { at: now, actor });
               break;
             case "VOICEMAIL":
               // An answering machine: the call is dropped without a message (ADR 0042).
+              await tx.call.update({ where: { id: call.id }, data: { startedAt: now } });
               await endCall(tx, call.id, "NO_ANSWER", {
                 at: now,
                 actor,

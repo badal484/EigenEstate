@@ -40,14 +40,18 @@ export function readRoutes(): AuditRoute[] {
     if (raw === undefined) {
       // index routes: "/" home, or the platform home
       if (platform) routes.push({ path: "/platform", company: false, platform, devOnly: false });
-      else if (!routes.some((r) => r.path === "/")) routes.push({ path: "/", company: false, platform: false, devOnly: false });
+      else if (!routes.some((r) => r.path === "/"))
+        routes.push({ path: "/", company: false, platform: false, devOnly: false });
       continue;
     }
     if (raw === "*" || raw === "/" || raw === "platform" || raw.startsWith("/")) continue; // auth pages and wrappers
-    const permission = /guarded\("([^"]+)"/.exec(chunk)?.[1] ?? /permission="([^"]+)"/.exec(chunk)?.[1];
+    const permission =
+      /guarded\("([^"]+)"/.exec(chunk)?.[1] ?? /permission="([^"]+)"/.exec(chunk)?.[1];
     const path = platform ? `/platform/${raw}` : `/${raw}`;
     // Module route arrays (crmRoutes, ...) are spread inside RequireCompany.
-    const company = !platform && !["onboarding", "account", "account/sessions", "account/two-step", "dev/ui"].includes(raw);
+    const company =
+      !platform &&
+      !["onboarding", "account", "account/sessions", "account/two-step", "dev/ui"].includes(raw);
     routes.push({ path, permission, company, platform, devOnly });
   }
   return routes;
@@ -59,7 +63,10 @@ export function readPermissionMatrix(): Record<Role, Set<string>> {
   const block = /```text\n([\s\S]*?)```/.exec(md)![1]!;
   const lines = block.trim().split("\n");
   const header = lines[0]!.split("|").map((c) => c.trim());
-  const matrix = Object.fromEntries(ROLES.map((r) => [r, new Set<string>()])) as Record<Role, Set<string>>;
+  const matrix = Object.fromEntries(ROLES.map((r) => [r, new Set<string>()])) as Record<
+    Role,
+    Set<string>
+  >;
   for (const line of lines.slice(1)) {
     const cells = line.split("|").map((c) => c.trim());
     for (const [i, role] of header.entries()) {

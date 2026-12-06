@@ -251,7 +251,7 @@ test("AI call campaign: waits for the calling window, retries a no-answer, recor
   });
 
   // Four hours later the retry is placed, and this time the buyer answers.
-  await clockTo(page, morning + 4 * 3_600_000 + 5 * 60_000);
+  await clockTo(page, morning + 4 * 3_600_000 + 15 * 60_000);
   await eventually(
     page,
     async () => {

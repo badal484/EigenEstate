@@ -227,6 +227,11 @@ into `main` only when the owner says so.
   - Home page rebuilt from the approved design (`brand/landing/landing-design.dc.html`): header and 12 sections, typed content (`home.en.ts`), every size and colour a design token, rotating language name (stops for reduced motion), native FAQ, voice sample buttons (`pnpm site:voices`), English only
   - Google's own font files self-hosted, Indian scripts cut to the characters used; new social preview images
   - Inner pages restyled to match; Playwright tests for the rotation, reduced motion, keyboard FAQ, demo button, voice buttons, links and axe; Lighthouse mobile 98/100/96/100 on the home page; screenshots in `docs/ui-screenshots/landing/`
+- [x] **QA, repair & polish** (branch `phase-fix-qa`)
+  - Owner notes 1–12: Home dashboard StatCards, proportional marigold/neutral stage bars, consistent site-visit seed counts, Needs your attention / Recent activity / Quick actions, compact checklist; Lucide Bell & HelpCircle top bar icons with brand unread badge; Log out moved into UserMenu; CompanySwitcher dropdown; grouped collapsible Sidebar with Developer tools (`devOnly`) and Import/Export under Contacts; mobile slide-in + bottom nav; English-only `apps/site` (`/` serves English home, `/hi/*` redirects to English, no switcher/hreflang)
+  - Flexible AI model provider (`ADVISOR_MODEL_PROVIDER=auto|anthropic|gemini|fake` with `GEMINI_API_KEY` support across `@eigen/agent`, `@eigen/documents`, `@eigen/shared`, and `apps/voice-agent`)
+  - Fixed bookings & service settings 500s, document download 401, partner-portal/support-view 403s, `[object Object]` instalment title, phone touch targets, accessibility, and overflow
+  - Automated Playwright app audit (`pnpm audit:app` -> `docs/qa/audit-report.md`, `docs/qa/index.html`) and 12 functional journeys (`pnpm test:journeys` -> `docs/qa/feature-checklist.md`), wired into CI (nightly & `main`)
 - [x] **Google sign-in only** (branch `phase-google-signin`, ADR 0063)
   - OpenID Connect with PKCE, state and nonce; ID token checked against Google's keys; accounts linked by Google id; FAKE Google page for local work and tests; production refuses the FAKE
   - Passwords, reset links, email confirmation and "change password" removed; two-step login kept; ownership transfer needs a fresh Google sign-in or a two-step code

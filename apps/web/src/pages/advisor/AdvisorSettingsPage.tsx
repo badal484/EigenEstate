@@ -373,7 +373,7 @@ function WidgetCard({ s }: { s: AdvisorSettings }) {
                 <iframe
                   title={t("advisor.widget.preview")}
                   className="h-[36rem] w-full rounded border border-border bg-surface-100 "
-                  sandbox="allow-scripts allow-forms allow-popups"
+                  sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
                   srcDoc={`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="font-family:sans-serif;margin:16px;color:#334155">${snippet.data.html}</body></html>`}
                 />
               </>

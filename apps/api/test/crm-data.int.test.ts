@@ -334,7 +334,9 @@ describe("export, search and home counts", () => {
     expect(other.unassignedEnquiries).toBe(0);
 
     const before = expectStatus(await a.agent1.browser.get(api("/crm/home")), 200) as Home;
-    const yesterday = new Date(Date.now() - 86_400_000 + 5.5 * 3_600_000).toISOString().slice(0, 10);
+    const yesterday = new Date(Date.now() - 86_400_000 + 5.5 * 3_600_000)
+      .toISOString()
+      .slice(0, 10);
     expectStatus(
       await a.agent1.browser.post(api("/crm/tasks"), { title: "Call back", dueDate: yesterday }),
       201,

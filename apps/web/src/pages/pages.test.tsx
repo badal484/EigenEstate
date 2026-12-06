@@ -161,7 +161,7 @@ describe("signed in", () => {
     expect(screen.queryByRole("button", { name: "Send invitation" })).not.toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Main navigation" });
     expect(within(nav).queryByText("Audit log")).not.toBeInTheDocument();
-    expect(within(nav).getByText("My sessions")).toBeInTheDocument();
+    expect(within(nav).getByText("Home")).toBeInTheDocument();
   });
 
   it("shows the support access banner", async () => {

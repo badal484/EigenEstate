@@ -820,6 +820,16 @@ export async function seedCrmFixture(db: Db, orgId: string, userId: string) {
     await tx.dashboardDailyStat.create({
       data: { organizationId: orgId, day: new Date("2026-12-05T00:00:00Z"), metric: "leads_new" },
     });
+    await tx.dataPrincipalRequest.create({
+      data: {
+        organizationId: orgId,
+        contactId: contact.id,
+        contactName: "Fixture contact",
+        kind: "ACCESS_EXPORT",
+        requestedByUserId: userId,
+        dueAt: new Date(Date.now() + 7 * 86_400_000),
+      },
+    });
     return {
       document,
       team,

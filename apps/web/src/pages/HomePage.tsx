@@ -48,10 +48,25 @@ function QuickActions() {
   const { t } = useTranslation();
   const { can } = useSession();
   const actions: Array<{ to: string; label: string; icon: typeof Plus; allowed: boolean }> = [
-    { to: "/contacts", label: t("home.quick.contact"), icon: UserPlus, allowed: can("crm.contacts.edit") },
+    {
+      to: "/contacts",
+      label: t("home.quick.contact"),
+      icon: UserPlus,
+      allowed: can("crm.contacts.edit"),
+    },
     { to: "/deals", label: t("home.quick.deal"), icon: Plus, allowed: can("crm.deals.edit") },
-    { to: "/visits", label: t("home.quick.visit"), icon: CalendarClock, allowed: can("crm.contacts.edit") },
-    { to: "/documents", label: t("home.quick.document"), icon: Upload, allowed: can("documents.upload") },
+    {
+      to: "/visits",
+      label: t("home.quick.visit"),
+      icon: CalendarClock,
+      allowed: can("crm.contacts.edit"),
+    },
+    {
+      to: "/documents",
+      label: t("home.quick.document"),
+      icon: Upload,
+      allowed: can("documents.upload"),
+    },
   ].filter((a) => a.allowed);
   if (!actions.length) return null;
   return (
@@ -86,6 +101,9 @@ function DashboardOverview() {
   const locale = currentLocale();
   const canCrm = can("crm.contacts.view") || can("properties.view");
   const canDocs = can("documents.view");
+  const [nextWeekCutoff] = useState(() =>
+    new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10),
+  );
 
   const home = useQuery({
     queryKey: ["crm", "home"],
@@ -112,15 +130,40 @@ function DashboardOverview() {
   if (home.isError) return <ErrorState error={home.error} onRetry={() => void home.refetch()} />;
 
   const h = home.data;
-  const tiles: Array<{ label: string; value: number; to: string }> = [
-    { label: t("home.crm.newEnquiriesToday"), value: h.newEnquiriesToday, to: "/contacts" },
-    { label: t("home.crm.visitsThisWeek"), value: h.visitsThisWeek, to: "/visits" },
-    { label: t("home.crm.myOverdueTasks"), value: h.myOverdueTasks, to: "/tasks" },
-    { label: t("home.crm.tasksToday"), value: h.tasksDueToday, to: "/tasks" },
-    { label: t("home.crm.openDeals"), value: h.openDeals, to: "/deals" },
-    { label: t("home.crm.availableUnits"), value: h.availableUnits, to: "/projects" },
-    { label: t("home.crm.activeHolds"), value: h.activeHolds, to: "/bookings" },
-    { label: t("home.crm.bookingsThisMonth"), value: h.bookingsThisMonth, to: "/bookings" },
+  const tiles: Array<{ key: string; label: string; value: number; to: string }> = [
+    {
+      key: "newEnquiriesToday",
+      label: t("home.crm.newEnquiriesToday"),
+      value: h.newEnquiriesToday,
+      to: "/contacts",
+    },
+    {
+      key: "visitsThisWeek",
+      label: t("home.crm.visitsThisWeek"),
+      value: h.visitsThisWeek,
+      to: "/visits",
+    },
+    {
+      key: "myOverdueTasks",
+      label: t("home.crm.myOverdueTasks"),
+      value: h.myOverdueTasks,
+      to: "/tasks",
+    },
+    { key: "tasksDueToday", label: t("home.crm.tasksToday"), value: h.tasksDueToday, to: "/tasks" },
+    { key: "openDeals", label: t("home.crm.openDeals"), value: h.openDeals, to: "/deals" },
+    {
+      key: "availableUnits",
+      label: t("home.crm.availableUnits"),
+      value: h.availableUnits,
+      to: "/projects",
+    },
+    { key: "activeHolds", label: t("home.crm.activeHolds"), value: h.activeHolds, to: "/bookings" },
+    {
+      key: "bookingsThisMonth",
+      label: t("home.crm.bookingsThisMonth"),
+      value: h.bookingsThisMonth,
+      to: "/bookings",
+    },
   ];
 
   const openStages = h.dealsByStage.filter((s) => s.type === "OPEN");
@@ -128,7 +171,6 @@ function DashboardOverview() {
   const largestStageCount = Math.max(0, ...openStages.map((s) => s.count));
 
   const reviewCount = docsReview.data?.items.length ?? 0;
-  const nextWeekCutoff = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
   const soonDeadlines = (deadlines.data?.items ?? []).filter(
     (d) => d.dueDate && d.dueDate <= nextWeekCutoff,
   ).length;
@@ -201,8 +243,9 @@ function DashboardOverview() {
       <div className="grid grid-cols-2 gap-space-3 md:grid-cols-4" data-testid="crm-counts">
         {tiles.map((tile) => (
           <Link
-            key={tile.label}
+            key={tile.key}
             to={tile.to}
+            data-testid={`stat-${tile.key}`}
             className="block rounded-lg transition-colors hover:bg-surface-200 focus-visible:outline-2 focus-visible:outline-focus-ring"
           >
             <StatCard
@@ -213,7 +256,11 @@ function DashboardOverview() {
                 tile.value === 0 && "[&>div:nth-child(2)]:text-ink-muted",
               )}
               action={
-                <ArrowRight className="h-4 w-4 text-ink-muted shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                <ArrowRight
+                  className="h-4 w-4 text-ink-muted shrink-0"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
               }
             />
           </Link>
@@ -225,7 +272,7 @@ function DashboardOverview() {
           {totalOpen === 0 ? (
             <p className="body text-ink-muted">{t("home.crm.noOpenDeals")}</p>
           ) : (
-            <ul className="flex flex-col gap-space-2">
+            <ul className="flex flex-col gap-space-2" data-testid="deal-stages">
               {openStages.map((s) => {
                 const pct = Math.round((s.count / totalOpen) * 100);
                 const isLargest = largestStageCount > 0 && s.count === largestStageCount;
@@ -240,6 +287,7 @@ function DashboardOverview() {
                       className="h-1.5 w-full overflow-hidden rounded-pill bg-surface-200"
                     >
                       <span
+                        data-top={isLargest ? "true" : undefined}
                         className={cn(
                           "block h-full rounded-pill transition-all",
                           isLargest ? "bg-chart-1" : "bg-ink-muted/40",
@@ -261,36 +309,47 @@ function DashboardOverview() {
       )}
 
       <div className="grid grid-cols-1 gap-space-4 lg:grid-cols-2">
-        <Card title={t("home.attention.heading")}>
-          {attentionItems.length === 0 ? (
-            <p className="flex items-center gap-2 body text-ink-muted">
-              <CheckCircle2 className="h-4 w-4 text-success shrink-0" strokeWidth={1.5} aria-hidden="true" />
-              <span>{t("home.attention.none")}</span>
-            </p>
-          ) : (
-            <ul className="flex flex-col divide-y divide-border">
-              {attentionItems.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <li key={item.key}>
-                    <Link
-                      to={item.to}
-                      className="flex min-h-control-md items-center justify-between gap-space-2 py-space-2 hover:bg-surface-200 rounded-md px-space-2 -mx-space-2 focus-visible:outline-2 focus-visible:outline-focus-ring"
-                    >
-                      <span className="flex items-center gap-space-2 body text-ink">
-                        <Icon className="h-4 w-4 text-ink-muted shrink-0" strokeWidth={1.5} aria-hidden="true" />
-                        <span>{item.label}</span>
-                      </span>
-                      <Badge tone={item.tone} dot={false}>
-                        {t("home.viewAll")}
-                      </Badge>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Card>
+        <div data-testid="needs-attention">
+          <Card title={t("home.attention.heading")}>
+            {attentionItems.length === 0 ? (
+              <p className="flex items-center gap-2 body text-ink-muted">
+                <CheckCircle2
+                  className="h-4 w-4 text-success shrink-0"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
+                <span>{t("home.attention.none")}</span>
+              </p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-border">
+                {attentionItems.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <li key={item.key}>
+                      <Link
+                        to={item.to}
+                        aria-label={item.label}
+                        className="flex min-h-control-md items-center justify-between gap-space-2 py-space-2 hover:bg-surface-200 rounded-md px-space-2 -mx-space-2 focus-visible:outline-2 focus-visible:outline-focus-ring"
+                      >
+                        <span className="flex items-center gap-space-2 body text-ink">
+                          <Icon
+                            className="h-4 w-4 text-ink-muted shrink-0"
+                            strokeWidth={1.5}
+                            aria-hidden="true"
+                          />
+                          <span>{item.label}</span>
+                        </span>
+                        <Badge tone={item.tone} dot={false}>
+                          {t("home.viewAll")}
+                        </Badge>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
+        </div>
 
         <Card
           title={t("home.activity.heading")}
@@ -354,7 +413,7 @@ function Checklist() {
   const items = org.data.checklist;
   const doneCount = items.filter((i) => i.status === "DONE").length;
   const visible = items.filter((i) => i.status !== "DISMISSED");
-  const shown = expanded ? visible : visible.slice(0, 3);
+  const shown = expanded ? visible : visible.slice(0, 1);
   const hidden = items.filter((i) => i.status === "DISMISSED");
   const setDismissed = async (key: string, dismissed: boolean) => {
     try {
@@ -378,7 +437,10 @@ function Checklist() {
     >
       <ul className="flex flex-col divide-y divide-border">
         {shown.map((item) => (
-          <li key={item.key} className="flex flex-wrap items-center justify-between gap-2 py-space-2">
+          <li
+            key={item.key}
+            className="flex flex-wrap items-center justify-between gap-2 py-space-2"
+          >
             <div className="min-w-0 flex-1">
               <p className="body font-medium text-ink">
                 {t(`home.checklist.items.${item.key}.title`)}

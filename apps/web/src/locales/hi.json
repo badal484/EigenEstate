@@ -290,9 +290,9 @@
       },
       "done": "पूरा",
       "start": "शुरू करें",
-      "progress": "{{done}} of {{total}} done",
-      "showAll": "Show all steps",
-      "showLess": "Show fewer steps"
+      "progress": "{{total}} में से {{done}} पूरे",
+      "showAll": "सभी चरण दिखाएँ",
+      "showLess": "कम चरण दिखाएँ"
     },
     "status": {
       "heading": "सिस्टम की स्थिति",
@@ -316,22 +316,22 @@
       "activeHolds": "होल्ड पर यूनिट",
       "bookingsThisMonth": "इस महीने की बुकिंग",
       "dealsByStage": "चरण के अनुसार खुली डील",
-      "contacts": "Contacts",
-      "noOpenDeals": "No open deals yet.",
-      "percent": "{{value}}%"
+      "contacts": "संपर्क",
+      "noOpenDeals": "अभी कोई खुली डील नहीं है।",
+      "percent": "{{value}} %"
     },
-    "viewAll": "View all",
+    "viewAll": "सभी देखें",
     "attention": {
-      "heading": "Needs your attention",
-      "none": "Nothing needs your attention right now.",
-      "overdueTasks_one": "{{count}} of your tasks is overdue",
-      "overdueTasks_other": "{{count}} of your tasks are overdue",
-      "holdsExpiring_one": "{{count}} unit hold ends within 24 hours",
-      "holdsExpiring_other": "{{count}} unit holds end within 24 hours",
-      "unassigned_one": "{{count}} open enquiry has no owner",
-      "unassigned_other": "{{count}} open enquiries have no owner",
-      "visitsToday_one": "{{count}} site visit today",
-      "visitsToday_other": "{{count}} site visits today",
+      "heading": "आपका ध्यान आवश्यक है",
+      "none": "अभी किसी बात पर ध्यान देने की आवश्यकता नहीं है।",
+      "overdueTasks_one": "आपका {{count}} काम समय से बकाया है",
+      "overdueTasks_other": "आपके {{count}} काम समय से बकाया हैं",
+      "holdsExpiring_one": "{{count}} यूनिट होल्ड 24 घंटे में समाप्त हो रहा है",
+      "holdsExpiring_other": "{{count}} यूनिट होल्ड 24 घंटे में समाप्त हो रहे हैं",
+      "unassigned_one": "{{count}} खुली पूछताछ का कोई मालिक नहीं है",
+      "unassigned_other": "{{count}} खुली पूछताछ का कोई मालिक नहीं है",
+      "visitsToday_one": "आज {{count}} साइट विज़िट",
+      "visitsToday_other": "आज {{count}} साइट विज़िट",
       "docsReview_one": "{{count}} दस्तावेज़ समीक्षा के लिए प्रतीक्षा में है",
       "docsReview_other": "{{count}} दस्तावेज़ समीक्षा के लिए प्रतीक्षा में हैं",
       "deadlinesSoon_one": "अगले 7 दिनों में {{count}} आगामी समयसीमा",
@@ -340,15 +340,15 @@
       "alerts_other": "{{count}} खुले सिस्टम अलर्ट"
     },
     "activity": {
-      "heading": "Recent activity",
-      "none": "No activity yet. Notes, calls and visits show here."
+      "heading": "हाल की गतिविधि",
+      "none": "अभी कोई गतिविधि नहीं है। नोट्स, कॉल और विज़िट यहाँ दिखेंगे।"
     },
     "quick": {
-      "heading": "Quick actions",
-      "contact": "Add a contact",
-      "deal": "Add a deal",
-      "visit": "Book a site visit",
-      "document": "Upload a document"
+      "heading": "त्वरित कार्य",
+      "contact": "संपर्क जोड़ें",
+      "deal": "डील जोड़ें",
+      "visit": "साइट विज़िट बुक करें",
+      "document": "दस्तावेज़ अपलोड करें"
     }
   },
   "team": {

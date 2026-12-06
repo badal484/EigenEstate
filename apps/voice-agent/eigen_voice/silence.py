@@ -75,9 +75,33 @@ class CallClock:
 
 
 _BACKCHANNELS = {
-    "hmm", "hm", "uh huh", "uh-huh", "mm", "ok", "okay", "yes", "yeah", "right", "sure",
-    "haan", "ha", "ji", "achha", "accha", "theek hai", "thik hai", "sahi",
-    "हूँ", "हाँ", "हा", "जी", "अच्छा", "ठीक है", "सही", "ओके",
+    "hmm",
+    "hm",
+    "uh huh",
+    "uh-huh",
+    "mm",
+    "ok",
+    "okay",
+    "yes",
+    "yeah",
+    "right",
+    "sure",
+    "haan",
+    "ha",
+    "ji",
+    "achha",
+    "accha",
+    "theek hai",
+    "thik hai",
+    "sahi",
+    "हूँ",
+    "हाँ",
+    "हा",
+    "जी",
+    "अच्छा",
+    "ठीक है",
+    "सही",
+    "ओके",
 }
 
 
@@ -89,7 +113,9 @@ def is_backchannel(text: str) -> bool:
     return cleaned in _BACKCHANNELS
 
 
-def vad_thresholds(sensitivity: str = "normal", noise_profile: str = "phone") -> dict[str, int | float]:
+def vad_thresholds(
+    sensitivity: str = "normal", noise_profile: str = "phone"
+) -> dict[str, int | float]:
     """Returns tunable VAD parameters (min_speech_ms, silence_hangover_ms, energy_threshold)."""
     sens_map = {"low": (320, 700, 0.65), "normal": (220, 520, 0.5), "high": (140, 380, 0.35)}
     min_ms, hang_ms, thresh = sens_map.get(sensitivity, sens_map["normal"])

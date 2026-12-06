@@ -6,59 +6,59 @@ Screenshots: [docs/qa/index.html](index.html). Each problem is counted once, how
 
 ## Totals
 
-| Kind | Problems |
-| --- | ---: |
-| Crashes and error screens | 0 |
-| Failed requests | 6 |
-| Error messages on screen | 0 |
-| Permission problems | 1 |
-| Raw keys or broken text | 9 |
-| Stuck loading | 3 |
-| Buttons that do nothing | 28 |
-| Layout (sideways scroll, overflow, cut-off text) | 295 |
-| Touch targets under 40px (phone) | 519 |
-| Emoji used as icons | 220 |
-| Accessibility (serious and critical) | 9 |
-| Console errors and warnings | 7 |
-| Empty screens although demo data should exist | 4 |
+| Kind                                             | Problems |
+| ------------------------------------------------ | -------: |
+| Crashes and error screens                        |        0 |
+| Failed requests                                  |        6 |
+| Error messages on screen                         |        0 |
+| Permission problems                              |        1 |
+| Raw keys or broken text                          |        9 |
+| Stuck loading                                    |        3 |
+| Buttons that do nothing                          |       28 |
+| Layout (sideways scroll, overflow, cut-off text) |      295 |
+| Touch targets under 40px (phone)                 |      519 |
+| Emoji used as icons                              |      220 |
+| Accessibility (serious and critical)             |        9 |
+| Console errors and warnings                      |        7 |
+| Empty screens although demo data should exist    |        4 |
 
 ## By module
 
-| Module | crash | failed-request | error-state | permission | raw-text | stuck-loading | dead-button | layout | touch-target | emoji-icon | accessibility | console | empty-list |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| account | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 9 | 16 | 6 | 0 | 0 | 0 |
-| advisor | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 17 | 18 | 9 | 1 | 0 | 1 |
-| billing | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 21 | 35 | 20 | 0 | 0 | 1 |
-| bookings | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 6 | 7 | 5 | 0 | 1 | 0 |
-| campaigns | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 12 | 20 | 11 | 0 | 0 | 1 |
-| contacts | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 20 | 7 | 1 | 0 | 0 |
-| data | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 5 | 5 | 1 | 0 | 0 |
-| deadlines | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 3 | 10 | 3 | 1 | 0 | 0 |
-| deals | 0 | 1 | 0 | 0 | 0 | 0 | 2 | 21 | 26 | 7 | 0 | 1 | 0 |
-| dev | 0 | 0 | 0 | 0 | 3 | 0 | 5 | 24 | 53 | 9 | 0 | 0 | 1 |
-| documents | 0 | 1 | 0 | 0 | 0 | 0 | 2 | 6 | 21 | 5 | 0 | 1 | 0 |
-| enquiries | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 9 | 2 | 0 | 0 | 0 |
-| home | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 8 | 2 | 0 | 0 | 0 |
-| inbox | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 5 | 3 | 0 | 0 | 0 |
-| journeys | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 9 | 15 | 8 | 0 | 0 | 0 |
-| listings | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 6 | 5 | 0 | 0 | 0 |
-| messages | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 10 | 5 | 0 | 0 | 0 |
-| notifications | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 5 | 5 | 0 | 0 | 0 |
-| onboarding | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 8 | 2 | 0 | 0 | 0 |
-| partner-portal | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 6 | 5 | 5 | 0 | 1 | 0 |
-| partners | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 6 | 5 | 1 | 0 | 0 |
-| platform | 0 | 1 | 0 | 1 | 0 | 0 | 3 | 9 | 0 | 0 | 0 | 1 | 0 |
-| projects | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 6 | 18 | 7 | 0 | 0 | 0 |
-| reports | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 3 | 13 | 2 | 0 | 0 | 0 |
-| search | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 5 | 5 | 0 | 0 | 0 |
-| service | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 17 | 5 | 0 | 0 | 0 |
-| settings | 0 | 1 | 0 | 0 | 6 | 1 | 4 | 45 | 94 | 39 | 3 | 2 | 0 |
-| support | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 9 | 15 | 8 | 0 | 0 | 0 |
-| tasks | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 3 | 9 | 5 | 0 | 0 | 0 |
-| team | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 21 | 5 | 2 | 0 | 0 | 0 |
-| units | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 5 | 2 | 0 | 0 | 0 |
-| visits | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 8 | 5 | 0 | 0 | 0 |
-| voice | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 12 | 22 | 11 | 1 | 0 | 0 |
+| Module         | crash | failed-request | error-state | permission | raw-text | stuck-loading | dead-button | layout | touch-target | emoji-icon | accessibility | console | empty-list |
+| -------------- | ----: | -------------: | ----------: | ---------: | -------: | ------------: | ----------: | -----: | -----------: | ---------: | ------------: | ------: | ---------: |
+| account        |     0 |              0 |           0 |          0 |        0 |             0 |           0 |      9 |           16 |          6 |             0 |       0 |          0 |
+| advisor        |     0 |              0 |           0 |          0 |        0 |             0 |           1 |     17 |           18 |          9 |             1 |       0 |          1 |
+| billing        |     0 |              0 |           0 |          0 |        0 |             0 |           0 |     21 |           35 |         20 |             0 |       0 |          1 |
+| bookings       |     0 |              1 |           0 |          0 |        0 |             1 |           0 |      6 |            7 |          5 |             0 |       1 |          0 |
+| campaigns      |     0 |              0 |           0 |          0 |        0 |             0 |           2 |     12 |           20 |         11 |             0 |       0 |          1 |
+| contacts       |     0 |              0 |           0 |          0 |        0 |             0 |           0 |      6 |           20 |          7 |             1 |       0 |          0 |
+| data           |     0 |              0 |           0 |          0 |        0 |             0 |           0 |      3 |            5 |          5 |             1 |       0 |          0 |
+| deadlines      |     0 |              0 |           0 |          0 |        0 |             0 |           4 |      3 |           10 |          3 |             1 |       0 |          0 |
+| deals          |     0 |              1 |           0 |          0 |        0 |             0 |           2 |     21 |           26 |          7 |             0 |       1 |          0 |
+| dev            |     0 |              0 |           0 |          0 |        3 |             0 |           5 |     24 |           53 |          9 |             0 |       0 |          1 |
+| documents      |     0 |              1 |           0 |          0 |        0 |             0 |           2 |      6 |           21 |          5 |             0 |       1 |          0 |
+| enquiries      |     0 |              0 |           0 |          0 |        0 |             0 |           0 |      3 |            9 |          2 |             0 |       0 |          0 |
+| home           |     0 |              0 |           0 |          0 |        0 |             0 |           0 |      3 |            8 |          2 |             0 |       0 |          0 |
+| inbox          |     0 |              0 |           0 |          0 |        0 |             0 |           0 |      3 |            5 |          3 |             0 |       0 |          0 |
+| journeys       |     0 |              0 |           0 |          0 |        0 |             0 |           0 |      9 |           15 |          8 |             0 |       0 |          0 |
+| listings       |     0 |              0 |           0 |          0 |        0 |             0 |           0 |      3 |            6 |          5 |             0 |       0 |          0 |
+| messages       |     0 |              0 |           0 |          0 |        0 |             0 |           0 |      6 |           10 |          5 |             0 |       0 |          0 |
+| notifications  |     0 |              0 |           0 |          0 |        0 |             0 |           0 |      5 |            5 |          5 |             0 |       0 |          0 |
+| onboarding     |     0 |              0 |           0 |          0 |        0 |             0 |           0 |      3 |            8 |          2 |             0 |       0 |          0 |
+| partner-portal |     0 |              1 |           0 |          0 |        0 |             1 |           0 |      6 |            5 |          5 |             0 |       1 |          0 |
+| partners       |     0 |              0 |           0 |          0 |        0 |             0 |           0 |      3 |            6 |          5 |             1 |       0 |          0 |
+| platform       |     0 |              1 |           0 |          1 |        0 |             0 |           3 |      9 |            0 |          0 |             0 |       1 |          0 |
+| projects       |     0 |              0 |           0 |          0 |        0 |             0 |           1 |      6 |           18 |          7 |             0 |       0 |          0 |
+| reports        |     0 |              0 |           0 |          0 |        0 |             0 |           1 |      3 |           13 |          2 |             0 |       0 |          0 |
+| search         |     0 |              0 |           0 |          0 |        0 |             0 |           0 |      3 |            5 |          5 |             0 |       0 |          0 |
+| service        |     0 |              0 |           0 |          0 |        0 |             0 |           0 |      6 |           17 |          5 |             0 |       0 |          0 |
+| settings       |     0 |              1 |           0 |          0 |        6 |             1 |           4 |     45 |           94 |         39 |             3 |       2 |          0 |
+| support        |     0 |              0 |           0 |          0 |        0 |             0 |           0 |      9 |           15 |          8 |             0 |       0 |          0 |
+| tasks          |     0 |              0 |           0 |          0 |        0 |             0 |           1 |      3 |            9 |          5 |             0 |       0 |          0 |
+| team           |     0 |              0 |           0 |          0 |        0 |             0 |           0 |     21 |            5 |          2 |             0 |       0 |          0 |
+| units          |     0 |              0 |           0 |          0 |        0 |             0 |           0 |      3 |            5 |          2 |             0 |       0 |          0 |
+| visits         |     0 |              0 |           0 |          0 |        0 |             0 |           0 |      3 |            8 |          5 |             0 |       0 |          0 |
+| voice          |     0 |              0 |           0 |          0 |        0 |             0 |           2 |     12 |           22 |         11 |             1 |       0 |          0 |
 
 ## Problems
 
@@ -79,15 +79,17 @@ Screenshots: [docs/qa/index.html](index.html). Each problem is counted once, how
 
 - `/dev/ui`: button without a name _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +9)_
 - `/dev/ui`: [tab All
-2] button without a name _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +5)_
+  2] button without a name _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +5)_
 - `/dev/ui`: [tab Open
-1] button without a name _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +5)_
+  1] button without a name _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +5)_
 - `/settings/templates/:id`: "{{" in "Hello {{name}},
 
 Congratulations! Your booking of unit {{uni" _(ADMIN desktop light, AGENT desktop light, MANAGER desktop light +7)_
+
 - `/settings/templates/:id`: "}}" in "Hello {{name}},
 
 Congratulations! Your booking of unit {{uni" _(ADMIN desktop light, AGENT desktop light, MANAGER desktop light +7)_
+
 - `/settings/templates/:id`: "{{" in "Dear {{name}}, booking of unit {{unit}} in {{project}} is co" _(ADMIN desktop light, AGENT desktop light, MANAGER desktop light +7)_
 - `/settings/templates/:id`: "}}" in "Dear {{name}}, booking of unit {{unit}} in {{project}} is co" _(ADMIN desktop light, AGENT desktop light, MANAGER desktop light +7)_
 - `/settings/templates/:id`: "{{" in "Booking confirmed: {{unit}}, {{project}}" _(ADMIN desktop light, AGENT desktop light, MANAGER desktop light +7)_
@@ -240,32 +242,32 @@ Congratulations! Your booking of unit {{uni" _(ADMIN desktop light, AGENT deskto
 - `/dev/ui`: cut-off text: span "Add" _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +5)_
 - `/dev/ui`: cut-off text: span "Settings" _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +5)_
 - `/dev/ui`: [tab All
-2] cut-off text: a "Skip to main content" _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +4)_
+  2] cut-off text: a "Skip to main content" _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +4)_
 - `/dev/ui`: [tab All
-2] cut-off text: span "Add" _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +4)_
+  2] cut-off text: span "Add" _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +4)_
 - `/dev/ui`: [tab All
-2] cut-off text: span "Settings" _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +4)_
+  2] cut-off text: span "Settings" _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +4)_
 - `/dev/ui`: [tab Open
-1] cut-off text: a "Skip to main content" _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +4)_
+  1] cut-off text: a "Skip to main content" _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +4)_
 - `/dev/ui`: [tab Open
-1] cut-off text: span "Add" _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +4)_
+  1] cut-off text: span "Add" _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +4)_
 - `/dev/ui`: [tab Open
-1] cut-off text: span "Settings" _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +4)_
+  1] cut-off text: span "Settings" _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +4)_
 - `/dev/ui`: cut-off text: a "Skip to main content" _(OWNER phone dark, OWNER phone light)_
 - `/dev/ui`: cut-off text: span "Add" _(OWNER phone dark, OWNER phone light)_
 - `/dev/ui`: cut-off text: span "Settings" _(OWNER phone dark, OWNER phone light)_
 - `/dev/ui`: [tab All
-2] cut-off text: a "Skip to main content" _(OWNER phone light)_
+  2] cut-off text: a "Skip to main content" _(OWNER phone light)_
 - `/dev/ui`: [tab All
-2] cut-off text: span "Add" _(OWNER phone light)_
+  2] cut-off text: span "Add" _(OWNER phone light)_
 - `/dev/ui`: [tab All
-2] cut-off text: span "Settings" _(OWNER phone light)_
+  2] cut-off text: span "Settings" _(OWNER phone light)_
 - `/dev/ui`: [tab Open
-1] cut-off text: a "Skip to main content" _(OWNER phone light)_
+  1] cut-off text: a "Skip to main content" _(OWNER phone light)_
 - `/dev/ui`: [tab Open
-1] cut-off text: span "Add" _(OWNER phone light)_
+  1] cut-off text: span "Add" _(OWNER phone light)_
 - `/dev/ui`: [tab Open
-1] cut-off text: span "Settings" _(OWNER phone light)_
+  1] cut-off text: span "Settings" _(OWNER phone light)_
 - `/dev/ui`: cut-off text: a "Skip to main content" _(OWNER tablet dark, OWNER tablet light)_
 - `/dev/ui`: cut-off text: span "Add" _(OWNER tablet dark, OWNER tablet light)_
 - `/dev/ui`: cut-off text: span "Settings" _(OWNER tablet dark, OWNER tablet light)_
@@ -631,65 +633,65 @@ Congratulations! Your booking of unit {{uni" _(ADMIN desktop light, AGENT deskto
 - `/dev/ui`: 53×32 button "Next" _(OWNER phone dark, OWNER phone light)_
 - `/dev/ui`: 93×32 button "Create item" _(OWNER phone dark, OWNER phone light)_
 - `/dev/ui`: [tab All
-2] 46×32 button "Open menu" _(OWNER phone light)_
+  2] 46×32 button "Open menu" _(OWNER phone light)_
 - `/dev/ui`: [tab All
-2] 32×32 button "Help" _(OWNER phone light)_
+  2] 32×32 button "Help" _(OWNER phone light)_
 - `/dev/ui`: [tab All
-2] 41×32 button "Notifications (0 unread)" _(OWNER phone light)_
+  2] 41×32 button "Notifications (0 unread)" _(OWNER phone light)_
 - `/dev/ui`: [tab All
-2] 37×38 button "AOAsha Demo Owner" _(OWNER phone light)_
+  2] 37×38 button "AOAsha Demo Owner" _(OWNER phone light)_
 - `/dev/ui`: [tab All
-2] 69×32 button "Log out" _(OWNER phone light)_
+  2] 69×32 button "Log out" _(OWNER phone light)_
 - `/dev/ui`: [tab All
-2] 18×40 button "Add" _(OWNER phone light)_
+  2] 18×40 button "Add" _(OWNER phone light)_
 - `/dev/ui`: [tab All
-2] 18×40 button "Settings" _(OWNER phone light)_
+  2] 18×40 button "Settings" _(OWNER phone light)_
 - `/dev/ui`: [tab All
-2] 18×18 button _(OWNER phone light)_
+  2] 18×18 button _(OWNER phone light)_
 - `/dev/ui`: [tab All
-2] 56×32 button "Week" _(OWNER phone light)_
+  2] 56×32 button "Week" _(OWNER phone light)_
 - `/dev/ui`: [tab All
-2] 46×32 button "Day" _(OWNER phone light)_
+  2] 46×32 button "Day" _(OWNER phone light)_
 - `/dev/ui`: [tab All
-2] 105×32 button "Assign owner" _(OWNER phone light)_
+  2] 105×32 button "Assign owner" _(OWNER phone light)_
 - `/dev/ui`: [tab All
-2] 91×32 button "Columns" _(OWNER phone light)_
+  2] 91×32 button "Columns" _(OWNER phone light)_
 - `/dev/ui`: [tab All
-2] 52×32 button "Prev" _(OWNER phone light)_
+  2] 52×32 button "Prev" _(OWNER phone light)_
 - `/dev/ui`: [tab All
-2] 53×32 button "Next" _(OWNER phone light)_
+  2] 53×32 button "Next" _(OWNER phone light)_
 - `/dev/ui`: [tab All
-2] 93×32 button "Create item" _(OWNER phone light)_
+  2] 93×32 button "Create item" _(OWNER phone light)_
 - `/dev/ui`: [tab Open
-1] 46×32 button "Open menu" _(OWNER phone light)_
+  1] 46×32 button "Open menu" _(OWNER phone light)_
 - `/dev/ui`: [tab Open
-1] 32×32 button "Help" _(OWNER phone light)_
+  1] 32×32 button "Help" _(OWNER phone light)_
 - `/dev/ui`: [tab Open
-1] 41×32 button "Notifications (0 unread)" _(OWNER phone light)_
+  1] 41×32 button "Notifications (0 unread)" _(OWNER phone light)_
 - `/dev/ui`: [tab Open
-1] 37×38 button "AOAsha Demo Owner" _(OWNER phone light)_
+  1] 37×38 button "AOAsha Demo Owner" _(OWNER phone light)_
 - `/dev/ui`: [tab Open
-1] 69×32 button "Log out" _(OWNER phone light)_
+  1] 69×32 button "Log out" _(OWNER phone light)_
 - `/dev/ui`: [tab Open
-1] 18×40 button "Add" _(OWNER phone light)_
+  1] 18×40 button "Add" _(OWNER phone light)_
 - `/dev/ui`: [tab Open
-1] 18×40 button "Settings" _(OWNER phone light)_
+  1] 18×40 button "Settings" _(OWNER phone light)_
 - `/dev/ui`: [tab Open
-1] 18×18 button _(OWNER phone light)_
+  1] 18×18 button _(OWNER phone light)_
 - `/dev/ui`: [tab Open
-1] 56×32 button "Week" _(OWNER phone light)_
+  1] 56×32 button "Week" _(OWNER phone light)_
 - `/dev/ui`: [tab Open
-1] 46×32 button "Day" _(OWNER phone light)_
+  1] 46×32 button "Day" _(OWNER phone light)_
 - `/dev/ui`: [tab Open
-1] 105×32 button "Assign owner" _(OWNER phone light)_
+  1] 105×32 button "Assign owner" _(OWNER phone light)_
 - `/dev/ui`: [tab Open
-1] 91×32 button "Columns" _(OWNER phone light)_
+  1] 91×32 button "Columns" _(OWNER phone light)_
 - `/dev/ui`: [tab Open
-1] 52×32 button "Prev" _(OWNER phone light)_
+  1] 52×32 button "Prev" _(OWNER phone light)_
 - `/dev/ui`: [tab Open
-1] 53×32 button "Next" _(OWNER phone light)_
+  1] 53×32 button "Next" _(OWNER phone light)_
 - `/dev/ui`: [tab Open
-1] 93×32 button "Create item" _(OWNER phone light)_
+  1] 93×32 button "Create item" _(OWNER phone light)_
 - `/documents`: 46×32 button "Open menu" _(OWNER phone dark, OWNER phone light)_
 - `/documents`: 32×32 button "Help" _(OWNER phone dark, OWNER phone light)_
 - `/documents`: 41×32 button "Notifications (0 unread)" _(OWNER phone dark, OWNER phone light)_
@@ -1075,13 +1077,13 @@ Congratulations! Your booking of unit {{uni" _(ADMIN desktop light, AGENT deskto
 - `/dev/ui`: button "Notifications (0 unread)" _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +8)_
 - `/dev/ui`: span "🔔" _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +8)_
 - `/dev/ui`: [tab All
-2] button "Notifications (0 unread)" _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +4)_
+  2] button "Notifications (0 unread)" _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +4)_
 - `/dev/ui`: [tab All
-2] span "🔔" _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +4)_
+  2] span "🔔" _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +4)_
 - `/dev/ui`: [tab Open
-1] button "Notifications (0 unread)" _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +4)_
+  1] button "Notifications (0 unread)" _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +4)_
 - `/dev/ui`: [tab Open
-1] span "🔔" _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +4)_
+  1] span "🔔" _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +4)_
 - `/documents`: button "Notifications (0 unread)" _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +5)_
 - `/documents`: span "🔔" _(ADMIN desktop light, AGENT desktop light, CHANNEL_PARTNER desktop light +8)_
 - `/documents`: button "Notifications (13 unread)" _(OWNER desktop dark, OWNER tablet dark, OWNER tablet light)_

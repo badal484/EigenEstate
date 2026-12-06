@@ -9,5 +9,10 @@ export default async function globalSetup() {
   await rm(EMAIL_DIR, { recursive: true, force: true });
   await rm(join(REPO_ROOT, "docs/qa/.raw"), { recursive: true, force: true });
   // Safe to repeat: an existing account is simply made staff again.
-  await createPlatformAdmin(PLATFORM_ADMIN);
+  for (const vp of ["desktop", "tablet", "phone"]) {
+    await createPlatformAdmin({
+      name: PLATFORM_ADMIN.name,
+      email: `platform-${vp}@eigenestate.example.com`,
+    });
+  }
 }

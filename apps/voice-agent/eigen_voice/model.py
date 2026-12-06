@@ -212,7 +212,8 @@ class GeminiModel:
         for m in messages:
             role = m.get("role")
             if role == "system_note":
-                contents.append({"role": "user", "parts": [{"text": f"[System note: {m.get('text', '')}]"}]})
+                note_text = f"[System note: {m.get('text', '')}]"
+                contents.append({"role": "user", "parts": [{"text": note_text}]})
                 continue
             parts: list[dict[str, Any]] = []
             for b in m.get("content", []):
@@ -225,18 +226,19 @@ class GeminiModel:
                 elif btype == "tool_result":
                     raw = b.get("content", "")
                     if b.get("isError"):
-                        resp: dict[str, Any] = {"error": raw}
+                        fn_resp: dict[str, Any] = {"error": raw}
                     else:
                         try:
                             parsed = json.loads(raw)
-                            resp = parsed if isinstance(parsed, dict) else {"result": parsed}
+                            fn_resp = parsed if isinstance(parsed, dict) else {"result": parsed}
                         except Exception:
-                            resp = {"result": raw}
+                            fn_resp = {"result": raw}
+                    tool_use_id = str(b.get("toolUseId", ""))
                     parts.append(
                         {
                             "functionResponse": {
-                                "name": tool_names.get(str(b.get("toolUseId", "")), str(b.get("toolUseId", ""))),
-                                "response": resp,
+                                "name": tool_names.get(tool_use_id, tool_use_id),
+                                "response": fn_resp,
                             }
                         }
                     )
@@ -254,7 +256,8 @@ class GeminiModel:
                         {
                             "name": t.name,
                             "description": t.description,
-                            "parametersJsonSchema": t.inputSchema or {"type": "object", "properties": {}},
+                            "parametersJsonSchema": t.inputSchema
+                            or {"type": "object", "properties": {}},
                         }
                         for t in tools
                     ]
@@ -264,42 +267,44 @@ class GeminiModel:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.name}:streamGenerateContent?alt=sse"
         input_tokens = output_tokens = 0
         call_seq = 0
-        async with httpx.AsyncClient(timeout=60.0) as client:
-            async with client.stream(
+        async with (
+            httpx.AsyncClient(timeout=60.0) as client,
+            client.stream(
                 "POST",
                 url,
                 headers={"Content-Type": "application/json", "x-goog-api-key": self._api_key},
                 json=body,
-            ) as resp:
-                resp.raise_for_status()
-                async for line in resp.aiter_lines():
-                    trimmed = line.strip()
-                    if not trimmed.startswith("data:"):
-                        continue
-                    payload = trimmed[5:].strip()
-                    if not payload or payload == "[DONE]":
-                        continue
-                    chunk = json.loads(payload)
-                    meta = chunk.get("usageMetadata") or {}
-                    if meta:
-                        input_tokens = max(input_tokens, int(meta.get("promptTokenCount") or 0))
-                        output_tokens = max(
-                            output_tokens,
-                            int(meta.get("candidatesTokenCount") or 0)
-                            + int(meta.get("thoughtsTokenCount") or 0),
-                        )
-                    for cand in chunk.get("candidates") or []:
-                        for part in (cand.get("content") or {}).get("parts") or []:
-                            if "text" in part and not part.get("thought"):
-                                yield TextDelta(part["text"])
-                            elif "functionCall" in part:
-                                fc = part["functionCall"]
-                                call_seq += 1
-                                yield ToolCall(
-                                    id=fc.get("id") or f"gemini_call_{call_seq}",
-                                    name=fc.get("name", ""),
-                                    input=fc.get("args") if isinstance(fc.get("args"), dict) else {},
-                                )
+            ) as resp,
+        ):
+            resp.raise_for_status()
+            async for line in resp.aiter_lines():
+                trimmed = line.strip()
+                if not trimmed.startswith("data:"):
+                    continue
+                payload = trimmed[5:].strip()
+                if not payload or payload == "[DONE]":
+                    continue
+                chunk = json.loads(payload)
+                meta = chunk.get("usageMetadata") or {}
+                if meta:
+                    input_tokens = max(input_tokens, int(meta.get("promptTokenCount") or 0))
+                    output_tokens = max(
+                        output_tokens,
+                        int(meta.get("candidatesTokenCount") or 0)
+                        + int(meta.get("thoughtsTokenCount") or 0),
+                    )
+                for cand in chunk.get("candidates") or []:
+                    for part in (cand.get("content") or {}).get("parts") or []:
+                        if "text" in part and not part.get("thought"):
+                            yield TextDelta(part["text"])
+                        elif "functionCall" in part:
+                            fc = part["functionCall"]
+                            call_seq += 1
+                            yield ToolCall(
+                                id=fc.get("id") or f"gemini_call_{call_seq}",
+                                name=fc.get("name", ""),
+                                input=fc.get("args") if isinstance(fc.get("args"), dict) else {},
+                            )
         yield Finished(model=self.name, input_tokens=input_tokens, output_tokens=output_tokens)
 
 

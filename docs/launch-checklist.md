@@ -42,8 +42,8 @@ Last updated: 5 December 2026 (Prompts 1 to 7).
 Real keys go only in `.env` on your own machine or in the server's secret store, never in the
 repository. `.env.example` lists every setting with a safe placeholder.
 
-- [ ] `ANTHROPIC_API_KEY`: turns on the real AI model (without it a fake rule-based model
-      answers). → [.env.example](../.env.example)
+- [ ] `ANTHROPIC_API_KEY` or `GEMINI_API_KEY`: turns on the real AI model (without either key,
+      `ADVISOR_MODEL_PROVIDER=auto` falls back to the fake rule-based model). → [.env.example](../.env.example)
 - [ ] `VOYAGE_API_KEY`: real document search (without it a fake search is used).
       → [.env.example](../.env.example)
 - [ ] `SARVAM_API_KEY`: real voices and speech recognition (without it calls run in text mode).
@@ -285,8 +285,8 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
 
 - [ ] **Set real pricing** in `apps/site/src/config/site.ts` (`PRICING_CONFIG`) to match the final
       `billing_plans` catalogue and remove the `isPlaceholder` banner.
-- [ ] **Final copy review** of all English and Hindi pages in `apps/site/src/i18n/en.ts` and `hi.ts`
-      (plus native translations when enabling the 9 regional languages).
+- [ ] **Final copy review** of all English pages in `apps/site/src/i18n/en.ts` and
+      `apps/site/src/content/home.en.ts` (the public website is English only).
 - [ ] **Real testimonials & customer logos only with written permission**: replace the empty
       placeholder slots on the Home page only after obtaining written approval from real customers.
 - [ ] **Choose and configure the marketing domain** (e.g. `eigenestate.in` / `www.eigenestate.in` for

@@ -58,6 +58,7 @@ export const serverEnv: Record<string, string> = {
   DOCUMENT_STORAGE_DIR: join(REPO_ROOT, ".data", "e2e-documents"),
   ADVISOR_MODEL_PROVIDER: "fake",
   EMBEDDING_PROVIDER: "fake",
+  GOOGLE_SIGNIN_PROVIDER: "fake",
   VOICE_SIMULATED_CALLS: "true",
   MESSAGE_FILE_DIR: join(REPO_ROOT, ".data", "e2e-messages"),
 };

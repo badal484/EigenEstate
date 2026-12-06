@@ -12,6 +12,26 @@ import { fakeMobile, openCrmSettings } from "../crm-helpers.ts";
 import { REPO_ROOT } from "../env.ts";
 import { ownerWithCompany } from "../helpers.ts";
 
+/** Moves the company clock to daytime (10:30 IST) when run during quiet hours (21:00-09:00). */
+async function ensureDaytime(page: Page) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(new Date());
+  const hour = Number(parts.find((p) => p.type === "hour")!.value);
+  const minute = Number(parts.find((p) => p.type === "minute")!.value);
+  const current = hour * 60 + minute;
+  const target = 10 * 60 + 30;
+  if (current >= 10 * 60 && current < 18 * 60) return;
+  const minutes = (target - current + 24 * 60) % (24 * 60);
+  await page.goto("/dev/simulator");
+  await page.getByLabel("Move forward (minutes)").fill(String(minutes));
+  await page.getByRole("button", { name: "Set", exact: true }).click();
+  await expect(page.getByText(`(moved forward ${minutes} minutes)`)).toBeVisible();
+}
+
 /** Sends as the customer; the simulator empties the message box once the company received it. */
 async function customerSays(page: Page, phone: string, name: string, text: string) {
   await page.goto("/dev/simulator");
@@ -56,6 +76,7 @@ test("a WhatsApp customer asks in Hindi for a 2 BHK under ₹80 lakh and books a
   test.setTimeout(180_000);
   await ownerWithCompany(page, "AdvisorWa");
   await connectSimulated(page);
+  await ensureDaytime(page);
   await projectWithUnits(page, "Lakeview Heights (Test)");
   await turnOnAdvisor(page, { WhatsApp: "AI replies" });
 
@@ -115,6 +136,7 @@ test("a website visitor verifies their phone by code and asks for their next pay
   test.setTimeout(180_000);
   await ownerWithCompany(page, "AdvisorWeb");
   await connectSimulated(page);
+  await ensureDaytime(page);
   await projectWithUnits(page, "Garden Court (Test)");
 
   // A known customer (they wrote on WhatsApp before, so they are a contact).
@@ -193,6 +215,7 @@ test("a customer asks for a person and the team member takes over", async ({ pag
   test.setTimeout(150_000);
   await ownerWithCompany(page, "AdvisorHandover");
   await connectSimulated(page);
+  await ensureDaytime(page);
   await turnOnAdvisor(page, { WhatsApp: "AI replies" }, false);
 
   const phone = `+91 ${fakeMobile()}`;
@@ -241,6 +264,7 @@ test("an admin approves an AI draft before it is sent", async ({ page }) => {
   test.setTimeout(150_000);
   await ownerWithCompany(page, "AdvisorDraft");
   await connectSimulated(page);
+  await ensureDaytime(page);
   await projectWithUnits(page, "Hill View (Test)");
   await turnOnAdvisor(page, { WhatsApp: "AI drafts" }, false);
 

@@ -261,6 +261,48 @@ jobs:
             e2e/test-results
           retention-days: 7
 
+  qa-audit:
+    name: App audit & functional journeys (main / nightly)
+    needs: changes
+    if: github.ref == 'refs/heads/main' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_ci_only
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @eigen/e2e exec playwright install --with-deps chromium
+      - name: Database setup
+        run: pnpm db:setup
+      - name: Run functional journeys
+        run: pnpm test:journeys
+      - name: Run full app audit
+        run: pnpm audit:app
+      - name: Upload QA artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-report
+          path: docs/qa
+          retention-days: 7
+
   voice-agent:
     name: Voice agent (Python - ruff, pyright, pytest)
     needs: changes

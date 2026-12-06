@@ -381,14 +381,17 @@ database logins (`eigen_owner`, `eigen_app`), the databases and the extensions. 
 
 ## Marketing website (`apps/site`)
 
-The public marketing website (`apps/site`) is a static Astro site in English and Hindi (`/en/...` and `/hi/...`) with an embedded AI chat widget and demo request form:
+The public marketing website (`apps/site`) is a static **English-only** Astro site (`/` serves the English home page directly; any `/hi/...` URL redirects to its English equivalent) with an embedded AI chat widget and demo request form:
 
 - Run locally: `pnpm --filter @eigen/site dev` (opens on `http://localhost:4321`, proxying `/api` to `http://localhost:4000`)
 - Build static output: `pnpm --filter @eigen/site build` (outputs to `apps/site/dist/`)
 - Run unit tests: `pnpm --filter @eigen/site test`
-- The home page is English only (`/hi` opens `/en`); the other pages are in English and Hindi. The
-  home page text lives in `apps/site/src/content/home.en.ts`; the approved design it copies is
-  `brand/landing/landing-design.dc.html`.
+- The home page text lives in `apps/site/src/content/home.en.ts` and inner pages in `apps/site/src/i18n/en.ts`; the approved design it copies is `brand/landing/landing-design.dc.html`.
+
+## App audit & functional journeys (`e2e/audit`, `e2e/journeys`)
+
+- **Full UI/permission/a11y audit**: `pnpm audit:app` resets and seeds the test database, starts API/worker/web, signs in as every role (`OWNER`, `ADMIN`, `MANAGER`, `AGENT`, `CHANNEL_PARTNER`, `VIEWER`, `PLATFORM`), visits every route across desktop/tablet/phone and light/dark themes, and writes `docs/qa/audit-report.md` and `docs/qa/index.html`.
+- **Functional journeys**: `pnpm test:journeys` runs 12 end-to-end user journeys across all modules with fake providers and writes `docs/qa/feature-checklist.md`.
 - Styles: edit `apps/site/src/styles/site.src.css` (exact sizes), then run
   `pnpm --filter @eigen/site styles:build`; it writes `site.css` with design tokens and adds any new
   size to `brand/tokens.json` with `--sync` (then run `pnpm brand:build`). The site's

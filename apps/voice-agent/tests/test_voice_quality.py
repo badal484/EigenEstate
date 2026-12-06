@@ -17,7 +17,8 @@ def test_vad_thresholds():
 
 
 def test_speakable_abbreviations_and_tts_tuning():
-    assert for_speech("2 BHK flat with RERA and 1200 sq. ft.") == "2 B H K flat with R E R A and 1200 square feet."
+    expected = "2 B H K flat with R E R A and 1200 square feet."
+    assert for_speech("2 BHK flat with RERA and 1200 sq. ft.") == expected
     ta = tts_tuning_for("ta", speed=1.0, warmth="calm")
     assert ta.speed < 1.0
     assert ta.pause_ms == 220

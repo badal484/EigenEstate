@@ -35,21 +35,18 @@ test.describe("Public marketing website (@site)", () => {
     execFileSync("pnpm", ["--filter", "@eigen/agent", "seed"], { cwd: REPO_ROOT, env: seedEnv });
   });
 
-  test("all pages load in English with no broken internal links", async ({
-    page,
-    request,
-  }) => {
+  test("all pages load in English with no broken internal links", async ({ page, request }) => {
     const discoveredLinks = new Set<string>();
 
     for (const slug of PAGE_SLUGS) {
       const path = slug ? `/en/${slug}` : `/`;
       const res = await page.goto(`${SITE_URL}${path}`);
       expect(res?.status(), `GET ${path}`).toBe(200);
-        await expect(page.locator("h1").first()).toBeVisible();
+      await expect(page.locator("h1").first()).toBeVisible();
 
-        const hrefs = await page
-          .locator("a[href]")
-          .evaluateAll((els) => els.map((e) => e.getAttribute("href") || ""));
+      const hrefs = await page
+        .locator("a[href]")
+        .evaluateAll((els) => els.map((e) => e.getAttribute("href") || ""));
       for (const href of hrefs) {
         if (href.startsWith("/") && !href.startsWith("//")) {
           discoveredLinks.add(href.split("#")[0] ?? href);
@@ -229,14 +226,7 @@ test.describe("Public marketing website (@site)", () => {
   test("pages pass axe accessibility checks with no serious or critical issues", async ({
     page,
   }) => {
-    for (const path of [
-      "/",
-      "/en",
-      "/en/features",
-      "/en/pricing",
-      "/en/demo",
-      "/en/legal/terms",
-    ]) {
+    for (const path of ["/", "/en", "/en/features", "/en/pricing", "/en/demo", "/en/legal/terms"]) {
       await page.goto(`${SITE_URL}${path}`);
       const results = await new AxeBuilder({ page })
         .exclude("div[data-eigen-chat]")

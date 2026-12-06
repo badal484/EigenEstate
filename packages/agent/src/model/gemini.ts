@@ -72,43 +72,38 @@ function toGeminiContents(messages: readonly ChatMessage[]): GeminiContent[] {
       }
       return {
         role: "model",
-        parts: m.content.map(
-          (b): GeminiPart =>
-            b.type === "text"
-              ? { text: b.text }
-              : {
-                  functionCall: {
-                    name: b.name,
-                    args:
-                      b.input !== null && typeof b.input === "object" && !Array.isArray(b.input)
-                        ? (b.input as Record<string, unknown>)
-                        : {},
-                  },
+        parts: m.content.map((b): GeminiPart =>
+          b.type === "text"
+            ? { text: b.text }
+            : {
+                functionCall: {
+                  name: b.name,
+                  args:
+                    b.input !== null && typeof b.input === "object" && !Array.isArray(b.input)
+                      ? (b.input as Record<string, unknown>)
+                      : {},
                 },
+              },
         ),
       };
     }
     return {
       role: "user",
-      parts: m.content.map(
-        (b): GeminiPart =>
-          b.type === "text"
-            ? { text: b.text }
-            : {
-                functionResponse: {
-                  name: toolNameById.get(b.toolUseId) ?? b.toolUseId,
-                  response: parseToolResultPayload(b.content, b.isError),
-                },
+      parts: m.content.map((b): GeminiPart =>
+        b.type === "text"
+          ? { text: b.text }
+          : {
+              functionResponse: {
+                name: toolNameById.get(b.toolUseId) ?? b.toolUseId,
+                response: parseToolResultPayload(b.content, b.isError),
               },
+            },
       ),
     };
   });
 }
 
-function thinkingBudgetFor(
-  model: string,
-  effort: GeminiOptions["effort"],
-): number | undefined {
+function thinkingBudgetFor(model: string, effort: GeminiOptions["effort"]): number | undefined {
   if (!/^gemini-(2\.5|3)/.test(model)) return undefined;
   switch (effort) {
     case "low":
@@ -197,7 +192,10 @@ export function createGeminiModel(options: GeminiOptions): ModelAdapter {
       }
 
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(new Error("Gemini request timed out")), timeoutMs);
+      const timer = setTimeout(
+        () => controller.abort(new Error("Gemini request timed out")),
+        timeoutMs,
+      );
       const onExternalAbort = () => controller.abort(request.signal?.reason);
       request.signal?.addEventListener("abort", onExternalAbort, { once: true });
 
@@ -222,7 +220,10 @@ export function createGeminiModel(options: GeminiOptions): ModelAdapter {
             throw new ModelError("UNAVAILABLE", "model rate limited");
           }
           if (res.status === 400) {
-            throw new ModelError("INVALID", `model rejected the request: ${text || res.statusText}`);
+            throw new ModelError(
+              "INVALID",
+              `model rejected the request: ${text || res.statusText}`,
+            );
           }
           throw new ModelError("UNAVAILABLE", `model error ${res.status}`.trim());
         }
@@ -257,8 +258,7 @@ export function createGeminiModel(options: GeminiOptions): ModelAdapter {
             usage.inputTokens = chunk.usageMetadata.promptTokenCount ?? usage.inputTokens;
             usage.outputTokens =
               (chunk.usageMetadata.candidatesTokenCount ?? 0) +
-                (chunk.usageMetadata.thoughtsTokenCount ?? 0) ||
-              usage.outputTokens;
+                (chunk.usageMetadata.thoughtsTokenCount ?? 0) || usage.outputTokens;
             usage.cacheReadTokens =
               chunk.usageMetadata.cachedContentTokenCount ?? usage.cacheReadTokens;
           }
@@ -307,10 +307,7 @@ export function createGeminiModel(options: GeminiOptions): ModelAdapter {
         };
       } catch (error) {
         if (error instanceof ModelError) throw error;
-        throw new ModelError(
-          "UNAVAILABLE",
-          error instanceof Error ? error.message : "model error",
-        );
+        throw new ModelError("UNAVAILABLE", error instanceof Error ? error.message : "model error");
       } finally {
         clearTimeout(timer);
         request.signal?.removeEventListener("abort", onExternalAbort);

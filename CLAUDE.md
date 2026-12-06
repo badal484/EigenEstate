@@ -93,7 +93,7 @@ apps/
   api/           Fastify REST API under /api/v1 (Zod validation, OpenAPI at /api/docs in dev)
   worker/        Background jobs with pg-boss: outbox dispatcher, nightly reconciliation
   web/           React + Vite + Tailwind + TanStack Query + React Router + i18next
-  site/          Public marketing website (Astro static build, EN & HI, shares brand tokens with web)
+  site/          Public marketing website (Astro static build, English only, shares brand tokens with web)
   voice-agent/   Python LiveKit voice agent (uv): speech only; rules via the API voice gateway
 packages/
   agent/         AI advisor brain shared by chat and voice: turn loop, tools, guardrails, models

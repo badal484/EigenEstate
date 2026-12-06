@@ -38,17 +38,20 @@ export function pageChecks(input: { keys: string[]; phone: boolean }): Finding[]
   const short = (el: Element) => {
     const tag = el.tagName.toLowerCase();
     const label =
-      el.getAttribute("aria-label") ?? (el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 40);
+      el.getAttribute("aria-label") ??
+      (el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 40);
     return `${tag}${label ? ` "${label}"` : ""}`;
   };
 
   // --- text on screen ---
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  const FILE_OR_HOST = /\.(com|in|org|net|io|co|dev|app|json|md|png|jpe?g|pdf|csv|txt|html|ts|tsx|xlsx|svg)$/i;
+  const FILE_OR_HOST =
+    /\.(com|in|org|net|io|co|dev|app|json|md|png|jpe?g|pdf|csv|txt|html|ts|tsx|xlsx|svg)$/i;
   const seen = new Set<string>();
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const parent = node.parentElement;
-    if (!parent || !visible(parent) || parent.closest("script,style,code,pre,[data-audit-ignore]")) continue;
+    if (!parent || !visible(parent) || parent.closest("script,style,code,pre,[data-audit-ignore]"))
+      continue;
     const text = (node.textContent ?? "").trim();
     if (!text) continue;
     if (keys.has(text)) add("raw-text", `translation key shown: ${text}`);
@@ -98,7 +101,8 @@ export function pageChecks(input: { keys: string[]; phone: boolean }): Finding[]
     }
   }
   for (const el of document.querySelectorAll("[aria-hidden=true], [role=img]")) {
-    if (visible(el) && /\p{Extended_Pictographic}/u.test(el.textContent ?? "")) add("emoji-icon", short(el));
+    if (visible(el) && /\p{Extended_Pictographic}/u.test(el.textContent ?? ""))
+      add("emoji-icon", short(el));
   }
 
   // --- layout ---

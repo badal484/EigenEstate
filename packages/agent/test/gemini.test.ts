@@ -4,7 +4,7 @@ import {
   createGeminiModel,
   DEFAULT_GEMINI_MODEL,
   estimateCostPaise,
-  ModelError,
+  type ModelError,
   modelFromConfig,
   resolveAdvisorModelName,
   resolveAdvisorProvider,
@@ -193,6 +193,9 @@ describe("createGeminiModel", () => {
         messages: [{ role: "user", content: [{ type: "text", text: "hi" }] }],
         tools: [],
       }),
-    ).rejects.toMatchObject({ name: "ModelError", code: "UNAVAILABLE" } satisfies Partial<ModelError>);
+    ).rejects.toMatchObject({
+      name: "ModelError",
+      code: "UNAVAILABLE",
+    } satisfies Partial<ModelError>);
   });
 });

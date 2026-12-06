@@ -232,8 +232,18 @@ export const NAV_GROUPS: NavGroupDef[] = [
 export const COMMAND_EXTRA_ITEMS: NavItemDef[] = [
   { key: "data", to: "/data", icon: Database, anyOf: ["crm.import", "crm.export"] },
   { key: "messages", to: "/messages", icon: MessageSquare, permission: "messages.view" },
-  { key: "knowledge", to: "/advisor/knowledge", icon: BookOpen, permission: "advisor.knowledge.manage" },
-  { key: "playground", to: "/advisor/playground", icon: FlaskConical, permission: "advisor.playground" },
+  {
+    key: "knowledge",
+    to: "/advisor/knowledge",
+    icon: BookOpen,
+    permission: "advisor.knowledge.manage",
+  },
+  {
+    key: "playground",
+    to: "/advisor/playground",
+    icon: FlaskConical,
+    permission: "advisor.playground",
+  },
   { key: "talk", to: "/voice/talk", icon: Sparkles, permission: "voice.test" },
   { key: "voiceHealth", to: "/voice/health", icon: Activity, permission: "voice.calls.view" },
   { key: "phoneNumbers", to: "/settings/voice/numbers", icon: Phone, permission: "voice.manage" },
@@ -264,7 +274,8 @@ export function Sidebar({
 }) {
   const { t } = useTranslation();
   const visible = useVisibleNavItems();
-  const [groupCollapsed, setGroupCollapsed] = useState<Record<string, boolean>>(loadCollapsedGroups);
+  const [groupCollapsed, setGroupCollapsed] =
+    useState<Record<string, boolean>>(loadCollapsedGroups);
 
   const toggleGroup = (key: string, current: boolean) => {
     setGroupCollapsed((prev) => {
@@ -300,9 +311,17 @@ export function Sidebar({
               >
                 <span className="flex items-center gap-1.5 overline text-ink-muted">
                   {isGroupCollapsed ? (
-                    <ChevronRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                    <ChevronRight
+                      className="h-3.5 w-3.5 shrink-0"
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                    />
                   ) : (
-                    <ChevronDown className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                    <ChevronDown
+                      className="h-3.5 w-3.5 shrink-0"
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                    />
                   )}
                   <span>{t(`nav.${group.heading}`)}</span>
                 </span>

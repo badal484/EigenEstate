@@ -129,7 +129,10 @@ export function writeReport(label = process.env.AUDIT_LABEL || "latest") {
     if (!list.length) continue;
     md.push(`### ${TITLES[c]} (${list.length})`, "");
     for (const p of list.sort((a, b) => a.route.localeCompare(b.route))) {
-      const where = p.passes.length > 3 ? `${p.passes.slice(0, 3).join(", ")} +${p.passes.length - 3}` : p.passes.join(", ");
+      const where =
+        p.passes.length > 3
+          ? `${p.passes.slice(0, 3).join(", ")} +${p.passes.length - 3}`
+          : p.passes.join(", ");
       md.push(`- \`${p.route}\`: ${p.detail.replace(/\|/g, "/")} _(${where})_`);
     }
     md.push("");
@@ -158,10 +161,15 @@ ${modules
       .map(([route, ps]) => {
         const shot = ps.find((p) => p.shot)?.shot;
         return `<div class="card"><strong>${esc(route)}</strong>${shot ? `<a href="shots/${shot}"><img loading="lazy" src="shots/${shot}" alt="${esc(route)}"></a>` : ""}<ul>${ps
-          .map((p) => `<li><span class="tag">${p.category}</span> ${esc(p.detail)} <small>(${esc(p.passes[0] ?? "")}${p.passes.length > 1 ? ` +${p.passes.length - 1}` : ""})</small></li>`)
+          .map(
+            (p) =>
+              `<li><span class="tag">${p.category}</span> ${esc(p.detail)} <small>(${esc(p.passes[0] ?? "")}${p.passes.length > 1 ? ` +${p.passes.length - 1}` : ""})</small></li>`,
+          )
           .join("")}</ul></div>`;
       })
-      .join("")}</div>${empty.length ? `<p>Empty: ${empty.map((p) => `<code>${esc(p.route)}</code>`).join(", ")}</p>` : ""}`;
+      .join(
+        "",
+      )}</div>${empty.length ? `<p>Empty: ${empty.map((p) => `<code>${esc(p.route)}</code>`).join(", ")}</p>` : ""}`;
   })
   .join("\n")}
 </body></html>`;

@@ -20,6 +20,7 @@
     "test:integration": "pnpm db:test:prepare && pnpm -r --workspace-concurrency=1 test:integration",
     "audit:app": "pnpm --filter @eigen/e2e audit:app",
     "test:e2e": "pnpm db:test:prepare && pnpm --filter @eigen/e2e test:e2e",
+    "test:journeys": "pnpm --filter @eigen/e2e exec node audit/prepare.ts && pnpm --filter @eigen/e2e test:journeys",
     "eval:advisor": "pnpm db:test:prepare && pnpm --filter @eigen/agent eval",
     "eval:voice": "pnpm db:test:prepare && pnpm --filter @eigen/api eval:voice",
     "voice:livekit": "livekit-server --config infra/livekit/livekit.native.yaml",
