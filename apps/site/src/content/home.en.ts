@@ -388,7 +388,7 @@ export const homeEn: HomeContent = {
           { label: "AI advisor", href: p("features#advisor") },
           { label: "Voice calls", href: p("features#advisor") },
           { label: "CRM", href: p("features#crm") },
-          { label: "Campaigns", href: p("features#campaigns") },
+          { label: "Campaigns", href: "/en#campaigns" },
           { label: "Documents", href: p("features#documents") },
         ],
       },

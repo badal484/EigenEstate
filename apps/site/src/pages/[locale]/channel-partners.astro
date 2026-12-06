@@ -1,6 +1,7 @@
 ---
 import { getCopy, localeStaticPaths, localizedPath, type SiteLocale } from "../../i18n";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import PageHero from "../../components/site/PageHero.astro";
 
 export const getStaticPaths = localeStaticPaths;
 
@@ -10,38 +11,24 @@ const cp = t.channelPartners;
 ---
 
 <BaseLayout locale={locale} slug="channel-partners" title={cp.title} description={cp.description}>
-  <section class="hero-glow py-14 sm:py-18">
-    <div class="mx-auto max-w-content px-4 sm:px-6">
-      <span class="inline-flex rounded-full bg-brand-100 px-3 py-1 text-xs font-semibold text-brand-800">
-        {cp.badge}
-      </span>
-      <h1 class="mt-4 text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-        {cp.headline}
-      </h1>
-      <p class="mt-4 max-w-2xl text-lg text-ink-muted">{cp.subheadline}</p>
-      <div class="mt-7">
-        <a
-          href={localizedPath(locale, "demo")}
-          class="inline-flex rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary hover:opacity-90"
-        >
-          {cp.cta}
-        </a>
-      </div>
-    </div>
-  </section>
+  <PageHero
+    overline={cp.badge}
+    title={cp.headline}
+    lead={cp.subheadline}
+    ctaHref={localizedPath(locale, "demo")}
+    ctaLabel={cp.cta}
+  />
 
-  <section class="py-14">
-    <div class="mx-auto max-w-content px-4 sm:px-6">
-      <div class="grid gap-6 sm:grid-cols-2">
-        {
-          cp.cards.map((card) => (
-            <div class="rounded-xl border border-border bg-surface-100 p-6">
-              <h2 class="text-lg font-semibold text-ink">{card.title}</h2>
-              <p class="mt-2 text-sm leading-relaxed text-ink-muted">{card.body}</p>
-            </div>
-          ))
-        }
-      </div>
+  <section class="page-sec">
+    <div class="grid-cards">
+      {
+        cp.cards.map((card) => (
+          <div class="card">
+            <h2 class="disp card-title">{card.title}</h2>
+            <p class="card-body">{card.body}</p>
+          </div>
+        ))
+      }
     </div>
   </section>
 </BaseLayout>

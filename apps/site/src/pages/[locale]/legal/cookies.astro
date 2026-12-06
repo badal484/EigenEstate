@@ -14,15 +14,15 @@ const t = getCopy(locale);
   title={t.legal.cookiesTitle}
   description={t.legal.draftBanner}
 >
-  <article class="mx-auto max-w-content px-4 py-12 sm:px-6">
-    <div class="rounded-lg border border-warning/30 bg-warning-soft p-4 text-sm font-medium text-warning">
+  <article class="page-sec-narrow prose-site">
+    <div class="draft-note">
       {t.legal.draftBanner}
     </div>
 
     {
       locale === "hi" ? (
-        <div class="mt-8 space-y-4 text-sm leading-relaxed text-ink-muted">
-          <h1 class="text-3xl font-bold text-ink">कुकी सूचना (ड्राफ़्ट)</h1>
+        <div class="legal-body">
+          <h1 class="disp h2 legal-title">कुकी सूचना (ड्राफ़्ट)</h1>
           <p>
             यह सार्वजनिक मार्केटिंग वेबसाइट डिफ़ॉल्ट रूप से किसी भी विज्ञापन या ट्रैकिंग कुकी का उपयोग नहीं करती है।
           </p>
@@ -31,8 +31,8 @@ const t = getCopy(locale);
           </p>
         </div>
       ) : (
-        <div class="mt-8 space-y-4 text-sm leading-relaxed text-ink-muted">
-          <h1 class="text-3xl font-bold text-ink">Cookie Notice (DRAFT)</h1>
+        <div class="legal-body">
+          <h1 class="disp h2 legal-title">Cookie Notice (DRAFT)</h1>
           <p>
             This public marketing website uses no advertising or third-party tracking cookies by default.
           </p>

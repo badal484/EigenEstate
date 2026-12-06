@@ -2,6 +2,7 @@
 import { PRICING_CONFIG } from "../../config/site";
 import { getCopy, localeStaticPaths, localizedPath, type SiteLocale } from "../../i18n";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import PageHero from "../../components/site/PageHero.astro";
 
 export const getStaticPaths = localeStaticPaths;
 
@@ -18,132 +19,115 @@ const formatInr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
   description={p.description}
   faqSchema={p.faqs}
 >
-  <section class="hero-glow py-space-16">
-    <div class="mx-auto max-w-content px-space-4 sm:px-space-6">
-      <span class="inline-flex rounded-pill bg-brand-marigold-soft px-3.5 py-1 caption text-ink">
-        {p.badge}
-      </span>
-      <h1 class="mt-space-4 font-display text-3xl font-semibold text-ink sm:display-l">{p.headline}</h1>
-      <p class="mt-space-3 max-w-2xl body-l text-ink-muted">{p.subheadline}</p>
+  <PageHero overline={p.badge} title={p.headline} lead={p.subheadline}>
+    {
+      PRICING_CONFIG.isPlaceholder ? (
+        <div class="notice notice-warning">{p.placeholderBanner}</div>
+      ) : null
+    }
+  </PageHero>
+
+  <section class="page-sec">
+    <div class="price-grid">
       {
-        PRICING_CONFIG.isPlaceholder ? (
-          <div class="mt-space-6 rounded-lg border border-warning/30 bg-warning-soft p-space-4 body text-warning">
-            {p.placeholderBanner}
+        PRICING_CONFIG.plans.map((plan) => (
+          <div class={`card price-card${plan.highlighted ? " price-card-featured" : ""}`}>
+            <div class="price-head">
+              <h2 class="disp card-title">{plan.name[locale]}</h2>
+              <span class="code-chip">{plan.code}</span>
+            </div>
+            <p class="card-body">{plan.tagline[locale]}</p>
+
+            {plan.customPricing || plan.monthlyInr === null ? (
+              <div class="disp price">{p.customLabel}</div>
+            ) : (
+              <div class="disp price">
+                {formatInr(plan.monthlyInr)}
+                <span class="price-unit">{p.perMonth}</span>
+              </div>
+            )}
+            {!plan.customPricing && plan.yearlyInr !== null ? (
+              <div class="price-note">
+                {formatInr(plan.yearlyInr)}
+                {p.perYear}
+              </div>
+            ) : null}
+            <div class="price-note">{p.gstNote}</div>
+
+            <div class="kv-list">
+              <div class="kv-title">{p.monthlyAllowances}</div>
+              <div class="kv">
+                <span>{p.aiTurns}</span>
+                <span class="kv-value">{plan.allowances.aiTurns}</span>
+              </div>
+              <div class="kv">
+                <span>{p.voiceMinutes}</span>
+                <span class="kv-value">{plan.allowances.voiceMinutes}</span>
+              </div>
+              <div class="kv">
+                <span>{p.documentPages}</span>
+                <span class="kv-value">{plan.allowances.documentPages}</span>
+              </div>
+              <div class="kv">
+                <span>{p.campaignSends}</span>
+                <span class="kv-value">{plan.allowances.campaignSends}</span>
+              </div>
+              {plan.includedSeats !== null ? (
+                <div class="kv">
+                  <span>{p.includedSeats}</span>
+                  <span class="kv-value">{plan.includedSeats}</span>
+                </div>
+              ) : null}
+              {plan.extraSeatInr !== null ? (
+                <div class="kv">
+                  <span>{p.extraSeat}</span>
+                  <span class="kv-value">{formatInr(plan.extraSeatInr)}</span>
+                </div>
+              ) : null}
+            </div>
+
+            <ul class="check-list">
+              {plan.features[locale].map((feat) => (
+                <li>
+                  <svg
+                    class="icon-ok"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke-width="2"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 12l5 5L20 7" />
+                  </svg>
+                  <span>{feat}</span>
+                </li>
+              ))}
+            </ul>
+
+            <div class="price-cta">
+              <a
+                href={localizedPath(locale, "demo")}
+                class={`btn btn-lg ${plan.highlighted ? "pill-dark" : "pill-line"}`}
+              >
+                {plan.customPricing ? p.talkToUs : p.startTrial}
+              </a>
+            </div>
           </div>
-        ) : null
+        ))
       }
     </div>
   </section>
 
-  <section class="py-space-16">
-    <div class="mx-auto max-w-content px-space-4 sm:px-space-6">
-      <div class="grid gap-space-6 lg:grid-cols-3">
-        {
-          PRICING_CONFIG.plans.map((plan) => (
-            <div
-              class={`flex flex-col rounded-xl border p-space-6 ${
-                plan.highlighted
-                  ? "border-brand-marigold bg-brand-marigold-soft shadow-2"
-                  : "border-border bg-surface-100"
-              }`}
-            >
-              <div class="flex items-center justify-between gap-2">
-                <h2 class="heading-2 text-ink">{plan.name[locale]}</h2>
-                <span class="rounded-pill bg-surface-200 px-2.5 py-0.5 caption text-ink">
-                  {plan.code}
-                </span>
-              </div>
-              <p class="mt-space-2 body text-ink-muted">{plan.tagline[locale]}</p>
-
-              <div class="mt-space-6">
-                {plan.customPricing || plan.monthlyInr === null ? (
-                  <div class="heading-1 text-ink">{p.customLabel}</div>
-                ) : (
-                  <div>
-                    <span class="heading-1 text-ink tabular-nums">
-                      {formatInr(plan.monthlyInr)}
-                    </span>
-                    <span class="body text-ink-muted">{p.perMonth}</span>
-                    {plan.yearlyInr !== null ? (
-                      <div class="mt-1 caption text-ink-muted tabular-nums">
-                        {formatInr(plan.yearlyInr)}
-                        {p.perYear}
-                      </div>
-                    ) : null}
-                  </div>
-                )}
-                <div class="mt-1 caption text-ink-muted">{p.gstNote}</div>
-              </div>
-
-              <div class="mt-space-6 border-t border-border pt-space-5 body text-ink-muted space-y-2">
-                <div class="body-strong text-ink">{p.monthlyAllowances}</div>
-                <div class="flex justify-between">
-                  <span>{p.aiTurns}</span>
-                  <span class="data text-ink tabular-nums">{plan.allowances.aiTurns}</span>
-                </div>
-                <div class="flex justify-between">
-                  <span>{p.voiceMinutes}</span>
-                  <span class="data text-ink tabular-nums">{plan.allowances.voiceMinutes}</span>
-                </div>
-                <div class="flex justify-between">
-                  <span>{p.documentPages}</span>
-                  <span class="data text-ink tabular-nums">{plan.allowances.documentPages}</span>
-                </div>
-                <div class="flex justify-between">
-                  <span>{p.campaignSends}</span>
-                  <span class="data text-ink tabular-nums">{plan.allowances.campaignSends}</span>
-                </div>
-                {plan.includedSeats !== null ? (
-                  <div class="flex justify-between pt-2 border-t border-border">
-                    <span>{p.includedSeats}</span>
-                    <span class="data text-ink tabular-nums">{plan.includedSeats}</span>
-                  </div>
-                ) : null}
-                {plan.extraSeatInr !== null ? (
-                  <div class="flex justify-between">
-                    <span>{p.extraSeat}</span>
-                    <span class="data text-ink tabular-nums">{formatInr(plan.extraSeatInr)}</span>
-                  </div>
-                ) : null}
-              </div>
-
-              <ul class="mt-space-6 flex-1 space-y-2 border-t border-border pt-space-5 body text-ink-muted">
-                {plan.features[locale].map((feat) => (
-                  <li class="flex items-start gap-2">
-                    <span class="text-brand-marigold font-bold" aria-hidden="true">✓</span>
-                    <span>{feat}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <div class="mt-space-8">
-                <a
-                  href={localizedPath(locale, "demo")}
-                  class={`flex min-h-control-lg w-full items-center justify-center rounded-pill px-4 body-strong ${
-                    plan.highlighted
-                      ? "bg-primary text-on-primary hover:opacity-90"
-                      : "border border-border-control bg-surface-100 text-ink hover:bg-surface-200"
-                  }`}
-                >
-                  {plan.customPricing ? p.talkToUs : p.startTrial}
-                </a>
-              </div>
-            </div>
-          ))
-        }
-      </div>
-    </div>
-  </section>
-
-  <section class="border-t border-border bg-surface-200 py-space-16">
-    <div class="mx-auto max-w-content px-space-4 sm:px-space-6">
-      <h2 class="heading-1 text-ink">{p.faqHeading}</h2>
-      <dl class="mt-space-6 space-y-space-4">
+  <section class="page-band">
+    <div class="page-sec">
+      <h2 class="disp h3">{p.faqHeading}</h2>
+      <dl class="qa-list">
         {
           p.faqs.map((faq) => (
-            <div class="rounded-lg border border-border bg-surface-100 p-space-5">
-              <dt class="heading-3 text-ink">{faq.q}</dt>
-              <dd class="mt-2 body text-ink-muted">{faq.a}</dd>
+            <div class="card">
+              <dt class="disp card-title">{faq.q}</dt>
+              <dd>{faq.a}</dd>
             </div>
           ))
         }

@@ -1,0 +1,30 @@
+---
+/** The top of every inner page, in the home page's style: overline, big heading, lead, action. */
+export interface Props {
+  overline: string;
+  title: string;
+  lead?: string;
+  ctaHref?: string;
+  ctaLabel?: string;
+  center?: boolean;
+}
+const { overline, title, lead, ctaHref, ctaLabel, center = false } = Astro.props;
+---
+
+<section class="page-hero">
+  <div class={`page-hero-in${center ? " page-hero-center" : ""}`}>
+    <div class="overline">{overline}</div>
+    <h1 class="disp h2">{title}</h1>
+    {lead ? <p class="page-lead">{lead}</p> : null}
+    {
+      ctaHref && ctaLabel ? (
+        <div class="page-actions">
+          <a href={ctaHref} class="pill-dark btn btn-lg">
+            {ctaLabel}
+          </a>
+        </div>
+      ) : null
+    }
+    <slot />
+  </div>
+</section>

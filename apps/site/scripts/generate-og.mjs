@@ -78,7 +78,7 @@ try {
     const file = join(tmp, `${c.lang}.html`);
     writeFileSync(file, html(c));
     await page.goto(pathToFileURL(file).href, { waitUntil: "load" });
-    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate("document.fonts.ready");
     await page.screenshot({ path: resolve(outDir, c.file) });
     await page.close();
   }

@@ -6,6 +6,7 @@ import documentsIntelImg from "../../assets/screenshots/documents-intel.png";
 import propertiesGridImg from "../../assets/screenshots/properties-grid.png";
 import { getCopy, localeStaticPaths, localizedPath, type SiteLocale } from "../../i18n";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import PageHero from "../../components/site/PageHero.astro";
 
 export const getStaticPaths = localeStaticPaths;
 
@@ -13,53 +14,39 @@ const locale = Astro.params.locale as SiteLocale;
 const t = getCopy(locale);
 const f = t.features;
 const images = [crmPipelineImg, propertiesGridImg, aiAdvisorImg, documentsIntelImg];
+// Anchors the footer links point to, in the order of the items.
+const anchors = ["crm", "properties", "advisor", "documents"];
 ---
 
 <BaseLayout locale={locale} slug="features" title={f.title} description={f.description}>
-  <section class="hero-glow py-space-16 sm:py-space-24">
-    <div class="mx-auto max-w-content px-space-4 sm:px-space-6">
-      <span class="inline-flex rounded-pill bg-brand-marigold-soft px-3.5 py-1 caption text-ink">
-        {f.badge}
-      </span>
-      <h1 class="mt-space-4 font-display text-3xl font-semibold text-ink sm:display-l">{f.headline}</h1>
-      <p class="mt-space-4 max-w-content body-l text-ink-muted">{f.subheadline}</p>
-    </div>
-  </section>
+  <PageHero overline={f.badge} title={f.headline} lead={f.subheadline} />
 
-  <section class="py-space-16 sm:py-space-24">
-    <div class="mx-auto max-w-content px-space-4 sm:px-space-6 space-y-space-16">
-      {
-        f.items.map((item, idx) => (
-          <div class="grid items-center gap-space-8 lg:grid-cols-2">
-            <div class={idx % 2 === 1 ? "lg:order-2" : ""}>
-              <h2 class="heading-1 text-ink">{item.title}</h2>
-              <p class="mt-space-3 body-l text-ink-muted">{item.body}</p>
-              <p class="mt-space-3 caption text-ink-muted">{item.caption}</p>
-            </div>
-            <figure class={`rounded-xl border border-border bg-surface-100 p-space-2 shadow-2 ${idx % 2 === 1 ? "lg:order-1" : ""}`}>
-              <Image
-                src={images[idx]}
-                alt={item.imageAlt}
-                widths={[640, 1024]}
-                sizes="(max-width: 1024px) 100vw, 50vw"
-                format="webp"
-                class="w-full h-auto rounded-lg"
-              />
-            </figure>
+  <section class="page-sec">
+    {
+      f.items.map((item, idx) => (
+        <div id={anchors[idx]} class={`feature-row${idx % 2 === 1 ? " feature-row-flip" : ""}`}>
+          <div>
+            <h2 class="disp h3">{item.title}</h2>
+            <p class="feature-body">{item.body}</p>
+            <p class="feature-caption">{item.caption}</p>
           </div>
-        ))
-      }
+          <figure class="feature-shot">
+            <Image
+              src={images[idx]}
+              alt={item.imageAlt}
+              widths={[640, 1024]}
+              sizes="(max-width: 820px) 100vw, 50vw"
+              format="webp"
+            />
+          </figure>
+        </div>
+      ))
+    }
 
-      <div class="rounded-xl bg-brand-marigold-soft p-space-8 text-center">
-        <h2 class="heading-1 text-ink">{t.home.ctaHeading}</h2>
-        <p class="mt-space-2 body-l text-ink-muted">{t.home.ctaBody}</p>
-        <a
-          href={localizedPath(locale, "demo")}
-          class="mt-space-6 inline-flex min-h-control-lg items-center rounded-pill bg-primary px-6 body-strong text-on-primary hover:opacity-90"
-        >
-          {t.nav.bookDemo}
-        </a>
-      </div>
+    <div class="cta-band">
+      <h2 class="disp h3">{t.home.ctaHeading}</h2>
+      <p>{t.home.ctaBody}</p>
+      <a href={localizedPath(locale, "demo")} class="pill-dark btn btn-lg">{t.nav.bookDemo}</a>
     </div>
   </section>
 </BaseLayout>

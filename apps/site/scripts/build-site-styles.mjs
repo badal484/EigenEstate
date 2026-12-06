@@ -48,11 +48,12 @@ const CATEGORY = [
   [/^font-size$/, "text"],
   [/^line-height$/, "leading"],
   [/^border-radius$/, "radius"],
-  [/^(padding|margin|gap|row-gap|column-gap)(-|$)/, "space"],
+  [/^(padding|margin|gap|row-gap|column-gap|scroll-margin)(-|$)/, "space"],
   [/^(width|height|min-height|max-width|min-width|max-height|top|left|right|bottom|flex)$/, "size"],
   [/^(background|backdrop-filter|-webkit-backdrop-filter|grid-template-columns)$/, "size"],
 ];
-const KEEP = /^(border|border-top|border-bottom|border-left|border-right|outline|outline-offset)$/;
+const KEEP =
+  /^(text-underline-offset|border|border-top|border-bottom|border-left|border-right|outline|outline-offset)$/;
 
 function tokenFor(category, value) {
   const px = `${value}px`;

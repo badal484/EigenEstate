@@ -69,11 +69,15 @@
   --site-leading-30: 30px;
   --site-leading-34: 34px;
   --site-leading-40: 40px;
+  --site-leading-44: 44px;
+  --site-leading-46: 46px;
   --site-leading-48: 48px;
   --site-leading-54: 54px;
   --site-leading-70: 70px;
   --site-radius-4: 4px;
   --site-radius-8: 8px;
+  --site-radius-12: 12px;
+  --site-radius-14: 14px;
   --site-radius-20: 20px;
   --site-radius-32: 32px;
   --site-size-1: 1px;
@@ -90,6 +94,7 @@
   --site-size-52: 52px;
   --site-size-56: 56px;
   --site-size-76: 76px;
+  --site-size-120: 120px;
   --site-size-140: 140px;
   --site-size-170: 170px;
   --site-size-180: 180px;
@@ -142,6 +147,7 @@
   --site-text-26: 26px;
   --site-text-28: 28px;
   --site-text-34: 34px;
+  --site-text-36: 36px;
   --site-text-40: 40px;
   --site-text-44: 44px;
   --site-text-48: 48px;

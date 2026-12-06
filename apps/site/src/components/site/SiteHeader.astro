@@ -41,7 +41,7 @@ const { homeHref, homeLabel, links, signIn, bookDemo, menuLabel, lang } = Astro.
           <a
             href={lang.href}
             hreflang={lang.hreflang}
-            class="navlink hdr-lang"
+            class="navlink hdr-lang hidem"
             data-testid={lang.testId}
           >
             {lang.label}
@@ -55,6 +55,13 @@ const { homeHref, homeLabel, links, signIn, bookDemo, menuLabel, lang } = Astro.
         <nav aria-label="Mobile" class="hdr-menu-list">
           {links.map((l) => <a href={l.href}>{l.label}</a>)}
           <a href={signIn.href}>{signIn.label}</a>
+          {
+            lang ? (
+              <a href={lang.href} hreflang={lang.hreflang}>
+                {lang.label}
+              </a>
+            ) : null
+          }
         </nav>
       </details>
     </div>
