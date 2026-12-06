@@ -254,6 +254,25 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       wording): the system never promises refunds, but the templates should be reviewed. →
       [ADR 0059](adr/0059-service-desk-and-refunds.md)
 
+## 11. Security, privacy, backups, monitoring and translations (Prompt 11)
+
+- [ ] **Create the AWS KMS master key in `ap-south-1` (Mumbai)** and set `MASTER_KEY_PROVIDER=kms`
+      and `KMS_KEY_ID` in production (never store `ENCRYPTION_MASTER_KEY` in production env files). →
+      [Key rotation runbook](security/key-rotation.md)
+- [ ] **Enable S3 cross-region backup replication (`ap-south-1` -> `ap-south-2`) with Object Lock**
+      and verify `pnpm restore:check` in a monthly restore drill. →
+      [Backup & restore runbook](runbooks/backup-restore.md)
+- [ ] ⚖️ **Lawyer: review DPDP Act 2023 & Rules and CERT-In 6-hour / 180-day compliance items**
+      (data principal rights workflow, 30-day deletion certificate, India-region log retention,
+      incident response & breach notice templates). →
+      [Legal rules](legal-rules.md), [Incident response](runbooks/incident-response.md)
+- [ ] **Native reviewers for all 10 Indian languages** (`hi` is complete; `mr`, `gu`, `ta`, `te`,
+      `kn`, `bn`, `ml`, `pa`, `or` have core strings translated and fallback to English). Review and
+      approve strings on the staff Translation Review page (`/platform/translations`). →
+      [ADR 0060](adr/0060-translation-adapter-and-review.md)
+- [ ] **Submit Meta WhatsApp & DLT SMS templates in all 11 languages** as each regional market opens. →
+      [DLT 11-language template guide](setup/dlt-templates-11-languages.md)
+
 ## After launch (trimmed for the deadline)
 
 Not built now so the core can ship on time; the details are in [later.md](later.md).

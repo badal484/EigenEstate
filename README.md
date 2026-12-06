@@ -12,9 +12,9 @@ It is sold to companies: first brokerages and channel partners, later developers
 company (an "organization") only ever sees its own data. The database enforces this, so a bug in
 our code cannot leak it.
 
-> **Status:** foundation, sign-in and teams, the CRM, the notification hub, the AI advisor
-> (chat and voice), campaigns and journeys, Document Intelligence and billing (Prompts 1 to 9).
-> See [PROGRESS.md](PROGRESS.md).
+> **Status:** foundation, sign-in and teams, CRM, notification hub, AI advisor (chat and voice),
+> campaigns and journeys, Document Intelligence, billing, support, and security/privacy/i18n
+> hardening (Prompts 1 to 11). See [PROGRESS.md](PROGRESS.md).
 
 ---
 
@@ -351,6 +351,8 @@ The help articles are installed by `pnpm help:install` (part of `pnpm db:seed`).
 | `pnpm db:reset`              | empty the local dev database and re-apply changes         |
 | `pnpm db:seed`               | add the demo companies                                    |
 | `pnpm platform:create-admin` | create an Eigen Estate staff account (terminal only)      |
+| `pnpm backup:db`             | create a logical database backup in `.data/backups/`      |
+| `pnpm restore:check`         | restore the latest backup into a scratch DB and verify it |
 
 A piece of work counts as done only when `lint`, `typecheck`, `test` and `test:integration` all pass.
 While building, follow the speed rules in `CLAUDE.md`: `pnpm --filter @eigen/e2e exec playwright

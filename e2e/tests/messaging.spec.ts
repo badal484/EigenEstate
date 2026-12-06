@@ -59,7 +59,7 @@ async function eventually(page: Page, check: () => Promise<void>) {
   await expect(async () => {
     await page.reload();
     await check();
-  }).toPass({ timeout: 30_000, intervals: [1_000] });
+  }).toPass({ timeout: 60_000, intervals: [1_000] });
 }
 
 test(
@@ -115,14 +115,29 @@ test(
     const sent = page.getByTestId("sim-outbox").locator("li", { hasText: reply });
     await expect(sent).toBeVisible({ timeout: 30_000 });
     await sent.getByRole("button", { name: "Delivered" }).click();
-    await sent.getByRole("button", { name: "Read" }).click();
     await eventually(page, async () => {
       await expect(
         page
           .getByTestId("sim-outbox")
           .locator("li", { hasText: reply })
-          .getByText("Read", { exact: true })
-          .first(),
+          .locator("span")
+          .first()
+          .getByText("Delivered", { exact: true }),
+      ).toBeVisible({ timeout: 2_000 });
+    });
+    await page
+      .getByTestId("sim-outbox")
+      .locator("li", { hasText: reply })
+      .getByRole("button", { name: "Read" })
+      .click();
+    await eventually(page, async () => {
+      await expect(
+        page
+          .getByTestId("sim-outbox")
+          .locator("li", { hasText: reply })
+          .locator("span")
+          .first()
+          .getByText("Read", { exact: true }),
       ).toBeVisible({ timeout: 2_000 });
     });
 

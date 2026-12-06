@@ -201,7 +201,13 @@ into `main` only when the owner says so.
   - Seven dashboards from nightly numbers plus live today, in record scope; audited CSV; Monday
     summary email
   - Incident banner; screens in English and Hindi; demo seed; safety tests
-- [ ] Prompt 10: Advisor brain (matching and recommendations; more channels)
+- [x] **Prompt 11: Hardening, privacy, backups, monitoring, performance & translations** (branch `phase-11-hardening`)
+  - Security: API permission sweep, ASVS L2 checklist (`docs/security/asvs.md`), strict CSP (external theme script), SSRF-safe fetch, AWS KMS `ap-south-1` adapter, key rotation runbook, security attack integration suite, CI dependency/Semgrep/Trivy scans
+  - Privacy & India compliance: encrypted ZIP company export, 30-day cancellable deletion with certificate, buyer data-principal find/export/correct/erase with legal-retention blocks, DPDP & CERT-In rules (`180` days logs, incident response runbook, data residency doc)
+  - Backups & monitoring: `pnpm backup:db` & `pnpm restore:check` drill, W3C `traceparent`/OTel spans, Prometheus `/platform/metrics`, `/platform/system-health`, PII-scrubbed Sentry adapter, alert thresholds & runbook
+  - Performance & Docker: 100k contacts / 1M messages DB benchmark + performance indexes, `k6` load scripts, multi-stage Dockerfiles for api/worker/web/voice-agent, production refusal of fake adapters
+  - Translations & accessibility: `scripts/translate-all.ts`, 11-language locale sync, Noto fonts, staff Translation Review page (`/platform/translations`), 11-language glyph & `axe-core` accessibility Playwright tests
+- [ ] Prompt 12: Voice AI quality (branch `phase-12-voice-quality`)
 - [ ] Prompt 10: Site visits, follow-ups and tasks
 - [ ] Prompt 11: Deals, bookings and commissions
 - [ ] Prompt 12: Channel partner and developer portals

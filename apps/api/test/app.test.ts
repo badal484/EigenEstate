@@ -190,6 +190,10 @@ describe("security", () => {
         DOCUMENT_LOCAL_OCR: "tesseract",
         EVIDENCE_SIGNING_KEY: "a-real-production-evidence-key-0123456789",
         DOCUMENT_LINK_SECRET: "a-real-production-link-secret-0123456789",
+        MASTER_KEY_PROVIDER: "kms",
+        KMS_KEY_ID: "arn:aws:kms:ap-south-1:111122223333:key/00000000-0000-0000-0000-000000000000",
+        VOICE_SPEECH_PROVIDER: "sarvam",
+        SARVAM_API_KEY: "placeholder-not-a-real-key",
       },
     }));
     expect((await app.inject({ url: "/api/docs/json" })).statusCode).toBe(404);

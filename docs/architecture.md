@@ -610,8 +610,8 @@ This is the expected order; each prompt may refine it.
 | 7      | **Campaigns and journeys** (done)         | approved bulk WhatsApp/SMS/email/AI-call campaigns, follow-up journeys, safety switches, attribution          |
 | 8      | **Document Intelligence** (done)          | upload, scan, OCR, masking, extraction with quotes, review, deadlines, checklists, brokerage, Ask             |
 | 9      | **Billing** (done)                        | plans and trial, entitlements, usage, wallet, GST invoices, Razorpay payment links, dunning                   |
-| 10     | Site visits, follow-ups and tasks         | customer reminders via the hub, follow-up automation (visits and tasks built in Prompt 3)                     |
-| 11     | Deals, bookings and commissions           | payment collection against milestones, commissions and payouts (bookings built in Prompt 3)                   |
+| 10     | **Support and dashboards** (done)         | help centre, diagnostic assistant, tickets, alerts, buyer service desk, 7 dashboards                          |
+| 11     | **Hardening & i18n** (done)               | ASVS L2 security, KMS, DPDP/CERT-In privacy, backups/restore, OTel/Prometheus, 11-lang UI, Dockerfiles        |
 | 12     | Channel partner and developer portals     | fuller partner portal, lead sharing between companies with explicit consent, developer inventory feeds        |
 | 13     | Reports and analytics                     | dashboards, funnel and agent performance, exports, more reconciliation checks                                 |
 | 14     | Production readiness                      | AWS Mumbai deployment, backups, monitoring, security review, data-protection (DPDP Act) compliance            |

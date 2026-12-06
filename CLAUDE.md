@@ -23,6 +23,15 @@ The owner is non-technical: work independently, make sensible decisions, record 
   Telegram/WhatsApp/Plivo keys.
 - **Demo login is off by default.** `ENABLE_DEMO_LOGIN` defaults to `false`; the apps refuse to
   start if it is `true` while `NODE_ENV=production`.
+- **Security & production rules (Prompt 11).**
+  - Every API route must declare an explicit permission check (`requireMember`, `requirePlatform`,
+    etc.) or be listed as an explicit public route in `apps/api/test/permission-sweep.test.ts`.
+  - Every company-owned table must have `ENABLE ROW LEVEL SECURITY`, `FORCE ROW LEVEL SECURITY`,
+    and an isolation test (`rls-guard.int.test.ts`).
+  - Production (`NODE_ENV=production`) refuses fake adapters (`VOICE_SPEECH_PROVIDER=fake`,
+    `ENABLE_DEMO_LOGIN=true`, local dev master key when `MASTER_KEY_PROVIDER=kms` is required).
+  - Server-side URL fetches must use `assertSafeUrl` / `safeFetch` from `@eigen/shared/node` to
+    block private/loopback/metadata IP ranges after DNS resolution.
 - **Owner checklist.** Every prompt must update `docs/launch-checklist.md`: add each new thing
   only the owner can do by hand (accounts, keys, lawyer ⚖️ or accountant checks, settings to
   decide, go-live steps), with a checkbox, a one-line plain-English explanation and a guide link.
