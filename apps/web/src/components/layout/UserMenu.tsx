@@ -24,7 +24,7 @@ export function UserMenu() {
         </button>
       }
     >
-      <div className="space-y-space-3">
+      <div className="w-64 space-y-space-3">
         <div className="border-b border-border pb-space-2">
           <div className="body-strong text-ink">{session.user.name}</div>
           <div className="caption text-ink-muted truncate">{session.user.email}</div>

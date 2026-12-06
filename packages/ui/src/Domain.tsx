@@ -234,7 +234,7 @@ export function ThemeSwitcher({ value, onChange, labels }: ThemeSwitcherProps) {
     <div
       role="group"
       aria-label={labels.ariaLabel ?? "Theme"}
-      className="inline-flex items-center rounded-pill border border-border bg-surface-200 p-0.5"
+      className="flex w-full items-center gap-0.5 rounded-pill border border-border bg-surface-200 p-0.5"
     >
       {options.map((opt) => (
         <button
@@ -243,7 +243,7 @@ export function ThemeSwitcher({ value, onChange, labels }: ThemeSwitcherProps) {
           aria-pressed={value === opt.id}
           onClick={() => onChange(opt.id)}
           className={cn(
-            "inline-flex h-control-sm items-center gap-1 rounded-pill px-2.5 caption cursor-pointer",
+            "inline-flex flex-1 h-control-sm items-center justify-center gap-1 rounded-pill px-2.5 caption whitespace-nowrap cursor-pointer",
             value === opt.id
               ? "bg-primary text-on-primary font-semibold"
               : "text-ink-muted hover:text-ink",
