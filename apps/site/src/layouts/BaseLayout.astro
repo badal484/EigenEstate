@@ -1,7 +1,5 @@
 ---
-import { Image } from "astro:assets";
 import "../styles/global.css";
-import logoImg from "../assets/logo.png";
 import {
   ANALYTICS_SCRIPT_URL,
   API_URL,
@@ -125,12 +123,12 @@ const faqJsonLd =
           href={localizedPath(locale)}
           class="flex shrink-0 items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 rounded-md"
         >
-          <Image
-            src={logoImg}
+          <img
+            src="/logo.png"
             alt={t.brand}
-            height={28}
-            densities={[1, 2]}
-            format="webp"
+            width="179"
+            height="32"
+            decoding="async"
             class="h-7 w-auto sm:h-8"
           />
         </a>
@@ -241,12 +239,13 @@ const faqJsonLd =
         <div class="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
           <div class="lg:col-span-2">
             <a href={localizedPath(locale)} class="inline-flex items-center">
-              <Image
-                src={logoImg}
+              <img
+                src="/logo.png"
                 alt={t.brand}
-                height={28}
-                densities={[1, 2]}
-                format="webp"
+                width="156"
+                height="28"
+                loading="lazy"
+                decoding="async"
                 class="h-7 w-auto"
               />
             </a>
