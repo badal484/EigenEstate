@@ -50,3 +50,27 @@ def test_voice_per_language() -> None:
     voices = {"en": "priya", "ta": "kavitha"}
     assert voice_for("ta", voices) == "kavitha"
     assert voice_for("ml", voices) == "priya"
+
+
+def test_stt_keyterms_are_cleaned_to_fit_sarvam() -> None:
+    from livekit.plugins.sarvam._utils import validate_keyterms
+
+    from eigen_voice.speech import STT_MODEL, stt_keyterms
+
+    assert stt_keyterms([]) is None
+    raw = [
+        {"term": "  Riverside   Greens "},
+        {"term": "riverside greens"},
+        {"term": ""},
+        {"term": None},
+        {"term": "x" * 65},
+        {"term": "Baner"},
+    ]
+    assert stt_keyterms(raw) == ["Riverside Greens", "Baner"]
+    # Many long Devanagari names: stays under Sarvam's size limit instead of failing the call.
+    many = [{"term": f"गोदरेज वुड्स प्रोजेक्ट नंबर {i} बाणेर पुणे महाराष्ट्र"} for i in range(80)]
+    terms = stt_keyterms(many)
+    assert terms and len(terms) < 80
+    # The plugin accepts exactly what we send, with the model we use.
+    assert validate_keyterms(terms, STT_MODEL) == terms
+    assert validate_keyterms(stt_keyterms(raw), STT_MODEL) == ["Riverside Greens", "Baner"]

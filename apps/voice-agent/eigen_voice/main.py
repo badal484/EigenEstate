@@ -31,7 +31,7 @@ from .model import (
     gateway_only_llm,
 )
 from .recorder import CallRecorder
-from .speech import to_sarvam, voice_for
+from .speech import STT_MODEL, stt_keyterms, to_sarvam, voice_for
 from .transfer import LiveKitTransferer
 
 log = logging.getLogger("eigen_voice")
@@ -73,6 +73,17 @@ def build_model(start: StartInfo, gateway: HttpGateway, settings: Settings) -> M
     return GatewayFakeModel(gateway)
 
 
+def turn_detection() -> Any:
+    """LiveKit's turn model; without its files (`pnpm voice:download-files`), pauses decide."""
+    try:
+        from livekit.plugins.turn_detector.multilingual import MultilingualModel
+
+        return MultilingualModel()
+    except Exception as e:
+        log.warning("turn detector off (%s); using pauses (pnpm voice:download-files)", e)
+        return "vad"
+
+
 def build_speech(start: StartInfo, settings: Settings) -> tuple[Any, Any, bool]:
     """(stt, tts, text_mode). Without Sarvam keys the call runs in text mode."""
     if (
@@ -86,10 +97,10 @@ def build_speech(start: StartInfo, settings: Settings) -> tuple[Any, Any, bool]:
     stt = sarvam.STT(
         # "unknown" lets Saaras detect the language on every utterance, code-mixed included.
         language="unknown",
-        model="saaras:v3",
+        model=STT_MODEL,
         mode="codemix",
         api_key=settings.sarvam_api_key,
-        keyterms=[p["term"] for p in start.pronunciations if p.get("term")][:50] or None,
+        keyterms=stt_keyterms(start.pronunciations),
     )
     tts = sarvam.TTS(
         target_language_code=to_sarvam(start.locale),
@@ -193,13 +204,11 @@ async def entrypoint(ctx: JobContext) -> None:
         "user_away_timeout": None,  # our own silence rules (SilenceTracker)
     }
     if not text_mode:
-        from livekit.plugins.turn_detector.multilingual import MultilingualModel
-
         session_kwargs.update(
             stt=stt,
             vad=ctx.proc.userdata.get("vad"),
             turn_handling={
-                "turn_detection": MultilingualModel(),
+                "turn_detection": turn_detection(),
                 # Barge-in: the caller can interrupt; the agent stops at once.
                 "interruption": {"enabled": True},
             },

@@ -7,8 +7,12 @@ only apply the company's pronunciation list and remove anything that should not 
 
 from __future__ import annotations
 
+import json
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import Any
+from urllib.parse import urlencode
 
 #: Our locale codes -> Sarvam BCP-47 codes (Odia is "od-IN" at Sarvam).
 SARVAM_LANGUAGE = {
@@ -16,6 +20,35 @@ SARVAM_LANGUAGE = {
     "kn": "kn-IN", "bn": "bn-IN", "ml": "ml-IN", "pa": "pa-IN", "or": "od-IN",
 }  # fmt: skip
 _FROM_SARVAM = {v.lower(): k for k, v in SARVAM_LANGUAGE.items()}
+
+
+#: Sarvam's speech-to-text model. Only saaras:v4 accepts key terms (project and place names
+#: it should listen for); v3 refuses the whole call if any are sent.
+STT_MODEL = "saaras:v4"
+_MAX_KEYTERMS = 50
+_MAX_KEYTERM_CHARS = 64
+# Sarvam drops the connection above about 8 KB of encoded terms; keep a margin.
+_MAX_KEYTERMS_BYTES = 7000
+
+
+def stt_keyterms(pronunciations: Iterable[dict[str, Any]]) -> list[str] | None:
+    """The company's pronunciation terms, cleaned to fit Sarvam's limits (never raises)."""
+    terms: list[str] = []
+    seen: set[str] = set()
+    for p in pronunciations:
+        term = p.get("term")
+        if not isinstance(term, str):
+            continue
+        term = " ".join(term.split())
+        if not term or len(term) > _MAX_KEYTERM_CHARS or term.lower() in seen:
+            continue
+        if len(urlencode({"keyterms": json.dumps([*terms, term])})) > _MAX_KEYTERMS_BYTES:
+            break
+        seen.add(term.lower())
+        terms.append(term)
+        if len(terms) == _MAX_KEYTERMS:
+            break
+    return terms or None
 
 
 def to_sarvam(locale: str) -> str:
