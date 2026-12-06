@@ -196,6 +196,14 @@ repository. `.env.example` lists every setting with a safe placeholder.
       notice. → [Architecture: OCR provider](architecture.md#ocr-provider-and-personal-data)
 - [ ] **Chartered accountant: GST (18%) and TDS (2%) on brokerage** are shown as estimates only;
       confirm the rates and the new Income-tax Act 2025 names. → [Legal rules](legal-rules.md)
+- [ ] **Get the `document_requested` WhatsApp template approved by Meta** (and its SMS text
+      registered on DLT): "Request from customer" on a deal's checklist sends it. Until then it
+      goes by email only, if the customer agreed to email.
+      → [WhatsApp setup](setup/whatsapp.md)
+- [ ] ⚖️ **Lawyer: how long deal documents are kept after a deal closes** (default 8 years;
+      the nightly job then deletes them, keeping only a small record). Confirm against the
+      Income-tax, RERA and GST record-keeping periods and the DPDP Act.
+      → [Architecture: documents](architecture.md#documents-and-deadlines-prompt-8)
 - [ ] **Decide document settings** (Document settings page): monthly page allowance, how long
       deal documents and identity documents are kept, whether to keep unmasked originals (needs
       a written reason), which document types buyers may ask the AI about, team reminder days.
@@ -208,8 +216,8 @@ repository. `.env.example` lists every setting with a safe placeholder.
 
 Not built now so the core can ship on time; the details are in [later.md](later.md).
 
-- [ ] Real SES inbound email adapter, "request from customer" on checklists, the staff screen
-      for new legal rule versions, deal-document retention on close, page allowance alerts (Prompt 8).
+- [ ] Real SES inbound email adapter, the staff screen for new legal rule versions, two extra
+      browser tests (Prompt 8).
 - [ ] ICS calendar feed, second-reviewer setting, editable checklist templates, brokerage
       dashboard export (Prompt 9).
 - [ ] Stripe, e-invoice (IRN) adapter, coupons, two-admin refund approval, advanced revenue

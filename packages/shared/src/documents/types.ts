@@ -384,6 +384,50 @@ export const CHECKLISTS: Record<ChecklistKind, ChecklistItemDefinition[]> = {
 
 export type ChecklistItemStatus = "FOUND" | "MISSING" | "EXPIRED" | "INCONSISTENT";
 
+/**
+ * Checklist items as the customer reads them in the "Request from customer" message (the
+ * document_requested template's {{document}}). English and Hindi; other languages use English
+ * until translated. Items a customer does not hold (the partner mandate) are not listed.
+ */
+export const CHECKLIST_REQUEST_NAMES: Record<string, { en: string; hi: string }> = {
+  bookingForm: { en: "signed booking form", hi: "हस्ताक्षरित बुकिंग फ़ॉर्म" },
+  allotmentLetter: { en: "allotment letter", hi: "आवंटन पत्र" },
+  agreementForSale: { en: "agreement for sale", hi: "बिक्री अनुबंध" },
+  paymentReceipts: { en: "payment receipts", hi: "भुगतान रसीदें" },
+  buyerId: {
+    en: "identity proof (for example your PAN card)",
+    hi: "पहचान प्रमाण (जैसे आपका PAN कार्ड)",
+  },
+  reraCertificate: { en: "RERA certificate", hi: "RERA प्रमाणपत्र" },
+  loanSanction: { en: "loan sanction letter", hi: "ऋण स्वीकृति पत्र" },
+  titleDeed: { en: "title deed", hi: "स्वामित्व विलेख" },
+  encumbrance: { en: "encumbrance certificate", hi: "भार प्रमाणपत्र" },
+  khata: { en: "khata or property card", hi: "खाता या संपत्ति कार्ड" },
+  propertyTax: { en: "property tax receipt", hi: "संपत्ति कर रसीद" },
+  occupancy: { en: "occupancy certificate", hi: "अधिभोग प्रमाणपत्र" },
+  sellerId: {
+    en: "identity proof (for example your PAN card)",
+    hi: "पहचान प्रमाण (जैसे आपका PAN कार्ड)",
+  },
+  rentAgreement: { en: "rent agreement", hi: "किराया अनुबंध" },
+  tenantId: {
+    en: "identity proof (for example your PAN card)",
+    hi: "पहचान प्रमाण (जैसे आपका PAN कार्ड)",
+  },
+  registrationProof: { en: "registered sale deed", hi: "पंजीकृत बिक्री विलेख" },
+};
+
+/** The item's name in the first of these languages that has one (then English). */
+export function checklistRequestName(
+  key: string,
+  languages: Array<string | null | undefined>,
+): string | null {
+  const names = CHECKLIST_REQUEST_NAMES[key];
+  if (!names) return null;
+  for (const l of languages) if (l === "en" || l === "hi") return names[l];
+  return names.en;
+}
+
 /** Fixed notice on due-diligence screens (translated in the app). */
 export const DUE_DILIGENCE_NOTICE_KEY = "documents.dueDiligence.notice";
 

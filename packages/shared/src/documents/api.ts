@@ -267,3 +267,17 @@ export const legalRuleVersionBodySchema = z.object({
   sourceUrl: z.url(),
   reviewedByLawyer: z.boolean().default(false),
 });
+
+export const documentRequestBodySchema = z.object({
+  /** Defaults to the deal's main contact. */
+  contactId: z.uuid().optional(),
+  /** A fresh id per click; a retry with the same id never sends twice. */
+  idempotencyKey: z.string().min(8).max(100),
+});
+
+export const documentRequestResultSchema = z.object({
+  messageId: z.uuid(),
+  /** QUEUED (on its way), BLOCKED (no consent, quiet hours...), SKIPPED (asked in the last day). */
+  status: z.string(),
+  reasons: z.array(z.object({ channel: z.string().optional(), reason: z.string() })),
+});

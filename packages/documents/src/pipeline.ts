@@ -25,6 +25,7 @@ import {
   todayIn,
 } from "@eigen/shared";
 import type { Prisma } from "@prisma/client";
+import { checkPageAllowance } from "./allowance.ts";
 import { embeddedFakeText, pdfWithText, pngWithText } from "./fake-text.ts";
 import {
   blackout,
@@ -396,6 +397,7 @@ export async function processDocument(
       return Number(rows[0]?.n ?? 0);
     });
     if (doc.pageCount === 0 && used >= cfg.monthlyPageAllowance) {
+      await deps.db.withOrg(orgId, (tx) => checkPageAllowance(tx, orgId));
       await setState(
         deps,
         orgId,
@@ -750,7 +752,8 @@ export async function processDocument(
           costMinor: "0",
         },
         actor: DOCUMENT_ACTOR,
-      });
+      }); // 80% and 100% of the monthly pages: one team alert each (through the hub).
+      await checkPageAllowance(tx, orgId);
     });
 
     return await understand(deps, orgId, doc.id);

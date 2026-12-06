@@ -250,6 +250,16 @@ describe("document API", () => {
   });
 });
 
+describe("request from customer", () => {
+  it("needs messages.send; a deal without that checklist item is not found; other companies get 404", async () => {
+    const path = api(`/deals/${dealId}/checklists/${randomUUID()}/items/agreementForSale/request`);
+    const body = { idempotencyKey: randomUUID() };
+    expect((await co.viewer.browser.post(path, body)).statusCode).toBe(403);
+    expect((await co.agent1.browser.post(path, body)).statusCode).toBe(404);
+    expect((await other.owner.browser.post(path, body)).statusCode).toBe(404);
+  });
+});
+
 describe("masked page images and originals", () => {
   let scanId: string;
   let originalBytes: Buffer;

@@ -3,8 +3,14 @@
  * deal's documents and confirmed fields), so it never drifts from the documents. A mismatch
  * between documents and the CRM becomes a check for a person; nothing is silently overwritten.
  */
-import type { TenantTx } from "@eigen/db";
-import { CHECKLISTS, type ChecklistItemStatus, type ChecklistKind, todayIn } from "@eigen/shared";
+import { type HubOptions, sendNotification, type TenantTx } from "@eigen/db";
+import {
+  CHECKLISTS,
+  type ChecklistItemStatus,
+  type ChecklistKind,
+  checklistRequestName,
+  todayIn,
+} from "@eigen/shared";
 import type { ExtractedField } from "@prisma/client";
 import { raiseCheck } from "./deadlines.ts";
 
@@ -84,6 +90,83 @@ export async function dealChecklists(tx: TenantTx, dealId: string): Promise<Chec
       };
     }),
   }));
+}
+
+export class RequestError extends Error {
+  constructor(readonly code: "NOT_FOUND" | "NOT_MISSING" | "NOT_REQUESTABLE" | "NO_CONTACT") {
+    super(code);
+    this.name = "RequestError";
+  }
+}
+
+/**
+ * "Request from customer" on a missing (or expired) checklist item: the document_requested
+ * template through the notification hub, which checks canContact (consent, quiet hours, DND)
+ * and renders it in the customer's language. The item name follows the same language order
+ * (customer, company default, English). The same request within a day is sent once.
+ */
+export async function requestMissingDocument(
+  tx: TenantTx,
+  input: {
+    orgId: string;
+    dealId: string;
+    checklistId: string;
+    itemKey: string;
+    /** Defaults to the deal's main contact. */
+    contactId?: string | null;
+    userId: string;
+    /** From the request, so a retry never sends twice. */
+    requestKey: string;
+    now?: Date;
+  },
+  hubOptions: HubOptions = {},
+) {
+  const list = (await dealChecklists(tx, input.dealId)).find((l) => l.id === input.checklistId);
+  const item = list?.items.find((i) => i.key === input.itemKey);
+  if (!list || !item) throw new RequestError("NOT_FOUND");
+  if (item.status !== "MISSING" && item.status !== "EXPIRED") throw new RequestError("NOT_MISSING");
+  const party = await tx.dealContact.findFirst({
+    where: {
+      dealId: input.dealId,
+      ...(input.contactId ? { contactId: input.contactId } : {}),
+    },
+    orderBy: [{ isMain: "desc" }, { createdAt: "asc" }],
+    include: { contact: { select: { id: true, preferredLocale: true } } },
+  });
+  if (!party) throw new RequestError("NO_CONTACT");
+  const org = await tx.organization.findUniqueOrThrow({
+    where: { id: input.orgId },
+    select: { defaultLocale: true },
+  });
+  const name = checklistRequestName(input.itemKey, [
+    party.contact.preferredLocale,
+    org.defaultLocale,
+    "en",
+  ]);
+  if (!name) throw new RequestError("NOT_REQUESTABLE");
+  return sendNotification(
+    tx,
+    {
+      organizationId: input.orgId,
+      recipient: { type: "CONTACT", contactId: party.contact.id },
+      purpose: "SERVICE",
+      templateKey: "document_requested",
+      variables: { document: name },
+      channels: "TEMPLATE_DEFAULT",
+      idempotencyKey: `doc-request:${input.checklistId}:${input.itemKey}:${party.contact.id}:${input.requestKey}`,
+      dedupe: {
+        key: `doc-request:${input.dealId}:${input.itemKey}:${party.contact.id}`,
+        windowMinutes: 24 * 60,
+      },
+      related: {
+        dealId: input.dealId,
+        documentRef: `checklist:${input.checklistId}:${input.itemKey}`,
+      },
+      createdByUserId: input.userId,
+      now: input.now,
+    },
+    hubOptions,
+  );
 }
 
 const plain = (s: string) =>

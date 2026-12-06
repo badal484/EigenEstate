@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { CommissionCalculation } from "@eigen/shared";
-import { Alert, Button, Card, Input, Spinner } from "../components/ui/index.ts";
+import { CHECKLIST_REQUEST_NAMES, type CommissionCalculation } from "@eigen/shared";
+import { Alert, Button, Card, Input, Spinner, useToast } from "../components/ui/index.ts";
 import { rupeesToPaise, useFmt } from "../crm/format.ts";
 import { Badge, Disclosure, Facts, useRun } from "../crm/ui.tsx";
 import { api } from "../lib/api.ts";
@@ -49,8 +49,52 @@ const ITEM_TONE = {
   INCONSISTENT: "red",
 } as const;
 
+/** Asks the customer for a missing document (through the hub; consent and language apply). */
+function RequestButton({
+  dealId,
+  checklistId,
+  itemKey,
+}: {
+  dealId: string;
+  checklistId: string;
+  itemKey: string;
+}) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const errorText = useErrorText();
+  const [busy, setBusy] = useState(false);
+  const ask = async () => {
+    setBusy(true);
+    try {
+      const r = await api.post<{ status: string; reasons: Array<{ reason: string }> }>(
+        `/deals/${dealId}/checklists/${checklistId}/items/${itemKey}/request`,
+        { idempotencyKey: crypto.randomUUID() },
+      );
+      if (r.status === "BLOCKED")
+        toast.show(
+          t("documents.checklists.requestBlocked", {
+            reasons: r.reasons.map((x) => x.reason).join(", "),
+          }),
+          "error",
+        );
+      else if (r.status === "SKIPPED") toast.show(t("documents.checklists.requestSkipped"), "info");
+      else toast.show(t("documents.checklists.requestSent"), "success");
+    } catch (e) {
+      toast.show(errorText(e), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Button size="sm" variant="ghost" disabled={busy} onClick={() => void ask()}>
+      {t("documents.checklists.request")}
+    </Button>
+  );
+}
+
 function Checklists({ dealId }: { dealId: string }) {
   const { t } = useTranslation();
+  const { can } = useSession();
   const dt = useDocT();
   const fmt = useFmt();
   const lists = useQuery({
@@ -83,6 +127,11 @@ function Checklists({ dealId }: { dealId: string }) {
                     {t("documents.checklists.expires", { date: fmt.date(i.expiresOn) })}
                   </span>
                 )}
+                {(i.status === "MISSING" || i.status === "EXPIRED") &&
+                  i.key in CHECKLIST_REQUEST_NAMES &&
+                  can("messages.send") && (
+                    <RequestButton dealId={dealId} checklistId={l.id} itemKey={i.key} />
+                  )}
               </li>
             ))}
           </ul>

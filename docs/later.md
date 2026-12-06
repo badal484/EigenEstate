@@ -11,13 +11,8 @@ rule, the grounding check, payment correctness and security.
 - The real Amazon SES inbound email adapter. The interface and the development simulator
   (`POST /api/v1/dev/documents/email`, API only, no screen) stay, so the adapter can be added
   without other changes.
-- "Request from customer" on a checklist item (a WhatsApp message through the hub). Today the
-  team asks by hand.
 - A staff screen for new legal rule versions. The API (`POST /api/v1/platform/legal-rules`) works;
   companies see the rules read-only on the Document settings page.
-- Deal documents kept for "N years after the deal closes": the setting is saved, but only identity
-  documents are deleted on their date today.
-- Page allowance alerts at 80% and 100%. Today documents simply wait once the allowance is used.
 - Keyboard shortcuts on the review screen are J and K only (next and previous value).
 - Browser test for the full partner journey (booking, confirmed agreement, invoiceable brokerage)
   and for the buyer asking on WhatsApp; both are covered by integration tests and advisor evals.

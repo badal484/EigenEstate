@@ -148,6 +148,34 @@ describe("document screens", () => {
     expect(calls.some((c) => c.path.endsWith("/original"))).toBe(false);
   });
 
+  it("the allowance banner warns from 80% and says when pages are used up", async () => {
+    const settings = (used: number) => ({
+      status: 200,
+      body: { monthlyPageAllowance: 100, pagesUsedThisMonth: used },
+    });
+    fakeApi({
+      "GET /auth/session": {
+        status: 200,
+        body: sessionFor({ permissions: [...ROLE_PERMISSIONS.VIEWER] }),
+      },
+      "GET /documents": { status: 200, body: { items: [] } },
+      "GET /documents/settings": settings(85),
+    });
+    const first = renderApp("/documents");
+    expect(await screen.findByText(/85 of this month's 100 document pages/)).toBeInTheDocument();
+    first.unmount();
+    fakeApi({
+      "GET /auth/session": {
+        status: 200,
+        body: sessionFor({ permissions: [...ROLE_PERMISSIONS.VIEWER] }),
+      },
+      "GET /documents": { status: 200, body: { items: [] } },
+      "GET /documents/settings": settings(100),
+    });
+    renderApp("/documents");
+    expect(await screen.findByText(/pages are used up/)).toBeInTheDocument();
+  });
+
   it("a viewer sees the list but not the upload box", async () => {
     fakeApi({
       "GET /auth/session": {

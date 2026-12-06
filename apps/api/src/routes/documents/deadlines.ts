@@ -4,6 +4,8 @@ import {
   BrokerageError,
   completeDeadlines,
   dealChecklists,
+  RequestError,
+  requestMissingDocument,
   resolveCheck,
   setBrokerage,
   updateBrokerage,
@@ -20,7 +22,10 @@ import {
   deadlineQuerySchema,
   deadlineSchema,
   documentCheckSchema,
+  documentRequestBodySchema,
+  documentRequestResultSchema,
   ErrorCode,
+  hasPermission,
   idParamsSchema,
   legalRuleSchema,
   legalRuleVersionBodySchema,
@@ -31,6 +36,7 @@ import type { BrokerageItem, Deadline, DocumentCheck, LegalRule } from "@prisma/
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { actorOf, requireMember, requirePlatformAdmin } from "../../lib/auth.ts";
+import { apiHubOptions } from "../notify/common.ts";
 import type { AppContext } from "../../lib/context.ts";
 import { found } from "../crm/common.ts";
 
@@ -253,6 +259,59 @@ export const deadlineRoutes =
         return db.withMember(m, async (tx) => {
           found(await tx.deal.findUnique({ where: { id: req.params.id } }));
           return { items: await dealChecklists(tx, req.params.id) };
+        });
+      },
+    );
+
+    app.post(
+      "/deals/:id/checklists/:checklistId/items/:itemKey/request",
+      {
+        schema: {
+          tags,
+          summary:
+            "Ask the customer for a missing document (template through the hub, canContact, their language)",
+          params: z.object({
+            id: z.uuid(),
+            checklistId: z.uuid(),
+            itemKey: z.string().max(40),
+          }),
+          body: documentRequestBodySchema,
+          response: { 200: documentRequestResultSchema },
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "documents.view");
+        if (!hasPermission(m.role, "messages.send")) throw new AppError(ErrorCode.FORBIDDEN);
+        return db.withMember(m, async (tx) => {
+          found(await tx.deal.findUnique({ where: { id: req.params.id } }));
+          try {
+            const sent = await requestMissingDocument(
+              tx,
+              {
+                orgId: m.orgId,
+                dealId: req.params.id,
+                checklistId: req.params.checklistId,
+                itemKey: req.params.itemKey,
+                contactId: req.body.contactId,
+                userId: m.userId,
+                requestKey: `${m.userId}:${req.body.idempotencyKey}`,
+              },
+              apiHubOptions(ctx),
+            );
+            return {
+              messageId: sent.message.id,
+              status: sent.message.status,
+              reasons: sent.message.reasons as Array<{ channel?: string; reason: string }>,
+            };
+          } catch (err) {
+            if (err instanceof RequestError) {
+              if (err.code === "NOT_FOUND") throw new AppError(ErrorCode.NOT_FOUND);
+              if (err.code === "NOT_MISSING") throw new AppError(ErrorCode.CHECKLIST_ITEM_PRESENT);
+              if (err.code === "NO_CONTACT") throw new AppError(ErrorCode.NO_CUSTOMER_ON_DEAL);
+              throw new AppError(ErrorCode.VALIDATION_FAILED);
+            }
+            throw err;
+          }
         });
       },
     );

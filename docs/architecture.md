@@ -416,8 +416,22 @@ flowchart LR
   database) and shows an answer only when every quote is in its passage and every figure is in
   the quotes (`checkGrounding`), otherwise "the documents do not say".
 - **Nightly reconciliation and the deadline job** (hourly, 08:05 to 20:05 India time) update
-  statuses, send team reminders, escalate to people with `deadlines.manage`, and delete identity
-  documents after their keep-until date.
+  statuses, send team reminders and escalate to people with `deadlines.manage`.
+- **Retention** (nightly) deletes a document's files, page images, page text, search chunks and
+  fields together:
+  - identity documents after their keep-until date (`idRetentionDays`, 90 by default);
+  - deal documents once `dealRetentionYears` (8 by default) have passed since the deal closed.
+    "Closed" is its last stage change into WON or LOST, found by the narrow
+    `documents_deal_retention_due` function.
+
+  A small record stays (type, dates, `RETENTION_DELETED` with the reason), and files still used
+  by a split part are kept.
+- **Request from customer**: a missing or expired checklist item can be asked for with the
+  `document_requested` template through the hub. The hub applies canContact and the customer's
+  language, and the same request goes once a day. It needs `messages.send`.
+- **Page allowance**: at 80% and 100% of the month's pages, people with `org.edit` get one team
+  alert each (`notifyUser`, `checkPageAllowance`). The documents screen shows a banner from the
+  same numbers, and at 100% new documents wait.
 
 ### OCR provider and personal data
 

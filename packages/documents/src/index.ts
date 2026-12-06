@@ -20,3 +20,4 @@ export * from "./checks.ts";
 export * from "./evidence.ts";
 export * from "./retention.ts";
 export * from "./ask.ts";
+export * from "./allowance.ts";

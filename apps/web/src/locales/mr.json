@@ -3178,7 +3178,11 @@
       "title": "Document checklist",
       "none": "No checklist yet. One starts when the deal is booked.",
       "optional": "(optional)",
-      "expires": "valid until {{date}}"
+      "expires": "valid until {{date}}",
+      "request": "Request from customer",
+      "requestSent": "Request sent to the customer in their language.",
+      "requestSkipped": "The customer was already asked for this in the last day.",
+      "requestBlocked": "Not sent: {{reasons}}."
     },
     "dueDiligence": {
       "notice": "This shows what the documents say. It is not a legal opinion and does not confirm the title. Ask a lawyer."
@@ -3461,6 +3465,11 @@
       "unit": "Unit",
       "validFrom": "Valid from",
       "validUntil": "Valid until"
+    },
+    "allowance": {
+      "nearly": "{{used}} of this month's {{total}} document pages are used. New documents wait once they are all used.",
+      "full": "This month's {{total}} document pages are used up ({{used}}). New documents wait until next month or a higher allowance.",
+      "settings": "Document settings"
     }
   }
 }

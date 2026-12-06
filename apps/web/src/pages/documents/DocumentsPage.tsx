@@ -2,7 +2,15 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { DocumentSummary } from "@eigen/shared";
-import { Card, ErrorState, Input, PageHeader, Spinner, Table } from "../../components/ui/index.ts";
+import {
+  Alert,
+  Card,
+  ErrorState,
+  Input,
+  PageHeader,
+  Spinner,
+  Table,
+} from "../../components/ui/index.ts";
 import { useFmt } from "../../crm/format.ts";
 import { Badge, Tabs, TextLink } from "../../crm/ui.tsx";
 import {
@@ -95,6 +103,35 @@ export function DocumentTable({ rows, caption }: { rows: DocumentSummary[]; capt
   );
 }
 
+/** The page allowance banner: from 80% of this month's pages, and when they are used up. */
+export function AllowanceBanner() {
+  const { t } = useTranslation();
+  const fmt = useFmt();
+  const q = useQuery({
+    queryKey: ["documents", "settings"],
+    queryFn: () =>
+      api.get<{ monthlyPageAllowance: number; pagesUsedThisMonth: number }>("/documents/settings"),
+  });
+  if (!q.data) return null;
+  const { monthlyPageAllowance: total, pagesUsedThisMonth: used } = q.data;
+  const values = { used: fmt.number(used), total: fmt.number(total) };
+  if (used >= total)
+    return (
+      <Alert tone="error">
+        {t("documents.allowance.full", values)}{" "}
+        <TextLink to="/settings/documents">{t("documents.allowance.settings")}</TextLink>
+      </Alert>
+    );
+  if (used * 100 >= total * 80)
+    return (
+      <Alert tone="warning">
+        {t("documents.allowance.nearly", values)}{" "}
+        <TextLink to="/settings/documents">{t("documents.allowance.settings")}</TextLink>
+      </Alert>
+    );
+  return null;
+}
+
 export function DocumentsPage() {
   const { t } = useTranslation();
   const { can } = useSession();
@@ -104,6 +141,7 @@ export function DocumentsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("documents.title")} intro={t("documents.intro")} />
+      <AllowanceBanner />
       {can("documents.upload") && (
         <Card>
           <UploadBox />
