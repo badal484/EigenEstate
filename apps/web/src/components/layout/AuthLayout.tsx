@@ -1,7 +1,6 @@
 import { Link, Outlet } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../lib/theme.tsx";
-import { LanguageSwitcher } from "./LanguageSwitcher.tsx";
 import { ThemeToggle } from "./ThemeToggle.tsx";
 
 /** Calm split layout for sign-in, sign-up, and onboarding pages. */
@@ -26,7 +25,6 @@ export function AuthLayout() {
             <img src={lockupSrc} alt={t("app.name")} className="h-7 w-auto" />
           </Link>
           <div className="flex items-center gap-space-2">
-            <LanguageSwitcher />
             <ThemeToggle />
           </div>
         </header>

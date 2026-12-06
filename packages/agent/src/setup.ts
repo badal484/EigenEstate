@@ -7,14 +7,18 @@ import {
 } from "./embeddings/index.ts";
 import { createAnthropicModel } from "./model/anthropic.ts";
 import { createRuleBasedModel } from "./model/fake.ts";
+import { createGeminiModel, DEFAULT_GEMINI_MODEL } from "./model/gemini.ts";
 import type { ModelAdapter } from "./model/types.ts";
 import type { AdvisorEngine, AdvisorLogger } from "./runtime/turn.ts";
 import type { AdvisorServices } from "./tools/types.ts";
 
+export type AdvisorProvider = "anthropic" | "gemini" | "fake";
+
 /** The configuration the API and the worker pass in (from their validated environment). */
 export interface AdvisorConfig {
   ANTHROPIC_API_KEY?: string;
-  ADVISOR_MODEL_PROVIDER: "auto" | "anthropic" | "fake";
+  GEMINI_API_KEY?: string;
+  ADVISOR_MODEL_PROVIDER: "auto" | AdvisorProvider;
   ADVISOR_MODEL: string;
   ADVISOR_EFFORT: "low" | "medium" | "high";
   ADVISOR_MAX_TOKENS: number;
@@ -25,14 +29,58 @@ export interface AdvisorConfig {
   API_PUBLIC_URL: string;
 }
 
+/**
+ * Resolves which model provider to use from config:
+ * explicit provider wins; "auto" prefers Gemini when only GEMINI_API_KEY is set or when
+ * both keys are set and ADVISOR_MODEL is a Gemini model, otherwise Anthropic, otherwise fake.
+ */
+export function resolveAdvisorProvider(
+  config: Pick<
+    AdvisorConfig,
+    "ADVISOR_MODEL_PROVIDER" | "ANTHROPIC_API_KEY" | "GEMINI_API_KEY" | "ADVISOR_MODEL"
+  >,
+): AdvisorProvider {
+  if (config.ADVISOR_MODEL_PROVIDER !== "auto") return config.ADVISOR_MODEL_PROVIDER;
+  const hasAnthropic = Boolean(config.ANTHROPIC_API_KEY?.trim());
+  const hasGemini = Boolean(config.GEMINI_API_KEY?.trim());
+  if (hasAnthropic && hasGemini) {
+    return config.ADVISOR_MODEL.startsWith("gemini-") ? "gemini" : "anthropic";
+  }
+  if (hasAnthropic) return "anthropic";
+  if (hasGemini) return "gemini";
+  return "fake";
+}
+
+/** Picks a matching default model name if ADVISOR_MODEL still holds the other provider's default. */
+export function resolveAdvisorModelName(
+  config: Pick<AdvisorConfig, "ADVISOR_MODEL">,
+  provider: AdvisorProvider,
+): string {
+  const model = config.ADVISOR_MODEL.trim();
+  if (provider === "gemini") {
+    return !model || model.startsWith("claude-") ? DEFAULT_GEMINI_MODEL : model;
+  }
+  if (provider === "anthropic") {
+    return !model || model.startsWith("gemini-") ? "claude-opus-5-5" : model;
+  }
+  return "fake-rules";
+}
+
 export function modelFromConfig(config: AdvisorConfig): ModelAdapter {
-  const useReal =
-    config.ADVISOR_MODEL_PROVIDER === "anthropic" ||
-    (config.ADVISOR_MODEL_PROVIDER === "auto" && Boolean(config.ANTHROPIC_API_KEY));
-  if (!useReal) return createRuleBasedModel();
+  const provider = resolveAdvisorProvider(config);
+  if (provider === "fake") return createRuleBasedModel();
+  const model = resolveAdvisorModelName(config, provider);
+  if (provider === "gemini") {
+    return createGeminiModel({
+      apiKey: config.GEMINI_API_KEY,
+      model,
+      maxTokens: config.ADVISOR_MAX_TOKENS,
+      effort: config.ADVISOR_EFFORT,
+    });
+  }
   return createAnthropicModel({
     apiKey: config.ANTHROPIC_API_KEY,
-    model: config.ADVISOR_MODEL,
+    model,
     maxTokens: config.ADVISOR_MAX_TOKENS,
     effort: config.ADVISOR_EFFORT,
   });

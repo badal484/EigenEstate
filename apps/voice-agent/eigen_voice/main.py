@@ -23,7 +23,13 @@ from .fake_speech import FakeTTS
 from .gateway import GatewayError, HttpGateway, StartInfo
 from .lifecycle import CallLifecycle, report_end
 from .metadata import MetadataError, parse_call_id
-from .model import GatewayFakeModel, LiveKitAnthropicModel, ModelClient, gateway_only_llm
+from .model import (
+    GatewayFakeModel,
+    GeminiModel,
+    LiveKitAnthropicModel,
+    ModelClient,
+    gateway_only_llm,
+)
 from .recorder import CallRecorder
 from .speech import to_sarvam, voice_for
 from .transfer import LiveKitTransferer
@@ -62,6 +68,8 @@ def build_model(start: StartInfo, gateway: HttpGateway, settings: Settings) -> M
         return LiveKitAnthropicModel(
             start.model.name, settings.anthropic_api_key, start.model.maxTokens
         )
+    if start.model.provider == "gemini" and settings.gemini_api_key:
+        return GeminiModel(start.model.name, settings.gemini_api_key, start.model.maxTokens)
     return GatewayFakeModel(gateway)
 
 

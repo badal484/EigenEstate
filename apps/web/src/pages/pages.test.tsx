@@ -88,12 +88,12 @@ describe("signed out", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Please accept the Terms");
   });
 
-  it("the login page works in Hindi", async () => {
+  it("the login page stays in English without a language switcher", async () => {
     fakeApi({ "GET /auth/session": unauthenticated });
     renderApp("/login");
-    await userEvent.selectOptions(await screen.findByLabelText("Language"), "hi");
-    expect(await screen.findByRole("heading", { name: "लॉग इन करें" })).toBeInTheDocument();
-    expect(document.documentElement.lang).toBe("hi");
+    expect(await screen.findByRole("heading", { name: "Log in" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Language")).toBeNull();
+    expect(document.documentElement.lang).toBe("en");
   });
 });
 

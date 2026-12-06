@@ -127,13 +127,14 @@ const messaging = {
 };
 
 /**
- * AI advisor (Prompt 5). Without ANTHROPIC_API_KEY the advisor runs on the FAKE rule-based
- * model (demos, tests); without VOYAGE_API_KEY knowledge search uses FAKE embeddings.
+ * AI advisor (Prompt 5). Without ANTHROPIC_API_KEY or GEMINI_API_KEY the advisor runs on the
+ * FAKE rule-based model (demos, tests); without VOYAGE_API_KEY knowledge search uses FAKE embeddings.
  */
 const advisor = {
   ANTHROPIC_API_KEY: z.string().optional(),
-  /** "anthropic" when a key is set, otherwise "fake". Force "fake" in tests. */
-  ADVISOR_MODEL_PROVIDER: z.enum(["auto", "anthropic", "fake"]).default("auto"),
+  GEMINI_API_KEY: z.string().optional(),
+  /** "anthropic" or "gemini" when a key is set, otherwise "fake". Force "fake" in tests. */
+  ADVISOR_MODEL_PROVIDER: z.enum(["auto", "anthropic", "gemini", "fake"]).default("auto"),
   ADVISOR_MODEL: z.string().default("claude-opus-5-5"),
   /** low | medium | high: how much the model thinks before replying (chat: low). */
   ADVISOR_EFFORT: z.enum(["low", "medium", "high"]).default("low"),
@@ -236,19 +237,35 @@ function refineAdvisorModel(
     NODE_ENV: string;
     ADVISOR_MODEL_PROVIDER: string;
     ANTHROPIC_API_KEY?: string;
+    GEMINI_API_KEY?: string;
     VOICE_SPEECH_PROVIDER?: string;
   },
   ctx: z.RefinementCtx,
 ) {
   if (env.NODE_ENV !== "production") return;
+  const hasAnthropic = Boolean(env.ANTHROPIC_API_KEY?.trim());
+  const hasGemini = Boolean(env.GEMINI_API_KEY?.trim());
   if (
     env.ADVISOR_MODEL_PROVIDER === "fake" ||
-    (env.ADVISOR_MODEL_PROVIDER === "auto" && !env.ANTHROPIC_API_KEY)
+    (env.ADVISOR_MODEL_PROVIDER === "auto" && !hasAnthropic && !hasGemini)
   ) {
     ctx.addIssue({
       code: "custom",
       path: ["ADVISOR_MODEL_PROVIDER"],
-      message: "The FAKE model is for tests and demos; set ANTHROPIC_API_KEY in production",
+      message:
+        "The FAKE model is for tests and demos; set ANTHROPIC_API_KEY or GEMINI_API_KEY in production",
+    });
+  } else if (env.ADVISOR_MODEL_PROVIDER === "anthropic" && !hasAnthropic) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["ANTHROPIC_API_KEY"],
+      message: "ADVISOR_MODEL_PROVIDER=anthropic requires ANTHROPIC_API_KEY",
+    });
+  } else if (env.ADVISOR_MODEL_PROVIDER === "gemini" && !hasGemini) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["GEMINI_API_KEY"],
+      message: "ADVISOR_MODEL_PROVIDER=gemini requires GEMINI_API_KEY",
     });
   }
   if (env.VOICE_SPEECH_PROVIDER === "fake") {

@@ -17,6 +17,7 @@ class Settings:
     agent_name: str
     sarvam_api_key: str
     anthropic_api_key: str
+    gemini_api_key: str = ""
     #: Seconds before a model request counts as timed out (filler, then one retry).
     model_timeout_s: float = 6.0
 
@@ -37,5 +38,6 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         agent_name=e.get("LIVEKIT_AGENT_NAME", "eigen-voice"),
         sarvam_api_key=e.get("SARVAM_API_KEY", ""),
         anthropic_api_key=e.get("ANTHROPIC_API_KEY", ""),
+        gemini_api_key=e.get("GEMINI_API_KEY", ""),
         model_timeout_s=float(e.get("VOICE_MODEL_TIMEOUT_S", "6")),
     )

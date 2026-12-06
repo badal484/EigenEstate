@@ -4,6 +4,7 @@ export * from "./guardrails/language.ts";
 export * from "./guardrails/mask.ts";
 export * from "./guardrails/safety.ts";
 export * from "./model/anthropic.ts";
+export * from "./model/gemini.ts";
 export * from "./model/pricing.ts";
 export * from "./model/types.ts";
 export * from "./prompt/prompts.ts";

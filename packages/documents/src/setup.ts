@@ -1,4 +1,9 @@
-import { type AdvisorConfig, embeddingsFromConfig, modelFromConfig } from "@eigen/agent";
+import {
+  type AdvisorConfig,
+  embeddingsFromConfig,
+  modelFromConfig,
+  resolveAdvisorProvider,
+} from "@eigen/agent";
 import { type Db, type EncryptionService } from "@eigen/db";
 import { createFakeDocumentModel } from "./fake-model.ts";
 import { localOcrFromEnv } from "./local-ocr.ts";
@@ -45,16 +50,14 @@ export function readerFromEnv(env: DocumentConfig): DocumentReader | null {
   }
 }
 
-/** Everything the pipeline needs, from the environment. FAKE model without an Anthropic key. */
+/** Everything the pipeline needs, from the environment. FAKE model without a real AI key. */
 export function documentDepsFromEnv(
   env: DocumentConfig,
   db: Db,
   encryption: EncryptionService,
   overrides: Partial<DocumentDeps> = {},
 ): DocumentDeps {
-  const realModel =
-    env.ADVISOR_MODEL_PROVIDER === "anthropic" ||
-    (env.ADVISOR_MODEL_PROVIDER === "auto" && Boolean(env.ANTHROPIC_API_KEY));
+  const realModel = resolveAdvisorProvider(env) !== "fake";
   return {
     db,
     encryption,

@@ -9,7 +9,7 @@ import { ANALYTICS_SCRIPT_URL, API_URL, APP_URL, SITE_KEY, SITE_URL, type SiteLo
 import SiteFooter from "../components/site/SiteFooter.astro";
 import SiteHeader from "../components/site/SiteHeader.astro";
 import { homeEn } from "../content/home.en";
-import { alternateLocale, getCopy, localizedPath } from "../i18n";
+import { getCopy, localizedPath } from "../i18n";
 
 export interface Props {
   locale: SiteLocale;
@@ -35,7 +35,6 @@ const {
   englishOnly = home,
 } = Astro.props;
 const t = getCopy(locale);
-const otherLocale = alternateLocale(locale);
 const homeHref = "/en";
 const canonicalUrl = `${SITE_URL}${localizedPath(locale, slug)}`;
 const enUrl = `${SITE_URL}${localizedPath("en", slug)}`;
@@ -55,14 +54,8 @@ const pageLinks = [
 ].map((l) => ({ label: l.label, href: localizedPath(locale, l.slug), current: l.slug === slug }));
 const links = locale === "en" ? sectionLinks : pageLinks;
 
-const lang = englishOnly
-  ? undefined
-  : {
-      label: locale === "en" ? "EN · हिन्दी" : "हिन्दी · EN",
-      href: localizedPath(otherLocale, slug),
-      hreflang: otherLocale,
-      testId: `switch-lang-${otherLocale}`,
-    };
+// Language switcher removed from header: site navigation stays English-only.
+const lang = undefined;
 
 const footer =
   locale === "en"

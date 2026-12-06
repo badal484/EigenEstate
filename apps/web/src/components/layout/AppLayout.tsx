@@ -20,7 +20,6 @@ import { useSession } from "../../lib/session.tsx";
 import { useTheme } from "../../lib/theme.tsx";
 import { Button } from "../ui/Button.tsx";
 import { CompanySwitcher } from "./CompanySwitcher.tsx";
-import { LanguageSwitcher } from "./LanguageSwitcher.tsx";
 import { NAV_GROUPS, Sidebar, useVisibleNavItems } from "./Sidebar.tsx";
 import { UserMenu } from "./UserMenu.tsx";
 import { NotificationBell } from "../../notify/NotificationBell.tsx";
@@ -214,7 +213,6 @@ export function AppLayout() {
               ) : null}
               <HelpButton />
               <NotificationBell />
-              <LanguageSwitcher />
               <UserMenu />
             </div>
           </header>

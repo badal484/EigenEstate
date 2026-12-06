@@ -83,11 +83,9 @@ test.describe("Public marketing website (@site)", () => {
     await expect(hiPage).toHaveURL(/\/en\/?$/);
     await hiContext.close();
 
-    // The language link on an inner page
+    // Inner pages stay English-only without a header language switcher.
     await page.goto(`${SITE_URL}/en/pricing`);
-    await page.getByTestId("switch-lang-hi").click();
-    await expect(page).toHaveURL(/\/hi\/pricing\/?$/);
-    await expect(page.locator("main h1")).toContainText("सरल प्लान");
+    await expect(page.getByTestId("switch-lang-hi")).toHaveCount(0);
   });
 
   test("home page: hero, rotating language name, FAQ by keyboard, demo button", async ({
