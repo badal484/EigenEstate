@@ -169,6 +169,11 @@ function DashboardOverview() {
   const openStages = h.dealsByStage.filter((s) => s.type === "OPEN");
   const totalOpen = openStages.reduce((sum, s) => sum + s.count, 0);
   const largestStageCount = Math.max(0, ...openStages.map((s) => s.count));
+  // Only one bar is highlighted: on a tie, the earliest stage in the pipeline.
+  const topStageId =
+    largestStageCount > 0
+      ? openStages.find((s) => s.count === largestStageCount)?.stageId
+      : undefined;
 
   const reviewCount = docsReview.data?.items.length ?? 0;
   const soonDeadlines = (deadlines.data?.items ?? []).filter(
@@ -275,7 +280,7 @@ function DashboardOverview() {
             <ul className="flex flex-col gap-space-2" data-testid="deal-stages">
               {openStages.map((s) => {
                 const pct = Math.round((s.count / totalOpen) * 100);
-                const isLargest = largestStageCount > 0 && s.count === largestStageCount;
+                const isLargest = s.stageId === topStageId;
                 return (
                   <li
                     key={s.stageId}
@@ -376,7 +381,7 @@ function DashboardOverview() {
                       className="flex items-center justify-between gap-space-3 py-space-2 hover:bg-surface-200 rounded-md px-space-2 -mx-space-2 focus-visible:outline-2 focus-visible:outline-focus-ring"
                     >
                       <div className="min-w-0">
-                        <p className="truncate body text-ink">{enumT("activityType", a.type)}</p>
+                        <p className="truncate body text-ink">{enumT("activity", a.type)}</p>
                         {a.contactName && (
                           <p className="truncate caption text-ink-muted">{a.contactName}</p>
                         )}

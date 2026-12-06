@@ -152,7 +152,7 @@ describe("CRM screens", () => {
     expect(starts).toEqual(["/projects", "/documents"]);
   });
 
-  it("home deal stages are shares of all open deals, with only the largest highlighted", async () => {
+  it("home deal stages are shares of all open deals, with only one largest stage highlighted", async () => {
     const stage = (n: number, key: string, count: number) => ({
       stageId: `5a6b1c3e-0000-4000-8000-00000000000${n}`,
       key,
@@ -183,17 +183,30 @@ describe("CRM screens", () => {
           myOverdueTasks: 0,
           holdsExpiringSoon: 0,
           unassignedEnquiries: 0,
-          recentActivity: [],
-          dealsByStage: [stage(1, "a", 6), stage(2, "b", 3), stage(3, "c", 1)],
+          recentActivity: [
+            {
+              id: "6a6b1c3e-0000-4000-8000-000000000001",
+              type: "MESSAGE_SENT",
+              occurredAt: "2026-12-06T10:00:00.000Z",
+              contactId: null,
+              contactName: "Test Buyer",
+              dealId: null,
+            },
+          ],
+          // A tie between the first two stages: only the earlier one is highlighted.
+          dealsByStage: [stage(1, "a", 4), stage(2, "b", 4), stage(3, "c", 2)],
         },
       },
     });
     renderApp("/");
     const list = await screen.findByTestId("deal-stages");
     const bars = [...list.querySelectorAll<HTMLElement>("li span[style]")];
-    expect(bars.map((b) => b.style.width)).toEqual(["60%", "30%", "10%"]);
+    expect(bars.map((b) => b.style.width)).toEqual(["40%", "40%", "20%"]);
     expect(bars.map((b) => b.dataset.top ?? "")).toEqual(["true", "", ""]);
-    expect(list).toHaveTextContent("60%");
+    expect(list).toHaveTextContent("40%");
+    // Activity types show as words, never as codes.
+    expect(screen.getByText("Message sent")).toBeInTheDocument();
+    expect(screen.queryByText("MESSAGE_SENT")).not.toBeInTheDocument();
     expect(screen.getByText("Nothing needs your attention right now.")).toBeInTheDocument();
   });
 
