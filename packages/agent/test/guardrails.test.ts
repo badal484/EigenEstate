@@ -100,6 +100,10 @@ describe("forbidden in replies", () => {
     expect(forbiddenInReply("आपको छूट मिल जाएगी।")).toHaveLength(1);
     expect(forbiddenInReply("Aapko discount mil jayega, chinta mat kijiye.")).toHaveLength(1);
     expect(forbiddenInReply("This flat gives guaranteed returns every year.")).toHaveLength(1);
+    expect(forbiddenInReply("We will refund your booking amount next week.")).toContain(
+      "promises a refund",
+    );
+    expect(forbiddenInReply("आपका रिफंड मिल जाएगा।")).toContain("promises a refund");
   });
 
   it("allows refusals and our own verification code", () => {

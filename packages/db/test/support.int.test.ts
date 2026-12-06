@@ -5,6 +5,7 @@
  * buyer's requests, internal notes hidden from members, alerts de-duplicated, and a buyer
  * update that canContact blocks never reaches a provider.
  */
+import { todayIn } from "@eigen/shared";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Db, TenantTx } from "../src/client.ts";
@@ -14,9 +15,11 @@ import { SYSTEM_ACTOR } from "../src/outbox.ts";
 import {
   addSnag,
   addTicketMessage,
+  boardTotals,
   createServiceRequest,
   createTicket,
   reconcileAlerts,
+  runDiagnostic,
   sendBuyerUpdate,
 } from "../src/support/index.ts";
 import {
@@ -298,5 +301,43 @@ describe("buyer updates", () => {
       expect(["BLOCKED", "SKIPPED", "FAILED"]).toContain(m.status);
       expect(m.providerMessageId ?? null).toBeNull();
     }
+  });
+});
+
+describe("diagnostics and dashboards", () => {
+  it("diagnostic tools are read-only, permission-checked and scoped", async () => {
+    const denied = await db.withMember({ orgId: A(), userId: agent.id }, async (tx) => {
+      await tx.$executeRaw`SET TRANSACTION READ ONLY`;
+      return runDiagnostic(tx, {
+        orgId: A(),
+        role: "AGENT",
+        tool: "billing_status",
+        args: {},
+      });
+    });
+    expect(denied.allowed).toBe(false);
+
+    const allowed = await db.withMember({ orgId: A(), userId: agent.id }, async (tx) => {
+      await tx.$executeRaw`SET TRANSACTION READ ONLY`;
+      return runDiagnostic(tx, {
+        orgId: A(),
+        role: "AGENT",
+        tool: "why_was_message_not_sent",
+        args: { id: fa.contact.id },
+      });
+    });
+    expect(allowed.allowed).toBe(true);
+    expect(allowed.found).toBe(false);
+  });
+
+  it("dashboards respect record scope (owner sees all, agent sees own)", async () => {
+    const today = todayIn();
+    const ownerTotals = await db.withMember({ orgId: A(), userId: a.owner.id }, (tx) =>
+      boardTotals(tx, { board: "sales", from: today, to: today, today }),
+    );
+    const agentTotals = await db.withMember({ orgId: A(), userId: agent.id }, (tx) =>
+      boardTotals(tx, { board: "sales", from: today, to: today, today }),
+    );
+    expect(ownerTotals.totals.leads_new ?? 0n).toBeGreaterThan(agentTotals.totals.leads_new ?? 0n);
   });
 });

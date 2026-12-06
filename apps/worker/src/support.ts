@@ -38,6 +38,7 @@ import type { Logger } from "@eigen/shared/node";
 import type { FileStore, VirusScanner } from "@eigen/documents";
 import { ScannerUnavailable } from "@eigen/documents";
 import type { EmailSender } from "./email/sender.ts";
+import { sendStaffAlertEmail } from "./notify/staff-alert.ts";
 import type { EventHandler } from "./handlers/types.ts";
 
 export const SUPPORT_NIGHTLY_QUEUE = "support-nightly";
@@ -414,12 +415,11 @@ export async function runSupportHealth(deps: SupportWorkerDeps, now = new Date()
       const lines = wide.map(
         ([k, n]) => `${ALERT_TITLES[k as AlertKind]?.en ?? k}: ${n} companies`,
       );
-      await deps.platform.send({
+      await sendStaffAlertEmail(deps.platform, {
         to: settings.supportEmail,
         subject: `Many companies affected: ${wide.map(([k]) => k).join(", ")}`,
-        text: `${lines.join("\n")}\n\nConsider an incident banner in the staff console.`,
-        html: `<p>${lines.join("<br>")}</p><p>Consider an incident banner in the staff console.</p>`,
-        template: "support_many_companies",
+        lines,
+        hint: "Consider an incident banner in the staff console.",
       });
     }
     deps.logger.warn({ kinds: wide }, "alert affects many companies");
