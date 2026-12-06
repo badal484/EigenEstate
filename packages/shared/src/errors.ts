@@ -90,6 +90,11 @@ export const ErrorCode = {
   INVOICE_NOT_OPEN: "INVOICE_NOT_OPEN",
   BILLING_AMOUNT_INVALID: "BILLING_AMOUNT_INVALID",
   BILLING_RESTRICTED: "BILLING_RESTRICTED",
+  TICKET_CLOSED: "TICKET_CLOSED",
+  URGENT_NOT_ALLOWED: "URGENT_NOT_ALLOWED",
+  ALREADY_RATED: "ALREADY_RATED",
+  SNAGS_OPEN: "SNAGS_OPEN",
+  SERVICE_DESK_NOT_IN_PLAN: "SERVICE_DESK_NOT_IN_PLAN",
   PAYMENT_PROVIDER_NOT_CONFIGURED: "PAYMENT_PROVIDER_NOT_CONFIGURED",
 } as const;
 
@@ -180,6 +185,11 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   INVOICE_NOT_OPEN: 409,
   BILLING_AMOUNT_INVALID: 400,
   BILLING_RESTRICTED: 402,
+  TICKET_CLOSED: 409,
+  URGENT_NOT_ALLOWED: 400,
+  ALREADY_RATED: 409,
+  SNAGS_OPEN: 409,
+  SERVICE_DESK_NOT_IN_PLAN: 402,
   PAYMENT_PROVIDER_NOT_CONFIGURED: 503,
 };
 
@@ -310,6 +320,11 @@ const en: Messages = {
   INVOICE_NOT_OPEN: "This invoice has nothing left to pay.",
   BILLING_AMOUNT_INVALID: "Choose an amount between ₹500 and ₹5,00,000.",
   BILLING_RESTRICTED: "Paid features are paused until the unpaid invoice is settled.",
+  TICKET_CLOSED: "This ticket is closed. Please open a new one.",
+  URGENT_NOT_ALLOWED: "Urgent is only for outages, security problems or a blocked company.",
+  ALREADY_RATED: "You have already rated this.",
+  SNAGS_OPEN: "Handover waits until the snags are fixed or accepted.",
+  SERVICE_DESK_NOT_IN_PLAN: "The service desk is not part of your plan.",
   PAYMENT_PROVIDER_NOT_CONFIGURED: "Online payment is not set up yet. Please try again later.",
 };
 
@@ -405,6 +420,11 @@ const hi: Messages = {
   INVOICE_NOT_OPEN: "इस चालान पर अब कुछ भी बकाया नहीं है।",
   BILLING_AMOUNT_INVALID: "₹500 और ₹5,00,000 के बीच की राशि चुनें।",
   BILLING_RESTRICTED: "बकाया चालान चुकाने तक सशुल्क सुविधाएँ रुकी हुई हैं।",
+  TICKET_CLOSED: "यह टिकट बंद है। कृपया नया टिकट खोलें।",
+  URGENT_NOT_ALLOWED: "अत्यावश्यक केवल आउटेज, सुरक्षा समस्या या रुकी हुई कंपनी के लिए है।",
+  ALREADY_RATED: "आप इसे पहले ही रेट कर चुके हैं।",
+  SNAGS_OPEN: "हैंडओवर तब तक रुका है जब तक कमियाँ ठीक या स्वीकार नहीं हो जातीं।",
+  SERVICE_DESK_NOT_IN_PLAN: "सर्विस डेस्क आपके प्लान में शामिल नहीं है।",
   PAYMENT_PROVIDER_NOT_CONFIGURED: "ऑनलाइन भुगतान अभी सेट नहीं है। कृपया बाद में प्रयास करें।",
 };
 

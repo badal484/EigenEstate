@@ -196,6 +196,8 @@ model Membership {
   managerScope         ManagerScope     @default(COMPANY) @map("manager_scope")
   /// CHANNEL_PARTNER only: the partner firm whose records they see.
   channelPartnerFirmId String?          @map("channel_partner_firm_id") @db.Uuid
+  /// The Monday summary email (owners and managers); the person can turn it off.
+  weeklyReport         Boolean          @default(true) @map("weekly_report")
   createdAt            DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -349,6 +351,8 @@ model Invitation {
 model SupportAccessGrant {
   id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId  String    @map("organization_id") @db.Uuid
+  /// The support ticket this access was granted for (staff views are logged with its number).
+  ticketId        String?   @map("ticket_id") @db.Uuid
   grantedByUserId String    @map("granted_by_user_id") @db.Uuid
   reason          String?
   expiresAt       DateTime  @map("expires_at") @db.Timestamptz(3)
@@ -382,12 +386,17 @@ model PrivacyRequest {
 
 /// Eigen Estate staff. Not owned by any company. Created only with `pnpm platform:create-admin`.
 model PlatformAdmin {
-  id        String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId    String              @unique @map("user_id") @db.Uuid
-  status    PlatformAdminStatus @default(ACTIVE)
-  createdBy String              @map("created_by")
-  createdAt DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id            String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String              @unique @map("user_id") @db.Uuid
+  status        PlatformAdminStatus @default(ACTIVE)
+  /// What this staff member may do (PLATFORM_ROLE_PERMISSIONS in @eigen/shared).
+  role          PlatformStaffRole   @default(SUPER_ADMIN)
+  /// Live chat: available now, and when the console was last open (presence).
+  chatAvailable Boolean             @default(false) @map("chat_available")
+  lastSeenAt    DateTime?           @map("last_seen_at") @db.Timestamptz(3)
+  createdBy     String              @map("created_by")
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -3565,6 +3574,8 @@ model BillingPlan {
   name              Json
   monthlyPriceMinor BigInt   @map("monthly_price_minor")
   yearlyPriceMinor  BigInt   @map("yearly_price_minor")
+  /// Support response targets in business hours per priority (Prompt 10).
+  supportTargets    Json     @default("{\"URGENT\":4,\"HIGH\":8,\"NORMAL\":24,\"LOW\":48}") @map("support_targets")
   currency          String   @default("INR") @db.Char(3)
   includedSeats     Int      @map("included_seats")
   extraSeatMinor    BigInt   @default(0) @map("extra_seat_minor")
@@ -3795,4 +3806,517 @@ model BillingWebhookEvent {
 
   @@unique([provider, eventId])
   @@map("billing_webhook_events")
+}
+
+// =============================================================================== Prompt 10
+// Support for our customers (help centre, assistant, tickets, alerts), the service desk
+// companies use for their buyers, and dashboards. See ADR 0055-0059.
+
+enum PlatformStaffRole {
+  SUPER_ADMIN
+  SUPPORT_LEAD
+  SUPPORT_AGENT
+  HELP_EDITOR
+}
+
+enum HelpArticleStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum SupportTicketStatus {
+  NEW
+  OPEN
+  WAITING_ON_CUSTOMER
+  RESOLVED
+  CLOSED
+  MERGED
+}
+
+enum SupportPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum SupportTicketSource {
+  ASSISTANT
+  FORM
+  EMAIL
+  PROACTIVE
+  STAFF
+  LIVE_CHAT
+  CALLBACK
+}
+
+enum SupportAuthor {
+  CUSTOMER
+  STAFF
+  ASSISTANT
+  SYSTEM
+}
+
+enum SupportAttachmentStatus {
+  PENDING_SCAN
+  CLEAN
+  INFECTED
+}
+
+enum SupportCallbackStatus {
+  REQUESTED
+  DONE
+  NO_ANSWER
+  CANCELLED
+}
+
+enum SupportAccessRequestStatus {
+  REQUESTED
+  GRANTED
+  DECLINED
+}
+
+enum ProactiveAlertStatus {
+  OPEN
+  RESOLVED
+}
+
+enum AlertSeverity {
+  INFO
+  WARNING
+  SERIOUS
+}
+
+enum ServiceRequestCategory {
+  PAYMENT_QUERY
+  DOCUMENT_REQUEST
+  POSSESSION_AND_HANDOVER
+  SNAG_DEFECT
+  COMPLAINT
+  CANCELLATION_OR_REFUND_REQUEST
+  LOAN_SUPPORT
+  GENERAL
+}
+
+enum ServiceRequestStatus {
+  NEW
+  OPEN
+  WAITING_ON_BUYER
+  RESOLVED
+  CLOSED
+}
+
+enum ServiceRequestSource {
+  WHATSAPP
+  WEB_CHAT
+  VOICE
+  EMAIL
+  STAFF
+}
+
+enum ServiceAuthor {
+  BUYER
+  STAFF
+  AI
+  SYSTEM
+}
+
+enum SnagStatus {
+  REPORTED
+  ACKNOWLEDGED
+  FIXED
+  VERIFIED_BY_BUYER
+  REJECTED
+}
+
+/// Help centre article (platform content, never company data).
+model HelpArticle {
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug            String            @unique
+  category        String
+  tags            String[]          @default([])
+  /// Shown only to companies with these plan features (empty: everyone).
+  features        String[]          @default([])
+  /// Shown only on these plan codes (empty: every plan).
+  plans           String[]          @default([])
+  /// Screens whose "?" button lists this article (e.g. "messages", "campaigns").
+  screens         String[]          @default([])
+  status          HelpArticleStatus @default(DRAFT)
+  lastReviewedOn  DateTime?         @map("last_reviewed_on") @db.Date
+  updatedByUserId String?           @map("updated_by_user_id") @db.Uuid
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("help_articles")
+}
+
+/// One language version of an article (English and Hindi complete; others fall back to English).
+model HelpArticleTranslation {
+  id        String                                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  articleId String                                  @map("article_id") @db.Uuid
+  locale    String
+  title     String
+  bodyMd    String                                  @map("body_md")
+  embedding Unsupported("extensions.vector(1024)")?
+  createdAt DateTime                                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime                                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([articleId, locale])
+  @@map("help_article_translations")
+}
+
+/// "Was this helpful?" answers.
+model HelpFeedback {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  articleId      String   @map("article_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  organizationId String?  @map("organization_id") @db.Uuid
+  helpful        Boolean
+  reason         String?
+  locale         String   @default("en")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([articleId])
+  @@map("help_feedback")
+}
+
+/// Platform support settings (one row): business hours, Indian holidays, auto-close.
+model PlatformSupportSettings {
+  id            Int      @id @default(1)
+  /// {"days":[1,2,3,4,5,6],"start":"09:30","end":"18:30"} in India time (1 = Monday).
+  businessHours Json     @default("{\"days\":[1,2,3,4,5,6],\"start\":\"09:30\",\"end\":\"18:30\"}") @map("business_hours")
+  /// Holidays as "YYYY-MM-DD" (no business hours on these days).
+  holidays      String[] @default([])
+  autoCloseDays Int      @default(5) @map("auto_close_days")
+  supportEmail  String   @default("support@eigen-estate.example.com") @map("support_email")
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("platform_support_settings")
+}
+
+/// A support ticket from a company to Eigen Estate. Linked to the company; members see their
+/// company's tickets, staff see every ticket (not the company's other data: that needs a grant).
+model SupportTicket {
+  id                  String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId      String              @map("organization_id") @db.Uuid
+  number              Int                 @unique @default(dbgenerated("nextval('support_ticket_number_seq')"))
+  subject             String
+  category            String              @default("GENERAL")
+  priority            SupportPriority     @default(NORMAL)
+  status              SupportTicketStatus @default(NEW)
+  source              SupportTicketSource
+  requesterUserId     String?             @map("requester_user_id") @db.Uuid
+  watcherUserIds      String[]            @default([]) @map("watcher_user_ids") @db.Uuid
+  assigneeUserId      String?             @map("assignee_user_id") @db.Uuid
+  /// The plan the company was on when the ticket was opened (response targets).
+  planCode            String?             @map("plan_code")
+  /// What the assistant (or the alert job) found, kept as it was when the ticket was made.
+  diagnosis           Json?
+  requestIds          String[]            @default([]) @map("request_ids")
+  /// The promised time for the next staff reply (business hours); null while waiting on the customer.
+  dueAt               DateTime?           @map("due_at") @db.Timestamptz(3)
+  warnedAt            DateTime?           @map("warned_at") @db.Timestamptz(3)
+  breachedAt          DateTime?           @map("breached_at") @db.Timestamptz(3)
+  firstRespondedAt    DateTime?           @map("first_responded_at") @db.Timestamptz(3)
+  lastCustomerReplyAt DateTime?           @map("last_customer_reply_at") @db.Timestamptz(3)
+  lastStaffReplyAt    DateTime?           @map("last_staff_reply_at") @db.Timestamptz(3)
+  resolvedAt          DateTime?           @map("resolved_at") @db.Timestamptz(3)
+  closedAt            DateTime?           @map("closed_at") @db.Timestamptz(3)
+  mergedIntoId        String?             @map("merged_into_id") @db.Uuid
+  proactiveAlertId    String?             @map("proactive_alert_id") @db.Uuid
+  csatScore           Int?                @map("csat_score")
+  csatComment         String?             @map("csat_comment")
+  createdAt           DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([status, dueAt])
+  @@map("support_tickets")
+}
+
+/// A message on a ticket. Internal notes are staff-only (the database hides them from members).
+model SupportTicketMessage {
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String        @map("organization_id") @db.Uuid
+  ticketId       String        @map("ticket_id") @db.Uuid
+  author         SupportAuthor
+  authorUserId   String?       @map("author_user_id") @db.Uuid
+  internal       Boolean       @default(false)
+  body           String
+  /// Live chat (during business hours) or the ticket thread.
+  liveChat       Boolean       @default(false) @map("live_chat")
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([ticketId, createdAt])
+  @@map("support_ticket_messages")
+}
+
+/// A file on a ticket: virus-scanned, then stored encrypted. Shown only once CLEAN.
+model SupportAttachment {
+  id             String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String                  @map("organization_id") @db.Uuid
+  ticketId       String                  @map("ticket_id") @db.Uuid
+  messageId      String?                 @map("message_id") @db.Uuid
+  fileName       String                  @map("file_name")
+  contentType    String                  @map("content_type")
+  sizeBytes      Int                     @map("size_bytes")
+  storageKey     String?                 @map("storage_key")
+  status         SupportAttachmentStatus @default(PENDING_SCAN)
+  createdAt      DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([ticketId])
+  @@map("support_attachments")
+}
+
+/// "Call me back": a callback task for staff; the outcome is written on the ticket.
+model SupportCallback {
+  id              String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String                @map("organization_id") @db.Uuid
+  ticketId        String                @map("ticket_id") @db.Uuid
+  phone           String
+  /// The chosen slot start (null: as soon as possible).
+  slotAt          DateTime?             @map("slot_at") @db.Timestamptz(3)
+  status          SupportCallbackStatus @default(REQUESTED)
+  outcome         String?
+  handledByUserId String?               @map("handled_by_user_id") @db.Uuid
+  handledAt       DateTime?             @map("handled_at") @db.Timestamptz(3)
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([status, slotAt])
+  @@map("support_callbacks")
+}
+
+/// Staff ask the company to grant time-limited support access for a ticket.
+model SupportAccessRequest {
+  id                String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String                     @map("organization_id") @db.Uuid
+  ticketId          String                     @map("ticket_id") @db.Uuid
+  requestedByUserId String                     @map("requested_by_user_id") @db.Uuid
+  hours             Int                        @default(24)
+  reason            String
+  status            SupportAccessRequestStatus @default(REQUESTED)
+  grantId           String?                    @map("grant_id") @db.Uuid
+  decidedByUserId   String?                    @map("decided_by_user_id") @db.Uuid
+  decidedAt         DateTime?                  @map("decided_at") @db.Timestamptz(3)
+  createdAt         DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime                   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@map("support_access_requests")
+}
+
+/// One turn of the Help assistant (platform-paid; kept apart from the company's AI budget).
+model SupportAssistantTurn {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  sessionId      String   @map("session_id") @db.Uuid
+  question       String
+  answer         String?
+  /// Tools called with their (already scoped) results, for the ticket's diagnosis.
+  tools          Json     @default("[]")
+  links          Json     @default("[]")
+  promptVersion  String   @map("prompt_version")
+  grounding      String   @default("NOT_NEEDED")
+  costMinor      BigInt   @default(0) @map("cost_minor")
+  /// Solved without a ticket ("deflected") unless a ticket followed in this session.
+  ticketId       String?  @map("ticket_id") @db.Uuid
+  locale         String   @default("en")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([sessionId, createdAt])
+  @@map("support_assistant_turns")
+}
+
+/// Reply templates for staff, per language.
+model SupportCannedReply {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  locale    String
+  title     String
+  body      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("support_canned_replies")
+}
+
+/// A problem found by the health job. One OPEN alert per problem (dedupe key), updated while it
+/// lasts and resolved automatically when the signal clears.
+model ProactiveAlert {
+  id             String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String               @map("organization_id") @db.Uuid
+  kind           String
+  dedupeKey      String               @map("dedupe_key")
+  severity       AlertSeverity        @default(WARNING)
+  status         ProactiveAlertStatus @default(OPEN)
+  facts          Json                 @default("{}")
+  /// The screen with the fix.
+  fixLink        String               @map("fix_link")
+  /// Who sees it: people with this permission.
+  permission     String               @default("org.view")
+  occurrences    Int                  @default(1)
+  firstSeenAt    DateTime             @default(now()) @map("first_seen_at") @db.Timestamptz(3)
+  lastSeenAt     DateTime             @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  resolvedAt     DateTime?            @map("resolved_at") @db.Timestamptz(3)
+  ticketId       String?              @map("ticket_id") @db.Uuid
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([status, kind])
+  @@map("proactive_alerts")
+}
+
+/// The in-app incident banner set by staff during an outage (translated).
+model PlatformIncident {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// {"en": "...", "hi": "..."}
+  message         Json
+  severity        AlertSeverity @default(WARNING)
+  active          Boolean       @default(true)
+  endedAt         DateTime?     @map("ended_at") @db.Timestamptz(3)
+  createdByUserId String        @map("created_by_user_id") @db.Uuid
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("platform_incidents")
+}
+
+/// A company's service desk settings (one row per company).
+model ServiceDeskSettings {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId       String   @unique @map("organization_id") @db.Uuid
+  /// Response target in business hours per category, e.g. {"COMPLAINT": 4, "GENERAL": 24}.
+  targets              Json     @default("{}")
+  businessHours        Json     @default("{\"days\":[1,2,3,4,5,6],\"start\":\"09:30\",\"end\":\"18:30\"}") @map("business_hours")
+  holidays             String[] @default([])
+  /// Handover waits in the checklist until snags are fixed or accepted.
+  blockHandoverOnSnags Boolean  @default(false) @map("block_handover_on_snags")
+  serviceEmail         String?  @map("service_email")
+  /// Up to 3 letters at the start of every reference (e.g. ASH-SR-00123).
+  referencePrefix      String   @map("reference_prefix")
+  nextNumber           Int      @default(1) @map("next_number")
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@map("service_desk_settings")
+}
+
+/// A buyer's request to the company (record scope: visible with its buyer, or when assigned).
+model ServiceRequest {
+  id               String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String                 @map("organization_id") @db.Uuid
+  number           Int
+  reference        String
+  contactId        String                 @map("contact_id") @db.Uuid
+  dealId           String?                @map("deal_id") @db.Uuid
+  bookingId        String?                @map("booking_id") @db.Uuid
+  unitId           String?                @map("unit_id") @db.Uuid
+  category         ServiceRequestCategory
+  priority         SupportPriority        @default(NORMAL)
+  status           ServiceRequestStatus   @default(NEW)
+  source           ServiceRequestSource
+  subject          String
+  description      String                 @default("")
+  assigneeUserId   String?                @map("assignee_user_id") @db.Uuid
+  dueAt            DateTime?              @map("due_at") @db.Timestamptz(3)
+  breachedAt       DateTime?              @map("breached_at") @db.Timestamptz(3)
+  firstRespondedAt DateTime?              @map("first_responded_at") @db.Timestamptz(3)
+  resolvedAt       DateTime?              @map("resolved_at") @db.Timestamptz(3)
+  closedAt         DateTime?              @map("closed_at") @db.Timestamptz(3)
+  /// Complaints register: serious words found (legal action, RERA complaint, police...).
+  flaggedAt        DateTime?              @map("flagged_at") @db.Timestamptz(3)
+  flagTerms        String[]               @default([]) @map("flag_terms")
+  /// The advisor session that created it (WhatsApp photos are grouped under it).
+  advisorSessionId String?                @map("advisor_session_id") @db.Uuid
+  createdByUserId  String?                @map("created_by_user_id") @db.Uuid
+  csatScore        Int?                   @map("csat_score")
+  csatComment      String?                @map("csat_comment")
+  createdAt        DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([organizationId, number])
+  @@unique([organizationId, reference])
+  @@index([organizationId])
+  @@index([organizationId, status])
+  @@index([contactId])
+  @@map("service_requests")
+}
+
+/// The thread of a service request: buyer messages, replies, internal notes, documents.
+model ServiceRequestMessage {
+  id                    String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId        String        @map("organization_id") @db.Uuid
+  requestId             String        @map("request_id") @db.Uuid
+  author                ServiceAuthor
+  authorUserId          String?       @map("author_user_id") @db.Uuid
+  internal              Boolean       @default(false)
+  body                  String
+  /// A photo or file, through the document pipeline (scanned, encrypted, masked).
+  documentId            String?       @map("document_id") @db.Uuid
+  /// The hub message that carried a buyer update.
+  notificationMessageId String?       @map("notification_message_id") @db.Uuid
+  createdAt             DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([requestId, createdAt])
+  @@map("service_request_messages")
+}
+
+/// One snag (defect) in a unit at possession.
+model Snag {
+  id                String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String     @map("organization_id") @db.Uuid
+  requestId         String     @map("request_id") @db.Uuid
+  unitId            String?    @map("unit_id") @db.Uuid
+  room              String
+  category          String
+  description       String
+  status            SnagStatus @default(REPORTED)
+  assigneeUserId    String?    @map("assignee_user_id") @db.Uuid
+  beforeDocumentIds String[]   @default([]) @map("before_document_ids") @db.Uuid
+  afterDocumentIds  String[]   @default([]) @map("after_document_ids") @db.Uuid
+  fixedAt           DateTime?  @map("fixed_at") @db.Timestamptz(3)
+  verifiedAt        DateTime?  @map("verified_at") @db.Timestamptz(3)
+  createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([requestId])
+  @@index([unitId])
+  @@map("snags")
+}
+
+/// Nightly daily summaries for dashboards, one row per day, metric and owner (record scope
+/// applies to these rows too: an agent sees only their own).
+model DashboardDailyStat {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId       String   @map("organization_id") @db.Uuid
+  day                  DateTime @db.Date
+  metric               String
+  /// The record's owner (agent), for scope; null for company-level numbers.
+  ownerUserId          String?  @map("owner_user_id") @db.Uuid
+  projectId            String?  @map("project_id") @db.Uuid
+  channelPartnerFirmId String?  @map("channel_partner_firm_id") @db.Uuid
+  /// Source, channel or category, when the metric is split by one.
+  dimension            String   @default("")
+  value                BigInt   @default(0)
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId, day, metric])
+  @@map("dashboard_daily_stats")
 }

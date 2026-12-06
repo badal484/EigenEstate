@@ -90,6 +90,14 @@ export const PERMISSIONS = [
   "deadlines.manage",
   "brokerage.view",
   "brokerage.manage",
+  // Support for our customers, the buyers' service desk and dashboards (Prompt 10)
+  "support.tickets.view",
+  "support.tickets.create",
+  "service_desk.view",
+  "service_desk.manage",
+  "snags.manage",
+  "reports.view",
+  "reports.export",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -164,6 +172,13 @@ export const ROLE_PERMISSIONS: Record<MembershipRole, readonly Permission[]> = {
     "deadlines.manage",
     "brokerage.view",
     "brokerage.manage",
+    "support.tickets.view",
+    "support.tickets.create",
+    "service_desk.view",
+    "service_desk.manage",
+    "snags.manage",
+    "reports.view",
+    "reports.export",
   ],
   AGENT: [
     "org.view",
@@ -191,6 +206,12 @@ export const ROLE_PERMISSIONS: Record<MembershipRole, readonly Permission[]> = {
     "documents.upload",
     "documents.review",
     "deadlines.manage",
+    "support.tickets.view",
+    "support.tickets.create",
+    "service_desk.view",
+    "service_desk.manage",
+    "snags.manage",
+    "reports.view",
   ],
   CHANNEL_PARTNER: [
     "org.view",
@@ -202,6 +223,7 @@ export const ROLE_PERMISSIONS: Record<MembershipRole, readonly Permission[]> = {
     "documents.view",
     "documents.upload",
     "brokerage.view",
+    "reports.view",
   ],
   VIEWER: [
     "org.view",
@@ -218,8 +240,41 @@ export const ROLE_PERMISSIONS: Record<MembershipRole, readonly Permission[]> = {
     "campaigns.view",
     "documents.view",
     "brokerage.view",
+    "support.tickets.view",
+    "service_desk.view",
+    "reports.view",
   ],
 };
+
+/** Eigen Estate staff roles and what each may do in the platform area (Prompt 10). */
+export const PLATFORM_STAFF_ROLES = [
+  "SUPER_ADMIN",
+  "SUPPORT_LEAD",
+  "SUPPORT_AGENT",
+  "HELP_EDITOR",
+] as const;
+export type PlatformStaffRole = (typeof PLATFORM_STAFF_ROLES)[number];
+
+export const PLATFORM_PERMISSIONS = [
+  "platform.support.agent",
+  "platform.support.lead",
+  "platform.helpcentre.manage",
+] as const;
+export type PlatformPermission = (typeof PLATFORM_PERMISSIONS)[number];
+
+export const PLATFORM_ROLE_PERMISSIONS: Record<PlatformStaffRole, readonly PlatformPermission[]> = {
+  SUPER_ADMIN: PLATFORM_PERMISSIONS,
+  SUPPORT_LEAD: ["platform.support.agent", "platform.support.lead", "platform.helpcentre.manage"],
+  SUPPORT_AGENT: ["platform.support.agent"],
+  HELP_EDITOR: ["platform.helpcentre.manage"],
+};
+
+export function hasPlatformPermission(
+  role: PlatformStaffRole | null | undefined,
+  permission: PlatformPermission,
+): boolean {
+  return Boolean(role && PLATFORM_ROLE_PERMISSIONS[role].includes(permission));
+}
 
 export function hasPermission(role: MembershipRole, permission: Permission): boolean {
   return ROLE_PERMISSIONS[role].includes(permission);

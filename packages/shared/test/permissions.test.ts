@@ -95,6 +95,13 @@ describe("permission matrix", () => {
         "deadlines.manage         | yes             | yes             | yes             | yes             | -               | -",
         "brokerage.view           | yes             | yes             | yes             | -               | yes             | yes",
         "brokerage.manage         | yes             | yes             | yes             | -               | -               | -",
+        "support.tickets.view     | yes             | yes             | yes             | yes             | -               | yes",
+        "support.tickets.create   | yes             | yes             | yes             | yes             | -               | -",
+        "service_desk.view        | yes             | yes             | yes             | yes             | -               | yes",
+        "service_desk.manage      | yes             | yes             | yes             | yes             | -               | -",
+        "snags.manage             | yes             | yes             | yes             | yes             | -               | -",
+        "reports.view             | yes             | yes             | yes             | yes             | yes             | yes",
+        "reports.export           | yes             | yes             | yes             | -               | -               | -",
       ].join("\n"),
     );
   });

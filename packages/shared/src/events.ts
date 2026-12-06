@@ -727,6 +727,68 @@ export const EVENT_DEFINITIONS = {
       period: z.string().regex(/^\d{4}-\d{2}$/),
     }),
   },
+  // --- support, service desk and reports (Prompt 10) ---
+  "ticket.created": {
+    scope: "organization",
+    payload: z.object({
+      ticketId: id,
+      number: z.number().int(),
+      source: z.enum(["ASSISTANT", "FORM", "EMAIL", "PROACTIVE", "STAFF", "LIVE_CHAT", "CALLBACK"]),
+      priority: z.enum(["LOW", "NORMAL", "HIGH", "URGENT"]),
+    }),
+  },
+  "ticket.replied": {
+    scope: "organization",
+    payload: z.object({
+      ticketId: id,
+      messageId: id,
+      author: z.enum(["CUSTOMER", "STAFF", "ASSISTANT", "SYSTEM"]),
+    }),
+  },
+  "ticket.status_changed": {
+    scope: "organization",
+    payload: z.object({
+      ticketId: id,
+      from: z.string().max(30),
+      to: z.enum(["NEW", "OPEN", "WAITING_ON_CUSTOMER", "RESOLVED", "CLOSED", "MERGED"]),
+    }),
+  },
+  "ticket.sla_breached": {
+    scope: "organization",
+    payload: z.object({ ticketId: id, level: z.enum(["WARNING", "BREACHED"]) }),
+  },
+  "proactive_alert.opened": {
+    scope: "organization",
+    payload: z.object({ alertId: id, kind: z.string().max(60), severity: z.enum(["INFO", "WARNING", "SERIOUS"]) }),
+  },
+  "proactive_alert.resolved": {
+    scope: "organization",
+    payload: z.object({ alertId: id, kind: z.string().max(60) }),
+  },
+  "service_request.created": {
+    scope: "organization",
+    payload: z.object({ requestId: id, category: z.string().max(40), source: z.string().max(20) }),
+  },
+  "service_request.updated": {
+    scope: "organization",
+    payload: z.object({
+      requestId: id,
+      kind: z.enum(["REPLY", "WAITING_ON_BUYER", "STATUS", "ASSIGNED", "BUYER_MESSAGE"]),
+      messageId: id.nullable(),
+    }),
+  },
+  "service_request.resolved": { scope: "organization", payload: z.object({ requestId: id }) },
+  "service_request.sla_breached": { scope: "organization", payload: z.object({ requestId: id }) },
+  "snag.reported": { scope: "organization", payload: z.object({ snagId: id, requestId: id }) },
+  "snag.fixed": { scope: "organization", payload: z.object({ snagId: id, requestId: id }) },
+  "complaint.flagged": {
+    scope: "organization",
+    payload: z.object({ requestId: id, terms: z.array(z.string().max(40)).max(10) }),
+  },
+  "weekly_report.sent": {
+    scope: "organization",
+    payload: z.object({ week: z.string().regex(/^\d{4}-W\d{2}$/), recipients: z.number().int() }),
+  },
 } as const satisfies Record<string, { scope: "user" | "organization"; payload: z.ZodType }>;
 
 type Defs = typeof EVENT_DEFINITIONS;

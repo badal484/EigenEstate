@@ -23,3 +23,4 @@ export * from "./voice-api.ts";
 export * from "./campaigns/index.ts";
 export * from "./documents/index.ts";
 export * from "./billing/index.ts";
+export * from "./support/index.ts";

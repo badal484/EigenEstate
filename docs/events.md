@@ -172,7 +172,7 @@ event below is in the company's audit log even when no worker handler listens to
 | `message.sent`                | `messageId`, `channel`                                              | no listener yet                                                                                                  |
 | `message.failed`              | `messageId`, `channel`, `reason`                                    | `notify.failed-alert`: tells the sender (or the contact's owner) in the bell                                     |
 | `message.received`            | `messageId`, `contactId`, `conversationId`, `channel`, `newContact` | `notify.inbound-alert`: tells the conversation's assignee in the bell                                            |
-| `usage.message_sent`          | `messageId`, `channel`, `costMinor`, `currency`, `month`            | no listener yet (billing, Prompt 10)                                                                             |
+| `usage.message_sent`          | `messageId`, `channel`, `costMinor`, `currency`, `month`            | billing: usage record (Prompt 9)                                                                                 |
 | `webhook.received`            | `webhookEventId`                                                    | `notify.webhook`: processes the stored provider call once (statuses, incoming messages, template status)         |
 | `template.created`            | `templateId`                                                        | no listener yet                                                                                                  |
 | `template.version_created`    | `templateId`, `templateVersionId`                                   | no listener yet                                                                                                  |
@@ -207,7 +207,7 @@ event below is in the company's audit log even when no worker handler listens to
 | `advisor.settings_updated` | none                                          | no listener yet                                                 |
 | `advisor.budget_alert`     | `month`, `level` (80 or 100)                  | no listener yet (admins are alerted in the same transaction)    |
 
-| `usage.ai_turn` | `turnId`, `model`, `inputTokens`, `outputTokens`, `costMinor`, `currency`, `month` | no listener yet (billing, Prompt 10) |
+| `usage.ai_turn` | `turnId`, `model`, `inputTokens`, `outputTokens`, `costMinor`, `currency`, `month` | billing: usage record (Prompt 9) |
 | `knowledge.source_created` | `sourceId`, `kind` | `advisor.knowledge-index`: indexes the source (text, chunks, vectors) |
 | `knowledge.source_updated` | `sourceId` | `advisor.knowledge-index`: indexes it again (unchanged text is not embedded again) |
 | `knowledge.source_deleted` | `sourceId` | no listener yet (chunks are deleted with the source) |
@@ -226,7 +226,7 @@ event below is in the company's audit log even when no worker handler listens to
 | `call.webhook_received`  | `webhookId`, `source` (PLIVO or LIVEKIT)                                                      | worker: applies the call status, duration and telephony cost                                                                                          |
 | `voice.settings_updated` | none                                                                                          | no listener yet                                                                                                                                       |
 | `voice.number_changed`   | `phoneNumberId`, `change`                                                                     | no listener yet                                                                                                                                       |
-| `usage.recorded`         | `kind` (VOICE_MINUTES, CAMPAIGN_CONTACTS, JOURNEY_STEPS), `sourceId`, `quantity`, `costMinor` | no listener yet (billing, Prompt 10)                                                                                                                  |
+| `usage.recorded`         | `kind` (VOICE_MINUTES, CAMPAIGN_CONTACTS, JOURNEY_STEPS), `sourceId`, `quantity`, `costMinor` | billing: usage record (Prompt 9)                                                                                                                      |
 
 The advisor also listens to existing events: `message.received` (`advisor.inbound`: queues an
 AI turn for WhatsApp when the company turned the advisor on), and `project.created`,
@@ -324,3 +324,26 @@ the hub (purpose ACCOUNT) to the OWNER and everyone with `billing.view`, each on
 
 Existing events billing listens to: `usage.ai_turn` (AI replies, playground excluded) and
 `usage.recorded` (AI call minutes, document pages, campaign sends; journey steps are not metered).
+
+## Support, service desk and reports (Prompt 10)
+
+Ticket and service desk events are written in the same transaction as the change. Customer and
+team notifications go through the hub: tickets with purpose ACCOUNT, buyer updates with purpose
+SERVICE (canContact, the buyer's language), each keyed by the event so a retry never sends twice.
+
+| Event                          | Payload                                    | Listeners                                                     |
+| ------------------------------ | ------------------------------------------ | ------------------------------------------------------------- |
+| `ticket.created`               | `ticketId`, `number`, `source`, `priority` | email to the requester (received, promised time)              |
+| `ticket.replied`               | `ticketId`, `messageId`, `author`          | staff reply: email and in-app to requester and watchers       |
+| `ticket.status_changed`        | `ticketId`, `from`, `to`                   | resolved: CSAT request to the requester                       |
+| `ticket.sla_breached`          | `ticketId`, `level`                        | none (the staff console shows breaching tickets first)        |
+| `proactive_alert.opened`       | `alertId`, `kind`, `severity`              | in-app to the people with the alert's permission              |
+| `proactive_alert.resolved`     | `alertId`, `kind`                          | none (the alert card disappears)                              |
+| `service_request.created`      | `requestId`, `category`, `source`          | buyer "received" update with the reference and promised time  |
+| `service_request.updated`      | `requestId`, `kind`, `messageId`           | buyer update ("update" or "waiting on you") for staff replies |
+| `service_request.resolved`     | `requestId`                                | buyer "resolved" update with a CSAT request                   |
+| `service_request.sla_breached` | `requestId`                                | in-app to the assignee and managers                           |
+| `snag.reported`                | `snagId`, `requestId`                      | none (shown on the snag list)                                 |
+| `snag.fixed`                   | `snagId`, `requestId`                      | buyer update asking them to check the fix                     |
+| `complaint.flagged`            | `requestId`, `terms`                       | in-app (HIGH) to managers at once                             |
+| `weekly_report.sent`           | `week`, `recipients`                       | none (records that the Monday summary went out once)          |
