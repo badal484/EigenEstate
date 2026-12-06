@@ -14,7 +14,7 @@ export function Card({ title, actions, children, className }: CardProps) {
   return (
     <section
       aria-labelledby={title ? titleId : undefined}
-      className={cn("rounded-lg border border-border bg-surface-100 p-space-5", className)}
+      className={cn("min-w-0 rounded-lg border border-border bg-surface-100 p-space-5", className)}
     >
       {(title || actions) && (
         <div className="mb-space-3 flex items-center justify-between gap-space-3">

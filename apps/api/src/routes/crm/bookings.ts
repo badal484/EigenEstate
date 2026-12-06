@@ -36,6 +36,27 @@ const holdView = (h: HoldRow) => ({
 
 const bookingInclude = { unit: { include: { tower: { select: { name: true } } } } } as const;
 type BookingRow = Prisma.BookingGetPayload<{ include: typeof bookingInclude }>;
+type ScheduleRow = z.infer<typeof bookingSchema>["paymentSchedule"][number];
+function normalizeSchedule(raw: unknown): ScheduleRow[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((item, idx) => {
+    const r = (item ?? {}) as Record<string, unknown>;
+    const name =
+      typeof r.name === "string"
+        ? { en: r.name }
+        : ((r.name as Record<string, string> | undefined) ?? { en: `Milestone ${idx + 1}` });
+    return {
+      position: typeof r.position === "number" ? r.position : idx,
+      name,
+      percentBps: typeof r.percentBps === "number" ? r.percentBps : 0,
+      amountMinor: String(r.amountMinor ?? "0"),
+      dueRule: (typeof r.dueRule === "string" ? r.dueRule : "FIXED_DATE") as ScheduleRow["dueRule"],
+      dueDate: typeof r.dueDate === "string" ? r.dueDate : null,
+      stageName: typeof r.stageName === "string" ? r.stageName : null,
+    };
+  });
+}
+
 function bookingView(b: BookingRow) {
   return {
     id: b.id,
@@ -47,7 +68,7 @@ function bookingView(b: BookingRow) {
     bookingDate: dateOut(b.bookingDate)!,
     bookingAmountMinor: b.bookingAmountMinor.toString(),
     costSheet: b.costSheet as z.infer<typeof bookingSchema>["costSheet"],
-    paymentSchedule: b.paymentSchedule as z.infer<typeof bookingSchema>["paymentSchedule"],
+    paymentSchedule: normalizeSchedule(b.paymentSchedule),
     paymentPlanId: b.paymentPlanId,
     applicantContactIds: b.applicantContactIds,
     channelPartnerFirmId: b.channelPartnerFirmId,

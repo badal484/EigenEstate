@@ -416,7 +416,7 @@ export const documentRoutes =
           LINK_TTL_MS,
         );
         await tx_activity(ctx, m, d.id, "DOWNLOAD_LINK");
-        return { url: `${ctx.env.API_PUBLIC_URL}/api/v1/documents/download?token=${token}` };
+        return { url: `/api/v1/documents/download?token=${token}` };
       },
     );
 

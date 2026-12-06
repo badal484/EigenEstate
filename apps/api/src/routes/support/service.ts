@@ -13,6 +13,7 @@ import {
   AppError,
   type BusinessHours,
   csatBodySchema,
+  DEFAULT_SERVICE_TARGETS,
   ErrorCode,
   formatDateTime,
   refundContextSchema,
@@ -433,7 +434,10 @@ export const serviceDeskRoutes =
           db.withMember(m, (tx) => serviceDeskSettings(tx, m.orgId)),
         );
         return {
-          targets: s.targets as Record<string, number>,
+          targets: {
+            ...DEFAULT_SERVICE_TARGETS,
+            ...((s.targets ?? {}) as Record<string, number>),
+          },
           businessHours: s.businessHours as BusinessHours,
           holidays: s.holidays,
           blockHandoverOnSnags: s.blockHandoverOnSnags,

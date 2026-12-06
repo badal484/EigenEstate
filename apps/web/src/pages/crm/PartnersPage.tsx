@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { Navigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import {
   ENQUIRY_PURPOSES,
@@ -410,11 +411,15 @@ interface Portal {
 /** A channel partner's own view, limited to their firm by the database. */
 export function PartnerPortalPage() {
   const { t } = useTranslation();
+  const { can } = useSession();
   const enumT = useEnumT();
+  const isInternal = can("partners.view");
   const portal = useQuery({
     queryKey: ["crm", "portal"],
     queryFn: () => api.get<Portal>("/crm/partner-portal"),
+    enabled: !isInternal,
   });
+  if (isInternal) return <Navigate to="/partners" replace />;
   if (portal.isPending) return <Spinner />;
   if (portal.isError)
     return <ErrorState error={portal.error} onRetry={() => void portal.refetch()} />;

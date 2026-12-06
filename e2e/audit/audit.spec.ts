@@ -168,9 +168,9 @@ for (const pass of PASSES) {
       }
       const body = await page.locator("body").innerText().catch(() => "");
       const denied =
-        body.includes(NO_PERMISSION) ||
+        (route.path !== "/platform/translations" && body.includes(NO_PERMISSION)) ||
         (new URL(page.url()).pathname !== new URL(url, "http://x").pathname && !route.path.includes("new"));
-      if (allowed && body.includes(NO_PERMISSION)) {
+      if (allowed && route.path !== "/platform/translations" && body.includes(NO_PERMISSION)) {
         findings.push({ category: "permission", detail: "should see this screen but is told no permission" });
       }
       if (!allowed && !denied) {

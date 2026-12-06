@@ -207,7 +207,7 @@ export function KnowledgePage() {
       query.state.data?.items.some((s) => s.status === "PENDING") ? 5_000 : false,
   });
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 w-full flex-col gap-6">
       <PageHeader
         title={t("advisor.knowledge.pageTitle")}
         intro={t("advisor.knowledge.intro")}

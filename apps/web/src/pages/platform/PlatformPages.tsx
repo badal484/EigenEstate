@@ -234,7 +234,7 @@ interface SupportView {
   recentAudit: Array<{ action: string; actorName: string | null; createdAt: string }>;
 }
 
-function SupportViewCard({ id }: { id: string }) {
+function SupportViewCard({ id, hasGrant }: { id: string; hasGrant: boolean }) {
   const { t } = useTranslation();
   const dt = useDynamicT();
   const locale = currentLocale();
@@ -242,13 +242,15 @@ function SupportViewCard({ id }: { id: string }) {
   const view = useQuery({
     queryKey: ["support-view", id],
     queryFn: () => api.get<SupportView>(`/platform/companies/${id}/support-view`),
-    enabled: open,
+    enabled: open && hasGrant,
     retry: false,
   });
   return (
     <Card title={t("platform.support.title")}>
       <p className="mb-3 text-sm text-ink-muted ">{t("platform.support.intro")}</p>
-      {!open ? (
+      {!hasGrant ? (
+        <Alert tone="info">{t("platform.support.noGrant")}</Alert>
+      ) : !open ? (
         <Button variant="secondary" onClick={() => setOpen(true)}>
           {t("platform.support.open")}
         </Button>
@@ -393,7 +395,7 @@ export function PlatformCompanyPage() {
           </div>
         )}
       </Card>
-      <SupportViewCard id={d.id} />
+      <SupportViewCard id={d.id} hasGrant={Boolean(d.supportAccessUntil)} />
     </div>
   );
 }

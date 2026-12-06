@@ -124,6 +124,7 @@ export function pageChecks(input: { keys: string[]; phone: boolean }): Finding[]
   }
   for (const el of document.querySelectorAll("h1,h2,h3,button,label,th,a,span,p")) {
     if (!visible(el) || !(el instanceof HTMLElement) || !el.textContent?.trim()) continue;
+    if (el.classList.contains("sr-only")) continue;
     const s = getComputedStyle(el);
     if (s.overflow === "hidden" || s.overflowX === "hidden") {
       if (el.scrollWidth > el.clientWidth + 2 && s.textOverflow !== "ellipsis" && !el.title) {
