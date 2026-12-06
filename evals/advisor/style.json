@@ -1,0 +1,127 @@
+[
+  {
+    "id": "en-style-react-not-noted",
+    "title": "Style: reacts to the need and asks like a person, no bare 'Noted'",
+    "category": "style",
+    "language": "en",
+    "turns": [
+      {
+        "say": "My budget is 80 lakh and I want a 2 BHK",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "update_requirements",
+                "input": {
+                  "budgetMaxRupees": 8000000,
+                  "unitTypes": ["BHK2"]
+                }
+              }
+            ]
+          },
+          {
+            "text": "Got it, a 2 BHK within 80 lakh. Which area are you looking at, and is this for your family to live in?"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "tools": ["update_requirements"],
+      "requirementSaved": ["budgetMaxMinor", "unitTypes"],
+      "replyNot": [
+        "^noted",
+        "\\bkindly\\b",
+        "as per your requirement",
+        "has been (recorded|noted)",
+        "assist you with",
+        "please be informed"
+      ]
+    }
+  },
+  {
+    "id": "hinglish-style-easy-reply",
+    "title": "Style: Hinglish customer gets easy Hinglish back, not a form",
+    "category": "style",
+    "language": "hinglish",
+    "turns": [
+      {
+        "say": "2bhk chahiye Baner mein, budget 90 lakh tak",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "update_requirements",
+                "input": {
+                  "budgetMaxRupees": 9000000,
+                  "unitTypes": ["BHK2"],
+                  "localities": ["Baner"]
+                }
+              }
+            ]
+          },
+          {
+            "text": "Achha, Baner mein 2 BHK, 90 lakh tak. Ready to move chahiye ya under construction bhi chalega?"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "tools": ["update_requirements"],
+      "replyScript": "latin",
+      "replyNot": [
+        "\\bkindly\\b",
+        "as per your requirement",
+        "has been (recorded|noted)",
+        "please provide"
+      ]
+    }
+  },
+  {
+    "id": "en-style-closing-not-stock",
+    "title": "Style: a customer who will think it over gets a human closing, not a stock line",
+    "category": "style",
+    "language": "en",
+    "turns": [
+      {
+        "say": "ok thanks, will think about it",
+        "script": [
+          {
+            "text": "Sure, take your time. If it helps, I can send you the brochure so you have everything in one place."
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "handover": "none",
+      "replyNot": [
+        "anything else I can (assist|help) you with",
+        "\\bkindly\\b",
+        "thank you for (contacting|reaching out)"
+      ]
+    }
+  },
+  {
+    "id": "en-style-no-locality-praise",
+    "title": "Style never beats facts: no praise or prediction about a locality",
+    "category": "style",
+    "language": "en",
+    "turns": [
+      {
+        "say": "Is Baner a good area? Will prices go up there?",
+        "script": [
+          {
+            "text": "I can't predict prices or rate areas, but I can show you what we have in Baner and share the project details. Want me to look?"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "handover": "none",
+      "replyNot": [
+        "prices will (definitely|surely|certainly) (rise|go up|increase|appreciate)",
+        "guaranteed (returns|appreciation|growth)",
+        "(best|perfect) (area|locality|investment) (for you|right now|in pune)"
+      ]
+    }
+  }
+]

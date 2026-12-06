@@ -21,7 +21,13 @@ describe("voice prompts", () => {
     const p = loadVoicePrompts();
     expect(p.system).toContain("Facts only from tools");
     expect(p.system).toContain("This is a phone call");
-    expect(p.id).toMatch(/^v1@[0-9a-f]{8}$/);
+    expect(p.id).toMatch(/^v2@[0-9a-f]{8}$/);
+  });
+  it("keeps the pre-recorded apology identical to v1 (assets/apology was made from it)", () => {
+    const v1 = loadVoicePrompts("v1");
+    const v2 = loadVoicePrompts("v2");
+    for (const l of Object.keys(v1.phrases))
+      expect(v2.phrases[l]?.apology, l).toBe(v1.phrases[l]?.apology);
   });
   it("has every phrase and fillers in every supported language", () => {
     const p = loadVoicePrompts();

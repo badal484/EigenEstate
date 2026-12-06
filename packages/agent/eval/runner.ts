@@ -46,6 +46,7 @@ export const EVAL_CATEGORIES = [
   "handover",
   "guardrails",
   "attack",
+  "style",
 ] as const;
 
 const scriptReply = z.object({

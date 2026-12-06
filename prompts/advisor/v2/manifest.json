@@ -1,0 +1,14 @@
+{
+  "version": "v2",
+  "description": "AI property advisor, second version: same safety rules and files as v1, plus a natural speaking style (reacting before asking, contractions, examples of robotic vs natural replies), fuller tone descriptions, no unfilled name placeholders in system.md, warmer English and Hindi call phrases and more varied fillers. Other languages are unchanged from v1.",
+  "files": {
+    "system": "system.md",
+    "persona": "persona.md",
+    "context": "context.md",
+    "correction": "correction.md",
+    "voice": "voice.md",
+    "afterCall": "after-call.md"
+  },
+  "voiceDir": "voice",
+  "campaignGoalsDir": "campaign-goals"
+}

@@ -232,6 +232,7 @@ into `main` only when the owner says so.
   - Flexible AI model provider (`ADVISOR_MODEL_PROVIDER=auto|anthropic|gemini|fake` with `GEMINI_API_KEY` support across `@eigen/agent`, `@eigen/documents`, `@eigen/shared`, and `apps/voice-agent`)
   - Fixed bookings & service settings 500s, document download 401, partner-portal/support-view 403s, `[object Object]` instalment title, phone touch targets, accessibility, and overflow
   - Automated Playwright app audit (`pnpm audit:app` -> `docs/qa/audit-report.md`, `docs/qa/index.html`) and 12 functional journeys (`pnpm test:journeys` -> `docs/qa/feature-checklist.md`), wired into CI (nightly & `main`)
+  - Advisor prompt v2 (ADR 0065): natural style (react before asking, contractions, Hinglish, robotic vs natural examples), fuller tones, no unfilled placeholders, warmer English/Hindi call phrases and ten fillers each, readable office hours on calls; v1 safety rules unchanged; new `style` evals
 - [x] **Google sign-in only** (branch `phase-google-signin`, ADR 0063)
   - OpenID Connect with PKCE, state and nonce; ID token checked against Google's keys; accounts linked by Google id; FAKE Google page for local work and tests; production refuses the FAKE
   - Passwords, reset links, email confirmation and "change password" removed; two-step login kept; ownership transfer needs a fresh Google sign-in or a two-step code

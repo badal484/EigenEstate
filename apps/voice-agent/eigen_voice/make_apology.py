@@ -16,7 +16,7 @@ from pathlib import Path
 from .apology import ASSETS
 from .speech import to_sarvam
 
-PHRASES = Path(__file__).resolve().parents[3] / "prompts" / "advisor" / "v1" / "voice" / "phrases"
+PHRASES = Path(__file__).resolve().parents[3] / "prompts" / "advisor" / "v2" / "voice" / "phrases"
 DEFAULT_VOICES = {
     "en": "priya", "hi": "priya", "mr": "shreya", "gu": "kavya", "ta": "kavitha", "te": "kavya",
     "kn": "shreya", "bn": "ritu", "ml": "kavitha", "pa": "simran", "or": "ishita",

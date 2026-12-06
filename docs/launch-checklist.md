@@ -129,7 +129,7 @@ repository. `.env.example` lists every setting with a safe placeholder.
 - [ ] **Set `API_PUBLIC_URL`** to the public https address of the API; webhooks from Meta,
       Plivo and LiveKit use it. → [.env.example](../.env.example)
 - [ ] **Run the real AI evaluations** with your key and read the reports: `pnpm eval:advisor`
-      (83 conversations) and `pnpm eval:voice` (21 calls). → [README: AI advisor](../README.md#11-try-the-ai-advisor-no-ai-account-needed)
+      (89 conversations, including the new `style` set) and `pnpm eval:voice` (21 calls). → [README: AI advisor](../README.md#11-try-the-ai-advisor-no-ai-account-needed)
 - [ ] **Measure call speed** on real calls: Voice health must show p50 under 1.5 s and p95 under
       2.5 s, and the sentence check near 50 ms. → [ADR 0038](adr/0038-voice-trade-offs.md)
 - [ ] **Generate the apology recordings** once with a Sarvam key.
@@ -275,7 +275,7 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
 
 ## 12. Voice AI quality (Prompt 12)
 
-- [ ] **Native reviewers for regional voice objection scripts** (`prompts/advisor/v1/objections/*.json`;
+- [ ] **Native reviewers for regional voice objection scripts** (`prompts/advisor/v2/objections/*.json`;
       `en` and `hi` are complete, 9 regional languages are drafted and marked `needs-review`). →
       [ADR 0061](adr/0061-voice-quality-and-briefing.md)
 - [ ] **Run `pnpm eval:voice` with real `ANTHROPIC_API_KEY` and `SARVAM_API_KEY`** before live voice
@@ -352,6 +352,21 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
 - [ ] **Confirm: team screens stay English only**: the app no longer offers a screen language;
       buyers still get messages and AI calls in their own language. Say if you later want Hindi
       screens back for your team. → [ADR 0064](adr/0064-app-screens-english-only.md)
+
+### Advisor sounds more natural (prompt v2)
+
+- [ ] **Chat with the advisor and say if it still sounds robotic** (Advisor > Playground, in
+      English and Hinglish). The new style is prompt v2; going back to v1 is a one-line change.
+      → [ADR 0065](adr/0065-advisor-prompt-v2-natural-style.md)
+- [ ] **Native speakers to review warmer call phrases for the 9 regional languages** (only English
+      and Hindi were rewritten: `prompts/advisor/v2/voice/phrases/*.json` and `fillers/`). →
+      [ADR 0065](adr/0065-advisor-prompt-v2-natural-style.md)
+- [ ] **Decide whether to pay for a larger AI model**: with only a Gemini key the advisor uses
+      `gemini-3.5-flash-lite`, which is cheap but writes flatter replies. A larger model sounds
+      more human and costs more per conversation (`ADVISOR_MODEL` and `ADVISOR_EFFORT` in `.env`). → [ADR 0065](adr/0065-advisor-prompt-v2-natural-style.md)
+- [ ] **Listen to Sarvam's newer voices before we switch**: calls use `bulbul:v3` with the voice
+      "priya". `bulbul:v4-flash` has conversational and Hinglish voices (none yet for Malayalam
+      or Odia). → [Sarvam setup](setup/sarvam.md)
 
 ## After launch (trimmed for the deadline)
 

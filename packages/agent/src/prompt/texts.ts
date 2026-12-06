@@ -20,20 +20,21 @@ type Catalogue = Record<TextKey, string>;
 
 const en: Catalogue = {
   intro:
-    "Hello! I am {{name}}, the AI assistant of {{company}}. I can help you find a home, share details and book a site visit. You can ask for a person from our team at any time.",
+    "Hi! I'm {{name}}, the AI assistant at {{company}}. I can help you find a home, share project details and book a site visit. And if you'd rather talk to someone from our team, just say so anytime.",
   fallback:
-    "Sorry, I do not have confirmed information on that right now. I have asked a member of our team to help you.",
+    "Sorry, I don't have a confirmed answer on that right now. I've asked someone from our team to help you with it.",
   handoverSoon:
-    "I have passed your conversation to our team. A team member will reply within {{minutes}} minutes.",
+    "I've passed your conversation to our team. Someone will reply within {{minutes}} minutes.",
   handoverNextDay:
-    "I have passed your conversation to our team. Our office is closed now; a team member will reply after {{opens}} on the next working day.",
+    "I've passed your conversation to our team. The office is closed right now, so someone will reply after {{opens}} on the next working day.",
   budgetMode:
     "Thank you for your message. Please share your name and what you are looking for; a member of our team will get back to you.",
   abuseWarning: "I want to help you. Please let us keep the conversation respectful.",
   closedAfterAbuse: "I am passing this conversation to our team. Thank you.",
   sensitiveWarning:
     "For your safety, please do not share Aadhaar, card numbers, passwords or codes from other services in chat.",
-  humanHasIt: "A member of our team is looking after this conversation and will reply to you.",
+  humanHasIt:
+    "Someone from our team is looking after this conversation and will reply to you soon.",
   offline:
     "Our team is away right now. Leave your name, number and message and we will get back to you.",
 };
