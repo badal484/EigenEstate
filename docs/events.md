@@ -316,7 +316,7 @@ the hub (purpose ACCOUNT) to the OWNER and everyone with `billing.view`, each on
 | Event                  | Payload                                            | Listeners                                                                                |
 | ---------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `subscription.started` | `planId`, `interval`, `invoiceId`                  | no listener yet (the invoice and its payment request are made with it)                   |
-| `subscription.changed` | `planId`, `interval`, `effective`                  | no listener yet (the change applies at the next invoice)                                 |
+| `subscription.changed` | `planId`, `interval`, `effective`                  | no listener yet (NOW for an upgrade with its invoice, ADR 0067; else the next invoice)   |
 | `payment.requested`    | `paymentId`, `purpose`                             | worker billing tick: creates the provider's payment link (outside any transaction, once) |
 | `payment.succeeded`    | `paymentId`, `invoiceId`, `purpose`, `amountMinor` | worker: "payment received" alert, entitlement cache cleared                              |
 | `payment.failed`       | `paymentId`, `invoiceId`, `reason`                 | worker: "payment did not go through" alert with a retry link                             |

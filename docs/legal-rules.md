@@ -159,6 +159,10 @@ What Eigen Estate charges its customers. ⚠️ Pending a chartered accountant's
   professional services, section 194J up to 31 March 2026, section 393 of the Income-tax Act
   2025 after). We show the invoice total in full; recording deducted TDS and certificates is
   manual for now.
+- **Upgrades in the middle of a period** (ADR 0067): a separate tax invoice on the day of the
+  upgrade for the price difference × days left ÷ days in the period (rounded half up to a paisa),
+  GST added on that line. Downgrades wait for the next invoice; nothing is refunded. ⚠️ The
+  accountant confirms this treatment.
 - **Financial year**: April to March, numbering restarts each year.
 
 ## Before go-live ⚖️

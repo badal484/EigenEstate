@@ -382,6 +382,14 @@ export function PlansPage() {
   const current = overview.data.plan;
   const choose = async (plan: Plan) => {
     setBusy(true);
+    // Same rule as choosePlan on the server: on an active paid plan, a dearer plan with the same
+    // interval starts today with an invoice for the days left (ADR 0067).
+    const upgrade =
+      overview.data.status.status === "ACTIVE" &&
+      current.code !== "TRIAL" &&
+      overview.data.interval === interval &&
+      BigInt(interval === "MONTHLY" ? plan.monthlyPriceMinor : plan.yearlyPriceMinor) >
+        BigInt(interval === "MONTHLY" ? current.monthlyPriceMinor : current.yearlyPriceMinor);
     let result: { effective: string; paymentId: string | null } | null = null;
     const ok = await run(
       async () => {
@@ -390,7 +398,7 @@ export function PlansPage() {
           interval,
         });
       },
-      t("billing.plans.chosen"),
+      t(upgrade ? "billing.plans.upgraded" : "billing.plans.chosen"),
       [KEY, ["billing-status"], ["organization"]],
     );
     setBusy(false);

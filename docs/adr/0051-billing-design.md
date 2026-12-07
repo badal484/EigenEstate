@@ -14,7 +14,8 @@ data must never reach us.
   so card numbers and UPI PINs never touch our servers. No stored cards, no subscriptions API.
 - **Plans are versioned rows**; saving a plan makes a new version. A company stays on its
   version until it changes plan; a change takes effect at the next invoice (immediately from a
-  trial or a trial-ended restriction).
+  trial or a trial-ended restriction; an upgrade starts at once with an invoice for the rest
+  of the period since ADR 0067).
 - **`checkEntitlement` is the one gate** for paid actions. It is pure in its decision
   (`decideEntitlement` in `@eigen/shared`) and cached briefly per company; every change to the
   account, wallet or usage clears the cache.

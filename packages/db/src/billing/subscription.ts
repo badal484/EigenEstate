@@ -120,9 +120,42 @@ export async function overageLines(
 }
 
 /**
+ * The one line charged when a company upgrades in the middle of a paid period: the difference
+ * between the two plans' period prices (plan fee plus extra seats, today's seats), for the days
+ * left in the period (today included, the period end excluded), rounded half up to a paisa.
+ * GST is added per line by `issueInvoice`. Returns null when nothing is owed.
+ */
+export function upgradeLine(input: {
+  from: BillingPlan;
+  to: BillingPlan;
+  interval: BillingInterval;
+  seats: number;
+  period: { start: CalendarDate; end: CalendarDate };
+  today: CalendarDate;
+}): InvoiceLineInput | null {
+  const total = (plan: BillingPlan) =>
+    planLines(plan, input.interval, input.seats, input.period).reduce(
+      (sum, l) => sum + l.unitMinor * BigInt(l.quantity),
+      0n,
+    );
+  const difference = total(input.to) - total(input.from);
+  const periodDays = BigInt(daysBetween(input.period.start, input.period.end));
+  const daysLeft = BigInt(daysBetween(input.today, input.period.end));
+  if (difference <= 0n || periodDays <= 0n || daysLeft <= 0n) return null;
+  const amount = (difference * daysLeft * 2n + periodDays) / (periodDays * 2n);
+  if (amount <= 0n) return null;
+  return {
+    description: `Upgrade from ${planName(input.from)} to ${planName(input.to)} plan, ${input.today} to ${addDays(input.period.end, -1)} (${daysLeft} of ${periodDays} days)`,
+    quantity: 1,
+    unitMinor: amount,
+  };
+}
+
+/**
  * The company chooses a plan. From the trial (or after it ended) the paid period starts today
- * with an invoice and a payment link; on a paid plan the change starts at the next invoice (no
- * proration yet).
+ * with an invoice and a payment link. On an active paid plan, an upgrade (same interval, higher
+ * period price for today's seats) starts today with an invoice for the rest of the period
+ * (`upgradeLine`, ADR 0067); any other change starts at the next invoice.
  */
 export async function choosePlan(
   tx: TenantTx,
@@ -149,6 +182,8 @@ export async function choosePlan(
     if (account.planId === plan.id && account.interval === input.interval && !account.nextPlanId) {
       throw new BillingError("SAME_PLAN");
     }
+    const upgraded = await upgradeNow(tx, { ...input, now, account, plan });
+    if (upgraded) return upgraded;
     await tx.billingAccount.update({
       where: { organizationId: input.orgId },
       data: { nextPlanId: plan.id, nextInterval: input.interval },
@@ -212,6 +247,71 @@ export async function choosePlan(
       entity: { type: "billing_account", id: account.id },
     });
   }
+  clearEntitlementCache(input.orgId);
+  return { effective: "NOW", invoiceId: invoice.id };
+}
+
+/**
+ * An upgrade on an active paid plan starts today: the account moves to the new plan for the rest
+ * of the same period, and an invoice for the difference is due today. Returns null when the
+ * change is not an upgrade (a cheaper plan, another interval, or an account that is not ACTIVE),
+ * so it waits for the next invoice.
+ */
+async function upgradeNow(
+  tx: TenantTx,
+  input: {
+    orgId: string;
+    interval: BillingInterval;
+    actor: EventActor;
+    userId?: string | null;
+    now: Date;
+    account: BillingAccount;
+    plan: BillingPlan;
+  },
+): Promise<{ effective: "NOW"; invoiceId: string | null } | null> {
+  const { account, plan } = input;
+  if (account.status !== "ACTIVE" || !account.periodStart || !account.periodEnd) return null;
+  if (account.interval !== input.interval || account.planId === plan.id) return null;
+  const current = await tx.billingPlan.findUnique({ where: { id: account.planId } });
+  if (!current) return null;
+  const today = todayIn("Asia/Kolkata", input.now);
+  const period = {
+    start: calendarDateFromDb(account.periodStart),
+    end: calendarDateFromDb(account.periodEnd),
+  };
+  if (today < period.start || today >= period.end) return null;
+  const line = upgradeLine({
+    from: current,
+    to: plan,
+    interval: input.interval,
+    seats: await billableSeats(tx, input.orgId),
+    period,
+    today,
+  });
+  if (!line) return null;
+  await tx.billingAccount.update({
+    where: { organizationId: input.orgId },
+    data: { planId: plan.id, nextPlanId: null, nextInterval: null },
+  });
+  const invoice = await issueInvoice(tx, {
+    orgId: input.orgId,
+    purpose: "PLAN",
+    lines: [line],
+    issueDate: today,
+    dueDate: today,
+    periodStart: today,
+    periodEnd: period.end,
+    planId: plan.id,
+    createdByUserId: input.userId ?? null,
+    actor: input.actor,
+  });
+  await emitEvent(tx, {
+    type: "subscription.changed",
+    organizationId: input.orgId,
+    payload: { planId: plan.id, interval: input.interval, effective: "NOW" },
+    actor: input.actor,
+    entity: { type: "billing_account", id: account.id },
+  });
   clearEntitlementCache(input.orgId);
   return { effective: "NOW", invoiceId: invoice.id };
 }

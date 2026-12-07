@@ -11,6 +11,7 @@ import {
   amountDue,
   applyPaymentEvent,
   checkEntitlement,
+  billableSeats,
   choosePlan,
   clearEntitlementCache,
   creditWallet,
@@ -402,6 +403,95 @@ describe("dunning with the clock moved", () => {
     ).toMatchObject({
       allowed: true,
     });
+  });
+});
+
+describe("changing plan on a paid period", () => {
+  it("an upgrade starts today with an invoice for the days left; a downgrade waits", async () => {
+    const org = await createTestOrganization(db, "Upgrade Co");
+    const O = org.organization.id;
+    const started = await sys(O, async (tx) =>
+      choosePlan(tx, {
+        orgId: O,
+        planId: await planId("STARTER"),
+        interval: "MONTHLY",
+        actor: SYSTEM_ACTOR,
+        now: MONDAY_11,
+      }),
+    );
+    expect(started.effective).toBe("NOW");
+    const first = await sys(O, (tx) =>
+      tx.invoice.findUniqueOrThrow({ where: { id: started.invoiceId! } }),
+    );
+    clearEntitlementCache(O);
+    const call = (now: Date) =>
+      sys(O, (tx) => checkEntitlement(tx, O, "AI_OUTBOUND_CALL", { now, announce: false }));
+    const TEN_DAYS_LATER = new Date("2026-12-17T05:30:00Z");
+    expect(await call(TEN_DAYS_LATER)).toMatchObject({
+      allowed: false,
+      reason: "FEATURE_NOT_IN_PLAN",
+    });
+
+    // Ten days into a 31-day period: Growth starts now, 21 of 31 days of the difference are due.
+    const growth = await planId("GROWTH");
+    const upgraded = await sys(O, (tx) =>
+      choosePlan(tx, {
+        orgId: O,
+        planId: growth,
+        interval: "MONTHLY",
+        actor: SYSTEM_ACTOR,
+        now: TEN_DAYS_LATER,
+      }),
+    );
+    expect(upgraded.effective).toBe("NOW");
+    const seats = await sys(O, (tx) => billableSeats(tx, O));
+    const plan = async (code: string) =>
+      db.prisma.billingPlan.findUniqueOrThrow({ where: { id: await planId(code) } });
+    const starter = await plan("STARTER");
+    const growthPlan = await plan("GROWTH");
+    const periodPrice = (p: typeof starter) =>
+      p.monthlyPriceMinor + BigInt(Math.max(0, seats - p.includedSeats)) * p.extraSeatMinor;
+    const difference = periodPrice(growthPlan) - periodPrice(starter);
+    const expected = (difference * 21n * 2n + 31n) / 62n;
+    const invoice = await sys(O, (tx) =>
+      tx.invoice.findUniqueOrThrow({ where: { id: upgraded.invoiceId! } }),
+    );
+    expect(invoice).toMatchObject({ purpose: "PLAN", status: "ISSUED", subtotalMinor: expected });
+    // GST on the line: 18% (CGST + SGST or IGST, each rounded half up, so within a paisa).
+    const gst = invoice.cgstMinor + invoice.sgstMinor + invoice.igstMinor;
+    expect(invoice.totalMinor).toBe(expected + gst);
+    expect(Number(gst - (expected * 18n + 50n) / 100n)).toBeLessThanOrEqual(1);
+    // The next number in the series: no gap after the first plan invoice.
+    const seq = (n: string) => Number(n.split("/").at(-1));
+    expect(seq(invoice.number!)).toBeGreaterThan(seq(first.number!));
+    const account = await sys(O, (tx) =>
+      tx.billingAccount.findUniqueOrThrow({ where: { organizationId: O } }),
+    );
+    expect(account).toMatchObject({ planId: growth, nextPlanId: null, status: "ACTIVE" });
+    expect(account.periodEnd).toEqual(first.periodEnd); // the period itself does not move
+    expect(await call(TEN_DAYS_LATER)).toMatchObject({ allowed: true });
+
+    // Moving back down waits for the next invoice and charges nothing now.
+    const down = await sys(O, async (tx) =>
+      choosePlan(tx, {
+        orgId: O,
+        planId: await planId("STARTER"),
+        interval: "MONTHLY",
+        actor: SYSTEM_ACTOR,
+        now: TEN_DAYS_LATER,
+      }),
+    );
+    expect(down).toEqual({ effective: "NEXT_INVOICE", invoiceId: null });
+    const events = await sys(O, (tx) =>
+      tx.outboxEvent.findMany({
+        where: { type: "subscription.changed" },
+        orderBy: { createdAt: "asc" },
+      }),
+    );
+    expect(events.map((e) => (e.payload as { effective: string }).effective)).toEqual([
+      "NOW",
+      "NEXT_INVOICE",
+    ]);
   });
 });
 

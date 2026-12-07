@@ -100,6 +100,10 @@ repository. `.env.example` lists every setting with a safe placeholder.
 - [ ] **GST on our own invoices** ⚖️: SAC 998315, 18%, place of supply, invoice fields,
       numbering, credit notes and GST on wallet top-ups. →
       [GST notes](legal-rules.md#gst-on-our-own-invoices-prompt-9)
+- [ ] **Upgrades in the middle of a month** ⚖️: when a company moves up (for example Starter to
+      Growth), it gets a separate invoice that day for the price difference for the days left,
+      plus GST. Confirm this is the right way to invoice it. →
+      [ADR 0067](adr/0067-upgrade-now-pay-the-rest.md)
 - [ ] **TDS customers deduct** from our fees (section 194J or the 2025 Act equivalent): how you
       will record it and collect certificates. →
       [GST notes](legal-rules.md#gst-on-our-own-invoices-prompt-9)

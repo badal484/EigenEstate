@@ -3414,7 +3414,8 @@
     "platformSupport.dashboard.days": "needs_review",
     "platformSupport.dashboard.metric": "needs_review",
     "platformSupport.dashboard.dimension": "needs_review",
-    "platformSupport.dashboard.value": "needs_review"
+    "platformSupport.dashboard.value": "needs_review",
+    "billing.plans.upgraded": "needs_review"
   },
   "gu": {
     "app.name": "needs_review",
@@ -6831,7 +6832,8 @@
     "platformSupport.dashboard.days": "needs_review",
     "platformSupport.dashboard.metric": "needs_review",
     "platformSupport.dashboard.dimension": "needs_review",
-    "platformSupport.dashboard.value": "needs_review"
+    "platformSupport.dashboard.value": "needs_review",
+    "billing.plans.upgraded": "needs_review"
   },
   "ta": {
     "app.name": "needs_review",
@@ -10248,7 +10250,8 @@
     "platformSupport.dashboard.days": "needs_review",
     "platformSupport.dashboard.metric": "needs_review",
     "platformSupport.dashboard.dimension": "needs_review",
-    "platformSupport.dashboard.value": "needs_review"
+    "platformSupport.dashboard.value": "needs_review",
+    "billing.plans.upgraded": "needs_review"
   },
   "te": {
     "app.name": "needs_review",
@@ -13665,7 +13668,8 @@
     "platformSupport.dashboard.days": "needs_review",
     "platformSupport.dashboard.metric": "needs_review",
     "platformSupport.dashboard.dimension": "needs_review",
-    "platformSupport.dashboard.value": "needs_review"
+    "platformSupport.dashboard.value": "needs_review",
+    "billing.plans.upgraded": "needs_review"
   },
   "kn": {
     "app.name": "needs_review",
@@ -17082,7 +17086,8 @@
     "platformSupport.dashboard.days": "needs_review",
     "platformSupport.dashboard.metric": "needs_review",
     "platformSupport.dashboard.dimension": "needs_review",
-    "platformSupport.dashboard.value": "needs_review"
+    "platformSupport.dashboard.value": "needs_review",
+    "billing.plans.upgraded": "needs_review"
   },
   "bn": {
     "app.name": "needs_review",
@@ -20499,7 +20504,8 @@
     "platformSupport.dashboard.days": "needs_review",
     "platformSupport.dashboard.metric": "needs_review",
     "platformSupport.dashboard.dimension": "needs_review",
-    "platformSupport.dashboard.value": "needs_review"
+    "platformSupport.dashboard.value": "needs_review",
+    "billing.plans.upgraded": "needs_review"
   },
   "ml": {
     "app.name": "needs_review",
@@ -23916,7 +23922,8 @@
     "platformSupport.dashboard.days": "needs_review",
     "platformSupport.dashboard.metric": "needs_review",
     "platformSupport.dashboard.dimension": "needs_review",
-    "platformSupport.dashboard.value": "needs_review"
+    "platformSupport.dashboard.value": "needs_review",
+    "billing.plans.upgraded": "needs_review"
   },
   "pa": {
     "app.name": "needs_review",
@@ -27333,7 +27340,8 @@
     "platformSupport.dashboard.days": "needs_review",
     "platformSupport.dashboard.metric": "needs_review",
     "platformSupport.dashboard.dimension": "needs_review",
-    "platformSupport.dashboard.value": "needs_review"
+    "platformSupport.dashboard.value": "needs_review",
+    "billing.plans.upgraded": "needs_review"
   },
   "or": {
     "app.name": "needs_review",
@@ -30750,7 +30758,8 @@
     "platformSupport.dashboard.days": "needs_review",
     "platformSupport.dashboard.metric": "needs_review",
     "platformSupport.dashboard.dimension": "needs_review",
-    "platformSupport.dashboard.value": "needs_review"
+    "platformSupport.dashboard.value": "needs_review",
+    "billing.plans.upgraded": "needs_review"
   },
   "hi": {
     "app.name": "approved",
@@ -33726,7 +33735,7 @@
     "billing.usage.overage": "approved",
     "billing.usage.stopped": "approved",
     "billing.plans.title": "approved",
-    "billing.plans.intro": "approved",
+    "billing.plans.intro": "needs_review",
     "billing.plans.plusGst": "approved",
     "billing.plans.seats": "approved",
     "billing.plans.current": "approved",
@@ -34167,6 +34176,7 @@
     "platformSupport.dashboard.days": "approved",
     "platformSupport.dashboard.metric": "approved",
     "platformSupport.dashboard.dimension": "approved",
-    "platformSupport.dashboard.value": "approved"
+    "platformSupport.dashboard.value": "approved",
+    "billing.plans.upgraded": "needs_review"
   }
 }

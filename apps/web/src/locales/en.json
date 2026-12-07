@@ -3643,12 +3643,13 @@
     },
     "plans": {
       "title": "Choose a plan",
-      "intro": "Prices are placeholders until launch. Changing from the trial starts the plan today; other changes start at your next invoice.",
+      "intro": "Prices are placeholders until launch. Changing from the trial, or moving up to a bigger plan, starts today: for an upgrade you pay only the difference for the days left in this period. Moving down starts at your next invoice.",
       "plusGst": "+ 18% GST, {{per}}",
       "seats": "{{count}} seats included (extra seat {{extra}})",
       "current": "Your current plan",
       "choose": "Choose {{plan}}",
       "chosen": "Plan saved",
+      "upgraded": "Upgraded. Pay the invoice for the days left in this period.",
       "note": "Card and UPI details are entered only on the payment provider's page; Eigen Estate never sees them."
     },
     "pay": {
