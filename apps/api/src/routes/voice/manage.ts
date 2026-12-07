@@ -1164,4 +1164,97 @@ export const voiceManageRoutes =
         });
       },
     );
+
+    const REVIEW_TAGS = [
+      "TOO_SLOW",
+      "CUT_ME_OFF",
+      "WRONG_WORD",
+      "ROBOTIC",
+      "WRONG_LANGUAGE",
+      "MISPRONOUNCED",
+    ] as const;
+
+    app.get(
+      "/voice/calls/:id/tags",
+      {
+        schema: {
+          tags,
+          summary: "List human review tags on a call",
+          params: z.object({ id: z.uuid() }),
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "voice.calls.view");
+        return db.withMember(m, async (tx) => {
+          const rows = await tx.callReviewTag.findMany({
+            where: { callId: req.params.id },
+            orderBy: { createdAt: "desc" },
+          });
+          return { tags: rows };
+        });
+      },
+    );
+
+    app.post(
+      "/voice/calls/:id/tags",
+      {
+        schema: {
+          tags,
+          summary: "Tag a problem on a call for voice tuning review",
+          params: z.object({ id: z.uuid() }),
+          body: z.object({
+            tag: z.enum(REVIEW_TAGS),
+            turnSeq: z.number().int().min(1).optional(),
+            notes: z.string().max(400).optional(),
+          }),
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "voice.manage");
+        return db.withMember(m, async (tx) => {
+          const call = await tx.call.findUnique({
+            where: { id: req.params.id },
+            select: { id: true, organizationId: true, voiceProfileId: true },
+          });
+          if (!call) throw new AppError(ErrorCode.NOT_FOUND);
+          const row = await tx.callReviewTag.create({
+            data: {
+              organizationId: call.organizationId,
+              callId: call.id,
+              turnSeq: req.body.turnSeq ?? null,
+              tag: req.body.tag,
+              notes: req.body.notes ?? null,
+              reviewerUserId: m.userId,
+              voiceProfileId: call.voiceProfileId ?? null,
+            },
+          });
+          return { id: row.id, tag: row.tag };
+        });
+      },
+    );
+
+    app.get(
+      "/voice/review-summary",
+      {
+        schema: {
+          tags,
+          summary: "Human review tag counts per voice profile",
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "voice.calls.view");
+        return db.withMember(m, async (tx) => {
+          const rows = await tx.callReviewTag.findMany({
+            select: { tag: true, voiceProfileId: true },
+          });
+          const counts: Record<string, Record<string, number>> = {};
+          for (const r of rows) {
+            const prof = r.voiceProfileId ?? "default";
+            counts[prof] ??= {};
+            counts[prof]![r.tag] = (counts[prof]![r.tag] ?? 0) + 1;
+          }
+          return { counts };
+        });
+      },
+    );
   };

@@ -1,8 +1,17 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import type { CallDetail } from "@eigen/shared";
-import { Alert, Card, ErrorState, PageHeader, Spinner } from "../../components/ui/index.ts";
+import {
+  Alert,
+  Button,
+  Card,
+  ErrorState,
+  PageHeader,
+  Select,
+  Spinner,
+} from "../../components/ui/index.ts";
 import { useEnumT, useFmt } from "../../crm/format.ts";
 import { Badge, Facts, TextLink } from "../../crm/ui.tsx";
 import { api } from "../../lib/api.ts";
@@ -217,6 +226,58 @@ export function CallDetailPage() {
           <p className="text-sm text-ink-muted">{t("voice.detail.noSpeed")}</p>
         )}
       </Card>
+      <CallReviewCard callId={call.data.id} />
     </div>
+  );
+}
+
+const REVIEW_TAG_OPTIONS = [
+  "TOO_SLOW",
+  "CUT_ME_OFF",
+  "WRONG_WORD",
+  "ROBOTIC",
+  "WRONG_LANGUAGE",
+  "MISPRONOUNCED",
+] as const;
+
+function CallReviewCard({ callId }: { callId: string }) {
+  const qc = useQueryClient();
+  const [tag, setTag] = useState<string>(REVIEW_TAG_OPTIONS[0]);
+  const tagsQuery = useQuery({
+    queryKey: [...VOICE_KEY, "call", callId, "tags"],
+    queryFn: () =>
+      api.get<{ tags: Array<{ id: string; tag: string; notes: string | null }> }>(
+        `/voice/calls/${callId}/tags`,
+      ),
+  });
+  const addTag = useMutation({
+    mutationFn: () => api.post(`/voice/calls/${callId}/tags`, { tag }),
+    onSuccess: () =>
+      void qc.invalidateQueries({ queryKey: [...VOICE_KEY, "call", callId, "tags"] }),
+  });
+
+  return (
+    <Card title="Call review tags">
+      <div className="flex flex-wrap items-end gap-3">
+        <Select
+          label="Issue"
+          value={tag}
+          onChange={(e) => setTag(e.target.value)}
+          options={REVIEW_TAG_OPTIONS.map((v) => ({ value: v, label: v }))}
+        />
+        <Button size="sm" loading={addTag.isPending} onClick={() => addTag.mutate()}>
+          Tag issue
+        </Button>
+      </div>
+      {tagsQuery.data?.tags.length ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {tagsQuery.data.tags.map((r) => (
+            <Badge key={r.id} tone="amber">
+              {r.tag}
+            </Badge>
+          ))}
+        </div>
+      ) : null}
+    </Card>
   );
 }

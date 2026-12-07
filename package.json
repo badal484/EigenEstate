@@ -24,6 +24,7 @@
     "test:journeys": "pnpm --filter @eigen/e2e exec node audit/prepare.ts && pnpm --filter @eigen/e2e test:journeys",
     "eval:advisor": "pnpm db:test:prepare && pnpm --filter @eigen/agent eval",
     "eval:voice": "pnpm db:test:prepare && pnpm --filter @eigen/api eval:voice",
+    "eval:voice-real": "cd apps/voice-agent && uv run --env-file ../../.env python -m eigen_voice.eval_audio --real",
     "voice:livekit": "livekit-server --config infra/livekit/livekit.native.yaml",
     "voice:dev": "cd apps/voice-agent && uv run --env-file ../../.env python -m eigen_voice.main dev",
     "voice:download-files": "cd apps/voice-agent && uv run --env-file ../../.env -m livekit.agents download-files",

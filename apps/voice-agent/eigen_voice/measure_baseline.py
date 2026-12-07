@@ -20,6 +20,8 @@ from .koyal import KoyalTTS
 from .model import GeminiModel, TextDelta
 from .phone_sim import PhoneLineConfig, pcm_from_wav, simulate_phone_line, wav_from_pcm
 
+_BASELINE_PATH = Path(__file__).resolve().parents[3] / "docs" / "voice" / "baseline.json"
+
 
 def _percentile(values: list[float], pct: float) -> float | None:
     if not values:
@@ -218,13 +220,15 @@ async def main() -> None:
             plivo_id, plivo_token, "koyal_ritika_hi", sample_texts
         )
 
-    out_path = Path(__file__).resolve().parents[3] / "docs" / "voice" / "baseline.json"
-    out_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    await asyncio.to_thread(
+        _BASELINE_PATH.write_text, json.dumps(report, indent=2, ensure_ascii=False) + "\n", "utf-8"
+    )
     print(json.dumps(report, indent=2, ensure_ascii=False))
     if "gemini" in report["measurements"] and "koyal_tts" in report["measurements"]:
         g_p50 = report["measurements"]["gemini"]["ttft_p50_ms"] or 0.0
         k_p50 = report["measurements"]["koyal_tts"]["ttfa_p50_ms"] or 0.0
-        print(f"Estimated pipeline p50 (LLM TTFT + Koyal TTFA): {round(statistics.fmean([g_p50 + k_p50]), 1)} ms")
+        est = round(statistics.fmean([g_p50 + k_p50]), 1)
+        print(f"Estimated pipeline p50 (LLM TTFT + Koyal TTFA): {est} ms")
 
 
 if __name__ == "__main__":
