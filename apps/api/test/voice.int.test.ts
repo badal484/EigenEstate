@@ -171,6 +171,19 @@ describe("Call with AI", () => {
       }),
       200,
     );
+    // The voice advisor is off (the default): the AI would hang up at once, so nobody is rung.
+    const off = expectStatus(await owner.get(api(`/voice/contacts/${c.id}/can-call`)), 200);
+    expect(off).toMatchObject({ allowed: false, reason: "VOICE_OFF" });
+    expect(errorCode(await owner.post(api("/voice/calls"), { contactId: c.id }))).toBe(
+      "VOICE_ADVISOR_OFF",
+    );
+    await t3.db.withOrg(c3.orgId, (tx) =>
+      tx.advisorSettings.upsert({
+        where: { organizationId: c3.orgId },
+        create: { organizationId: c3.orgId, voiceMode: "AI_REPLIES" },
+        update: { voiceMode: "AI_REPLIES" },
+      }),
+    );
     const call = expectStatus(await owner.post(api("/voice/calls"), { contactId: c.id }), 200);
     // Only one AI call at a time per contact: never a dialling campaign. The check above the
     // button says so too, so it never shows "Allowed now" for a call that will be refused.

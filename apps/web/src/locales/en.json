@@ -1637,7 +1637,8 @@
         "BILLING_TRIAL_ENDED": "The free trial has ended",
         "BILLING_FEATURE_NOT_IN_PLAN": "AI calls are not part of the company's plan",
         "BILLING_ALLOWANCE_USED_UP": "This month's AI call allowance is used up",
-        "BILLING_WALLET_EMPTY": "The prepaid balance is empty"
+        "BILLING_WALLET_EMPTY": "The prepaid balance is empty",
+        "VOICE_OFF": "The AI advisor is off for voice calls (Settings → AI advisor)"
       },
       "costLine": {
         "BASIC": "Basic price",

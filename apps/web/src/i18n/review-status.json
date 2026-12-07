@@ -3415,7 +3415,8 @@
     "platformSupport.dashboard.metric": "needs_review",
     "platformSupport.dashboard.dimension": "needs_review",
     "platformSupport.dashboard.value": "needs_review",
-    "billing.plans.upgraded": "needs_review"
+    "billing.plans.upgraded": "needs_review",
+    "crm.enums.reason.VOICE_OFF": "needs_review"
   },
   "gu": {
     "app.name": "needs_review",
@@ -6833,7 +6834,8 @@
     "platformSupport.dashboard.metric": "needs_review",
     "platformSupport.dashboard.dimension": "needs_review",
     "platformSupport.dashboard.value": "needs_review",
-    "billing.plans.upgraded": "needs_review"
+    "billing.plans.upgraded": "needs_review",
+    "crm.enums.reason.VOICE_OFF": "needs_review"
   },
   "ta": {
     "app.name": "needs_review",
@@ -10251,7 +10253,8 @@
     "platformSupport.dashboard.metric": "needs_review",
     "platformSupport.dashboard.dimension": "needs_review",
     "platformSupport.dashboard.value": "needs_review",
-    "billing.plans.upgraded": "needs_review"
+    "billing.plans.upgraded": "needs_review",
+    "crm.enums.reason.VOICE_OFF": "needs_review"
   },
   "te": {
     "app.name": "needs_review",
@@ -13669,7 +13672,8 @@
     "platformSupport.dashboard.metric": "needs_review",
     "platformSupport.dashboard.dimension": "needs_review",
     "platformSupport.dashboard.value": "needs_review",
-    "billing.plans.upgraded": "needs_review"
+    "billing.plans.upgraded": "needs_review",
+    "crm.enums.reason.VOICE_OFF": "needs_review"
   },
   "kn": {
     "app.name": "needs_review",
@@ -17087,7 +17091,8 @@
     "platformSupport.dashboard.metric": "needs_review",
     "platformSupport.dashboard.dimension": "needs_review",
     "platformSupport.dashboard.value": "needs_review",
-    "billing.plans.upgraded": "needs_review"
+    "billing.plans.upgraded": "needs_review",
+    "crm.enums.reason.VOICE_OFF": "needs_review"
   },
   "bn": {
     "app.name": "needs_review",
@@ -20505,7 +20510,8 @@
     "platformSupport.dashboard.metric": "needs_review",
     "platformSupport.dashboard.dimension": "needs_review",
     "platformSupport.dashboard.value": "needs_review",
-    "billing.plans.upgraded": "needs_review"
+    "billing.plans.upgraded": "needs_review",
+    "crm.enums.reason.VOICE_OFF": "needs_review"
   },
   "ml": {
     "app.name": "needs_review",
@@ -23923,7 +23929,8 @@
     "platformSupport.dashboard.metric": "needs_review",
     "platformSupport.dashboard.dimension": "needs_review",
     "platformSupport.dashboard.value": "needs_review",
-    "billing.plans.upgraded": "needs_review"
+    "billing.plans.upgraded": "needs_review",
+    "crm.enums.reason.VOICE_OFF": "needs_review"
   },
   "pa": {
     "app.name": "needs_review",
@@ -27341,7 +27348,8 @@
     "platformSupport.dashboard.metric": "needs_review",
     "platformSupport.dashboard.dimension": "needs_review",
     "platformSupport.dashboard.value": "needs_review",
-    "billing.plans.upgraded": "needs_review"
+    "billing.plans.upgraded": "needs_review",
+    "crm.enums.reason.VOICE_OFF": "needs_review"
   },
   "or": {
     "app.name": "needs_review",
@@ -30759,7 +30767,8 @@
     "platformSupport.dashboard.metric": "needs_review",
     "platformSupport.dashboard.dimension": "needs_review",
     "platformSupport.dashboard.value": "needs_review",
-    "billing.plans.upgraded": "needs_review"
+    "billing.plans.upgraded": "needs_review",
+    "crm.enums.reason.VOICE_OFF": "needs_review"
   },
   "hi": {
     "app.name": "approved",
@@ -34177,6 +34186,7 @@
     "platformSupport.dashboard.metric": "approved",
     "platformSupport.dashboard.dimension": "approved",
     "platformSupport.dashboard.value": "approved",
-    "billing.plans.upgraded": "needs_review"
+    "billing.plans.upgraded": "needs_review",
+    "crm.enums.reason.VOICE_OFF": "needs_review"
   }
 }

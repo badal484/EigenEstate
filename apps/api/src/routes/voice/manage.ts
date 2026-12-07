@@ -730,6 +730,21 @@ export const voiceManageRoutes =
           number,
         };
       }
+      // The AI hangs up at once when the voice advisor is off: never ring someone for that.
+      const advisor = await tx.advisorSettings.findUnique({
+        where: { organizationId: number.organizationId },
+        select: { voiceMode: true },
+      });
+      if ((advisor?.voiceMode ?? "OFF") === "OFF") {
+        return {
+          allowed: false,
+          reason: "VOICE_OFF",
+          purpose,
+          callingNumber: number.e164,
+          decision,
+          number,
+        };
+      }
       // The plan and balance: the worker refuses to dial without them (checkEntitlement is the
       // one gate), so say it here before anyone presses the button. A read-only check: the
       // worker records the "blocked" event if a call is ever refused.
@@ -828,9 +843,11 @@ export const voiceManageRoutes =
                       ? ErrorCode.CALL_IN_PROGRESS
                       : r.reason === "CALLED_RECENTLY"
                         ? ErrorCode.CALLED_RECENTLY
-                        : r.reason.startsWith("BILLING_")
-                          ? ErrorCode.CALL_NOT_IN_PLAN
-                          : ErrorCode.CALL_BLOCKED;
+                        : r.reason === "VOICE_OFF"
+                          ? ErrorCode.VOICE_ADVISOR_OFF
+                          : r.reason.startsWith("BILLING_")
+                            ? ErrorCode.CALL_NOT_IN_PLAN
+                            : ErrorCode.CALL_BLOCKED;
             throw new AppError(code, {
               details: { reason: r.reason, ...("retryAt" in r ? { retryAt: r.retryAt } : {}) },
             });

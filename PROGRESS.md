@@ -240,6 +240,7 @@ into `main` only when the owner says so.
   - Upgrade now, pay the rest (ADR 0067): moving up to a dearer plan (same interval, active account) starts today with one invoice for the price difference for the days left, GST included and due today; AI calls work at once; downgrades still wait for the next invoice
   - A call nobody answers ends as "no answer" after 2 minutes (`voice_unanswered_calls`, worker tick), even when the phone network or the local simulated network never reports it; before, it showed "still going on" for 70 minutes
   - On the real phone network (LiveKit with a SIP trunk) a test (FAKE) number is never used as caller ID: Call with AI picks a real number or says "no calling number", and the worker refuses to dial one, instead of a call Plivo drops unheard while the app shows "ringing"
+  - Call with AI checks that the voice advisor is on (Settings → AI advisor → Voice calls) before the button and again before the worker dials (VOICE_ADVISOR_OFF / NOT_DIALLED:VOICE_OFF): before, the person's phone rang and the AI hung up as soon as they answered
 - [x] **Google sign-in only** (branch `phase-google-signin`, ADR 0063)
   - OpenID Connect with PKCE, state and nonce; ID token checked against Google's keys; accounts linked by Google id; FAKE Google page for local work and tests; production refuses the FAKE
   - Passwords, reset links, email confirmation and "change password" removed; two-step login kept; ownership transfer needs a fresh Google sign-in or a two-step code

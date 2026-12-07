@@ -95,6 +95,12 @@ async function company(label: string): Promise<Company> {
         callDays: [0, 1, 2, 3, 4, 5, 6],
       },
     });
+    // The voice advisor is on (off, the agent would hang up at once, so nobody is dialled).
+    await tx.advisorSettings.upsert({
+      where: { organizationId: orgId },
+      create: { organizationId: orgId, voiceMode: "AI_REPLIES" },
+      update: { voiceMode: "AI_REPLIES" },
+    });
   });
   return { orgId, ownerId: o.owner.id };
 }
@@ -599,6 +605,18 @@ describe("caller ID, number series and call capacity", () => {
     } finally {
       rooms.dialsRealPhones = false;
     }
+
+    // The voice advisor is off: the agent would hang up as soon as they answer, so no dial.
+    await db.withOrg(c.orgId, (tx) =>
+      tx.advisorSettings.update({ where: { organizationId: c.orgId }, data: { voiceMode: "OFF" } }),
+    );
+    const d = await person(c, "Voice off");
+    const camp3 = await campaign(c, (await listOf(c, [d.id])).id, { voice: true });
+    await tick(c, camp3.id, ist("2026-12-07T10:00"));
+    const [e3] = await enrollments(c, camp3.id);
+    await companyClockAt(c, 12, 0);
+    expect((await runDial(c, e3!.callId!)).failureReason).toBe("NOT_DIALLED:VOICE_OFF");
+    expect(rooms.dialled.length).toBe(before);
   });
 
   it("company and per-number concurrency, per-minute and daily caps limit new calls", async () => {

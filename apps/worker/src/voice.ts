@@ -123,6 +123,14 @@ export function createVoiceHandlers(deps: VoiceWorkerDeps): EventHandler[] {
       if (!seriesFits(numberPurpose, number.series)) return fail("NUMBER_SERIES_MISMATCH");
       if (!number.a2pDeclaredAt) return fail("A2P_NOT_DECLARED");
       if (!deps.rooms.configured) return fail("VOICE_NOT_CONFIGURED");
+      // The agent hangs up at once when the voice advisor is off: do not ring the person.
+      const advisor = await tx.advisorSettings.findUnique({
+        where: { organizationId: orgId },
+        select: { voiceMode: true },
+      });
+      if ((advisor?.voiceMode ?? "OFF") === "OFF" && !call.testMode) {
+        return fail(`${NOT_DIALLED}:VOICE_OFF`);
+      }
       const settings = await getVoiceSettings(tx, orgId);
       try {
         await deps.rooms.startRoom({
