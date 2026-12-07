@@ -7,6 +7,7 @@ import {
   callListQuerySchema,
   callSummarySchema,
   canCallResultSchema,
+  CALL_COOLDOWN_MINUTES,
   resolveVoice,
   ErrorCode,
   LOCALE_CODES,
@@ -642,6 +643,31 @@ export const voiceManageRoutes =
 
     // ------------------------------------------------------------------ "Call with AI"
 
+    async function recentCall(
+      tx: TenantTx,
+      contactId: string,
+    ): Promise<{ reason: "CALL_IN_PROGRESS" | "CALLED_RECENTLY"; retryAt: string | null } | null> {
+      const live = await tx.call.findFirst({
+        where: { contactId, direction: "OUTBOUND", status: { in: ["RINGING", "IN_PROGRESS"] } },
+        select: { id: true },
+      });
+      if (live) return { reason: "CALL_IN_PROGRESS", retryAt: null };
+      const since = new Date(Date.now() - CALL_COOLDOWN_MINUTES * 60_000);
+      const last = await tx.call.findFirst({
+        where: {
+          contactId,
+          direction: "OUTBOUND",
+          createdAt: { gte: since },
+          NOT: { status: "FAILED", answeredAt: null },
+        },
+        orderBy: { createdAt: "desc" },
+        select: { createdAt: true },
+      });
+      if (!last) return null;
+      const retryAt = new Date(last.createdAt.getTime() + CALL_COOLDOWN_MINUTES * 60_000);
+      return { reason: "CALLED_RECENTLY", retryAt: retryAt.toISOString() };
+    }
+
     async function canCall(tx: TenantTx, contactId: string, purpose: "SERVICE" | "MARKETING") {
       found(await tx.contact.findUnique({ where: { id: contactId }, select: { id: true } }));
       const decision = await canContact(tx, contactId, "CALL", purpose, new Date());
@@ -691,6 +717,20 @@ export const voiceManageRoutes =
           number,
         };
       }
+      // One AI call at a time per contact, and a pause between calls: never a dialling
+      // campaign. A call that failed on our side before the person answered does not count.
+      const blocked = await recentCall(tx, contactId);
+      if (blocked) {
+        return {
+          allowed: false,
+          reason: blocked.reason,
+          purpose,
+          callingNumber: number.e164,
+          retryAt: blocked.retryAt,
+          decision,
+          number,
+        };
+      }
       return {
         allowed: true,
         reason: decision.reason,
@@ -722,6 +762,7 @@ export const voiceManageRoutes =
             reason: r.reason,
             purpose: r.purpose,
             callingNumber: r.callingNumber,
+            retryAt: "retryAt" in r ? r.retryAt : null,
           };
         });
       },
@@ -754,21 +795,15 @@ export const voiceManageRoutes =
                   ? ErrorCode.NUMBER_SERIES_MISMATCH
                   : r.reason === "A2P_NOT_DECLARED"
                     ? ErrorCode.A2P_NOT_DECLARED
-                    : ErrorCode.CALL_BLOCKED;
-            throw new AppError(code, { details: { reason: r.reason } });
+                    : r.reason === "CALL_IN_PROGRESS"
+                      ? ErrorCode.CALL_IN_PROGRESS
+                      : r.reason === "CALLED_RECENTLY"
+                        ? ErrorCode.CALLED_RECENTLY
+                        : ErrorCode.CALL_BLOCKED;
+            throw new AppError(code, {
+              details: { reason: r.reason, ...("retryAt" in r ? { retryAt: r.retryAt } : {}) },
+            });
           }
-          // One AI call at a time per contact: never a dialling campaign.
-          const open = await tx.call.findFirst({
-            where: {
-              contactId: req.body.contactId,
-              direction: "OUTBOUND",
-              OR: [
-                { status: { in: ["RINGING", "IN_PROGRESS"] } },
-                { createdAt: { gte: new Date(Date.now() - 10 * 60_000) } },
-              ],
-            },
-          });
-          if (open) throw new AppError(ErrorCode.CONFLICT);
           const enquiry = await tx.enquiry.findFirst({
             where: { contactId: req.body.contactId, status: { in: ["NEW", "ACTIVE", "ON_HOLD"] } },
             orderBy: { createdAt: "desc" },

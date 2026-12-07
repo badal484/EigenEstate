@@ -121,10 +121,16 @@ export function Transcript({ turns }: { turns: CallDetail["transcript"] }) {
 export function CanCallNotice({
   result,
 }: {
-  result: { allowed: boolean; reason: string; callingNumber: string | null };
+  result: {
+    allowed: boolean;
+    reason: string;
+    callingNumber: string | null;
+    retryAt?: string | null;
+  };
 }) {
   const { t } = useTranslation();
   const enumT = useEnumT();
+  const fmt = useFmt();
   return (
     <div
       role="status"
@@ -138,6 +144,9 @@ export function CanCallNotice({
       {result.allowed
         ? t("voice.callWithAi.allowed", { number: result.callingNumber ?? "—" })
         : t("voice.callWithAi.blocked", { reason: enumT("reason", result.reason) })}
+      {!result.allowed && result.retryAt
+        ? ` ${t("voice.callWithAi.retryAt", { time: fmt.dateTime(result.retryAt) })}`
+        : null}
     </div>
   );
 }

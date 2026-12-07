@@ -172,8 +172,35 @@ describe("Call with AI", () => {
       200,
     );
     const call = expectStatus(await owner.post(api("/voice/calls"), { contactId: c.id }), 200);
-    // Only one AI call at a time per contact: never a dialling campaign.
-    expect(errorCode(await owner.post(api("/voice/calls"), { contactId: c.id }))).toBe("CONFLICT");
+    // Only one AI call at a time per contact: never a dialling campaign. The check above the
+    // button says so too, so it never shows "Allowed now" for a call that will be refused.
+    expect(errorCode(await owner.post(api("/voice/calls"), { contactId: c.id }))).toBe(
+      "CALL_IN_PROGRESS",
+    );
+    const live = expectStatus(await owner.get(api(`/voice/contacts/${c.id}/can-call`)), 200);
+    expect(live).toMatchObject({ allowed: false, reason: "CALL_IN_PROGRESS" });
+    const setCall = (data: { status: "FAILED" | "NO_ANSWER"; answeredAt: Date | null }) =>
+      t3.db.withOrg(c3.orgId, (tx) =>
+        tx.call.update({
+          where: { id: call.callId },
+          data: { ...data, createdAt: new Date(), endedAt: new Date() },
+        }),
+      );
+    // A call that failed on our side before the person answered does not block a retry.
+    await setCall({ status: "FAILED", answeredAt: null });
+    const retry = expectStatus(await owner.get(api(`/voice/contacts/${c.id}/can-call`)), 200);
+    expect(retry.allowed).toBe(true);
+    // A call that rang them waits 10 minutes, and the check says until when.
+    await setCall({ status: "NO_ANSWER", answeredAt: null });
+    const soon = expectStatus(await owner.get(api(`/voice/contacts/${c.id}/can-call`)), 200);
+    expect(soon).toMatchObject({ allowed: false, reason: "CALLED_RECENTLY" });
+    expect(new Date(soon.retryAt).getTime()).toBe(Date.now() + 10 * 60_000);
+    expect(errorCode(await owner.post(api("/voice/calls"), { contactId: c.id }))).toBe(
+      "CALLED_RECENTLY",
+    );
+    vi.setSystemTime(new Date(Date.now() + 11 * 60_000));
+    const later = expectStatus(await owner.get(api(`/voice/contacts/${c.id}/can-call`)), 200);
+    expect(later.allowed).toBe(true);
     const events = await t3.db.withOrg(c3.orgId, (tx) =>
       tx.outboxEvent.findMany({ where: { type: "call.requested" } }),
     );

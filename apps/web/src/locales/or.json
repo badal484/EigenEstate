@@ -1629,7 +1629,9 @@
         "STALE": "No longer needed",
         "NO_CALLING_NUMBER": "No calling number set up for this purpose",
         "NUMBER_SERIES_MISMATCH": "The calling number's series does not fit this purpose",
-        "A2P_NOT_DECLARED": "This calling number is not declared for automated (AI) calls"
+        "A2P_NOT_DECLARED": "This calling number is not declared for automated (AI) calls",
+        "CALL_IN_PROGRESS": "An AI call to this person is still going on",
+        "CALLED_RECENTLY": "The AI called this person a few minutes ago"
       },
       "costLine": {
         "BASIC": "Basic price",
@@ -2648,6 +2650,7 @@
       "marketing": "Promotional",
       "allowed": "Allowed now. The AI will call from {{number}}.",
       "blocked": "Not allowed now: {{reason}}.",
+      "retryAt": "You can call again after {{time}}.",
       "checkFailed": "Could not check whether this contact may be called.",
       "button": "Call with AI",
       "started": "The AI is calling now.",

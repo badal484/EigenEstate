@@ -283,6 +283,10 @@ export function resolveVoice(locale: string, saved: string | null | undefined): 
   return voicesForLocale(locale).includes(saved) ? saved : fallback;
 }
 
+/** Minutes between two AI calls to the same person (a call that failed on our side before they
+ * answered does not count). */
+export const CALL_COOLDOWN_MINUTES = 10;
+
 export const SPEECH_WARMTH_VALUES = ["calm", "warm", "energetic"] as const;
 export const VAD_SENSITIVITY_VALUES = ["low", "normal", "high"] as const;
 export const NOISE_PROFILE_VALUES = ["quiet", "phone", "noisy"] as const;
@@ -442,6 +446,8 @@ export const canCallResultSchema = z.object({
   reason: z.string(),
   purpose: z.enum(["SERVICE", "MARKETING"]),
   callingNumber: z.string().nullable(),
+  /** CALLED_RECENTLY: when the next AI call to this person is allowed. */
+  retryAt: z.iso.datetime().nullable().optional(),
 });
 export type CanCallResult = z.infer<typeof canCallResultSchema>;
 

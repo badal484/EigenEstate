@@ -21,10 +21,17 @@ export function CallWithAi({ contactId }: { contactId: string }) {
     queryKey: [...VOICE_KEY, "can-call", contactId, purpose],
     queryFn: () =>
       api.get<CanCallResult>(`/voice/contacts/${contactId}/can-call?purpose=${purpose}`),
+    // Re-check now and then: a call ending or the pause between calls passing unlocks it.
+    refetchInterval: 30_000,
   });
   const call = useAction(async () => {
-    const r = await api.post<{ callId: string }>("/voice/calls", { contactId, purpose });
-    setCallId(r.callId);
+    try {
+      const r = await api.post<{ callId: string }>("/voice/calls", { contactId, purpose });
+      setCallId(r.callId);
+    } finally {
+      // The notice above the button always shows the latest answer.
+      void check.refetch();
+    }
   });
   return (
     <Card title={t("voice.callWithAi.title")}>

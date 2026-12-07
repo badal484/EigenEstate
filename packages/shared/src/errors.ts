@@ -62,6 +62,8 @@ export const ErrorCode = {
   NUMBER_SERIES_MISMATCH: "NUMBER_SERIES_MISMATCH",
   NO_CALLING_NUMBER: "NO_CALLING_NUMBER",
   A2P_NOT_DECLARED: "A2P_NOT_DECLARED",
+  CALL_IN_PROGRESS: "CALL_IN_PROGRESS",
+  CALLED_RECENTLY: "CALLED_RECENTLY",
   VOICE_NOT_CONFIGURED: "VOICE_NOT_CONFIGURED",
   NUMBER_IN_USE: "NUMBER_IN_USE",
   RECORDING_UNAVAILABLE: "RECORDING_UNAVAILABLE",
@@ -158,6 +160,8 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   NUMBER_SERIES_MISMATCH: 409,
   NO_CALLING_NUMBER: 409,
   A2P_NOT_DECLARED: 409,
+  CALL_IN_PROGRESS: 409,
+  CALLED_RECENTLY: 409,
   VOICE_NOT_CONFIGURED: 503,
   NUMBER_IN_USE: 409,
   RECORDING_UNAVAILABLE: 404,
@@ -288,6 +292,9 @@ const en: Messages = {
     "No active calling number is set up for this kind of call. Add one under Phone numbers.",
   A2P_NOT_DECLARED:
     "This calling number is not marked as declared to your telecom provider for automated (AI) calls.",
+  CALL_IN_PROGRESS: "An AI call to this person is still going on. Wait until it ends.",
+  CALLED_RECENTLY:
+    "The AI called this person a few minutes ago. To avoid ringing them again and again, wait 10 minutes between calls.",
   VOICE_NOT_CONFIGURED: "Voice calls are not set up yet (LiveKit is not connected).",
   NUMBER_IN_USE: "This phone number is already in use.",
   RECORDING_UNAVAILABLE:
@@ -391,6 +398,9 @@ const hi: Messages = {
   NO_CALLING_NUMBER: "इस तरह की कॉल के लिए कोई सक्रिय कॉलिंग नंबर नहीं है। फ़ोन नंबर में एक जोड़ें।",
   A2P_NOT_DECLARED:
     "यह कॉलिंग नंबर आपके टेलीकॉम प्रदाता को स्वचालित (AI) कॉल के लिए घोषित के रूप में चिह्नित नहीं है।",
+  CALL_IN_PROGRESS: "इस व्यक्ति को AI की एक कॉल अभी चल रही है। उसके खत्म होने तक रुकिए।",
+  CALLED_RECENTLY:
+    "AI ने कुछ मिनट पहले इस व्यक्ति को कॉल किया था। बार-बार कॉल न हो, इसलिए दो कॉल के बीच 10 मिनट रुकिए।",
   VOICE_NOT_CONFIGURED: "वॉइस कॉल अभी सेट नहीं हैं (LiveKit जुड़ा नहीं है)।",
   NUMBER_IN_USE: "यह फ़ोन नंबर पहले से उपयोग में है।",
   RECORDING_UNAVAILABLE:
