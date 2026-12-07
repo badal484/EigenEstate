@@ -44,11 +44,11 @@ ANSWER_WAIT_S = 70.0
 def prewarm(proc: JobProcess) -> None:
     from livekit.plugins import silero
 
-    # Require 150 ms of speech above 0.6 probability so brief line clicks or echo do not
-    # trigger false turns (where Sarvam STT can hallucinate keyterms like "Baner.").
+    # Keep threshold at 0.45 so quiet mics and 8 kHz phone audio are heard reliably, while
+    # requiring 80 ms of speech to filter brief clicks.
     proc.userdata["vad"] = silero.VAD.load(
-        min_speech_duration=0.15,
-        activation_threshold=0.6,
+        min_speech_duration=0.08,
+        activation_threshold=0.45,
     )
 
 
@@ -252,18 +252,11 @@ async def entrypoint(ctx: JobContext) -> None:
         session_kwargs.update(
             stt=stt,
             vad=ctx.proc.userdata.get("vad"),
-            preemptive_generation=True,
             turn_handling={
                 "turn_detection": turn_detection(),
                 "endpointing": {"mode": "fixed", "min_delay": min_ep, "max_delay": max_ep},
-                # Barge-in: adaptive mode filters backchannels and resumes false stops.
-                "interruption": {
-                    "enabled": True,
-                    "mode": "adaptive",
-                    "min_duration": 0.2,
-                    "resume_false_interruption": True,
-                    "false_interruption_timeout": 1.5,
-                },
+                # Barge-in: the caller can interrupt; the agent stops at once.
+                "interruption": {"enabled": True},
             },
         )
     session: AgentSession = AgentSession(**session_kwargs)
