@@ -2632,11 +2632,13 @@ model Call {
   latencyP50Ms      Int?            @map("latency_p50_ms")
   latencyP95Ms      Int?            @map("latency_p95_ms")
   providerConfig    String?         @map("provider_config")
+  voiceProfileId    String?         @map("voice_profile_id") @db.Uuid
   createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  turns    CallTurn[]
-  toolUses CallToolUse[]
+  turns      CallTurn[]
+  toolUses   CallToolUse[]
+  reviewTags CallReviewTag[]
 
   @@index([organizationId])
   @@index([organizationId, startedAt])
@@ -4372,4 +4374,84 @@ model DashboardDailyStat {
 
   @@index([organizationId, day, metric])
   @@map("dashboard_daily_stats")
+}
+
+/// Blind voice listening test ratings by platform staff.
+model VoiceListeningRating {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  raterUserId String   @map("rater_user_id") @db.Uuid
+  locale      String
+  voiceId     String   @map("voice_id")
+  sampleKey   String   @map("sample_key")
+  pace        Float    @default(1.0)
+  pitch       Float    @default(0.0)
+  naturalness Int
+  clarity     Int
+  warmth      Int
+  trust       Int
+  isFavorite  Boolean  @default(false) @map("is_favorite")
+  notes       String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([locale, voiceId])
+  @@map("voice_listening_ratings")
+}
+
+/// Versioned voice configuration profile per company (rollback + A/B testing).
+model VoiceProfile {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId     String   @map("organization_id") @db.Uuid
+  name               String
+  version            Int      @default(1)
+  isActive           Boolean  @default(false) @map("is_active")
+  voiceByLocale      Json     @default("{}") @map("voice_by_locale")
+  pace               Float    @default(1.0)
+  pitch              Float    @default(0.0)
+  modelConfig        Json     @default("{}") @map("model_config")
+  endpointingConfig  Json     @default("{}") @map("endpointing_config")
+  interruptionConfig Json     @default("{}") @map("interruption_config")
+  promptVersion      String   @default("v3") @map("prompt_version")
+  createdByUserId    String?  @map("created_by_user_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([organizationId, name, version])
+  @@index([organizationId])
+  @@map("voice_profiles")
+}
+
+/// A/B test splitting calls between two VoiceProfiles for a company.
+model VoiceAbTest {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String    @map("organization_id") @db.Uuid
+  name            String
+  profileAId      String    @map("profile_a_id") @db.Uuid
+  profileBId      String    @map("profile_b_id") @db.Uuid
+  splitPctA       Int       @default(50) @map("split_pct_a")
+  status          String    @default("RUNNING")
+  winnerProfileId String?   @map("winner_profile_id") @db.Uuid
+  startedAt       DateTime  @default(now()) @map("started_at") @db.Timestamptz(3)
+  endedAt         DateTime? @map("ended_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@map("voice_ab_tests")
+}
+
+/// Human review tags on calls and turns (feeding tuning rounds).
+model CallReviewTag {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  callId         String   @map("call_id") @db.Uuid
+  turnSeq        Int?     @map("turn_seq")
+  tag            String
+  notes          String?
+  reviewerUserId String?  @map("reviewer_user_id") @db.Uuid
+  voiceProfileId String?  @map("voice_profile_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  call Call @relation(fields: [callId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([callId])
+  @@map("call_review_tags")
 }

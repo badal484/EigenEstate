@@ -29,6 +29,8 @@ const GLOBAL_TABLES = new Set([
   "platform_support_settings",
   // A person's feedback on a help article (organization_id is optional context, staff-read only).
   "help_feedback",
+  // Platform staff blind voice listening test ratings.
+  "voice_listening_ratings",
 ]);
 /** Tables whose rows belong to a company OR to one person (organization_id may be null). */
 const MIXED_TABLES = new Set([
