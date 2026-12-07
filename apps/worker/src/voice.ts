@@ -13,6 +13,7 @@ import {
   voiceAfterCallDue,
   voiceRecordingsDue,
   voiceStaleCalls,
+  voiceUnansweredCalls,
 } from "@eigen/db";
 import { purposeForCall, seriesFits } from "@eigen/shared";
 import type { Logger } from "@eigen/shared/node";
@@ -29,6 +30,11 @@ export interface VoiceWorkerDeps {
 const SYSTEM = { type: "SYSTEM" as const, label: "voice worker" };
 /** A call with no change for this long is over (calls last at most 60 minutes). */
 export const STALE_CALL_MINUTES = 70;
+/**
+ * A call nobody answered: the network stops ringing after 30 seconds (`ringingTimeoutSeconds`),
+ * so one still RINGING after this long ended as no answer, even if that report never came.
+ */
+export const UNANSWERED_CALL_MINUTES = 2;
 
 /** Plivo reports cost in the account's currency (rupees for Indian accounts): "0.12500" → 13 paise. */
 export function rupeesToPaise(value: string | undefined): bigint | null {
@@ -204,6 +210,15 @@ export async function runVoiceTick(
 ): Promise<{ stale: number; afterCall: number; recordingsDeleted: number }> {
   const db: Db = deps.engine.db;
   let stale = 0;
+  for (const r of await voiceUnansweredCalls(db, UNANSWERED_CALL_MINUTES)) {
+    const ended = await db.withOrg(r.organization_id, (tx) =>
+      endCall(tx, r.call_id, "NO_ANSWER", { failureReason: "RING_TIMEOUT", actor: SYSTEM }),
+    );
+    if (ended) {
+      stale += 1;
+      await deps.rooms.closeRoom(ended.roomName).catch(() => undefined);
+    }
+  }
   for (const r of await voiceStaleCalls(db, STALE_CALL_MINUTES)) {
     const ended = await db.withOrg(r.organization_id, async (tx) => {
       const call = await tx.call.findUniqueOrThrow({ where: { id: r.call_id } });

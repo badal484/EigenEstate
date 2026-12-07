@@ -238,6 +238,7 @@ into `main` only when the owner says so.
   - Call with AI explains itself: the check above the button now includes "a call is still going on" and "called a few minutes ago" (with the time the next call is allowed), the button gives those exact reasons instead of a generic conflict, re-checks every 30 s, and a call that failed on our side before the person answered no longer blocks a retry
   - Call with AI also checks the plan and balance first (`checkEntitlement`, read-only): the box shows e.g. "AI calls are not part of the company's plan" instead of "Allowed now", and the button returns CALL_NOT_IN_PLAN
   - Upgrade now, pay the rest (ADR 0067): moving up to a dearer plan (same interval, active account) starts today with one invoice for the price difference for the days left, GST included and due today; AI calls work at once; downgrades still wait for the next invoice
+  - A call nobody answers ends as "no answer" after 2 minutes (`voice_unanswered_calls`, worker tick), even when the phone network or the local simulated network never reports it; before, it showed "still going on" for 70 minutes
 - [x] **Google sign-in only** (branch `phase-google-signin`, ADR 0063)
   - OpenID Connect with PKCE, state and nonce; ID token checked against Google's keys; accounts linked by Google id; FAKE Google page for local work and tests; production refuses the FAKE
   - Passwords, reset links, email confirmation and "change password" removed; two-step login kept; ownership transfer needs a fresh Google sign-in or a two-step code

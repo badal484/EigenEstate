@@ -163,6 +163,12 @@ export function voiceStaleCalls(db: Db, minutes: number, limit = 50) {
     CallRef[]
   >`SELECT organization_id, call_id FROM voice_stale_calls(${minutes}::int, ${limit}::int)`;
 }
+/** Calls still ringing, never answered, started more than this many minutes ago. */
+export function voiceUnansweredCalls(db: Db, minutes: number, limit = 50) {
+  return db.prisma.$queryRaw<
+    CallRef[]
+  >`SELECT organization_id, call_id FROM voice_unanswered_calls(${minutes}::int, ${limit}::int)`;
+}
 /** Recordings past their retention date. */
 export function voiceRecordingsDue(db: Db, limit = 50) {
   return db.prisma.$queryRaw<

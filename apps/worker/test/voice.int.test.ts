@@ -14,6 +14,7 @@ import {
   createVoiceHandlers,
   runVoiceTick,
   STALE_CALL_MINUTES,
+  UNANSWERED_CALL_MINUTES,
   type VoiceWorkerDeps,
 } from "../src/voice.ts";
 import { createAdvisorDeps } from "../src/worker.ts";
@@ -113,6 +114,46 @@ const endedEvents = (id: string) =>
       where: { type: "call.ended", payload: { path: ["callId"], equals: id } },
     }),
   );
+
+/** An outbound AI call still ringing (nobody answered) that started `ago` milliseconds ago. */
+async function callRinging(ago: number) {
+  const started = new Date(Date.now() - ago);
+  return db.withOrg(orgId, (tx) =>
+    tx.call.create({
+      data: {
+        organizationId: orgId,
+        direction: "OUTBOUND",
+        mode: "PHONE",
+        status: "RINGING",
+        fromNumber: "+919000098002",
+        toNumber: "+919000012399",
+        roomName: `call-${randomUUID()}`,
+        providerCallId: `fake-sip-${randomUUID()}`,
+        startedAt: started,
+        createdAt: started,
+        updatedAt: started,
+      },
+    }),
+  );
+}
+
+describe("a call nobody answers", () => {
+  it("ends as no answer after the ringing time, even when the network never reports it", async () => {
+    const old = await callRinging((UNANSWERED_CALL_MINUTES + 1) * MINUTE);
+    const fresh = await callRinging(20_000);
+    await runVoiceTick(deps);
+    const ended = await load(old.id);
+    expect(ended).toMatchObject({ status: "NO_ANSWER", failureReason: "RING_TIMEOUT" });
+    expect(ended.endedAt).not.toBeNull();
+    expect(rooms.closed).toContain(old.roomName);
+    expect(await endedEvents(old.id)).toBe(1);
+    // A call that is still ringing within the time is left alone.
+    expect((await load(fresh.id)).status).toBe("RINGING");
+    // Running again changes nothing.
+    await runVoiceTick(deps);
+    expect(await endedEvents(old.id)).toBe(1);
+  });
+});
 
 describe("a call whose end is never reported", () => {
   it("is finished by the stuck-call sweep, and the after-call summary is written", async () => {
