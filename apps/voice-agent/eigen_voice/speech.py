@@ -176,7 +176,37 @@ DEFAULT_VOICES = {
 }  # fmt: skip
 
 
+#: Plivo Koyal voices (ADR 0069): our name -> (Plivo voice id, the voice's own language). Same
+#: list as KOYAL_VOICES in packages/shared/src/voice-api.ts (a test checks they match).
+KOYAL_MODEL = "koyal-v1"
+KOYAL_VOICES: dict[str, tuple[str, str]] = {
+    "koyal_ritika_hi": ("Hiqcy02wuf8a4sCMcdNO", "hi"),
+    "koyal_meera_hi": ("6uWzc4xFj31t4jNJUaED", "hi"),
+    "koyal_prerna_en": ("3gVUACYdS3ibtu8qPruB", "en-IN"),
+    "koyal_nisha_en": ("H25SvwivznBqsIx1R7hX", "en-IN"),
+    "koyal_sanika_mr": ("KCWPtNGDMOQ5bI9SiaIm", "mr"),
+    "koyal_shravani_mr": ("WqKlYdzJonf6PWElzV6a", "mr"),
+    "koyal_nandhini_ta": ("wDPugzmr5HSlFv9MaXk0", "ta"),
+    "koyal_spoorthi_kn": ("Ba1rbMwhlf3aXyxKB99Q", "kn"),
+    "koyal_bhavana_kn": ("iNhbJlZPe4LFctxRtJPD", "kn"),
+    "koyal_ishani_bn": ("GKrPm1RIxbJRv4yYqAxX", "bn"),
+    "koyal_debasmita_bn": ("cZncSKHriH32h4IKwAF1", "bn"),
+}
+
+
+def is_koyal_voice(voice: str) -> bool:
+    return voice in KOYAL_VOICES
+
+
+def koyal_language(voice: str, locale: str) -> str | None:
+    """The voice's own language when the call is in it; otherwise None (Koyal detects it)."""
+    own = KOYAL_VOICES[voice][1] if voice in KOYAL_VOICES else None
+    return own if own and own.split("-")[0] == locale else None
+
+
 def tts_model_for(voice: str) -> str:
+    if is_koyal_voice(voice):
+        return KOYAL_MODEL
     return TTS_V4 if "_" in voice else TTS_V3
 
 
@@ -185,9 +215,19 @@ def voice_for(locale: str, voices: dict[str, str], default: str = "priya") -> st
     return voices.get(locale) or DEFAULT_VOICES.get(locale) or default
 
 
-def tts_options(locale: str, voices: dict[str, str], speed: float = 1.0) -> dict[str, Any]:
-    """Model, language, voice and pace for Sarvam, always changed together."""
+def uses_koyal(voices: dict[str, str]) -> bool:
+    return any(is_koyal_voice(v) for v in voices.values())
+
+
+def tts_options(
+    locale: str, voices: dict[str, str], speed: float = 1.0, koyal: bool = True
+) -> dict[str, Any]:
+    """Model, language, voice and pace, always changed together (Sarvam's option names; the
+    speech router hands a Koyal voice to Koyal). Without Koyal (no Plivo keys) a Koyal voice is
+    replaced by that language's Sarvam default."""
     speaker = voice_for(locale, voices)
+    if is_koyal_voice(speaker) and not koyal:
+        speaker = DEFAULT_VOICES.get(locale, "priya")
     return {
         "model": tts_model_for(speaker),
         "target_language_code": to_sarvam(locale),

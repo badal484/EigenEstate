@@ -18,6 +18,9 @@ class Settings:
     sarvam_api_key: str
     anthropic_api_key: str
     gemini_api_key: str = ""
+    #: Plivo keys for Koyal text-to-speech (ADR 0069); calls also use them through LiveKit SIP.
+    plivo_auth_id: str = ""
+    plivo_auth_token: str = ""
     #: Seconds before a model request counts as timed out (filler, then one retry).
     model_timeout_s: float = 6.0
 
@@ -39,5 +42,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         sarvam_api_key=e.get("SARVAM_API_KEY", ""),
         anthropic_api_key=e.get("ANTHROPIC_API_KEY", ""),
         gemini_api_key=e.get("GEMINI_API_KEY", ""),
+        plivo_auth_id=e.get("PLIVO_AUTH_ID", ""),
+        plivo_auth_token=e.get("PLIVO_AUTH_TOKEN", ""),
         model_timeout_s=float(e.get("VOICE_MODEL_TIMEOUT_S", "6")),
     )

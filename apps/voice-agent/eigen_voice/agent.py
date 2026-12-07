@@ -20,6 +20,7 @@ from livekit.agents import Agent, AgentSession, FlushSentinel, ModelSettings, ll
 from .apology import apology_frames
 from .brain import CallBrain, Say
 from .gateway import Gateway
+from .koyal import SpeechRouter
 from .recorder import CallRecorder
 from .redaction import looks_like_sensitive_number, redact_live
 from .silence import CallClock, LengthAction, SilenceAction, SilenceTracker
@@ -146,7 +147,11 @@ class CallRuntime:
         with contextlib.suppress(Exception):
             # Model and voice change together: a v4 voice only speaks its own language.
             speech = self.brain.start.speech
-            update(**tts_options(locale, speech.voices, speech.speed))
+            update(
+                **tts_options(
+                    locale, speech.voices, speech.speed, koyal=isinstance(tts, SpeechRouter)
+                )
+            )
 
     def interrupt(self) -> None:
         """Stops the agent's current speech, except the AI disclosure (it is never cut off)."""

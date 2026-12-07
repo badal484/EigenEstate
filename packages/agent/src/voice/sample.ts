@@ -6,9 +6,16 @@
  * Re-check the request shape against docs/setup/sarvam.md before going live.
  */
 
-import { ttsModelForVoice } from "@eigen/shared";
+import {
+  isKoyalVoice,
+  KOYAL_TTS_MODEL,
+  KOYAL_VOICES,
+  koyalLanguage,
+  ttsModelForVoice,
+} from "@eigen/shared";
 
 const SARVAM_TTS_URL = "https://api.sarvam.ai/text-to-speech";
+const PLIVO_API_URL = "https://api.plivo.com";
 
 export const SARVAM_LANGUAGE: Record<string, string> = {
   en: "en-IN",
@@ -51,13 +58,51 @@ export function toneWav(text: string): Buffer {
   return Buffer.concat([header, data]);
 }
 
+/** A WAV header around raw 16-bit mono PCM. */
+export function pcmToWav(pcm: Buffer, rate: number): Buffer {
+  const header = toneWav("").subarray(0, 44);
+  header.writeUInt32LE(36 + pcm.length, 4);
+  header.writeUInt32LE(rate, 24);
+  header.writeUInt32LE(rate * 2, 28);
+  header.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([header, pcm]);
+}
+
 export async function speechSample(input: {
   text: string;
   locale: string;
   voice: string;
   sarvamApiKey: string;
+  /** Plivo keys for Koyal voices (ADR 0069). */
+  plivo?: { authId: string; authToken: string };
   fetchImpl?: typeof fetch;
-}): Promise<{ wav: Buffer; provider: "sarvam" | "fake" }> {
+}): Promise<{ wav: Buffer; provider: "sarvam" | "koyal" | "fake" }> {
+  if (isKoyalVoice(input.voice)) {
+    const plivo = input.plivo;
+    if (!plivo?.authId || !plivo.authToken) return { wav: toneWav(input.text), provider: "fake" };
+    const rate = 24000;
+    const language = koyalLanguage(input.voice, input.locale);
+    const res = await (input.fetchImpl ?? fetch)(
+      `${PLIVO_API_URL}/v1/Account/${encodeURIComponent(plivo.authId)}/TTS/`,
+      {
+        method: "POST",
+        headers: {
+          authorization: `Basic ${Buffer.from(`${plivo.authId}:${plivo.authToken}`).toString("base64")}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          text: input.text.slice(0, 500),
+          model_id: KOYAL_TTS_MODEL,
+          voice_id: KOYAL_VOICES[input.voice]!.id,
+          ...(language ? { language } : {}),
+          output_format: { container: "raw", encoding: "pcm_s16le", sample_rate: rate },
+        }),
+        signal: AbortSignal.timeout(15_000),
+      },
+    );
+    if (!res.ok) throw new Error(`speech sample failed (${res.status})`);
+    return { wav: pcmToWav(Buffer.from(await res.arrayBuffer()), rate), provider: "koyal" };
+  }
   if (!input.sarvamApiKey) return { wav: toneWav(input.text), provider: "fake" };
   const res = await (input.fetchImpl ?? fetch)(SARVAM_TTS_URL, {
     method: "POST",

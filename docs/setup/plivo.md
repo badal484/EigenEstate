@@ -38,3 +38,20 @@ Plivo carries the phone calls between the Indian phone network and LiveKit. Read
 
 Locally never use real Plivo keys: the seed adds **test numbers** (provider FAKE) and nothing
 dials.
+
+## 4. Koyal voices (optional)
+
+Plivo's own text-to-speech, Koyal, can speak calls instead of Sarvam (ADR 0069). It starts
+speaking faster, and its Hindi voices also speak English, so one voice can carry a whole
+Hinglish call. Speech recognition stays on Sarvam.
+
+1. Make sure `PLIVO_AUTH_ID` and `PLIVO_AUTH_TOKEN` are in `.env` (the same keys as for calls)
+   and restart `pnpm dev`.
+2. In **Voice settings**, pick a voice whose name starts with `koyal_` for a language (for
+   example `koyal_ritika_hi` for both English and Hindi) and press **Play sample**.
+3. Languages without a Koyal voice (Telugu, Gujarati, Malayalam, Punjabi, Odia) keep their Sarvam
+   voice; a call switches engine by itself when the language changes.
+
+Without the Plivo keys a Koyal voice falls back to Sarvam on calls and Play sample plays a tone.
+Voices and samples: Plivo console, **Voice Studio**. Price: check **Text to speech** on your
+Plivo plan (listed at ₹0.65 per minute on 7 December 2026).

@@ -22,6 +22,7 @@ from .brain import CallBrain
 from .config import Settings, load_settings
 from .fake_speech import FakeTTS
 from .gateway import GatewayError, HttpGateway, StartInfo
+from .koyal import SAMPLE_RATE, KoyalTTS, SpeechRouter
 from .lifecycle import CallLifecycle, report_end
 from .metadata import MetadataError, parse_call_id
 from .model import (
@@ -32,7 +33,7 @@ from .model import (
     gateway_only_llm,
 )
 from .recorder import CallRecorder
-from .speech import STT_MODEL, stt_keyterms, tts_options
+from .speech import STT_MODEL, is_koyal_voice, stt_keyterms, tts_options, uses_koyal
 from .transfer import LiveKitTransferer
 
 log = logging.getLogger("eigen_voice")
@@ -118,11 +119,26 @@ def build_speech(start: StartInfo, settings: Settings) -> tuple[Any, Any, bool]:
         api_key=settings.sarvam_api_key,
         keyterms=stt_keyterms(start.pronunciations),
     )
-    tts = sarvam.TTS(
-        **tts_options(start.locale, start.speech.voices, start.speech.speed),
-        api_key=settings.sarvam_api_key,
+    koyal = uses_koyal(start.speech.voices) and bool(
+        settings.plivo_auth_id and settings.plivo_auth_token
     )
-    return stt, tts, False
+    if uses_koyal(start.speech.voices) and not koyal:
+        log.warning("a Koyal voice is chosen but PLIVO_AUTH_ID/TOKEN are not set; using Sarvam")
+    first = tts_options(start.locale, start.speech.voices, start.speech.speed, koyal=koyal)
+    sarvam_first = tts_options(start.locale, start.speech.voices, start.speech.speed, koyal=False)
+    # One sample rate for both engines, so the router can switch between them mid-call.
+    sarvam_tts = sarvam.TTS(
+        **sarvam_first, api_key=settings.sarvam_api_key, speech_sample_rate=SAMPLE_RATE
+    )
+    if not koyal:
+        return stt, sarvam_tts, False
+    koyal_tts = KoyalTTS(
+        auth_id=settings.plivo_auth_id,
+        auth_token=settings.plivo_auth_token,
+        voice=next(v for v in start.speech.voices.values() if is_koyal_voice(v)),
+        locale=start.locale,
+    )
+    return stt, SpeechRouter(sarvam=sarvam_tts, koyal=koyal_tts, initial=first), False
 
 
 @server.rtc_session(agent_name=load_settings().agent_name)

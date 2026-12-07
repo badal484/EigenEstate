@@ -134,7 +134,7 @@ export const voiceManageRoutes =
         schema: {
           tags,
           summary:
-            "Play sample: the opening line in one language and voice (Sarvam when a key is set, otherwise a placeholder tone)",
+            "Play sample: the opening line in one language and voice (Sarvam or Plivo Koyal when keys are set, otherwise a placeholder tone)",
           querystring: z.object({
             locale: z.enum(LOCALE_CODES),
             voice: z.string().trim().min(1).max(60),
@@ -154,6 +154,7 @@ export const voiceManageRoutes =
             locale: req.query.locale,
             voice: resolveVoice(req.query.locale, req.query.voice),
             sarvamApiKey: env.SARVAM_API_KEY ?? "",
+            plivo: { authId: env.PLIVO_AUTH_ID ?? "", authToken: env.PLIVO_AUTH_TOKEN ?? "" },
           });
           return reply
             .header("content-type", "audio/wav")

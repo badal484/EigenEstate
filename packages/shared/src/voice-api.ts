@@ -274,12 +274,64 @@ const LEGACY_DEFAULT_VOICES: Record<string, string> = {
 
 /** v4 voice names always contain "_" (<name>_<language>_<style>); v3 names never do. */
 export function ttsModelForVoice(voice: string): string {
+  if (isKoyalVoice(voice)) return KOYAL_TTS_MODEL;
   return voice.includes("_") ? SARVAM_TTS_V4 : SARVAM_TTS_V3;
 }
 
-/** The voices offered for one language: its v4 voices, then every v3 voice. */
+/**
+ * Plivo Koyal voices (ADR 0069), named `koyal_<name>_<language>`: the name decides the engine,
+ * just as it decides the Sarvam model. Each maps to Plivo's voice id and the voice's own
+ * language. Hindi voices also speak English (sent without a language: Koyal detects it), so one
+ * voice can carry a whole Hinglish call. Female voices only (our call lines use the female form);
+ * Koyal has none for Telugu or Gujarati, and nothing for Malayalam, Punjabi or Odia.
+ * Ids from GET /v1/Account/{id}/TTS/Voices/ (checked 7 December 2026); the voice agent keeps the
+ * same list in apps/voice-agent/eigen_voice/speech.py (a test checks they match).
+ */
+export const KOYAL_TTS_MODEL = "koyal-v1";
+export const KOYAL_VOICES: Record<string, { id: string; language: string }> = {
+  koyal_ritika_hi: { id: "Hiqcy02wuf8a4sCMcdNO", language: "hi" },
+  koyal_meera_hi: { id: "6uWzc4xFj31t4jNJUaED", language: "hi" },
+  koyal_prerna_en: { id: "3gVUACYdS3ibtu8qPruB", language: "en-IN" },
+  koyal_nisha_en: { id: "H25SvwivznBqsIx1R7hX", language: "en-IN" },
+  koyal_sanika_mr: { id: "KCWPtNGDMOQ5bI9SiaIm", language: "mr" },
+  koyal_shravani_mr: { id: "WqKlYdzJonf6PWElzV6a", language: "mr" },
+  koyal_nandhini_ta: { id: "wDPugzmr5HSlFv9MaXk0", language: "ta" },
+  koyal_spoorthi_kn: { id: "Ba1rbMwhlf3aXyxKB99Q", language: "kn" },
+  koyal_bhavana_kn: { id: "iNhbJlZPe4LFctxRtJPD", language: "kn" },
+  koyal_ishani_bn: { id: "GKrPm1RIxbJRv4yYqAxX", language: "bn" },
+  koyal_debasmita_bn: { id: "cZncSKHriH32h4IKwAF1", language: "bn" },
+};
+/** The Koyal voices offered per language (Hindi voices for English too: they speak both). */
+export const KOYAL_VOICES_BY_LOCALE: Partial<Record<string, readonly string[]>> = {
+  en: ["koyal_ritika_hi", "koyal_meera_hi", "koyal_prerna_en", "koyal_nisha_en"],
+  hi: ["koyal_ritika_hi", "koyal_meera_hi"],
+  mr: ["koyal_sanika_mr", "koyal_shravani_mr"],
+  ta: ["koyal_nandhini_ta"],
+  kn: ["koyal_spoorthi_kn", "koyal_bhavana_kn"],
+  bn: ["koyal_ishani_bn", "koyal_debasmita_bn"],
+};
+
+export function isKoyalVoice(voice: string): boolean {
+  return Object.hasOwn(KOYAL_VOICES, voice);
+}
+
+/**
+ * The language to send to Koyal for a call language: the voice's own language when the call is
+ * in it, otherwise none (Koyal detects it, for example English with a Hindi voice).
+ */
+export function koyalLanguage(voice: string, locale: string): string | undefined {
+  const own = KOYAL_VOICES[voice]?.language;
+  if (!own) return undefined;
+  return own.split("-")[0] === locale ? own : undefined;
+}
+
+/** The voices offered for one language: Sarvam v4, then Plivo Koyal, then every Sarvam v3. */
 export function voicesForLocale(locale: string): string[] {
-  return [...(SARVAM_V4_VOICES[locale] ?? []), ...SARVAM_VOICES];
+  return [
+    ...(SARVAM_V4_VOICES[locale] ?? []),
+    ...(KOYAL_VOICES_BY_LOCALE[locale] ?? []),
+    ...SARVAM_VOICES,
+  ];
 }
 
 /** The voice to speak a language with: the saved one when it fits, otherwise the default. */

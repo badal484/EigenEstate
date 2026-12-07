@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_VOICES,
   guessSeries,
+  KOYAL_VOICES,
+  KOYAL_VOICES_BY_LOCALE,
+  koyalLanguage,
   LOCALE_CODES,
   phoneNumberBodySchema,
   purposeForCall,
@@ -81,5 +84,24 @@ describe("speech voices (ADR 0066)", () => {
     expect(resolveVoice("hi", "kavya_hi_conversational")).toBe("kavya_hi_conversational");
     expect(resolveVoice("ta", "ritu_hi_customer_warm")).toBe("kavitha");
     expect(resolveVoice("en", "nobody")).toBe("roopa_en_conversational");
+  });
+
+  it("offers Plivo Koyal voices; the name decides the engine (ADR 0069)", () => {
+    expect(ttsModelForVoice("koyal_ritika_hi")).toBe("koyal-v1");
+    // A Hindi Koyal voice is offered for English too (it speaks both) and kept when picked.
+    expect(voicesForLocale("en")).toContain("koyal_ritika_hi");
+    expect(resolveVoice("en", "koyal_ritika_hi")).toBe("koyal_ritika_hi");
+    expect(resolveVoice("hi", "koyal_meera_hi")).toBe("koyal_meera_hi");
+    // ...but never for a language it cannot speak.
+    expect(resolveVoice("ta", "koyal_ritika_hi")).toBe(DEFAULT_VOICES.ta);
+    // Every offered Koyal voice exists, and languages without one offer none.
+    for (const names of Object.values(KOYAL_VOICES_BY_LOCALE))
+      for (const n of names ?? []) expect(KOYAL_VOICES[n], n).toBeTruthy();
+    for (const l of ["te", "gu", "ml", "pa", "or"])
+      expect(KOYAL_VOICES_BY_LOCALE[l]).toBeUndefined();
+    // The language is sent only when the call is in the voice's own language.
+    expect(koyalLanguage("koyal_ritika_hi", "hi")).toBe("hi");
+    expect(koyalLanguage("koyal_ritika_hi", "en")).toBeUndefined();
+    expect(koyalLanguage("koyal_prerna_en", "en")).toBe("en-IN");
   });
 });
