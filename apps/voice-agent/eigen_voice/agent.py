@@ -416,6 +416,16 @@ class AdvisorAgent(Agent):
         stt_ms = (
             int(metrics["transcription_delay"] * 1000) if "transcription_delay" in metrics else None
         )
+        eou_ms = (
+            int(metrics["end_of_utterance_delay"] * 1000)
+            if "end_of_utterance_delay" in metrics
+            else None
+        )
+        turn_dec_ms = (
+            int(metrics["on_user_turn_completed_delay"] * 1000)
+            if "on_user_turn_completed_delay" in metrics
+            else None
+        )
         # "Caller stops talking" on our clock (the metrics give unix time).
         stopped = metrics.get("stopped_speaking_at")
         turn_started = (
@@ -423,7 +433,12 @@ class AdvisorAgent(Agent):
         )
         locale = rt.last_stt_language
         says = rt.brain.turn(
-            text, stt_final_ms=stt_ms, stt_locale=locale, turn_started=turn_started
+            text,
+            end_of_speech_ms=eou_ms,
+            turn_decision_ms=turn_dec_ms,
+            stt_final_ms=stt_ms,
+            stt_locale=locale,
+            turn_started=turn_started,
         )
         # Every sentence is checked by the gateway before it comes out of the brain.
         async for chunk in flow_to_speech(says, rt.stop_recording_if_objected):

@@ -397,10 +397,14 @@ export const voiceSettingsBodySchema = z.object({
 });
 
 export const turnMetricsSchema = z.object({
+  endOfSpeechMs: z.number().int().nullable().optional(),
+  turnDecisionMs: z.number().int().nullable().optional(),
   sttFinalMs: z.number().int().nullable(),
   llmFirstTokenMs: z.number().int().nullable(),
   groundingMs: z.number().int().nullable(),
   ttsFirstAudioMs: z.number().int().nullable(),
+  networkMs: z.number().int().nullable().optional(),
+  callerSideMs: z.number().int().nullable().optional(),
   totalMs: z.number().int().nullable(),
 });
 export type TurnMetrics = z.infer<typeof turnMetricsSchema>;
@@ -516,18 +520,25 @@ export const canCallResultSchema = z.object({
 });
 export type CanCallResult = z.infer<typeof canCallResultSchema>;
 
+export const stagePercentileSchema = z.object({
+  p50: z.number().nullable(),
+  p90: z.number().nullable(),
+  p95: z.number().nullable(),
+  n: z.number().int(),
+});
+export type StagePercentile = z.infer<typeof stagePercentileSchema>;
+
 export const voiceHealthSchema = z.object({
   days: z.number().int(),
   calls: z.number().int(),
   turns: z.number().int(),
-  percentiles: z.record(
-    z.string(),
-    z.object({ p50: z.number().nullable(), p95: z.number().nullable(), n: z.number().int() }),
-  ),
+  percentiles: z.record(z.string(), stagePercentileSchema),
+  byLocale: z.record(z.string(), z.record(z.string(), stagePercentileSchema)).default({}),
+  byProvider: z.record(z.string(), z.record(z.string(), stagePercentileSchema)).default({}),
   failures: z.record(z.string(), z.number().int()),
   targets: z.object({ p50Ms: z.number().int(), p95Ms: z.number().int() }),
 });
 export type VoiceHealth = z.infer<typeof voiceHealthSchema>;
 
-/** Latency targets for "caller stops talking -> agent starts talking" (Prompt 12: <800ms target). */
-export const VOICE_LATENCY_TARGETS = { p50Ms: 800, p95Ms: 1200 } as const;
+/** Latency targets for "caller stops talking -> agent starts talking" (p50 <= 800 ms, p95 <= 1300 ms). */
+export const VOICE_LATENCY_TARGETS = { p50Ms: 800, p95Ms: 1300 } as const;

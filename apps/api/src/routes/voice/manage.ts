@@ -572,10 +572,14 @@ export const voiceManageRoutes =
           metrics:
             t.speaker === "AGENT"
               ? {
+                  endOfSpeechMs: t.endOfSpeechMs,
+                  turnDecisionMs: t.turnDecisionMs,
                   sttFinalMs: t.sttFinalMs,
                   llmFirstTokenMs: t.llmFirstTokenMs,
                   groundingMs: t.groundingMs,
                   ttsFirstAudioMs: t.ttsFirstAudioMs,
+                  networkMs: t.networkMs,
+                  callerSideMs: t.callerSideMs,
                   totalMs: t.totalMs,
                 }
               : null,
@@ -1074,36 +1078,72 @@ export const voiceManageRoutes =
         return db.withMember(m, async (tx) => {
           const calls = await tx.call.findMany({
             where: { createdAt: { gte: since }, ...testFilter },
-            select: { id: true, failureReason: true, status: true },
+            select: { id: true, failureReason: true, status: true, providerConfig: true },
           });
           const ids = calls.map((c) => c.id);
+          const providerByCall = new Map(
+            calls.map((c) => [c.id, c.providerConfig ?? "default"]),
+          );
           const turns = await tx.callTurn.findMany({
             where: { callId: { in: ids }, speaker: "AGENT" },
             select: {
+              callId: true,
+              locale: true,
+              endOfSpeechMs: true,
+              turnDecisionMs: true,
               sttFinalMs: true,
               llmFirstTokenMs: true,
               groundingMs: true,
               ttsFirstAudioMs: true,
+              networkMs: true,
               totalMs: true,
               grounding: true,
             },
           });
-          const percentiles: Record<string, { p50: number | null; p95: number | null; n: number }> =
-            {};
-          for (const k of [
+          const stageKeys = [
+            "endOfSpeechMs",
+            "turnDecisionMs",
             "sttFinalMs",
             "llmFirstTokenMs",
             "groundingMs",
             "ttsFirstAudioMs",
+            "networkMs",
             "totalMs",
-          ] as const) {
-            const values = turns.map((t) => t[k]).filter((v): v is number => v !== null);
-            percentiles[k] = {
-              p50: percentile(values, 50),
-              p95: percentile(values, 95),
-              n: values.length,
-            };
+          ] as const;
+          const summarizeStages = (rows: typeof turns) => {
+            const out: Record<
+              string,
+              { p50: number | null; p90: number | null; p95: number | null; n: number }
+            > = {};
+            for (const k of stageKeys) {
+              const values = rows.map((t) => t[k]).filter((v): v is number => v !== null);
+              out[k] = {
+                p50: percentile(values, 50),
+                p90: percentile(values, 90),
+                p95: percentile(values, 95),
+                n: values.length,
+              };
+            }
+            return out;
+          };
+          const percentiles = summarizeStages(turns);
+          const byLocaleGroups = new Map<string, typeof turns>();
+          const byProviderGroups = new Map<string, typeof turns>();
+          for (const t of turns) {
+            const loc = t.locale ?? "unknown";
+            const locList = byLocaleGroups.get(loc) ?? [];
+            locList.push(t);
+            byLocaleGroups.set(loc, locList);
+
+            const prov = providerByCall.get(t.callId) ?? "default";
+            const provList = byProviderGroups.get(prov) ?? [];
+            provList.push(t);
+            byProviderGroups.set(prov, provList);
           }
+          const byLocale: Record<string, ReturnType<typeof summarizeStages>> = {};
+          for (const [loc, rows] of byLocaleGroups) byLocale[loc] = summarizeStages(rows);
+          const byProvider: Record<string, ReturnType<typeof summarizeStages>> = {};
+          for (const [prov, rows] of byProviderGroups) byProvider[prov] = summarizeStages(rows);
           const failures: Record<string, number> = {};
           for (const c of calls) {
             if (c.failureReason) failures[c.failureReason] = (failures[c.failureReason] ?? 0) + 1;
@@ -1116,6 +1156,8 @@ export const voiceManageRoutes =
             calls: calls.length,
             turns: turns.length,
             percentiles,
+            byLocale,
+            byProvider,
             failures,
             targets: { p50Ms: VOICE_LATENCY_TARGETS.p50Ms, p95Ms: VOICE_LATENCY_TARGETS.p95Ms },
           };

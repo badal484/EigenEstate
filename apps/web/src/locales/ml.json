@@ -1882,7 +1882,10 @@
         "llmFirstTokenMs": "AI first words",
         "groundingMs": "Fact check",
         "ttsFirstAudioMs": "First audio",
-        "totalMs": "Total (caller stops → advisor speaks)"
+        "totalMs": "Total (caller stops → advisor speaks)",
+        "endOfSpeechMs": "End-of-speech detection",
+        "turnDecisionMs": "Turn decision",
+        "networkMs": "Network"
       },
       "voiceFailure": {
         "STT_FAILED": "Speech recognition failed",
@@ -2647,7 +2650,10 @@
       "overTarget": "Over target",
       "onTarget": "On target",
       "failures": "Failures",
-      "noFailures": "No failures in this period."
+      "noFailures": "No failures in this period.",
+      "p90": "p90",
+      "byLocale": "By language",
+      "byProvider": "By provider configuration"
     },
     "callWithAi": {
       "title": "Call with AI",

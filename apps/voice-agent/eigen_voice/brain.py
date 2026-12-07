@@ -197,9 +197,18 @@ class CallBrain:
             self._usage = None
         if self._first_meta is None:
             self._first_meta = {"approved_at": self.clock()}
-            kw.setdefault("metrics", Metrics(sttFinalMs=self._stt_ms))
+            kw.setdefault(
+                "metrics",
+                Metrics(
+                    endOfSpeechMs=self._eos_ms,
+                    turnDecisionMs=self._turn_decision_ms,
+                    sttFinalMs=self._stt_ms,
+                ),
+            )
         await self._line(text, **kw)
 
+    _eos_ms: int | None = None
+    _turn_decision_ms: int | None = None
     _stt_ms: int | None = None
     _usage: Usage | None = None
 
@@ -222,12 +231,16 @@ class CallBrain:
         self,
         text: str,
         *,
+        end_of_speech_ms: int | None = None,
+        turn_decision_ms: int | None = None,
         stt_final_ms: int | None = None,
         stt_locale: str | None = None,
         turn_started: float | None = None,
     ) -> AsyncIterator[Say]:
         """One caller line, start to finish. Yields what to speak, already checked."""
         self._begin_turn(turn_started)
+        self._eos_ms = end_of_speech_ms
+        self._turn_decision_ms = turn_decision_ms
         self._stt_ms = stt_final_ms
         try:
             async for say in self._turn(text, stt_final_ms, stt_locale):
@@ -465,6 +478,8 @@ class CallBrain:
         self.report.grounding = grounding
         is_first = self._first_meta is None
         metrics = Metrics(
+            endOfSpeechMs=self._eos_ms if is_first else None,
+            turnDecisionMs=self._turn_decision_ms if is_first else None,
             sttFinalMs=self._stt_ms if is_first else None,
             llmFirstTokenMs=first_token_ms,
             groundingMs=int(round(report.ms)),

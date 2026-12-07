@@ -75,10 +75,14 @@ const ACTOR = { type: "AI_ADVISOR" as const, label: "AI advisor (voice)" };
 const SYSTEM_ACTOR = { type: "SYSTEM" as const, label: "voice gateway" };
 
 const metricsSchema = z.object({
+  endOfSpeechMs: z.number().int().min(0).max(600_000).nullable().default(null),
+  turnDecisionMs: z.number().int().min(0).max(600_000).nullable().default(null),
   sttFinalMs: z.number().int().min(0).max(600_000).nullable().default(null),
   llmFirstTokenMs: z.number().int().min(0).max(600_000).nullable().default(null),
   groundingMs: z.number().int().min(0).max(600_000).nullable().default(null),
   ttsFirstAudioMs: z.number().int().min(0).max(600_000).nullable().default(null),
+  networkMs: z.number().int().min(0).max(600_000).nullable().default(null),
+  callerSideMs: z.number().int().min(0).max(600_000).nullable().default(null),
   totalMs: z.number().int().min(0).max(600_000).nullable().default(null),
 });
 
@@ -260,11 +264,19 @@ export const voiceInternalRoutes =
               ? `${withoutLastQuestion(baseOpening)} ${firstName}, calling about ${lookingFor} — still looking?`
               : `${withoutLastQuestion(baseOpening)} ${firstName}, still looking for ${lookingFor}?`;
       }
+      const chosenVoices = Object.values((voice.voices ?? {}) as Record<string, string>);
+      const ttsLabel = chosenVoices.some((v) => v.startsWith("koyal_"))
+        ? "koyal"
+        : chosenVoices.some((v) => v.includes("_"))
+          ? "sarvam-v4"
+          : "sarvam-v3";
+      const providerConfig = `${speechProvider}/${ttsLabel}/${ctx.advisor.model.name}`;
       await tx.call.update({
         where: { id: call.id },
         data: {
           playbookGoal: briefing.playbookGoal,
           playbookStage: "opening",
+          providerConfig,
           briefing: briefing as unknown as Prisma.InputJsonValue,
         },
       });
@@ -942,10 +954,14 @@ export const voiceInternalRoutes =
             misses: z.array(z.string().max(200)).max(20).default([]),
             interrupted: z.boolean().default(false),
             metrics: metricsSchema.default({
+              endOfSpeechMs: null,
+              turnDecisionMs: null,
               sttFinalMs: null,
               llmFirstTokenMs: null,
               groundingMs: null,
               ttsFirstAudioMs: null,
+              networkMs: null,
+              callerSideMs: null,
               totalMs: null,
             }),
             usage: z
@@ -982,9 +998,13 @@ export const voiceInternalRoutes =
             speaker: b.speaker,
             text: redactAgentLine(b.text) + (b.interrupted ? " …" : ""),
             locale: b.locale,
+            endOfSpeechMs: b.metrics.endOfSpeechMs,
+            turnDecisionMs: b.metrics.turnDecisionMs,
             llmFirstTokenMs: b.metrics.llmFirstTokenMs,
             groundingMs: b.metrics.groundingMs,
             ttsFirstAudioMs: b.metrics.ttsFirstAudioMs,
+            networkMs: b.metrics.networkMs,
+            callerSideMs: b.metrics.callerSideMs,
             totalMs: b.metrics.totalMs,
             sttFinalMs: b.metrics.sttFinalMs,
             grounding: b.speaker === "AGENT" ? b.grounding : null,

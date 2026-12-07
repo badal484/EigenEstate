@@ -1,0 +1,81 @@
+{
+  "keys": {
+    "sarvam": true,
+    "gemini": true,
+    "anthropic": false,
+    "plivo": true
+  },
+  "measurements": {
+    "gemini": {
+      "model": "gemini-2.5-flash-lite",
+      "runs": 5,
+      "ttft_p50_ms": 1032.2,
+      "ttft_p90_ms": 1436.1,
+      "ttft_p95_ms": 1436.1,
+      "total_p50_ms": 1181.8
+    },
+    "sarvam_tts_v4": {
+      "provider": "sarvam/bulbul:v4-flash/roopa_en_conversational",
+      "runs": 3,
+      "p50_ms": 598.3,
+      "p90_ms": 895.2,
+      "p95_ms": 895.2
+    },
+    "sarvam_tts_v3": {
+      "provider": "sarvam/bulbul:v3/shubh",
+      "runs": 3,
+      "p50_ms": 841.7,
+      "p90_ms": 1083.6,
+      "p95_ms": 1083.6
+    },
+    "sarvam_stt_v4": {
+      "model": "saaras:v4",
+      "mode": "codemix",
+      "clean_16k": {
+        "ms": 376.5,
+        "transcript": "Would Saturday morning at eleven work for a visit?",
+        "language": "en-IN"
+      },
+      "phone_8k_snr10": {
+        "ms": 259.0,
+        "transcript": "Would Saturday morning at eleven work for a visit?",
+        "language": "en-IN"
+      }
+    },
+    "sarvam_stt_v3_codemix": {
+      "model": "saaras:v3",
+      "mode": "codemix",
+      "clean_16k": {
+        "ms": 746.9,
+        "transcript": "Would Saturday morning at 11 work for a visit?",
+        "language": "en-IN"
+      },
+      "phone_8k_snr10": {
+        "ms": 178.1,
+        "transcript": "Would Saturday morning at eleven work for a visit?",
+        "language": "en-IN"
+      }
+    },
+    "sarvam_stt_v3_transcribe": {
+      "model": "saaras:v3",
+      "mode": "transcribe",
+      "clean_16k": {
+        "ms": 403.5,
+        "transcript": "Would Saturday morning at 11 work for a visit?",
+        "language": "en-IN"
+      },
+      "phone_8k_snr10": {
+        "ms": 1272.4,
+        "transcript": "Would Saturday morning at eleven work for a visit?",
+        "language": "en-IN"
+      }
+    },
+    "koyal_tts": {
+      "provider": "koyal/koyal_ritika_hi",
+      "runs": 3,
+      "ttfa_p50_ms": 324.2,
+      "ttfa_p90_ms": 401.9,
+      "ttfa_p95_ms": 401.9
+    }
+  }
+}

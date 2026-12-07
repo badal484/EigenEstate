@@ -9,10 +9,13 @@ export const VOICE_KEY = ["voice"] as const;
 
 /** The speed steps measured on every turn, in pipeline order. */
 export const METRIC_KEYS = [
+  "endOfSpeechMs",
+  "turnDecisionMs",
   "sttFinalMs",
   "llmFirstTokenMs",
   "groundingMs",
   "ttsFirstAudioMs",
+  "networkMs",
   "totalMs",
 ] as const;
 export type MetricKey = (typeof METRIC_KEYS)[number];

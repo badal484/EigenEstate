@@ -2631,6 +2631,7 @@ model Call {
   needsCoaching     Boolean         @default(false) @map("needs_coaching")
   latencyP50Ms      Int?            @map("latency_p50_ms")
   latencyP95Ms      Int?            @map("latency_p95_ms")
+  providerConfig    String?         @map("provider_config")
   createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -2655,10 +2656,14 @@ model CallTurn {
   locale          String?
   /// Milliseconds from the start of the call.
   atMs            Int         @map("at_ms")
+  endOfSpeechMs   Int?        @map("end_of_speech_ms")
+  turnDecisionMs  Int?        @map("turn_decision_ms")
   sttFinalMs      Int?        @map("stt_final_ms")
   llmFirstTokenMs Int?        @map("llm_first_token_ms")
   groundingMs     Int?        @map("grounding_ms")
   ttsFirstAudioMs Int?        @map("tts_first_audio_ms")
+  networkMs       Int?        @map("network_ms")
+  callerSideMs    Int?        @map("caller_side_ms")
   totalMs         Int?        @map("total_ms")
   playbookStage   String?     @map("playbook_stage")
   bargeIn         Boolean     @default(false) @map("barge_in")

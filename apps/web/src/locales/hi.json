@@ -1882,7 +1882,10 @@
         "llmFirstTokenMs": "AI के पहले शब्द",
         "groundingMs": "तथ्य जाँच",
         "ttsFirstAudioMs": "पहली आवाज़",
-        "totalMs": "कुल (कॉलर चुप → सलाहकार बोले)"
+        "totalMs": "कुल (कॉलर चुप → सलाहकार बोले)",
+        "endOfSpeechMs": "बोलना रुकने की पहचान",
+        "turnDecisionMs": "बारी का निर्णय",
+        "networkMs": "नेटवर्क"
       },
       "voiceFailure": {
         "STT_FAILED": "आवाज़ पहचान विफल",
@@ -2647,7 +2650,10 @@
       "overTarget": "लक्ष्य से ज़्यादा",
       "onTarget": "लक्ष्य के भीतर",
       "failures": "विफलताएँ",
-      "noFailures": "इस अवधि में कोई विफलता नहीं।"
+      "noFailures": "इस अवधि में कोई विफलता नहीं।",
+      "p90": "मध्यम-धीमा (p90)",
+      "byLocale": "भाषा के अनुसार",
+      "byProvider": "प्रोवाइडर सेटिंग के अनुसार"
     },
     "callWithAi": {
       "title": "AI से कॉल करें",

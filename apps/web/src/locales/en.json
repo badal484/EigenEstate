@@ -1878,10 +1878,13 @@
         "DELETED": "Deleted after the retention period"
       },
       "voiceMetric": {
+        "endOfSpeechMs": "End-of-speech detection",
+        "turnDecisionMs": "Turn decision",
         "sttFinalMs": "Speech to text",
         "llmFirstTokenMs": "AI first words",
         "groundingMs": "Fact check",
         "ttsFirstAudioMs": "First audio",
+        "networkMs": "Network",
         "totalMs": "Total (caller stops → advisor speaks)"
       },
       "voiceFailure": {
@@ -2642,7 +2645,10 @@
       "target": "Target from the moment the caller stops talking until the advisor starts: half the replies under {{p50}}, 95 out of 100 under {{p95}}. {{calls}} calls, {{turns}} replies.",
       "step": "Step",
       "p50": "Typical (p50)",
+      "p90": "p90",
       "p95": "Slow (p95)",
+      "byLocale": "By language",
+      "byProvider": "By provider configuration",
       "samples": "Replies measured",
       "overTarget": "Over target",
       "onTarget": "On target",

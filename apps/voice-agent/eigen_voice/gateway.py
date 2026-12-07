@@ -132,10 +132,14 @@ class TransferPlan(BaseModel):
 
 
 class Metrics(BaseModel):
+    endOfSpeechMs: int | None = None
+    turnDecisionMs: int | None = None
     sttFinalMs: int | None = None
     llmFirstTokenMs: int | None = None
     groundingMs: int | None = None
     ttsFirstAudioMs: int | None = None
+    networkMs: int | None = None
+    callerSideMs: int | None = None
     totalMs: int | None = None
 
 
