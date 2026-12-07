@@ -20,6 +20,9 @@ export interface CallBriefing {
   knownRequirements: Array<{
     text: string;
     source: string;
+    /** For the spoken opening ("a 2 BHK in Baner"): size and localities only. */
+    bhk?: string;
+    localities?: string[];
   }>;
   openDeals: Array<{ id: string; title: string; stage: string }>;
   upcomingVisits: Array<{ id: string; project: string; scheduledAt: string }>;
@@ -45,6 +48,15 @@ export interface CallBriefing {
     nextPayment: { title: string; dueDate: string; amountMinor: string | null } | null;
   };
 }
+
+/** What each enquiry purpose means, in plain words for the model. */
+const PURPOSE_WORDS: Record<string, string> = {
+  BUY_SELF_USE: "to buy and live in",
+  BUY_INVESTMENT: "to buy as an investment",
+  RENT: "to rent",
+  SELL: "to sell",
+  LET_OUT: "to let out",
+};
 
 function titleText(title: unknown, locale: string): string {
   if (typeof title === "string") return title;
@@ -218,15 +230,25 @@ export async function buildCallBriefing(
       }
     }
     if (latestEnq.purpose) {
-      parts.push(`(${latestEnq.purpose.toLowerCase()})`);
+      // Plain words, never the stored code (the model would read "buy_self_use" aloud).
+      parts.push(PURPOSE_WORDS[latestEnq.purpose] ?? "");
       doNotAskAgain.push("purpose");
     }
     if (typeof reqObj.timeline === "string" && reqObj.timeline) {
       parts.push(`timeline: ${reqObj.timeline}`);
       doNotAskAgain.push("timeline");
     }
-    if (parts.length) {
-      knownRequirements.push({ text: parts.join(" "), source: latestEnq.source });
+    if (parts.filter(Boolean).length) {
+      knownRequirements.push({
+        text: parts.filter(Boolean).join(" "),
+        source: latestEnq.source,
+        ...(typeof reqObj.bhk === "number" || typeof reqObj.bhk === "string"
+          ? { bhk: String(reqObj.bhk) }
+          : {}),
+        ...(Array.isArray(reqObj.localities)
+          ? { localities: reqObj.localities.filter((l): l is string => typeof l === "string") }
+          : {}),
+      });
     }
   }
 

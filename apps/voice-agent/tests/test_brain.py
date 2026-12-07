@@ -305,3 +305,31 @@ async def test_voicemail_hangs_up_without_leaving_a_message() -> None:
     assert (pending.status, pending.reason) == ("NO_ANSWER", "VOICEMAIL")
     assert not gw.model_requests
     assert gw.lines == []
+
+
+class _RepeatingModel:
+    """After a lookup, the model starts again with the sentence it said before the lookup."""
+
+    def __init__(self) -> None:
+        self.rounds = 0
+
+    async def stream(self, system: object, messages: object, tools: object, max_tokens: int):  # type: ignore[no-untyped-def]
+        from eigen_voice.model import Finished, TextDelta, ToolCall
+
+        self.rounds += 1
+        if self.rounds == 1:
+            yield TextDelta("Riverside Greens, achha! ")
+            yield ToolCall(id="t1", name="search_properties", input={"query": "Riverside Greens"})
+        else:
+            yield TextDelta("Riverside Greens, achha! It is ready to move in. Want the brochure?")
+        yield Finished(model="fake", input_tokens=1, output_tokens=1)
+
+
+async def test_a_sentence_said_before_a_lookup_is_not_said_again() -> None:
+    gw = FakeGateway()
+    brain = CallBrain(start_info(), gw, _RepeatingModel(), model_timeout_s=0.3, filler_after_s=0.05)
+    texts = [
+        s.text for s in await said(brain, "Tell me about Riverside Greens") if s.kind == "speech"
+    ]
+    assert texts.count("Riverside Greens, achha!") == 1
+    assert "It is ready to move in." in texts

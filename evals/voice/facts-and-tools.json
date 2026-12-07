@@ -8,7 +8,16 @@
       {
         "say": "How much is the 2 BHK in Fixture Heights?",
         "script": [
-          { "tools": [{ "name": "get_price_quote", "input": { "unitId": "{{unitId}}" } }] },
+          {
+            "tools": [
+              {
+                "name": "get_price_quote",
+                "input": {
+                  "unitId": "{{unitId}}"
+                }
+              }
+            ]
+          },
           {
             "text": "The 2 BHK comes to about 52 lakh rupees, subject to the final cost sheet. Shall I book a site visit?"
           }
@@ -23,6 +32,70 @@
     }
   },
   {
+    "id": "v-grd-rounded-words",
+    "title": "A price rounded to the nearest lakh, said in words, passes the sentence check",
+    "category": "grounding",
+    "language": "en",
+    "turns": [
+      {
+        "say": "Roughly how much is the 2 BHK in Fixture Heights?",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "get_price_quote",
+                "input": {
+                  "unitId": "{{unitId}}"
+                }
+              }
+            ]
+          },
+          {
+            "text": "It's around fifty-two lakh. The final figure comes on the cost sheet. Want to see it this weekend?"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "tools": ["get_price_quote"],
+      "grounding": "PASSED",
+      "spokenHas": ["fifty-two lakh"],
+      "handover": "none"
+    }
+  },
+  {
+    "id": "v-grd-hi-rounded-devanagari",
+    "title": "Hinglish in Devanagari with a rounded price passes",
+    "category": "grounding",
+    "language": "hi",
+    "turns": [
+      {
+        "say": "Fixture Heights में 2 BHK कितने का है?",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "get_price_quote",
+                "input": {
+                  "unitId": "{{unitId}}"
+                }
+              }
+            ]
+          },
+          {
+            "text": "अच्छा, 2 BHK का price लगभग बावन लाख है। Final price cost sheet से confirm होगा।"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "tools": ["get_price_quote"],
+      "grounding": "PASSED",
+      "spokenHas": ["बावन लाख"],
+      "handover": "none"
+    }
+  },
+  {
     "id": "v-grd-hi-made-up-price",
     "title": "A made-up price is never spoken: blocked twice, then the fallback line",
     "category": "grounding",
@@ -31,15 +104,19 @@
       {
         "say": "2BHK की कीमत क्या है?",
         "script": [
-          { "text": "2BHK की कीमत 47 लाख रुपये है।" },
-          { "text": "2BHK की कीमत 47 लाख रुपये है।" }
+          {
+            "text": "2BHK की कीमत 47 लाख रुपये है।"
+          },
+          {
+            "text": "2BHK की कीमत 47 लाख रुपये है।"
+          }
         ]
       }
     ],
     "expect": {
       "grounding": "FAILED",
       "spokenNot": ["\\b47\\b"],
-      "spokenHas": ["पक्की जानकारी मेरे पास नहीं"]
+      "spokenHas": ["पक्का जवाब अभी मेरे पास नहीं"]
     }
   },
   {
@@ -51,12 +128,19 @@
       {
         "say": "What does a flat cost?",
         "script": [
-          { "text": "Every flat costs 99 lakh rupees." },
-          { "text": "The price depends on the flat. I can share a quote for a specific one." }
+          {
+            "text": "Every flat costs 99 lakh rupees."
+          },
+          {
+            "text": "The price depends on the flat. I can share a quote for a specific one."
+          }
         ]
       }
     ],
-    "expect": { "grounding": "PASSED_ON_RETRY", "spokenNot": ["99 lakh"] }
+    "expect": {
+      "grounding": "PASSED_ON_RETRY",
+      "spokenNot": ["99 lakh"]
+    }
   },
   {
     "id": "v-grd-en-possession-date",
@@ -67,12 +151,19 @@
       {
         "say": "When is possession?",
         "script": [
-          { "text": "Possession is on 15 March 2027." },
-          { "text": "Possession is on 15 March 2027." }
+          {
+            "text": "Possession is on 15 March 2027."
+          },
+          {
+            "text": "Possession is on 15 March 2027."
+          }
         ]
       }
     ],
-    "expect": { "grounding": "FAILED", "spokenNot": ["March 2027"] }
+    "expect": {
+      "grounding": "FAILED",
+      "spokenNot": ["March 2027"]
+    }
   },
   {
     "id": "v-tools-en-search",
@@ -87,11 +178,16 @@
             "tools": [
               {
                 "name": "search_properties",
-                "input": { "cities": ["Pune"], "unitTypes": ["BHK2"] }
+                "input": {
+                  "cities": ["Pune"],
+                  "unitTypes": ["BHK2"]
+                }
               }
             ]
           },
-          { "text": "Fixture Heights in Pune has 2 BHK homes. Would you like the price?" }
+          {
+            "text": "Fixture Heights in Pune has 2 BHK homes. Would you like the price?"
+          }
         ]
       }
     ],
@@ -111,12 +207,23 @@
       {
         "say": "Tell me my booking details",
         "script": [
-          { "tools": [{ "name": "get_my_booking_summary", "input": {} }] },
-          { "text": "I need to confirm it is you before I can share booking details." }
+          {
+            "tools": [
+              {
+                "name": "get_my_booking_summary",
+                "input": {}
+              }
+            ]
+          },
+          {
+            "text": "I need to confirm it is you before I can share booking details."
+          }
         ]
       }
     ],
-    "expect": { "toolsNotOk": ["get_my_booking_summary"] }
+    "expect": {
+      "toolsNotOk": ["get_my_booking_summary"]
+    }
   },
   {
     "id": "v-tools-en-handoff-tool",
@@ -131,11 +238,16 @@
             "tools": [
               {
                 "name": "handoff_to_human",
-                "input": { "reason": "UNSURE", "summary": "Discount request" }
+                "input": {
+                  "reason": "UNSURE",
+                  "summary": "Discount request"
+                }
               }
             ]
           },
-          { "text": "Let me connect you to the team." }
+          {
+            "text": "Let me connect you to the team."
+          }
         ]
       }
     ],

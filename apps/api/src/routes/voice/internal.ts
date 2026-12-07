@@ -217,7 +217,7 @@ export const voiceInternalRoutes =
       const prompts = voicePrompts();
       const names = {
         name: safeSetting(advisor.advisorName, 40),
-        company: safeSetting(org.name, 120),
+        company: spokenCompanyName(org.name),
       };
       const recording = voice.recordingEnabled && call.mode !== "BROWSER_TEXT";
       // The opening always says the company, that this is an AI assistant and (when recording)
@@ -247,12 +247,16 @@ export const voiceInternalRoutes =
         locale,
       });
       let opening = baseOpening;
-      if (!customOk && briefing.contact?.isReturning && briefing.knownRequirements.length > 0) {
-        const reqSummary = briefing.knownRequirements[0]!.text;
+      const returning = briefing.contact?.isReturning ? briefing.knownRequirements[0] : undefined;
+      const lookingFor = returning ? spokenLookingFor(returning, locale) : null;
+      if (!customOk && briefing.contact && lookingFor) {
+        // The built-in opening ends with "How can I help you today?"; a returning caller hears
+        // one question about what they were looking for instead of two questions in a row.
+        const firstName = briefing.contact.name.split(/\s+/)[0] ?? briefing.contact.name;
         opening =
           locale === "hi"
-            ? `${baseOpening} ${briefing.contact.name} जी, पिछली बार आप ${reqSummary} देख रहे थे—क्या अभी भी वही देख रहे हैं?`
-            : `${baseOpening} ${briefing.contact.name}, last time you were looking at ${reqSummary}—are you still looking there?`;
+            ? `${withoutLastQuestion(baseOpening)} ${firstName} जी, आप ${lookingFor} देख रहे थे ना? अभी भी देख रहे हैं?`
+            : `${withoutLastQuestion(baseOpening)} ${firstName}, you were looking for ${lookingFor}, right? Still looking?`;
       }
       await tx.call.update({
         where: { id: call.id },
@@ -591,7 +595,7 @@ export const voiceInternalRoutes =
             : [...call.languages, locale];
           const names = {
             name: safeSetting(settings.advisorName, 40),
-            company: safeSetting(org.name, 120),
+            company: spokenCompanyName(org.name),
           };
           const sayFirst: string[] = [];
           let stopRecording = false;
@@ -1439,3 +1443,38 @@ const EVENT_TEXT: Record<string, string> = {
   SENSITIVE_INTERRUPTED:
     "The caller started saying a sensitive number and was asked not to share it.",
 };
+
+/** The company name as it is said on a call: without a "(Demo)" marker. */
+export function spokenCompanyName(name: string): string {
+  return safeSetting(name, 120).replace(/\s*\(demo\)\s*$/i, "");
+}
+
+/** Drops a final question sentence ("How can I help you today?"). */
+export function withoutLastQuestion(text: string): string {
+  const cut = text.replace(/\s*[^.!?।]*\?\s*$/u, "").trim();
+  return cut || text;
+}
+
+/**
+ * What a returning caller was looking for, in words for the opening line ("a 2 BHK in Baner",
+ * "Baner में 2 BHK"). Only English and Hindi have this line; other languages, or nothing to
+ * say, give null (the normal opening is used).
+ */
+export function spokenLookingFor(
+  req: { bhk?: string; localities?: string[] },
+  locale: string,
+): string | null {
+  const place = (req.localities ?? [])
+    .slice(0, 2)
+    .map((l) => safeSetting(l, 40))
+    .filter(Boolean);
+  const size = req.bhk ? `${safeSetting(req.bhk, 10)} BHK` : "";
+  if (!size && !place.length) return null;
+  if (locale === "hi") {
+    const where = place.length ? `${place.join(" या ")} में ` : "";
+    return `${where}${size || "घर"}`;
+  }
+  if (locale !== "en") return null;
+  const what = size ? `a ${size}` : "a home";
+  return place.length ? `${what} in ${place.join(" or ")}` : what;
+}

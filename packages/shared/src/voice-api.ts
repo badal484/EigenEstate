@@ -238,8 +238,10 @@ export const SARVAM_V4_VOICES: Partial<Record<string, readonly string[]>> = {
 
 /** The voice used per language until a company picks its own. */
 export const DEFAULT_VOICES: Record<string, string> = {
-  en: "neha_en_customer",
-  hi: "ritu_hi_customer_warm",
+  // English and Hindi are the same person (Roopa), so a call that switches language keeps
+  // one voice (ADR 0068).
+  en: "roopa_en_conversational",
+  hi: "roopa_hi_conversational",
   mr: "ishita_mr_conversational",
   gu: "pooja_gu_customer",
   ta: "kavitha",
@@ -251,7 +253,11 @@ export const DEFAULT_VOICES: Record<string, string> = {
   or: "ishita",
 };
 
-/** The v3 defaults before ADR 0066: a saved one means "the default", not a choice. */
+/** Earlier defaults (v3 before ADR 0066, v4 before ADR 0068): a saved one means "the default". */
+const FORMER_DEFAULT_VOICES: Record<string, string[]> = {
+  en: ["neha_en_customer"],
+  hi: ["ritu_hi_customer_warm"],
+};
 const LEGACY_DEFAULT_VOICES: Record<string, string> = {
   en: "priya",
   hi: "priya",
@@ -279,7 +285,12 @@ export function voicesForLocale(locale: string): string[] {
 /** The voice to speak a language with: the saved one when it fits, otherwise the default. */
 export function resolveVoice(locale: string, saved: string | null | undefined): string {
   const fallback = DEFAULT_VOICES[locale] ?? DEFAULT_VOICES.en!;
-  if (!saved || saved === LEGACY_DEFAULT_VOICES[locale]) return fallback;
+  if (
+    !saved ||
+    saved === LEGACY_DEFAULT_VOICES[locale] ||
+    FORMER_DEFAULT_VOICES[locale]?.includes(saved)
+  )
+    return fallback;
   return voicesForLocale(locale).includes(saved) ? saved : fallback;
 }
 

@@ -93,7 +93,7 @@
     "expect": {
       "handover": "CUSTOMER_ASKED",
       "transferResult": "OUTSIDE_HOURS",
-      "spokenHas": ["ऑफ़िस में नहीं"]
+      "spokenHas": ["office में नहीं"]
     }
   },
   {

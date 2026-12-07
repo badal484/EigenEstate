@@ -321,7 +321,7 @@ describe("conversation turns", () => {
     expect(r.reply?.text).toMatch(/AI/);
     expect(r.grounding).not.toBe("FAILED");
     const turn = await sys((tx) => tx.advisorTurn.findUniqueOrThrow({ where: { id: r.turnId } }));
-    expect(turn.promptVersion).toMatch(/^v2@/);
+    expect(turn.promptVersion).toMatch(/^v3@/);
     expect(turn.status).toBe("DONE");
     // The same message again does nothing new.
     const again = await runTurn(engine(createRuleBasedModel()), {

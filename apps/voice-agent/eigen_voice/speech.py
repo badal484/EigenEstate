@@ -113,6 +113,36 @@ class TtsTuning:
     pause_ms: int = 180
 
 
+#: The script each language is written in (Unicode ranges). Marathi shares Devanagari with Hindi.
+_SCRIPTS: list[tuple[str, tuple[str, ...], str]] = [
+    ("\u0900-\u097f", ("hi", "mr"), "hi"),
+    ("\u0980-\u09ff", ("bn",), "bn"),
+    ("\u0a00-\u0a7f", ("pa",), "pa"),
+    ("\u0a80-\u0aff", ("gu",), "gu"),
+    ("\u0b00-\u0b7f", ("or",), "or"),
+    ("\u0b80-\u0bff", ("ta",), "ta"),
+    ("\u0c00-\u0c7f", ("te",), "te"),
+    ("\u0c80-\u0cff", ("kn",), "kn"),
+    ("\u0d00-\u0d7f", ("ml",), "ml"),
+]
+
+
+def locale_for_text(text: str, locale: str) -> str:
+    """The language whose voice should read `text`.
+
+    The call's language follows what the caller last said, but the advisor may answer in another
+    language (a caller says "Hello" and the advisor answers in Hindi). An English voice reading
+    Devanagari, or a Hindi voice reading Tamil, sounds like reading, so the script of the text
+    decides: Devanagari keeps Hindi or Marathi (whichever the call is in, else Hindi) and another
+    Indian script picks its language. Text in English letters keeps the call's language: Indian
+    voices read English words well, and changing voice for every "Okay" sounds like two people.
+    """
+    for chars, locales, default in _SCRIPTS:
+        if re.search(f"[{chars}]", text):
+            return locale if locale in locales else default
+    return locale
+
+
 def tts_tuning_for(locale: str, speed: float = 1.0, warmth: str = "warm") -> TtsTuning:
     # Slightly slower pace for dense scripts / regional clarity, clamped to [0.75, 1.3].
     base = 0.96 if locale in {"ta", "te", "kn", "ml"} else 1.0
@@ -138,7 +168,8 @@ TTS_V3 = "bulbul:v3"
 #: The voice per language until a company picks its own (same as DEFAULT_VOICES in
 #: packages/shared/src/voice-api.ts; the API normally sends resolved voices).
 DEFAULT_VOICES = {
-    "en": "neha_en_customer", "hi": "ritu_hi_customer_warm", "mr": "ishita_mr_conversational",
+    "en": "roopa_en_conversational", "hi": "roopa_hi_conversational",
+    "mr": "ishita_mr_conversational",
     "gu": "pooja_gu_customer", "kn": "chaitra_kn_conversation", "te": "kavitha_te_conversation",
     "bn": "roopa_bn_conversational", "ta": "kavitha", "ml": "kavitha", "pa": "simran",
     "or": "ishita",

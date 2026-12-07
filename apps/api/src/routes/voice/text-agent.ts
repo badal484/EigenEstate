@@ -185,6 +185,14 @@ export function createTextAgent(app: FastifyInstance, serviceToken: string, mode
       s.messages.push({ role: "user", content: [{ type: "text", text: caller.modelMessage }] });
       let grounding: TextTurnResult["grounding"] = "NOT_NEEDED";
       let retried = false;
+      // Sentences already said in this turn: after a lookup the model often starts its next
+      // round with the sentence it said before the lookup (the voice agent skips it too).
+      const saidBefore = new Set<string>();
+      const keyOf = (sentence: string) =>
+        sentence
+          .toLowerCase()
+          .replace(/[^\p{L}\p{N}]+/gu, " ")
+          .trim();
       for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
         const started = performance.now();
         let response: ModelResponse;
@@ -220,6 +228,7 @@ export function createTextAgent(app: FastifyInstance, serviceToken: string, mode
         const spoken: string[] = [];
         let failed: string[] | null = null;
         for (const sentence of sentences) {
+          if (saidBefore.has(keyOf(sentence))) continue;
           const report = await call<{ ok: boolean; misses: Array<{ text: string }>; ms: number }>(
             `/calls/${callId}/check`,
             { text: sentence },
@@ -231,6 +240,7 @@ export function createTextAgent(app: FastifyInstance, serviceToken: string, mode
             break;
           }
           spoken.push(sentence);
+          saidBefore.add(keyOf(sentence));
           await say(s, sentence, lines, "SPEECH", {
             grounding: retried ? "PASSED_ON_RETRY" : "PASSED",
             metrics: {

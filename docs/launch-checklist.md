@@ -283,7 +283,7 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
 
 ## 12. Voice AI quality (Prompt 12)
 
-- [ ] **Native reviewers for regional voice objection scripts** (`prompts/advisor/v2/objections/*.json`;
+- [ ] **Native reviewers for regional voice objection scripts** (`prompts/advisor/v3/objections/*.json`;
       `en` and `hi` are complete, 9 regional languages are drafted and marked `needs-review`). →
       [ADR 0061](adr/0061-voice-quality-and-briefing.md)
 - [ ] **Run `pnpm eval:voice` with real `ANTHROPIC_API_KEY` and `SARVAM_API_KEY`** before live voice
@@ -367,8 +367,13 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       English and Hinglish). The new style is prompt v2; going back to v1 is a one-line change.
       → [ADR 0065](adr/0065-advisor-prompt-v2-natural-style.md)
 - [ ] **Native speakers to review warmer call phrases for the 9 regional languages** (only English
-      and Hindi were rewritten: `prompts/advisor/v2/voice/phrases/*.json` and `fillers/`). →
+      and Hindi were rewritten: `prompts/advisor/v3/voice/phrases/*.json` and `fillers/`). →
       [ADR 0065](adr/0065-advisor-prompt-v2-natural-style.md)
+- [ ] **Make a test call in English and in Hindi and say if it still sounds like reading** (prompt
+      v3: spoken Hinglish, rounded prices, the price note once per call, invites to a site visit).
+      Going back is a one-line change. → [ADR 0068](adr/0068-calls-that-talk-not-read.md)
+- [ ] ⚖️ **Ask your lawyer whether saying "prices are indicative" once per call is enough** (chat
+      still says it with every price). → [ADR 0068](adr/0068-calls-that-talk-not-read.md)
 - [ ] **Decide whether to pay for a larger AI model**: with only a Gemini key the advisor uses
       `gemini-3.5-flash-lite`, which is cheap but writes flatter replies. A larger model sounds
       more human and costs more per conversation (`ADVISOR_MODEL` and `ADVISOR_EFFORT` in `.env`). → [ADR 0065](adr/0065-advisor-prompt-v2-natural-style.md)

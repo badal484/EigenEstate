@@ -13,6 +13,7 @@ import asyncio
 import contextlib
 import json
 import random
+import re
 import time
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
@@ -293,6 +294,16 @@ class CallBrain:
         rounds = 0
         # Something the caller heard in this turn (a sentence or a waiting line).
         spoke = False
+        # Sentences already said in this turn: after a lookup the model often starts its next
+        # round with the sentence it said before the lookup ("Riverside Greens, achha!").
+        said_before: set[str] = set()
+
+        def key_of(sentence: str) -> str:
+            return re.sub(r"[^\w]+", " ", sentence.lower()).strip()
+
+        def repeated(sentence: str) -> bool:
+            return key_of(sentence) in said_before
+
         while rounds < MAX_TOOL_ROUNDS:
             rounds += 1
             text_all = ""
@@ -318,12 +329,15 @@ class CallBrain:
                             self.report.llm_first_token_ms = first_token_ms
                         text_all += ev.text
                         for sentence in buffer.push(ev.text):
+                            if repeated(sentence):
+                                continue
                             said = await self._checked(sentence, retried, first_token_ms)
                             if isinstance(said, list):
                                 failed = said
                                 break
                             if said:
                                 spoke = True
+                                said_before.add(key_of(sentence))
                                 yield said
                         if failed:
                             break
@@ -355,12 +369,15 @@ class CallBrain:
 
             if not failed:
                 for sentence in buffer.flush():
+                    if repeated(sentence):
+                        continue
                     said = await self._checked(sentence, retried, first_token_ms)
                     if isinstance(said, list):
                         failed = said
                         break
                     if said:
                         spoke = True
+                        said_before.add(key_of(sentence))
                         yield said
 
             if failed:

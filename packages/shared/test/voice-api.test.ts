@@ -71,11 +71,15 @@ describe("speech voices (ADR 0066)", () => {
   });
 
   it("old defaults move to the new voice, real choices stay, wrong-language voices fall back", () => {
-    expect(resolveVoice("hi", "priya")).toBe("ritu_hi_customer_warm");
-    expect(resolveVoice("hi", undefined)).toBe("ritu_hi_customer_warm");
+    expect(resolveVoice("hi", "priya")).toBe("roopa_hi_conversational");
+    expect(resolveVoice("hi", undefined)).toBe("roopa_hi_conversational");
+    // The previous v4 defaults also move to the new ones (ADR 0068); a real choice stays.
+    expect(resolveVoice("hi", "ritu_hi_customer_warm")).toBe("roopa_hi_conversational");
+    expect(resolveVoice("en", "neha_en_customer")).toBe("roopa_en_conversational");
+    expect(resolveVoice("en", "simran_en_conversation")).toBe("simran_en_conversation");
     expect(resolveVoice("hi", "aditya")).toBe("aditya");
     expect(resolveVoice("hi", "kavya_hi_conversational")).toBe("kavya_hi_conversational");
     expect(resolveVoice("ta", "ritu_hi_customer_warm")).toBe("kavitha");
-    expect(resolveVoice("en", "nobody")).toBe("neha_en_customer");
+    expect(resolveVoice("en", "nobody")).toBe("roopa_en_conversational");
   });
 });

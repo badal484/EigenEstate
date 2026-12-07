@@ -1,0 +1,19 @@
+{
+  "review": "complete",
+  "opening": "नमस्ते, मैं {{name}} बोल रही हूँ, {{company}} की AI assistant। बता दूँ, ये call quality के लिए record हो सकती है। बताइए, मैं आपकी क्या help कर सकती हूँ?",
+  "openingNoRecording": "नमस्ते, मैं {{name}} बोल रही हूँ, {{company}} की AI assistant। बताइए, मैं आपकी क्या help कर सकती हूँ?",
+  "silencePrompt": "हैलो? आप line पर हैं?",
+  "silenceGoodbye": "मुझे आपकी आवाज़ नहीं आ रही, तो अभी call रख रही हूँ। {{company}} को call करने के लिए thank you।",
+  "maxLengthWarning": "हमारे पास बस एक मिनट बचा है। और कुछ पूछना हो तो बताइए?",
+  "maxLengthGoodbye": "आपके time के लिए thank you। हमारी team से कोई आपको जल्दी call करेगा। नमस्ते।",
+  "recordingStopped": "ज़रूर। मैंने इस call की recording बंद कर दी है।",
+  "transferring": "जी, मैं आपको अभी हमारी team से connect कर रही हूँ। बस line पर रहिए।",
+  "transferFailed": "Sorry, अभी कोई call नहीं उठा पाया। आपको कब वापस call करें?",
+  "outsideHours": "अभी हमारी team office में नहीं है। आपको कब वापस call करें?",
+  "callbackNoted": "ठीक है, मैंने note कर लिया। हमारी team से कोई आपको वापस call करेगा।",
+  "dontCallConfirm": "समझ गई। हम आपको दोबारा कॉल नहीं करेंगे। धन्यवाद, नमस्ते।",
+  "sensitiveStop": "माफ़ कीजिए, बीच में टोक रही हूँ। इस कॉल पर आधार, कार्ड नंबर, पिन या पासवर्ड मत बताइए।",
+  "fallback": "इसका पक्का जवाब अभी मेरे पास नहीं है। मैं आपको हमारी team से connect कर दूँ?",
+  "apology": "माफ़ कीजिए, लाइन में दिक्कत आ रही है। हमारी टीम से कोई आपको जल्द वापस कॉल करेगा।",
+  "goodbye": "{{company}} को call करने के लिए thank you। आपका दिन अच्छा रहे!"
+}

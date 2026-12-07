@@ -66,7 +66,7 @@ def test_voice_name_decides_the_model() -> None:
     assert opts == {
         "model": "bulbul:v4-flash",
         "target_language_code": "hi-IN",
-        "speaker": "ritu_hi_customer_warm",
+        "speaker": "roopa_hi_conversational",
         "pace": 1.0,
     }
     # Tamil stays on v3 and speaks a little slower; pace stays inside Sarvam's limits.
@@ -124,3 +124,20 @@ def test_stt_keyterms_are_cleaned_to_fit_sarvam() -> None:
     # The plugin accepts exactly what we send, with the model we use.
     assert validate_keyterms(terms, STT_MODEL) == terms
     assert validate_keyterms(stt_keyterms(raw), STT_MODEL) == ["Riverside Greens", "Baner"]
+
+
+def test_the_script_of_a_reply_picks_its_voice() -> None:
+    from eigen_voice.speech import locale_for_text
+
+    # The caller said "Hello" (English) and the advisor answers in Hindi: the Hindi voice reads it.
+    assert locale_for_text("जी, Baner में 2 BHK का price लगभग तिहत्तर लाख है।", "en") == "hi"
+    # Marathi is also Devanagari: a Marathi call keeps its own voice.
+    assert locale_for_text("नमस्कार, कसे आहात?", "mr") == "mr"
+    assert locale_for_text("வணக்கம்", "en") == "ta"
+    # English letters keep the call's language (no voice change for every "Okay").
+    assert locale_for_text("Okay, got it.", "hi") == "hi"
+    assert locale_for_text("Okay, got it.", "en") == "en"
+
+
+def test_english_and_hindi_defaults_are_the_same_person() -> None:
+    assert DEFAULT_VOICES["en"].split("_")[0] == DEFAULT_VOICES["hi"].split("_")[0]

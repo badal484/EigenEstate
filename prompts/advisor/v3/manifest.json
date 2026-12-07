@@ -1,0 +1,14 @@
+{
+  "version": "v3",
+  "description": "AI property advisor, third version: same safety rules and chat files as v2; calls are written as spoken everyday language (Hindi in Devanagari with English words kept in English letters, no bookish Hindi), prices rounded to the nearest lakh with the cost-sheet note once per call, no unit codes or internal labels read aloud, and a simple way to help the caller decide (understand why, connect facts to their need, invite to a site visit). Everyday Hinglish call phrases and fillers in Hindi.",
+  "files": {
+    "system": "system.md",
+    "persona": "persona.md",
+    "context": "context.md",
+    "correction": "correction.md",
+    "voice": "voice.md",
+    "afterCall": "after-call.md"
+  },
+  "voiceDir": "voice",
+  "campaignGoalsDir": "campaign-goals"
+}

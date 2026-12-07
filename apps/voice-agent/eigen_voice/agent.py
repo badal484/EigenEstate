@@ -28,6 +28,7 @@ from .speech import (
     Pronunciation,
     for_speech,
     from_stt_language,
+    locale_for_text,
     tts_options,
 )
 from .transfer import Transferer
@@ -131,10 +132,10 @@ class CallRuntime:
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
 
-    def sync_voice(self) -> None:
-        """Speak in the caller's current language with that language's voice."""
+    def sync_voice(self, text: str = "") -> None:
+        """Speak with the voice of the language `text` is written in (else the call's language)."""
         session = self.session
-        locale = self.brain.locale
+        locale = locale_for_text(text, self.brain.locale) if text else self.brain.locale
         if session is None or locale == self.voice_locale:
             return
         self.voice_locale = locale
@@ -438,7 +439,7 @@ class AdvisorAgent(Agent):
             first = await anext(it)
         except StopAsyncIteration:
             return
-        rt.sync_voice()  # the caller's language is known by now
+        rt.sync_voice(first)  # the voice of the language this reply is written in
 
         async def spoken() -> AsyncIterator[str]:
             for chunk in (first,):

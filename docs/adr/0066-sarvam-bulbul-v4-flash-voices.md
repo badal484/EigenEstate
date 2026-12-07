@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-07
 - **Changes:** the speech voice of calls (ADR 0061 voice quality); follows ADR 0065
+- **Changed by:** ADR 0068 (English and Hindi defaults are now the same person, Roopa)
 
 ## Context
 

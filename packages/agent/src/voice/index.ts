@@ -329,12 +329,21 @@ export function digitizeSpoken(text: string): string {
   let current = 0;
   let inNumber = false;
   let pending: string[] = [];
+  /** The scale word that ended the number ("lakh"), if nothing smaller came after it. */
+  let endScale = 0;
   const flush = () => {
-    if (inNumber) out.push(String(total + current), ...pending);
+    if (inNumber) {
+      const value = total + current;
+      // "around seventy-three lakh" keeps its unit, so the check allows its rounding (half a
+      // lakh) just as it does for "73 lakh"; an exact number stays a plain number.
+      const unit = endScale === 10_000_000 ? "crore" : endScale === 100_000 ? "lakh" : "";
+      out.push(unit ? `${value / endScale} ${unit}` : String(value), ...pending);
+    }
     total = 0;
     current = 0;
     inNumber = false;
     pending = [];
+    endScale = 0;
   };
   for (const tok of tokens) {
     if (/^\s+$/.test(tok) || tok === "") {
@@ -348,6 +357,7 @@ export function digitizeSpoken(text: string): string {
       inNumber = true;
       pending = [];
       current += small;
+      endScale = 0;
       continue;
     }
     if (lower in SCALE && inNumber) {
@@ -361,6 +371,7 @@ export function digitizeSpoken(text: string): string {
         total += (current || 1) * s;
         current = 0;
       }
+      endScale = s;
       continue;
     }
     if (lower === "and" && inNumber) {

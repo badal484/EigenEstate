@@ -22,7 +22,10 @@ voice switches that language back to v3. The voice name decides the model: v4 na
 `ritu_hi_customer_warm` and speak only their own language. Defaults and lists:
 `DEFAULT_VOICES` and `SARVAM_V4_VOICES` in `packages/shared/src/voice-api.ts` (the voice agent
 keeps the same defaults in `apps/voice-agent/eigen_voice/speech.py`; a test checks they match and
-that every name exists at Sarvam). Our Hindi, Marathi and Punjabi call lines are written in the
+that every name exists at Sarvam). English and Hindi default to the same person (Roopa, ADR 0068),
+so a call that switches language keeps one voice; when you pick voices yourself, pick the same
+person for both where Sarvam has one (Roopa, Simran). Each reply is read by the voice of the
+script it is written in (Hindi in Devanagari by the Hindi voice). Our Hindi, Marathi and Punjabi call lines are written in the
 female form, so pick a female voice for those languages. The **Speed** setting is sent to Sarvam
 as `pace`.
 

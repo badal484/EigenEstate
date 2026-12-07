@@ -21,13 +21,27 @@ describe("voice prompts", () => {
     const p = loadVoicePrompts();
     expect(p.system).toContain("Facts only from tools");
     expect(p.system).toContain("This is a phone call");
-    expect(p.id).toMatch(/^v2@[0-9a-f]{8}$/);
+    expect(p.id).toMatch(/^v3@[0-9a-f]{8}$/);
+  });
+  it("v3 calls: Hindi in Devanagari, rounded prices, the price note once, help to decide", () => {
+    const p = loadVoicePrompts();
+    expect(p.system).toContain("write Hindi words in Devanagari");
+    expect(p.system).toContain("nearest lakh");
+    expect(p.system).toContain("The price note once per call");
+    expect(p.system).toContain("Help them decide");
+    // Everyday Hinglish call lines, still with the AI disclosure and the recording notice.
+    const hi = voicePhrase(p, "opening", "hi", { name: "Asha", company: "Asha Realty" });
+    expect(hi).toContain("AI assistant");
+    expect(hi).toContain("record");
+    expect(hi).not.toContain("गुणवत्ता");
   });
   it("keeps the pre-recorded apology identical to v1 (assets/apology was made from it)", () => {
     const v1 = loadVoicePrompts("v1");
-    const v2 = loadVoicePrompts("v2");
-    for (const l of Object.keys(v1.phrases))
-      expect(v2.phrases[l]?.apology, l).toBe(v1.phrases[l]?.apology);
+    for (const v of ["v2", "v3"]) {
+      const later = loadVoicePrompts(v);
+      for (const l of Object.keys(v1.phrases))
+        expect(later.phrases[l]?.apology, `${v} ${l}`).toBe(v1.phrases[l]?.apology);
+    }
   });
   it("has every phrase and fillers in every supported language", () => {
     const p = loadVoicePrompts();
@@ -96,12 +110,21 @@ describe("grounding of spoken sentences", () => {
   );
   const sources = { toolResults: [quote], callerText: "I want a 2 BHK", context: [] };
   it("turns spoken numbers into digits", () => {
-    expect(digitizeSpoken("one crore twenty-five lakh rupees")).toBe("12500000 rupees");
-    expect(digitizeSpoken("एक करोड़ पच्चीस लाख रुपये")).toBe("12500000 रुपये");
+    // A number that ends in lakh or crore keeps its unit (its rounding is allowed).
+    expect(digitizeSpoken("one crore twenty-five lakh rupees")).toBe("125 lakh rupees");
+    expect(digitizeSpoken("एक करोड़ पच्चीस लाख रुपये")).toBe("125 lakh रुपये");
+    expect(digitizeSpoken("two crore")).toBe("2 crore");
+    expect(digitizeSpoken("seventy-three lakh eight thousand")).toBe("7308000");
     expect(digitizeSpoken("seventy-five lakh fifty thousand one hundred twenty-three")).toBe(
       "7550123",
     );
     expect(digitizeSpoken("Asha Heights is nice")).toBe("Asha Heights is nice");
+  });
+  it("passes a rounded price in words, but not a wrong one", () => {
+    const quote = { toolResults: [{ minPriceMinor: "730800000" }], callerText: "", context: [] };
+    expect(checkSpokenSentence("It starts around seventy-three lakh.", quote).ok).toBe(true);
+    expect(checkSpokenSentence("करीब तिहत्तर लाख से शुरू है।", quote).ok).toBe(true);
+    expect(checkSpokenSentence("It starts around seventy-four lakh.", quote).ok).toBe(false);
   });
   it("passes a price said in words that matches the quote", () => {
     expect(

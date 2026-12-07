@@ -16,7 +16,7 @@ from pathlib import Path
 from .apology import ASSETS
 from .speech import DEFAULT_VOICES, tts_options
 
-PHRASES = Path(__file__).resolve().parents[3] / "prompts" / "advisor" / "v2" / "voice" / "phrases"
+PHRASES = Path(__file__).resolve().parents[3] / "prompts" / "advisor" / "v3" / "voice" / "phrases"
 
 
 async def main() -> None:
