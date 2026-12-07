@@ -52,6 +52,7 @@ async function customerSays(page: Page, phone: string, name: string, text: strin
   await page.getByLabel("Customer name (WhatsApp profile)").fill(name);
   await page.getByLabel("Message", { exact: true }).fill(text);
   await page.getByRole("button", { name: "Send to the company" }).click();
+  await expect(page.getByLabel("Message", { exact: true })).toHaveValue("", { timeout: 10_000 });
 }
 
 /** Reloads until the check passes (the worker processes things in the background). */
@@ -72,10 +73,16 @@ test(
 
     // "Connect WhatsApp" is on the checklist until a WhatsApp channel is connected.
     await page.goto("/");
+    await page.getByRole("button", { name: /Show all steps|Show fewer steps/ }).waitFor();
+    const showAll = page.getByRole("button", { name: "Show all steps" });
+    if (await showAll.isVisible()) await showAll.click();
     await expect(page.getByText("Connect WhatsApp")).toBeVisible();
     await connectSimulated(page);
     await setClock(page, minutesToDaytime());
     await page.goto("/");
+    await page.getByRole("button", { name: /Show all steps|Show fewer steps/ }).waitFor();
+    const showAll2 = page.getByRole("button", { name: "Show all steps" });
+    if (await showAll2.isVisible()) await showAll2.click();
     await expect(
       page.locator("li", { hasText: "Connect WhatsApp" }).getByText("Done"),
     ).toBeVisible();

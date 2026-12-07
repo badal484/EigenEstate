@@ -82,6 +82,9 @@ test("a WhatsApp customer asks in Hindi for a 2 BHK under ₹80 lakh and books a
 
   // "Set up the AI advisor" is done on the home checklist.
   await page.goto("/");
+  await page.getByRole("button", { name: /Show all steps|Show fewer steps/ }).waitFor();
+  const showAll = page.getByRole("button", { name: "Show all steps" });
+  if (await showAll.isVisible()) await showAll.click();
   await expect(
     page.locator("li", { hasText: "Set up the AI advisor" }).getByText("Done"),
   ).toBeVisible();

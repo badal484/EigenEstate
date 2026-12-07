@@ -121,6 +121,10 @@ export async function logIn(page: Page, email: string) {
 }
 
 export async function logOut(page: Page) {
+  const direct = page.getByRole("button", { name: "Log out" }).first();
+  if (!(await direct.isVisible().catch(() => false))) {
+    await page.getByTestId("user-menu-trigger").click();
+  }
   await page.getByRole("button", { name: "Log out" }).first().click();
   await expect(page.getByRole("heading", { name: "Log in" })).toBeVisible();
 }

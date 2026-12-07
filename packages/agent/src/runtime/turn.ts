@@ -1,9 +1,11 @@
 import {
   checkEntitlement,
+  companyNow,
   type Db,
   emitEvent,
   type EventActor,
   HubError,
+  hubSettings,
   notifyUser,
   pickAssignee,
   Prisma,
@@ -183,7 +185,9 @@ async function userLocale(tx: TenantTx, userId: string): Promise<string> {
  */
 export async function runTurn(engine: AdvisorEngine, request: TurnRequest): Promise<TurnResult> {
   const { db } = engine;
-  const now = engine.now?.() ?? new Date();
+  const now =
+    engine.now?.() ??
+    (await db.withOrg(request.orgId, async (tx) => companyNow(await hubSettings(tx))));
   const started = Date.now();
   const log = engine.log;
   const prompts = loadPrompts(engine.promptVersion);

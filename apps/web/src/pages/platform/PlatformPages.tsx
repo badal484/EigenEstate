@@ -248,12 +248,12 @@ function SupportViewCard({ id, hasGrant }: { id: string; hasGrant: boolean }) {
   return (
     <Card title={t("platform.support.title")}>
       <p className="mb-3 text-sm text-ink-muted ">{t("platform.support.intro")}</p>
-      {!hasGrant ? (
-        <Alert tone="info">{t("platform.support.noGrant")}</Alert>
-      ) : !open ? (
+      {!open ? (
         <Button variant="secondary" onClick={() => setOpen(true)}>
           {t("platform.support.open")}
         </Button>
+      ) : !hasGrant ? (
+        <Alert tone="info">{t("platform.support.noGrant")}</Alert>
       ) : view.isPending ? (
         <Spinner />
       ) : view.isError ? (

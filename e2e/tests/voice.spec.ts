@@ -32,7 +32,7 @@ test(
     await page.getByRole("button", { name: "Save contact" }).click();
     await expect(page.getByRole("heading", { name: buyer, level: 1 })).toBeVisible();
 
-    await page.getByRole("link", { name: "Talk to the advisor" }).click();
+    await page.getByRole("button", { name: "Talk to the advisor" }).click();
     await expect(page.getByRole("heading", { name: "Talk to the advisor" })).toBeVisible();
     await expect(page.getByText(/nothing is sent to customers/)).toBeVisible();
     await page.getByLabel("Talk as contact (optional)").fill("Meera");

@@ -16,10 +16,12 @@ test(
 
     // Invite a colleague as an Agent.
     const colleague = newPerson("Colleague");
-    await page
-      .getByRole("navigation", { name: "Main navigation" })
-      .getByRole("link", { name: "Team" })
-      .click();
+    const ownerNav = page.getByRole("navigation", { name: "Main navigation" });
+    const teamLink = ownerNav.getByRole("link", { name: "Team" });
+    if (!(await teamLink.isVisible().catch(() => false))) {
+      await ownerNav.getByRole("button", { name: "Company settings" }).click();
+    }
+    await teamLink.click();
     await expect(page.getByRole("heading", { name: "Team", level: 1 })).toBeVisible();
     const invite = page.getByRole("form", { name: "Invite someone" });
     await invite.getByLabel("Email address").fill(colleague.email);

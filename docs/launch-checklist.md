@@ -361,6 +361,24 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       buyers still get messages and AI calls in their own language. Say if you later want Hindi
       screens back for your team. → [ADR 0064](adr/0064-app-screens-english-only.md)
 
+### App repair and polish (QA, `phase-fix-qa`)
+
+- [ ] **Try "Talk to the advisor" with your microphone** (Calls > Talk to the advisor, How:
+      Microphone; allow the microphone when the browser asks). Text mode is tested; your own
+      voice is not. → [README: try the voice advisor](../README.md#12-try-the-voice-advisor-no-phone-or-speech-account-needed)
+- [ ] **Download the voice models once on every computer or server that runs calls**:
+      `pnpm voice:download-files` (without them calls still work, but turn-taking is by pauses
+      only). → [LiveKit setup](setup/livekit.md)
+- [ ] **Decide the speech-to-text model**: calls now use Sarvam `saaras:v4` (needed for project
+      and place names); check its price per minute on your Sarvam plan. →
+      [Sarvam setup](setup/sarvam.md#get-a-key)
+- [ ] **Keep `ENABLE_DEMO_LOGIN=false` everywhere except your own computer.** The app refuses to
+      start with it on in production, but a staging server could still let anyone in. →
+      [Before go-live](#6-before-go-live)
+- [ ] **Look at the app audit report after each big change** (`pnpm audit:app`, then open
+      `docs/qa/index.html`); CI now fails when it finds a problem. →
+      [QA report](qa/audit-report.md)
+
 ### Advisor sounds more natural (prompt v2)
 
 - [ ] **Chat with the advisor and say if it still sounds robotic** (Advisor > Playground, in
@@ -374,6 +392,13 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       Going back is a one-line change. → [ADR 0068](adr/0068-calls-that-talk-not-read.md)
 - [ ] ⚖️ **Ask your lawyer whether saying "prices are indicative" once per call is enough** (chat
       still says it with every price). → [ADR 0068](adr/0068-calls-that-talk-not-read.md)
+- [ ] **Try Plivo Koyal voices on a real call and choose Koyal or Sarvam** (Voice settings, voices
+      starting with `koyal_`; Koyal starts speaking faster and one Hindi voice can do English too).
+      → [Plivo setup: Koyal voices](setup/plivo.md#4-koyal-voices-optional)
+- [ ] **Check the Koyal price and upgrade the Plivo trial before it ends** (Koyal stops with the
+      trial; listed at ₹0.65 per minute). → [ADR 0069](adr/0069-plivo-koyal-voices.md)
+- [ ] ⚖️ **Add Plivo text-to-speech to your list of data processors** (what the advisor says on
+      calls is sent to Plivo to be spoken, as it is to Sarvam). → [ADR 0069](adr/0069-plivo-koyal-voices.md)
 - [ ] **Decide whether to pay for a larger AI model**: with only a Gemini key the advisor uses
       `gemini-3.5-flash-lite`, which is cheap but writes flatter replies. A larger model sounds
       more human and costs more per conversation (`ADVISOR_MODEL` and `ADVISOR_EFFORT` in `.env`). → [ADR 0065](adr/0065-advisor-prompt-v2-natural-style.md)
