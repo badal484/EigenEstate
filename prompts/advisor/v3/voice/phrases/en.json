@@ -1,7 +1,7 @@
 {
   "review": "complete",
-  "opening": "Hi, this is {{name}}, the AI assistant from {{company}}. Just so you know, this call may be recorded for quality. How can I help you today?",
-  "openingNoRecording": "Hi, this is {{name}}, the AI assistant from {{company}}. How can I help you today?",
+  "opening": "Hi, {{name}} here from {{company}}! Quick note, I'm an AI assistant and this call may be recorded. How can I help?",
+  "openingNoRecording": "Hi, {{name}} here from {{company}}! Quick note, I'm an AI assistant. How can I help?",
   "silencePrompt": "Hello? Are you still there?",
   "silenceGoodbye": "I can't hear you, so I'll end the call for now. Thanks for calling {{company}}.",
   "maxLengthWarning": "We've got about a minute left on this call. Is there anything else you'd like to know?",

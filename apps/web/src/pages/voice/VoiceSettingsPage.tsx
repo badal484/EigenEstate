@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  isKoyalVoice,
   LOCALE_CODES,
   type OrganizationResponse,
   resolveVoice,
@@ -122,7 +123,10 @@ export function VoiceSettingsPage() {
                   label={localeName(locale)}
                   value={resolveVoice(locale, form.voices[locale])}
                   onChange={(e) => set("voices", { ...form.voices, [locale]: e.target.value })}
-                  options={voicesForLocale(locale).map((v) => ({ value: v, label: v }))}
+                  options={voicesForLocale(locale).map((v) => ({
+                    value: v,
+                    label: isKoyalVoice(v) ? `${v} (Plivo Koyal)` : `${v} (Sarvam)`,
+                  }))}
                 />
               </div>
               <Button

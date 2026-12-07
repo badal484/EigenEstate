@@ -200,6 +200,7 @@ class GeminiModel:
         self.name = model_name
         self._api_key = api_key
         self._max_tokens = max_tokens
+        self._client: Any = None
 
     async def stream(
         self, system: str, messages: list[Message], tools: list[ToolSpec], max_tokens: int
@@ -255,10 +256,15 @@ class GeminiModel:
                     )
             contents.append({"role": "model" if role == "assistant" else "user", "parts": parts})
 
+        gen_config: dict[str, Any] = {"maxOutputTokens": max_tokens or self._max_tokens}
+        if re.match(r"^gemini-(2\.5|3)", self.name) and "pro" not in self.name:
+            # Voice turns need low first-token latency; disable thinking on flash models.
+            gen_config["thinkingConfig"] = {"thinkingBudget": 0}
+
         body: dict[str, Any] = {
             "systemInstruction": {"parts": [{"text": system}]},
             "contents": contents,
-            "generationConfig": {"maxOutputTokens": max_tokens or self._max_tokens},
+            "generationConfig": gen_config,
         }
         if tools:
             body["tools"] = [
@@ -278,15 +284,14 @@ class GeminiModel:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.name}:streamGenerateContent?alt=sse"
         input_tokens = output_tokens = 0
         call_seq = 0
-        async with (
-            httpx.AsyncClient(timeout=60.0) as client,
-            client.stream(
-                "POST",
-                url,
-                headers={"Content-Type": "application/json", "x-goog-api-key": self._api_key},
-                json=body,
-            ) as resp,
-        ):
+        if self._client is None:
+            self._client = httpx.AsyncClient(timeout=60.0)
+        async with self._client.stream(
+            "POST",
+            url,
+            headers={"Content-Type": "application/json", "x-goog-api-key": self._api_key},
+            json=body,
+        ) as resp:
             resp.raise_for_status()
             async for line in resp.aiter_lines():
                 trimmed = line.strip()

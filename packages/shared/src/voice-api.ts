@@ -215,6 +215,7 @@ export const SARVAM_V4_VOICES: Partial<Record<string, readonly string[]>> = {
     "roopa_en_conversational",
     "dev_en_conversational",
     "sunny_enhi_customer",
+    "shubh_enhi_companion",
   ],
   hi: [
     "ritu_hi_customer_warm",
@@ -228,6 +229,7 @@ export const SARVAM_V4_VOICES: Partial<Record<string, readonly string[]>> = {
     "aditya_hi_conversational",
     "rahul_hi_conversational",
     "tarun_hi_conversational",
+    "shubh_hi_customer",
   ],
   mr: ["ishita_mr_conversational", "nilesh_mr_conversation"],
   gu: ["pooja_gu_customer", "pooja_gu_conversational", "bhavik_gu_conversation"],

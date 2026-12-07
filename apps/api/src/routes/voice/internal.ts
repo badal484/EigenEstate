@@ -255,8 +255,10 @@ export const voiceInternalRoutes =
         const firstName = briefing.contact.name.split(/\s+/)[0] ?? briefing.contact.name;
         opening =
           locale === "hi"
-            ? `${withoutLastQuestion(baseOpening)} ${firstName} जी, आप ${lookingFor} देख रहे थे ना? अभी भी देख रहे हैं?`
-            : `${withoutLastQuestion(baseOpening)} ${firstName}, you were looking for ${lookingFor}, right? Still looking?`;
+            ? `${withoutLastQuestion(baseOpening)} ${firstName} जी, ${lookingFor} अभी भी देख रहे हैं?`
+            : call.direction === "OUTBOUND"
+              ? `${withoutLastQuestion(baseOpening)} ${firstName}, calling about ${lookingFor} — still looking?`
+              : `${withoutLastQuestion(baseOpening)} ${firstName}, still looking for ${lookingFor}?`;
       }
       await tx.call.update({
         where: { id: call.id },

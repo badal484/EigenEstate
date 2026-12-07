@@ -1,7 +1,7 @@
 {
   "review": "complete",
-  "opening": "नमस्ते, मैं {{name}} बोल रही हूँ, {{company}} की AI assistant। बता दूँ, ये call quality के लिए record हो सकती है। बताइए, मैं आपकी क्या help कर सकती हूँ?",
-  "openingNoRecording": "नमस्ते, मैं {{name}} बोल रही हूँ, {{company}} की AI assistant। बताइए, मैं आपकी क्या help कर सकती हूँ?",
+  "opening": "नमस्ते, {{name}} बोल रही हूँ {{company}} से! बस बता दूँ, मैं AI assistant हूँ और ये call record हो सकती है। बताइए, कैसे help करूँ?",
+  "openingNoRecording": "नमस्ते, {{name}} बोल रही हूँ {{company}} से! बस बता दूँ, मैं AI assistant हूँ। बताइए, कैसे help करूँ?",
   "silencePrompt": "हैलो? आप line पर हैं?",
   "silenceGoodbye": "मुझे आपकी आवाज़ नहीं आ रही, तो अभी call रख रही हूँ। {{company}} को call करने के लिए thank you।",
   "maxLengthWarning": "हमारे पास बस एक मिनट बचा है। और कुछ पूछना हो तो बताइए?",

@@ -44,7 +44,12 @@ ANSWER_WAIT_S = 70.0
 def prewarm(proc: JobProcess) -> None:
     from livekit.plugins import silero
 
-    proc.userdata["vad"] = silero.VAD.load()
+    # Require 150 ms of speech above 0.6 probability so brief line clicks or echo do not
+    # trigger false turns (where Sarvam STT can hallucinate keyterms like "Baner.").
+    proc.userdata["vad"] = silero.VAD.load(
+        min_speech_duration=0.15,
+        activation_threshold=0.6,
+    )
 
 
 server = AgentServer(setup_fnc=prewarm)
@@ -118,6 +123,7 @@ def build_speech(start: StartInfo, settings: Settings) -> tuple[Any, Any, bool]:
         mode="codemix",
         api_key=settings.sarvam_api_key,
         keyterms=stt_keyterms(start.pronunciations),
+        high_vad_sensitivity=False,
     )
     koyal = uses_koyal(start.speech.voices) and bool(
         settings.plivo_auth_id and settings.plivo_auth_token
