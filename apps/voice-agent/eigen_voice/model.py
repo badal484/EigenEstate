@@ -323,48 +323,63 @@ class GeminiModel:
                 }
             ]
 
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.name}:streamGenerateContent?alt=sse"
         input_tokens = output_tokens = 0
         call_seq = 0
         if self._client is None:
             self._client = httpx.AsyncClient(timeout=60.0)
-        async with self._client.stream(
-            "POST",
-            url,
-            headers={"Content-Type": "application/json", "x-goog-api-key": self._api_key},
-            json=body,
-        ) as resp:
-            resp.raise_for_status()
-            async for line in resp.aiter_lines():
-                trimmed = line.strip()
-                if not trimmed.startswith("data:"):
+        models_to_try = [self.name]
+        if self.name != "gemini-2.5-flash-lite":
+            models_to_try.append("gemini-2.5-flash-lite")
+
+        used_model = self.name
+        for idx, candidate in enumerate(models_to_try):
+            cand_url = (
+                f"https://generativelanguage.googleapis.com/v1beta/models/"
+                f"{candidate}:streamGenerateContent?alt=sse"
+            )
+            async with self._client.stream(
+                "POST",
+                cand_url,
+                headers={"Content-Type": "application/json", "x-goog-api-key": self._api_key},
+                json=body,
+            ) as resp:
+                if resp.status_code in (429, 503) and idx + 1 < len(models_to_try):
                     continue
-                payload = trimmed[5:].strip()
-                if not payload or payload == "[DONE]":
-                    continue
-                chunk = json.loads(payload)
-                meta = chunk.get("usageMetadata") or {}
-                if meta:
-                    input_tokens = max(input_tokens, int(meta.get("promptTokenCount") or 0))
-                    output_tokens = max(
-                        output_tokens,
-                        int(meta.get("candidatesTokenCount") or 0)
-                        + int(meta.get("thoughtsTokenCount") or 0),
-                    )
-                for cand in chunk.get("candidates") or []:
-                    for part in (cand.get("content") or {}).get("parts") or []:
-                        if "text" in part and not part.get("thought"):
-                            yield TextDelta(part["text"])
-                        elif "functionCall" in part:
-                            fc = part["functionCall"]
-                            call_seq += 1
-                            yield ToolCall(
-                                id=fc.get("id") or f"gemini_call_{call_seq}",
-                                name=fc.get("name", ""),
-                                input=fc.get("args") if isinstance(fc.get("args"), dict) else {},
-                                signature=part.get("thoughtSignature"),
-                            )
-        yield Finished(model=self.name, input_tokens=input_tokens, output_tokens=output_tokens)
+                resp.raise_for_status()
+                used_model = candidate
+                async for line in resp.aiter_lines():
+                    trimmed = line.strip()
+                    if not trimmed.startswith("data:"):
+                        continue
+                    payload = trimmed[5:].strip()
+                    if not payload or payload == "[DONE]":
+                        continue
+                    chunk = json.loads(payload)
+                    meta = chunk.get("usageMetadata") or {}
+                    if meta:
+                        input_tokens = max(input_tokens, int(meta.get("promptTokenCount") or 0))
+                        output_tokens = max(
+                            output_tokens,
+                            int(meta.get("candidatesTokenCount") or 0)
+                            + int(meta.get("thoughtsTokenCount") or 0),
+                        )
+                    for cand in chunk.get("candidates") or []:
+                        for part in (cand.get("content") or {}).get("parts") or []:
+                            if "text" in part and not part.get("thought"):
+                                yield TextDelta(part["text"])
+                            elif "functionCall" in part:
+                                fc = part["functionCall"]
+                                call_seq += 1
+                                yield ToolCall(
+                                    id=fc.get("id") or f"gemini_call_{call_seq}",
+                                    name=fc.get("name", ""),
+                                    input=fc.get("args")
+                                    if isinstance(fc.get("args"), dict)
+                                    else {},
+                                    signature=part.get("thoughtSignature"),
+                                )
+                break
+        yield Finished(model=used_model, input_tokens=input_tokens, output_tokens=output_tokens)
 
 
 def gateway_only_llm() -> Any:

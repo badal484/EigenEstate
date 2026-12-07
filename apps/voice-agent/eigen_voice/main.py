@@ -33,7 +33,7 @@ from .model import (
     gateway_only_llm,
 )
 from .recorder import CallRecorder
-from .speech import STT_MODEL, is_koyal_voice, stt_keyterms, tts_options, uses_koyal
+from .speech import STT_MODEL, is_koyal_voice, tts_options, uses_koyal
 from .transfer import LiveKitTransferer
 
 log = logging.getLogger("eigen_voice")
@@ -118,11 +118,12 @@ def build_speech(start: StartInfo, settings: Settings) -> tuple[Any, Any, bool]:
 
     stt = sarvam.STT(
         # "unknown" lets Saaras detect the language on every utterance, code-mixed included.
+        # Omit keyterms here: saaras:v4 with keyterms hallucinates them (e.g. "Baner.") on noise.
         language="unknown",
         model=STT_MODEL,
         mode="codemix",
         api_key=settings.sarvam_api_key,
-        keyterms=stt_keyterms(start.pronunciations),
+        keyterms=None,
         high_vad_sensitivity=False,
     )
     koyal = uses_koyal(start.speech.voices) and bool(
