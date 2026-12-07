@@ -585,6 +585,20 @@ describe("caller ID, number series and call capacity", () => {
     const before = rooms.dialled.length;
     expect((await runDial(c, e!.callId!)).failureReason).toBe("NO_CALLING_NUMBER");
     expect(rooms.dialled.length).toBe(before);
+
+    // On the real phone network a test (FAKE) number is never used: not dialled, no fallback.
+    const b = await person(c, "Real network");
+    const camp2 = await campaign(c, (await listOf(c, [b.id])).id, { voice: true });
+    await tick(c, camp2.id, ist("2026-12-07T10:00"));
+    const [e2] = await enrollments(c, camp2.id);
+    await companyClockAt(c, 12, 0);
+    rooms.dialsRealPhones = true;
+    try {
+      expect((await runDial(c, e2!.callId!)).failureReason).toBe("NO_CALLING_NUMBER");
+      expect(rooms.dialled.length).toBe(before);
+    } finally {
+      rooms.dialsRealPhones = false;
+    }
   });
 
   it("company and per-number concurrency, per-minute and daily caps limit new calls", async () => {

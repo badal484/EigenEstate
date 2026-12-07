@@ -15,6 +15,11 @@ import {
 export interface VoiceRooms {
   /** False when no LiveKit server is configured (calls cannot start). */
   readonly configured: boolean;
+  /**
+   * True when outgoing calls reach real phones (LiveKit with a SIP trunk to Plivo). Test (FAKE)
+   * numbers are never used as caller ID then: the provider would drop the call unheard.
+   */
+  readonly dialsRealPhones: boolean;
   /** WebSocket address browsers connect to. */
   readonly url: string;
   /** Creates the call's room and dispatches the voice agent into it. */
@@ -69,6 +74,7 @@ export function liveKitRooms(env: {
   };
   return {
     configured,
+    dialsRealPhones: configured && Boolean(env.LIVEKIT_SIP_OUTBOUND_TRUNK_ID),
     url: env.LIVEKIT_URL,
     async startRoom({ room, callId, maxMinutes }) {
       await need(rooms).createRoom({
@@ -148,11 +154,14 @@ export interface FakeVoiceRooms extends VoiceRooms {
   /** Webhook bodies are accepted when the header equals this value. */
   webhookAuth: string;
   failDial?: boolean;
+  /** Tests set this to act as the real phone network. */
+  dialsRealPhones: boolean;
 }
 
 export function fakeVoiceRooms(): FakeVoiceRooms {
   const fake: FakeVoiceRooms = {
     configured: true,
+    dialsRealPhones: false,
     url: "ws://fake-livekit.invalid",
     started: [],
     dialled: [],

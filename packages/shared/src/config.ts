@@ -163,6 +163,12 @@ const voice = {
   LIVEKIT_SIP_OUTBOUND_TRUNK_ID: z.string().default(""),
   /** Name the voice worker registers with (explicit dispatch). */
   LIVEKIT_AGENT_NAME: z.string().default("eigen-voice"),
+  /**
+   * Development and tests only: AI calls are "dialled" without LiveKit or Plivo and the
+   * message simulator reports how they ended (answered, no answer, voicemail). The API reads it
+   * too: on the real phone network, test (FAKE) numbers are never used as caller ID.
+   */
+  VOICE_SIMULATED_CALLS: booleanFlag(false),
   /** Platform Plivo account (numbers we assign to companies); companies may bring their own. */
   PLIVO_AUTH_ID: z.string().default(""),
   PLIVO_AUTH_TOKEN: z.string().default(""),
@@ -428,11 +434,6 @@ export const workerEnvSchema = z
     ...documents,
     /** How often (ms) the worker runs queued AI turns (WhatsApp). */
     ADVISOR_POLL_INTERVAL_MS: z.coerce.number().int().min(250).default(2000),
-    /**
-     * Development and tests only: AI calls are "dialled" without LiveKit or Plivo and the
-     * message simulator reports how they ended (answered, no answer, voicemail).
-     */
-    VOICE_SIMULATED_CALLS: booleanFlag(false),
   })
   .superRefine((env, ctx) => {
     refineDemoLogin(env, ctx);

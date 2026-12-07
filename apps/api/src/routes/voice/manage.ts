@@ -678,8 +678,15 @@ export const voiceManageRoutes =
       found(await tx.contact.findUnique({ where: { id: contactId }, select: { id: true } }));
       const decision = await canContact(tx, contactId, "CALL", purpose, new Date());
       const numberPurpose = purposeForCall(purpose);
+      // On the real phone network a test (FAKE) number is never the caller ID: the provider
+      // would drop the call before it rings.
+      const realPhones = ctx.voiceRooms.dialsRealPhones && !env.VOICE_SIMULATED_CALLS;
       const number = await tx.phoneNumber.findFirst({
-        where: { purpose: numberPurpose, status: "ACTIVE" },
+        where: {
+          purpose: numberPurpose,
+          status: "ACTIVE",
+          ...(realPhones ? { provider: { not: "FAKE" as const } } : {}),
+        },
         orderBy: { createdAt: "asc" },
       });
       if (!decision.allowed) {

@@ -111,7 +111,13 @@ export function createVoiceHandlers(deps: VoiceWorkerDeps): EventHandler[] {
         ? await tx.phoneNumber.findUnique({ where: { id: call.phoneNumberId } })
         : null;
       const numberPurpose = purposeForCall(purpose);
-      if (!number || number.status !== "ACTIVE" || number.purpose !== numberPurpose) {
+      // A test number never goes out on the real phone network: no fallback to another number.
+      if (
+        !number ||
+        number.status !== "ACTIVE" ||
+        number.purpose !== numberPurpose ||
+        (number.provider === "FAKE" && deps.rooms.dialsRealPhones)
+      ) {
         return fail("NO_CALLING_NUMBER");
       }
       if (!seriesFits(numberPurpose, number.series)) return fail("NUMBER_SERIES_MISMATCH");

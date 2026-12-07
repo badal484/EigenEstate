@@ -201,6 +201,18 @@ describe("Call with AI", () => {
     vi.setSystemTime(new Date(Date.now() + 11 * 60_000));
     const later = expectStatus(await owner.get(api(`/voice/contacts/${c.id}/can-call`)), 200);
     expect(later.allowed).toBe(true);
+    // On the real phone network a test (FAKE) number is never the caller ID: the provider would
+    // drop the call before it rings. With no real number there is no calling number.
+    t3.voiceRooms.dialsRealPhones = true;
+    try {
+      const real = expectStatus(await owner.get(api(`/voice/contacts/${c.id}/can-call`)), 200);
+      expect(real).toMatchObject({ allowed: false, reason: "NO_CALLING_NUMBER" });
+      expect(errorCode(await owner.post(api("/voice/calls"), { contactId: c.id }))).toBe(
+        "NO_CALLING_NUMBER",
+      );
+    } finally {
+      t3.voiceRooms.dialsRealPhones = false;
+    }
     // The plan and balance are checked before the button too (the worker would not dial).
     await ownerQuery(
       "UPDATE billing_accounts SET status = 'SUSPENDED' WHERE organization_id = $1",
