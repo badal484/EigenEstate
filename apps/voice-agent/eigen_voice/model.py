@@ -14,7 +14,7 @@ import json
 import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 from .gateway import Gateway, ToolSpec
 
@@ -61,6 +61,48 @@ def assistant_message(text: str, calls: list[ToolCall]) -> Message:
             block["signature"] = c.signature
         content.append(block)
     return {"role": "assistant", "content": content}
+
+
+_COMPLEX_TURN_RE = re.compile(
+    r"\b(price|budget|cost|lakh|crore|emi|gst|rera|stamp|registration|document|aadhaar|"
+    r"complaint|refund|legal|cancel|booking|discount|offer|possession|carpet)\b|"
+    r"(कीमत|बजट|लाख|करोड़|रजिस्ट्रेशन|शिकायत|दस्तावेज़|बुकिंग)",
+    re.I,
+)
+
+
+def route_model_for_turn(text: str, *, has_tools: bool = False) -> Literal["fast", "strong"]:
+    """Use the fast model for simple turns; escalate to the stronger one for price/doc/complaint."""
+    if has_tools or _COMPLEX_TURN_RE.search(text):
+        return "strong"
+    return "fast"
+
+
+class RoutedModel:
+    """Routes each turn to fast or strong ModelClient based on turn complexity."""
+
+    def __init__(self, fast: ModelClient, strong: ModelClient) -> None:
+        self._fast = fast
+        self._strong = strong
+        self.name = f"routed({getattr(fast, 'name', 'fast')}->{getattr(strong, 'name', 'strong')})"
+
+    async def stream(
+        self, system: str, messages: list[Message], tools: list[ToolSpec], max_tokens: int
+    ) -> AsyncIterator[ModelEvent]:
+        last_user = ""
+        has_tool_result = False
+        for m in reversed(messages):
+            if m.get("role") == "user":
+                for b in m.get("content", []):
+                    if b.get("type") == "tool_result":
+                        has_tool_result = True
+                    elif b.get("type") == "text":
+                        last_user += " " + str(b.get("text", ""))
+                break
+        tier = route_model_for_turn(last_user, has_tools=has_tool_result)
+        chosen = self._strong if tier == "strong" else self._fast
+        async for ev in chosen.stream(system, messages, tools, max_tokens):
+            yield ev
 
 
 class GatewayFakeModel:

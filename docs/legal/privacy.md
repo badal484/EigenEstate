@@ -15,6 +15,12 @@ and when.
 
 **Where.** Data is stored in India once we deploy (AWS Mumbai region).
 
+**Voice and AI processors (when AI calls or chat are used).**
+- **Plivo** (telephony & Koyal text-to-speech): carries Indian PSTN/SIP call audio and speaks AI replies; media stays in India (`India South` SIP trunking).
+- **LiveKit** (call rooms): routes real-time WebRTC/SIP audio in the `India South` region (room metadata holds only the call ID).
+- **Sarvam AI** (speech-to-text & text-to-speech): India-hosted speech recognition and synthesis for call audio and advisor replies.
+- **Google Gemini** (and **Anthropic Claude** when enabled): processes masked conversation text (never Aadhaar, card numbers, PINs, or passwords) via paid API tiers, which **do not train models on our customer data**; check each provider's current API data-retention window (typically 0–30 days for abuse/safety logs, or zero-retention where configured).
+
 **Your rights.** You can see and correct your profile, sign out of devices, and ask for a copy
 or deletion of data. Company owners and admins can request an export or deletion of the
 company's data from **Settings → Data and privacy**; requests are logged and answered by our

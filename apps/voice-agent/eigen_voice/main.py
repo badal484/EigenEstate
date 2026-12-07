@@ -247,6 +247,7 @@ async def entrypoint(ctx: JobContext) -> None:
         "user_away_timeout": None,  # our own silence rules (SilenceTracker)
     }
     if not text_mode:
+        min_ep = 0.45 if start.locale in ("en", "hi") else 0.55
         max_ep = 2.5 if start.locale in ("en", "hi") else 3.0
         session_kwargs.update(
             stt=stt,
@@ -254,7 +255,7 @@ async def entrypoint(ctx: JobContext) -> None:
             preemptive_generation=True,
             turn_handling={
                 "turn_detection": turn_detection(),
-                "endpointing": {"mode": "fixed", "min_delay": 0.35, "max_delay": max_ep},
+                "endpointing": {"mode": "fixed", "min_delay": min_ep, "max_delay": max_ep},
                 # Barge-in: adaptive mode filters backchannels and resumes false stops.
                 "interruption": {
                     "enabled": True,

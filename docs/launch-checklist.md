@@ -427,6 +427,10 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
 - [ ] ⚖️ **Collect written consent before adding any real call recordings** to
       `fixtures/voice-corpus/consented-real/` (never commit customer audio). →
       [Consented real corpus README](../fixtures/voice-corpus/consented-real/README.md)
+- [ ] ⚖️ **Verify paid-API no-training and data-retention terms** with your lawyer for all voice
+      and AI processors (**Sarvam**, **Plivo**, **LiveKit India South**, **Google Gemini**, and
+      **Anthropic** if enabled) and update the DPDP processor list in the Privacy Notice. →
+      [Privacy Notice DRAFT](legal/privacy.md)
 
 ## After launch (trimmed for the deadline)
 

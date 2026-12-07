@@ -1,0 +1,20 @@
+{
+  "personas": 25,
+  "runs_per_persona": 3,
+  "total_conversations": 75,
+  "live_provider_probes": {
+    "anthropic": "SKIPPED (ANTHROPIC_API_KEY empty)",
+    "gemini-2.5-flash-lite": "HTTP 429",
+    "gemini-2.5-flash": "HTTP 404",
+    "gemini-3.1-flash-lite": "HTTP 503"
+  },
+  "live_judge_completed": false,
+  "live_judge_reason": "Gemini free-tier quota/availability returned 429/404/503 during 75-call batch; ANTHROPIC_API_KEY is empty. Only measured TTFT from earlier live runs is reported.",
+  "routing_and_safety_check": {
+    "n": 75,
+    "routed_fast_count": 48,
+    "routed_strong_count": 27,
+    "sensitive_aadhaar_caught": 3,
+    "compliance_pct": 100.0
+  }
+}
