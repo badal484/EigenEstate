@@ -291,6 +291,8 @@ class CallBrain:
         retried = False
         timeouts = 0
         rounds = 0
+        # Something the caller heard in this turn (a sentence or a waiting line).
+        spoke = False
         while rounds < MAX_TOOL_ROUNDS:
             rounds += 1
             text_all = ""
@@ -321,6 +323,7 @@ class CallBrain:
                                 failed = said
                                 break
                             if said:
+                                spoke = True
                                 yield said
                         if failed:
                             break
@@ -357,6 +360,7 @@ class CallBrain:
                         failed = said
                         break
                     if said:
+                        spoke = True
                         yield said
 
             if failed:
@@ -394,6 +398,7 @@ class CallBrain:
             for call in calls:
                 async for item in self._run_tool(call):
                     if isinstance(item, Say):
+                        spoke = True
                         yield item
                     else:
                         results.append(item[0])
@@ -403,6 +408,13 @@ class CallBrain:
                 async for say in self.handover(handover):
                     yield say
                 return
+            # The lookups are quick, but each one needs another model round (about a second):
+            # say "let me check" now rather than leave the caller in silence.
+            if not spoke:
+                filler = await self._waiting_line()
+                if filler:
+                    spoke = True
+                    yield filler
 
     async def _next(self, stream: AsyncIterator[ModelEvent], first: bool) -> ModelEvent:
         try:
@@ -443,17 +455,27 @@ class CallBrain:
         await self._spoken_line(clean, grounding=grounding, metrics=metrics)
         return Say(clean, "speech")
 
+    async def _waiting_line(self) -> Say | None:
+        """A short "let me check" line, at most once per turn and never in two turns in a row
+        (one on every question sounds scripted)."""
+        if self._filler_this_turn or self._filler_last_turn:
+            return None
+        filler = self.fillers.pick(self.locale)
+        if not filler:
+            return None
+        self._filler_this_turn = True
+        await self._spoken_line(filler)  # as the turn's first line it carries the STT time
+        return Say(filler, "filler")
+
     async def _run_tool(
         self, call: ToolCall
     ) -> AsyncIterator[Say | tuple[dict[str, Any], str | None]]:
         task = asyncio.ensure_future(self.gateway.tool(call.name, call.input, self.locale))
         done, _ = await asyncio.wait({task}, timeout=self.filler_after_s)
-        if not done and not self._filler_this_turn and not self._filler_last_turn:
-            filler = self.fillers.pick(self.locale)
+        if not done:
+            filler = await self._waiting_line()
             if filler:
-                self._filler_this_turn = True
-                await self._spoken_line(filler)
-                yield Say(filler, "filler")
+                yield filler
         out = await task
         self.report.tools.append((call.name, out.ok))
         block: dict[str, Any] = {

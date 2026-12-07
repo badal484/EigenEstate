@@ -324,6 +324,19 @@ export function createTextAgent(app: FastifyInstance, serviceToken: string, mode
         if (handover) {
           return result(grounding, false, await this.handover(s, handover, lines));
         }
+        // Same rule as calls: each lookup needs another model round (about a second), so a
+        // turn that has said nothing yet says "let me check" now (once, never two turns in a row).
+        if (fillerAllowed && !s.fillerLastTurn && !lines.some((l) => l.speaker === "AGENT")) {
+          const filler = pickFiller(
+            s.start.fillers[s.locale] ?? s.start.fillers.en ?? [],
+            s.lastFiller,
+          );
+          if (filler) {
+            s.lastFiller = filler;
+            s.fillerLastTurn = true;
+            lines.push({ speaker: "AGENT", text: filler, kind: "FILLER" });
+          }
+        }
       }
       return result(grounding);
     },

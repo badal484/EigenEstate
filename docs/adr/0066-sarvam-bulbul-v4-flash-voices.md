@@ -64,3 +64,20 @@ Even with v4 voices, calls sounded artificial for two more reasons:
 - **A waiting line on almost every question.** Fillers ("One moment, let me check") came
   after any lookup slower than 0.7 seconds. Now they come after 1.2 seconds, at most once per
   turn and never in two turns in a row (voice and text mode alike).
+
+## Addendum (7 Dec 2026): answering sooner
+
+A real call showed pauses of 1 to 6 seconds before the advisor spoke:
+
+- **The turn-end model never ran.** `MultilingualModel` must be imported when the worker starts
+  so it can register its model runner; it was imported inside each call, so every call fell back
+  to plain pauses and waited longer before answering. `main.py` now imports it at start-up.
+- **Quiet phone audio.** The voice detector sometimes missed the caller, so the silence timer
+  asked "are you still there?" while they were talking. Words from speech-to-text now count as
+  speaking.
+- **Silent lookups.** When the model looked something up before saying anything, the caller heard
+  up to 6 seconds of silence. A waiting line now comes right after the lookup in that case (still
+  at most once per turn, never two turns in a row; text mode too).
+
+What remains is inherent: about 0.8 seconds for speech-to-text to finish and about 1 second for
+the model's first words. A larger or faster model is the owner's choice (launch checklist).

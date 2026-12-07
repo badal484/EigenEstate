@@ -152,3 +152,25 @@ async def test_a_typed_line_during_the_disclosure_waits_instead_of_being_dropped
     await typed_line(session, event)  # type: ignore[arg-type]
     assert disclosure.waited
     assert session.replies == ["I want a 2 BHK"]
+
+
+async def test_words_heard_count_as_speaking_even_when_the_voice_detector_missed_them() -> None:
+    # Quiet phone audio: the voice detector never flagged speech, but speech-to-text heard the
+    # caller. The silence timer must not ask "are you still there?" while they are answering.
+    from livekit.agents.voice.events import UserInputTranscribedEvent
+
+    from eigen_voice.silence import SilenceAction
+
+    call = Call()
+    call.rt.silence.agent_listening(0.0)
+    call.session.emit(
+        "user_input_transcribed",
+        UserInputTranscribedEvent(transcript="can you book a site visit", is_final=False),
+    )
+    assert call.rt.silence.poll(1000.0) is SilenceAction.NONE
+    # An empty transcript is not speech.
+    call.rt.silence.agent_listening(0.0)
+    call.session.emit(
+        "user_input_transcribed", UserInputTranscribedEvent(transcript="  ", is_final=False)
+    )
+    assert call.rt.silence.poll(1000.0) is SilenceAction.PROMPT

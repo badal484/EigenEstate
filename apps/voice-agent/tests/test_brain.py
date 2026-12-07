@@ -31,12 +31,16 @@ async def test_ai_disclosure_is_always_the_first_line() -> None:
 
 async def test_tool_calls_go_through_the_gateway_and_speak_the_speakable_amount() -> None:
     brain, gw = make()
-    out = await said(brain, "What is the price of Sky Villa?")
+    out = [s for s in await said(brain, "What is the price of Sky Villa?") if s.kind == "speech"]
     assert [t[0] for t in gw.tool_calls] == ["get_price_quote"]
     assert out[0].text.startswith("The indicative price of Sky Villa is one crore twenty-five lakh")
     assert brain.report.grounding == "PASSED"
-    # Every spoken sentence was checked and logged with its grounding result.
-    assert all(line["grounding"] == "PASSED" for line in gw.lines)
+    # Every spoken sentence was checked and logged with its grounding result (the waiting line
+    # is a fixed phrase from the prompt files).
+    fillers = set(start_info().fillers["en"])
+    assert all(line["grounding"] == "PASSED" for line in gw.lines if line["text"] not in fillers)
+    # Model usage is reported for cost.
+    assert any(line["usage"] for line in gw.lines)
 
 
 async def test_grounding_check_blocks_a_made_up_price() -> None:
@@ -90,9 +94,19 @@ async def test_a_slow_tool_gets_a_filler_in_the_callers_language() -> None:
     assert fillers[0].text in start_info().fillers["hi"]
 
 
-async def test_a_fast_tool_gets_no_filler() -> None:
+async def test_a_lookup_gets_a_waiting_line_before_the_next_model_round() -> None:
+    # The tool is quick, but the answer needs another model round: the caller hears
+    # "let me check" first instead of silence, and only one waiting line.
     brain, _ = make()
     out = await said(brain, "What is the price?")
+    kinds = [s.kind for s in out]
+    assert kinds.count("filler") == 1
+    assert kinds.index("filler") < kinds.index("speech")
+
+
+async def test_no_waiting_line_without_a_lookup() -> None:
+    brain, _ = make()
+    out = await said(brain, "Hello, I want a flat")
     assert not [s for s in out if s.kind == "filler"]
 
 
@@ -247,7 +261,7 @@ async def test_speed_measurements_ride_on_the_first_line_of_the_turn() -> None:
     clock = iter([float(i) for i in range(1000)])
     gw = FakeGateway()
     brain = CallBrain(start_info(), gw, GatewayFakeModel(gw), clock=lambda: next(clock) * 0.1)
-    turn = brain.turn("What is the price?", stt_final_ms=150)
+    turn = brain.turn("Hello, I want a flat", stt_final_ms=150)
     first = await anext(turn)
     assert first.kind == "speech"
     assert not gw.lines  # waits for the first audio
@@ -259,8 +273,17 @@ async def test_speed_measurements_ride_on_the_first_line_of_the_turn() -> None:
     assert m.groundingMs is not None
     async for _ in turn:
         pass
-    # Model usage is reported for cost.
-    assert any(line["usage"] for line in gw.lines)
+
+
+async def test_a_waiting_line_first_carries_the_speech_to_text_time() -> None:
+    brain, gw = make()
+    turn = brain.turn("What is the price?", stt_final_ms=150)
+    first = await anext(turn)
+    assert first.kind == "filler"
+    await brain.first_audio()
+    assert gw.lines[0]["metrics"].sttFinalMs == 150
+    async for _ in turn:
+        pass
 
 
 async def test_finish_reports_once() -> None:

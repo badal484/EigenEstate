@@ -269,6 +269,10 @@ class CallRuntime:
 
         @session.on("user_input_transcribed")
         def _transcribed(ev: Any) -> None:
+            # Words heard mean the caller is talking, even when the voice detector missed it
+            # (quiet phone audio): never ask "are you still there?" while they are answering.
+            if (ev.transcript or "").strip():
+                self.silence.caller_spoke()
             # The caller is still talking and has started saying an Aadhaar or card number.
             if ev.is_final:
                 self.last_stt_language = from_stt_language(getattr(ev, "language", None))

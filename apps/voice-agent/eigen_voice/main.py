@@ -79,11 +79,21 @@ def build_model(start: StartInfo, gateway: HttpGateway, settings: Settings) -> M
     return GatewayFakeModel(gateway)
 
 
+# LiveKit's turn model must be imported when the worker starts: importing it registers its
+# inference runner, and a runner registered later (inside a call) has no executor, so every
+# end-of-turn prediction failed and the agent fell back to slower guessing.
+try:
+    from livekit.plugins.turn_detector.multilingual import MultilingualModel
+except Exception as _turn_error:  # noqa: BLE001 - the call still works on pauses
+    MultilingualModel = None  # type: ignore[assignment,misc]
+    log.warning("turn detector unavailable (%s); using pauses", _turn_error)
+
+
 def turn_detection() -> Any:
     """LiveKit's turn model; without its files (`pnpm voice:download-files`), pauses decide."""
+    if MultilingualModel is None:
+        return "vad"
     try:
-        from livekit.plugins.turn_detector.multilingual import MultilingualModel
-
         return MultilingualModel()
     except Exception as e:
         log.warning("turn detector off (%s); using pauses (pnpm voice:download-files)", e)
