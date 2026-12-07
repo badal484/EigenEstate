@@ -217,6 +217,70 @@ export function VoiceHealthPage() {
               </div>
             </Card>
           )}
+          {health.data.alerts?.length > 0 && (
+            <Card title="Live monitoring alerts">
+              <ul className="flex flex-col gap-2 text-sm">
+                {health.data.alerts.map((a, i) => (
+                  <li key={`${a.kind}-${i}`} className="flex items-center justify-between gap-4">
+                    <span>{a.message}</span>
+                    <Badge tone={a.severity === "HIGH" ? "red" : "amber"}>{a.kind}</Badge>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+          {health.data.costPerMinute?.length > 0 && (
+            <Card title="Cost per minute (paise/min)">
+              <div className="relative overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-border">
+                      <th scope="col" className="py-2 pr-4 text-left font-medium">
+                        Profile
+                      </th>
+                      <th scope="col" className="py-2 pr-4 text-right font-medium">
+                        Minutes
+                      </th>
+                      <th scope="col" className="py-2 pr-4 text-right font-medium">
+                        STT
+                      </th>
+                      <th scope="col" className="py-2 pr-4 text-right font-medium">
+                        TTS
+                      </th>
+                      <th scope="col" className="py-2 pr-4 text-right font-medium">
+                        Model
+                      </th>
+                      <th scope="col" className="py-2 pr-4 text-right font-medium">
+                        Telephony
+                      </th>
+                      <th scope="col" className="py-2 pr-4 text-right font-medium">
+                        Total/min
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {health.data.costPerMinute.map((c) => (
+                      <tr key={c.profile} className="border-b border-border">
+                        <th scope="row" className="py-2 pr-4 text-left font-normal">
+                          {c.profile}
+                        </th>
+                        <td className="py-2 pr-4 text-right tabular-nums">{c.minutes}</td>
+                        <td className="py-2 pr-4 text-right tabular-nums">{c.sttPaisePerMin}</td>
+                        <td className="py-2 pr-4 text-right tabular-nums">{c.ttsPaisePerMin}</td>
+                        <td className="py-2 pr-4 text-right tabular-nums">{c.modelPaisePerMin}</td>
+                        <td className="py-2 pr-4 text-right tabular-nums">
+                          {c.telephonyPaisePerMin}
+                        </td>
+                        <td className="py-2 pr-4 text-right font-medium tabular-nums">
+                          {c.totalPaisePerMin}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          )}
           <Card title={t("voice.health.failures")}>
             {Object.keys(health.data.failures).length ? (
               <ul className="flex flex-col gap-1 text-sm">

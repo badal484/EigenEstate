@@ -535,6 +535,28 @@ export const voiceHealthSchema = z.object({
   percentiles: z.record(z.string(), stagePercentileSchema),
   byLocale: z.record(z.string(), z.record(z.string(), stagePercentileSchema)).default({}),
   byProvider: z.record(z.string(), z.record(z.string(), stagePercentileSchema)).default({}),
+  alerts: z
+    .array(
+      z.object({
+        kind: z.string(),
+        severity: z.enum(["LOW", "MEDIUM", "HIGH"]),
+        message: z.string(),
+      }),
+    )
+    .default([]),
+  costPerMinute: z
+    .array(
+      z.object({
+        profile: z.string(),
+        minutes: z.number(),
+        sttPaisePerMin: z.number(),
+        ttsPaisePerMin: z.number(),
+        modelPaisePerMin: z.number(),
+        telephonyPaisePerMin: z.number(),
+        totalPaisePerMin: z.number(),
+      }),
+    )
+    .default([]),
   failures: z.record(z.string(), z.number().int()),
   targets: z.object({ p50Ms: z.number().int(), p95Ms: z.number().int() }),
 });

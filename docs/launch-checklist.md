@@ -414,6 +414,20 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       (`uv run python -m eigen_voice.make_apology` and `make_site_samples` in `apps/voice-agent`).
       → [Sarvam setup](setup/sarvam.md#apology-recordings)
 
+### Voice Tuning Lab (`phase-voice-tuning`)
+
+- [ ] **Set `ANTHROPIC_API_KEY` in `.env` if you want Claude voice turns & prompt caching**
+      measured live (currently only Gemini and Sarvam/Koyal are measured). →
+      [Voice research](voice/research.md)
+- [ ] **Confirm LiveKit Cloud India region (`India South`)** and add a **Plivo India test
+      number** for end-to-end PSTN caller-bot latency checks. → [LiveKit setup](setup/livekit.md)
+- [ ] **Have native-speaker raters score candidate voices** on `/platform/voice-lab` for each
+      launch language (naturalness, clarity, warmth, trust 1–5) to pick final defaults. →
+      [Voice listening](voice/listening.md)
+- [ ] ⚖️ **Collect written consent before adding any real call recordings** to
+      `fixtures/voice-corpus/consented-real/` (never commit customer audio). →
+      [Consented real corpus README](../fixtures/voice-corpus/consented-real/README.md)
+
 ## After launch (trimmed for the deadline)
 
 Not built now so the core can ship on time; the details are in [later.md](later.md).

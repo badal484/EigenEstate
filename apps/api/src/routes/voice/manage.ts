@@ -1078,7 +1078,17 @@ export const voiceManageRoutes =
         return db.withMember(m, async (tx) => {
           const calls = await tx.call.findMany({
             where: { createdAt: { gte: since }, ...testFilter },
-            select: { id: true, failureReason: true, status: true, providerConfig: true },
+            select: {
+              id: true,
+              failureReason: true,
+              status: true,
+              providerConfig: true,
+              durationSeconds: true,
+              sttMinor: true,
+              ttsMinor: true,
+              modelMinor: true,
+              telephonyMinor: true,
+            },
           });
           const ids = calls.map((c) => c.id);
           const providerByCall = new Map(
@@ -1151,6 +1161,68 @@ export const voiceManageRoutes =
           }
           const groundingFailed = turns.filter((t) => t.grounding === "FAILED").length;
           if (groundingFailed) failures.GROUNDING_FAILED = groundingFailed;
+          const alerts: Array<{ kind: string; severity: "LOW" | "MEDIUM" | "HIGH"; message: string }> =
+            [];
+          const totalP50 = percentiles.totalMs?.p50 ?? 0;
+          const totalP95 = percentiles.totalMs?.p95 ?? 0;
+          if (percentiles.totalMs?.n && (totalP50 > VOICE_LATENCY_TARGETS.p50Ms || totalP95 > VOICE_LATENCY_TARGETS.p95Ms)) {
+            alerts.push({
+              kind: "LATENCY_ABOVE_TARGET",
+              severity: "HIGH",
+              message: `p50 ${Math.round(totalP50)} ms / p95 ${Math.round(totalP95)} ms exceeds target (${VOICE_LATENCY_TARGETS.p50Ms}/${VOICE_LATENCY_TARGETS.p95Ms} ms)`,
+            });
+          }
+          const earlyHangups = calls.filter(
+            (c) => (c.durationSeconds ?? 999) > 0 && (c.durationSeconds ?? 999) <= 15,
+          ).length;
+          if (calls.length >= 4 && earlyHangups / calls.length > 0.25) {
+            alerts.push({
+              kind: "EARLY_HANGUP_SPIKE",
+              severity: "MEDIUM",
+              message: `${earlyHangups}/${calls.length} calls ended within 15 seconds`,
+            });
+          }
+          if (Object.keys(failures).length > 0) {
+            alerts.push({
+              kind: "PROVIDER_ERRORS",
+              severity: "HIGH",
+              message: `${Object.values(failures).reduce((a, b) => a + b, 0)} call/grounding failures in period`,
+            });
+          }
+
+          const costBuckets = new Map<
+            string,
+            { sec: number; stt: number; tts: number; model: number; tel: number }
+          >();
+          for (const c of calls) {
+            const prof = c.providerConfig ?? "default";
+            const cur = costBuckets.get(prof) ?? { sec: 0, stt: 0, tts: 0, model: 0, tel: 0 };
+            cur.sec += c.durationSeconds ?? 0;
+            cur.stt += Number(c.sttMinor);
+            cur.tts += Number(c.ttsMinor);
+            cur.model += Number(c.modelMinor);
+            cur.tel += Number(c.telephonyMinor);
+            costBuckets.set(prof, cur);
+          }
+          const costPerMinute = [...costBuckets.entries()].map(([profile, b]) => {
+            const mins = Math.max(0.1, b.sec / 60);
+            const sttPaisePerMin = Number((b.stt / mins).toFixed(1));
+            const ttsPaisePerMin = Number((b.tts / mins).toFixed(1));
+            const modelPaisePerMin = Number((b.model / mins).toFixed(1));
+            const telephonyPaisePerMin = Number((b.tel / mins).toFixed(1));
+            return {
+              profile,
+              minutes: Number((b.sec / 60).toFixed(2)),
+              sttPaisePerMin,
+              ttsPaisePerMin,
+              modelPaisePerMin,
+              telephonyPaisePerMin,
+              totalPaisePerMin: Number(
+                (sttPaisePerMin + ttsPaisePerMin + modelPaisePerMin + telephonyPaisePerMin).toFixed(1),
+              ),
+            };
+          });
+
           return {
             days: req.query.days,
             calls: calls.length,
@@ -1158,6 +1230,8 @@ export const voiceManageRoutes =
             percentiles,
             byLocale,
             byProvider,
+            alerts,
+            costPerMinute,
             failures,
             targets: { p50Ms: VOICE_LATENCY_TARGETS.p50Ms, p95Ms: VOICE_LATENCY_TARGETS.p95Ms },
           };
@@ -1254,6 +1328,166 @@ export const voiceManageRoutes =
             counts[prof]![r.tag] = (counts[prof]![r.tag] ?? 0) + 1;
           }
           return { counts };
+        });
+      },
+    );
+
+    // ------------------------------------------------------------------ Profiles & A/B rollout
+
+    app.get(
+      "/voice/profiles",
+      { schema: { tags, summary: "List versioned voice profiles" } },
+      async (req) => {
+        const m = requireMember(req, "voice.calls.view");
+        return db.withMember(m, async (tx) => {
+          const profiles = await tx.voiceProfile.findMany({
+            orderBy: [{ createdAt: "desc" }],
+          });
+          return { profiles };
+        });
+      },
+    );
+
+    app.post(
+      "/voice/profiles",
+      {
+        schema: {
+          tags,
+          summary: "Create a new versioned voice profile",
+          body: z.object({
+            name: z.string().trim().min(1).max(60),
+            voiceByLocale: z.record(z.string(), z.string()).default({}),
+            pace: z.number().min(0.75).max(1.3).default(1.0),
+            pitch: z.number().min(-0.5).max(0.5).default(0.0),
+            modelConfig: z.record(z.string(), z.unknown()).default({}),
+            endpointingConfig: z.record(z.string(), z.unknown()).default({}),
+            interruptionConfig: z.record(z.string(), z.unknown()).default({}),
+            promptVersion: z.string().default("v3"),
+          }),
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "voice.manage");
+        return db.withMember(m, async (tx) => {
+          const latest = await tx.voiceProfile.findFirst({
+            where: { name: req.body.name },
+            orderBy: { version: "desc" },
+            select: { version: true },
+          });
+          const profile = await tx.voiceProfile.create({
+            data: {
+              organizationId: m.orgId,
+              name: req.body.name,
+              version: (latest?.version ?? 0) + 1,
+              voiceByLocale: req.body.voiceByLocale,
+              pace: req.body.pace,
+              pitch: req.body.pitch,
+              modelConfig: req.body.modelConfig as Prisma.InputJsonValue,
+              endpointingConfig: req.body.endpointingConfig as Prisma.InputJsonValue,
+              interruptionConfig: req.body.interruptionConfig as Prisma.InputJsonValue,
+              promptVersion: req.body.promptVersion,
+              createdByUserId: m.userId,
+            },
+          });
+          return { profile };
+        });
+      },
+    );
+
+    app.post(
+      "/voice/profiles/:id/activate",
+      {
+        schema: {
+          tags,
+          summary: "Activate or roll back to a voice profile",
+          params: z.object({ id: z.uuid() }),
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "voice.manage");
+        return db.withMember(m, async (tx) => {
+          const target = await tx.voiceProfile.findUnique({ where: { id: req.params.id } });
+          if (!target) throw new AppError(ErrorCode.NOT_FOUND);
+          await tx.voiceProfile.updateMany({ data: { isActive: false } });
+          await tx.voiceProfile.update({ where: { id: target.id }, data: { isActive: true } });
+          await tx.voiceSettings.updateMany({
+            data: {
+              voices: target.voiceByLocale as Prisma.InputJsonValue,
+              speechSpeed: target.pace,
+            },
+          });
+          return { ok: true as const, activeProfileId: target.id };
+        });
+      },
+    );
+
+    app.get(
+      "/voice/ab-tests",
+      { schema: { tags, summary: "List voice A/B tests with outcome comparisons" } },
+      async (req) => {
+        const m = requireMember(req, "voice.calls.view");
+        return db.withMember(m, async (tx) => {
+          const tests = await tx.voiceAbTest.findMany({ orderBy: { createdAt: "desc" } });
+          return { tests };
+        });
+      },
+    );
+
+    app.post(
+      "/voice/ab-tests",
+      {
+        schema: {
+          tags,
+          summary: "Start an A/B test between two voice profiles",
+          body: z.object({
+            name: z.string().trim().min(1).max(80),
+            profileAId: z.uuid(),
+            profileBId: z.uuid(),
+            splitPctA: z.number().int().min(10).max(90).default(50),
+          }),
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "voice.manage");
+        return db.withMember(m, async (tx) => {
+          const test = await tx.voiceAbTest.create({
+            data: {
+              organizationId: m.orgId,
+              name: req.body.name,
+              profileAId: req.body.profileAId,
+              profileBId: req.body.profileBId,
+              splitPctA: req.body.splitPctA,
+            },
+          });
+          return { test };
+        });
+      },
+    );
+
+    app.post(
+      "/voice/ab-tests/:id/promote",
+      {
+        schema: {
+          tags,
+          summary: "Promote winning profile of an A/B test",
+          params: z.object({ id: z.uuid() }),
+          body: z.object({ winnerProfileId: z.uuid() }),
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "voice.manage");
+        return db.withMember(m, async (tx) => {
+          const winner = await tx.voiceProfile.findUnique({
+            where: { id: req.body.winnerProfileId },
+          });
+          if (!winner) throw new AppError(ErrorCode.NOT_FOUND);
+          await tx.voiceProfile.updateMany({ data: { isActive: false } });
+          await tx.voiceProfile.update({ where: { id: winner.id }, data: { isActive: true } });
+          await tx.voiceAbTest.update({
+            where: { id: req.params.id },
+            data: { status: "COMPLETED", winnerProfileId: winner.id, endedAt: new Date() },
+          });
+          return { ok: true as const, winnerProfileId: winner.id };
         });
       },
     );

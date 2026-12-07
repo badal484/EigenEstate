@@ -206,6 +206,10 @@ docs/            architecture.md, permissions.md, events.md (every outbox event)
   them, update that page, `ALLOWED_SERIES` and the database check together.
 - New voice behaviour gets cases in `evals/voice/` (fake model in CI) and, for speech timing,
   Python tests in `apps/voice-agent/tests`.
+- **Voice tuning rules**: measure caller-side latency (end of caller's last audible word to start of
+  agent's first audible word), keep the AI and recording disclosure honest in the first sentence,
+  change one thing at a time, and log every experiment with before/after numbers in
+  `docs/voice/experiments.md`.
 
 ## Campaign and journey rules (Prompt 7)
 
