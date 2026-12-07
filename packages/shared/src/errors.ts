@@ -64,6 +64,7 @@ export const ErrorCode = {
   A2P_NOT_DECLARED: "A2P_NOT_DECLARED",
   CALL_IN_PROGRESS: "CALL_IN_PROGRESS",
   CALLED_RECENTLY: "CALLED_RECENTLY",
+  CALL_NOT_IN_PLAN: "CALL_NOT_IN_PLAN",
   VOICE_NOT_CONFIGURED: "VOICE_NOT_CONFIGURED",
   NUMBER_IN_USE: "NUMBER_IN_USE",
   RECORDING_UNAVAILABLE: "RECORDING_UNAVAILABLE",
@@ -162,6 +163,7 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   A2P_NOT_DECLARED: 409,
   CALL_IN_PROGRESS: 409,
   CALLED_RECENTLY: 409,
+  CALL_NOT_IN_PLAN: 402,
   VOICE_NOT_CONFIGURED: 503,
   NUMBER_IN_USE: 409,
   RECORDING_UNAVAILABLE: 404,
@@ -295,6 +297,8 @@ const en: Messages = {
   CALL_IN_PROGRESS: "An AI call to this person is still going on. Wait until it ends.",
   CALLED_RECENTLY:
     "The AI called this person a few minutes ago. To avoid ringing them again and again, wait 10 minutes between calls.",
+  CALL_NOT_IN_PLAN:
+    "Your company's plan or balance does not allow AI calls right now. Check Settings → Billing.",
   VOICE_NOT_CONFIGURED: "Voice calls are not set up yet (LiveKit is not connected).",
   NUMBER_IN_USE: "This phone number is already in use.",
   RECORDING_UNAVAILABLE:
@@ -401,6 +405,7 @@ const hi: Messages = {
   CALL_IN_PROGRESS: "इस व्यक्ति को AI की एक कॉल अभी चल रही है। उसके खत्म होने तक रुकिए।",
   CALLED_RECENTLY:
     "AI ने कुछ मिनट पहले इस व्यक्ति को कॉल किया था। बार-बार कॉल न हो, इसलिए दो कॉल के बीच 10 मिनट रुकिए।",
+  CALL_NOT_IN_PLAN: "आपकी कंपनी का प्लान या बैलेंस अभी AI कॉल की अनुमति नहीं देता। सेटिंग्स → बिलिंग देखें।",
   VOICE_NOT_CONFIGURED: "वॉइस कॉल अभी सेट नहीं हैं (LiveKit जुड़ा नहीं है)।",
   NUMBER_IN_USE: "यह फ़ोन नंबर पहले से उपयोग में है।",
   RECORDING_UNAVAILABLE:

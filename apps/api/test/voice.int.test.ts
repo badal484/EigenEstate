@@ -5,10 +5,10 @@
  */
 import { randomUUID } from "node:crypto";
 import { signToken } from "@eigen/agent";
-import { endCall } from "@eigen/db";
+import { clearEntitlementCache, endCall } from "@eigen/db";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createContact, crmCompany, expectStatus, fakePhone } from "./crm-helpers.ts";
-import { api, errorCode, type IntApp, intApp } from "./int-helpers.ts";
+import { api, errorCode, type IntApp, intApp, ownerQuery } from "./int-helpers.ts";
 import { testEnv } from "./helpers.ts";
 
 let t: IntApp;
@@ -201,6 +201,21 @@ describe("Call with AI", () => {
     vi.setSystemTime(new Date(Date.now() + 11 * 60_000));
     const later = expectStatus(await owner.get(api(`/voice/contacts/${c.id}/can-call`)), 200);
     expect(later.allowed).toBe(true);
+    // The plan and balance are checked before the button too (the worker would not dial).
+    await ownerQuery(
+      "UPDATE billing_accounts SET status = 'SUSPENDED' WHERE organization_id = $1",
+      [c3.orgId],
+    );
+    clearEntitlementCache(c3.orgId);
+    const unpaid = expectStatus(await owner.get(api(`/voice/contacts/${c.id}/can-call`)), 200);
+    expect(unpaid).toMatchObject({ allowed: false, reason: "BILLING_SUSPENDED" });
+    expect(errorCode(await owner.post(api("/voice/calls"), { contactId: c.id }))).toBe(
+      "CALL_NOT_IN_PLAN",
+    );
+    await ownerQuery("UPDATE billing_accounts SET status = 'ACTIVE' WHERE organization_id = $1", [
+      c3.orgId,
+    ]);
+    clearEntitlementCache(c3.orgId);
     const events = await t3.db.withOrg(c3.orgId, (tx) =>
       tx.outboxEvent.findMany({ where: { type: "call.requested" } }),
     );

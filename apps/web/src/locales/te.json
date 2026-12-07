@@ -1631,7 +1631,13 @@
         "NUMBER_SERIES_MISMATCH": "The calling number's series does not fit this purpose",
         "A2P_NOT_DECLARED": "This calling number is not declared for automated (AI) calls",
         "CALL_IN_PROGRESS": "An AI call to this person is still going on",
-        "CALLED_RECENTLY": "The AI called this person a few minutes ago"
+        "CALLED_RECENTLY": "The AI called this person a few minutes ago",
+        "BILLING_SUSPENDED": "The company account is suspended",
+        "BILLING_RESTRICTED": "The company account is restricted for late payment",
+        "BILLING_TRIAL_ENDED": "The free trial has ended",
+        "BILLING_FEATURE_NOT_IN_PLAN": "AI calls are not part of the company's plan",
+        "BILLING_ALLOWANCE_USED_UP": "This month's AI call allowance is used up",
+        "BILLING_WALLET_EMPTY": "The prepaid balance is empty"
       },
       "costLine": {
         "BASIC": "Basic price",

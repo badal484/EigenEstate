@@ -1,5 +1,11 @@
 import { loadVoicePrompts, speechSample, voicePhrase } from "@eigen/agent";
-import { emitEvent, getVoiceSettings, canContact, type TenantTx } from "@eigen/db";
+import {
+  canContact,
+  checkEntitlement,
+  emitEvent,
+  getVoiceSettings,
+  type TenantTx,
+} from "@eigen/db";
 import { Prisma, type Call, type PhoneNumber } from "@prisma/client";
 import {
   AppError,
@@ -717,6 +723,22 @@ export const voiceManageRoutes =
           number,
         };
       }
+      // The plan and balance: the worker refuses to dial without them (checkEntitlement is the
+      // one gate), so say it here before anyone presses the button. A read-only check: the
+      // worker records the "blocked" event if a call is ever refused.
+      const billing = await checkEntitlement(tx, number.organizationId, "AI_OUTBOUND_CALL", {
+        announce: false,
+      });
+      if (!billing.allowed) {
+        return {
+          allowed: false,
+          reason: `BILLING_${billing.reason}`,
+          purpose,
+          callingNumber: number.e164,
+          decision,
+          number,
+        };
+      }
       // One AI call at a time per contact, and a pause between calls: never a dialling
       // campaign. A call that failed on our side before the person answered does not count.
       const blocked = await recentCall(tx, contactId);
@@ -799,7 +821,9 @@ export const voiceManageRoutes =
                       ? ErrorCode.CALL_IN_PROGRESS
                       : r.reason === "CALLED_RECENTLY"
                         ? ErrorCode.CALLED_RECENTLY
-                        : ErrorCode.CALL_BLOCKED;
+                        : r.reason.startsWith("BILLING_")
+                          ? ErrorCode.CALL_NOT_IN_PLAN
+                          : ErrorCode.CALL_BLOCKED;
             throw new AppError(code, {
               details: { reason: r.reason, ...("retryAt" in r ? { retryAt: r.retryAt } : {}) },
             });

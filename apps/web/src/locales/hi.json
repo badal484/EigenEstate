@@ -1631,7 +1631,13 @@
         "NUMBER_SERIES_MISMATCH": "कॉल करने वाले नंबर की सीरीज़ इस उद्देश्य से मेल नहीं खाती",
         "A2P_NOT_DECLARED": "यह कॉलिंग नंबर स्वचालित (AI) कॉल के लिए घोषित नहीं है",
         "CALL_IN_PROGRESS": "इस व्यक्ति को AI की एक कॉल अभी चल रही है",
-        "CALLED_RECENTLY": "AI ने कुछ मिनट पहले इस व्यक्ति को कॉल किया था"
+        "CALLED_RECENTLY": "AI ने कुछ मिनट पहले इस व्यक्ति को कॉल किया था",
+        "BILLING_SUSPENDED": "कंपनी का खाता निलंबित है",
+        "BILLING_RESTRICTED": "देर से भुगतान के कारण कंपनी का खाता सीमित है",
+        "BILLING_TRIAL_ENDED": "मुफ़्त ट्रायल खत्म हो गया है",
+        "BILLING_FEATURE_NOT_IN_PLAN": "AI कॉल कंपनी के प्लान में शामिल नहीं हैं",
+        "BILLING_ALLOWANCE_USED_UP": "इस महीने की AI कॉल सीमा पूरी हो गई है",
+        "BILLING_WALLET_EMPTY": "प्रीपेड बैलेंस खत्म हो गया है"
       },
       "costLine": {
         "BASIC": "मूल कीमत",
