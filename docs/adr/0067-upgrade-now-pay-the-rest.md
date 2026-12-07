@@ -26,7 +26,7 @@ left in the current period.
 3. **What changes:** the account moves to the new plan in the same transaction. The period
    dates stay. A scheduled change (`nextPlanId`) is cleared. The entitlement cache is cleared, so
    features such as AI calls work right away. `subscription.changed` is emitted with `effective:
-   "NOW"`. The invoice is due today and the Plans page goes straight to its payment page.
+"NOW"`. The invoice is due today and the Plans page goes straight to its payment page.
 4. **No refund or credit for a downgrade** in the middle of a period; it waits for the next
    invoice, so no money ever goes back automatically.
 5. **Unpaid upgrade invoices** follow the usual late-payment rules (reminders, PAST_DUE, then
