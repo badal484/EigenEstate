@@ -28,9 +28,10 @@ Last updated: 5 December 2026 (Prompts 1 to 7).
       provider for automated (AI) calls" on the number. → [Plivo setup](setup/plivo.md#1-account-and-kyc)
 - [ ] **LiveKit Cloud in the India region**: API key and secret, SIP inbound trunk and dispatch
       rule, SIP outbound trunk, webhook URL. → [LiveKit setup](setup/livekit.md#production-later-not-deployed-yet)
-- [ ] **LiveKit region pinning to India** (LiveKit Cloud → project settings): required by Plivo
-      for Indian numbers. Without it calls connect but nobody hears anything. →
-      [LiveKit: Plivo quickstart](https://docs.livekit.io/telephony/start/providers/plivo/)
+- [ ] **Outgoing calls start in India**: set "destination country" India on the LiveKit outbound
+      trunk (calls to Indian numbers; Plivo requires it). Without it calls can connect with no
+      sound either way. ⚖️ LiveKit's "Data region" (United States) stores its own data: ask the
+      lawyer under DPDP. → [LiveKit region pinning](https://docs.livekit.io/telephony/features/region-pinning/)
 - [ ] **Sarvam account**: speech to text and text to speech for Indian languages.
       → [Sarvam setup](setup/sarvam.md#get-a-key)
 - [ ] **Anthropic account**: the AI model behind the advisor (chat, WhatsApp and voice).
