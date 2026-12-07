@@ -44,12 +44,7 @@ ANSWER_WAIT_S = 70.0
 def prewarm(proc: JobProcess) -> None:
     from livekit.plugins import silero
 
-    # Keep threshold at 0.45 so quiet mics and 8 kHz phone audio are heard reliably, while
-    # requiring 80 ms of speech to filter brief clicks.
-    proc.userdata["vad"] = silero.VAD.load(
-        min_speech_duration=0.08,
-        activation_threshold=0.45,
-    )
+    proc.userdata["vad"] = silero.VAD.load()
 
 
 server = AgentServer(setup_fnc=prewarm)
@@ -124,7 +119,7 @@ def build_speech(start: StartInfo, settings: Settings) -> tuple[Any, Any, bool]:
         mode="codemix",
         api_key=settings.sarvam_api_key,
         keyterms=None,
-        high_vad_sensitivity=False,
+        high_vad_sensitivity=True,
     )
     koyal = uses_koyal(start.speech.voices) and bool(
         settings.plivo_auth_id and settings.plivo_auth_token
