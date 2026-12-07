@@ -137,7 +137,7 @@ def build_speech(start: StartInfo, settings: Settings) -> tuple[Any, Any, bool]:
         **sarvam_first,
         api_key=settings.sarvam_api_key,
         speech_sample_rate=SAMPLE_RATE,
-        min_buffer_size=25,
+        min_buffer_size=30,
         max_chunk_length=150,
     )
     if not koyal:
