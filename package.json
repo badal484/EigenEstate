@@ -9,7 +9,8 @@
     "pnpm": ">=12.4.2"
   },
   "scripts": {
-    "dev": "pnpm --parallel --filter @eigen/api --filter @eigen/worker --filter @eigen/web dev",
+    "dev": "node scripts/dev.mjs",
+    "dev:app": "pnpm --parallel --filter @eigen/api --filter @eigen/worker --filter @eigen/web dev",
     "brand:build": "node scripts/brand-build.mjs",
     "brand:check": "node scripts/brand-build.mjs --check",
     "build": "pnpm -r build",

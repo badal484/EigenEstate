@@ -103,8 +103,11 @@ databases only; it refuses anything else).
 pnpm dev
 ```
 
-This starts three things together: the **API**, the **worker** (background jobs) and the **web
-app**. Leave the terminal open; press `Ctrl+C` to stop.
+This starts the **API**, the **worker** (background jobs), the **web app** and, when it can, the
+**voice agent** (it speaks on calls; its lines start with `[voice]`). The voice agent needs
+[uv](https://docs.astral.sh/uv/) and `LIVEKIT_URL` in `.env`; otherwise one `[voice] not started`
+line says why and the rest runs as usual (`VOICE_AGENT=0 pnpm dev` leaves it out on purpose).
+Leave the terminal open; press `Ctrl+C` to stop.
 
 ### 7. Open it
 
@@ -243,8 +246,9 @@ settings with a pronunciation list and a transfer list, and two finished example
    health** shows speed against the targets.
 4. **Talk with a microphone** (optional): install the LiveKit server (`brew install livekit`) and
    [uv](https://docs.astral.sh/uv/) (Python), copy the `LIVEKIT_*` lines from `.env.example`
-   into `.env`, then in three terminals: `pnpm dev`, `pnpm voice:livekit`, and (after
-   `pnpm voice:download-files` once) `pnpm voice:dev`. Choose **Microphone** on the Talk page.
+   into `.env`, run `pnpm voice:download-files` once, then start `pnpm voice:livekit` and, in a
+   second terminal, `pnpm dev` (it starts the voice agent too). Choose **Microphone** on the
+   Talk page.
    Add `SARVAM_API_KEY` to hear real Indian-language speech; without it you type your lines.
 
 Real phone calls need Plivo, LiveKit in the India region, and the calling rules in
@@ -342,7 +346,7 @@ The help articles are installed by `pnpm help:install` (part of `pnpm db:seed`).
 
 | Command                      | What it does                                              |
 | ---------------------------- | --------------------------------------------------------- |
-| `pnpm dev`                   | start API, worker and web app                             |
+| `pnpm dev`                   | start API, worker, web app and the voice agent            |
 | `pnpm lint`                  | check code style and rules                                |
 | `pnpm typecheck`             | check TypeScript types                                    |
 | `pnpm test`                  | fast tests (no database needed)                           |
@@ -354,7 +358,7 @@ The help articles are installed by `pnpm help:install` (part of `pnpm db:seed`).
 | `pnpm eval:voice`            | score the real model on scripted calls (needs a key)      |
 | `pnpm test:voice`            | Python voice agent checks and tests (needs uv)            |
 | `pnpm voice:livekit`         | start a local LiveKit server (microphone calls)           |
-| `pnpm voice:dev`             | start the Python voice agent                              |
+| `pnpm voice:dev`             | start only the Python voice agent                         |
 | `pnpm db:migrate`            | apply database changes                                    |
 | `pnpm db:reset`              | empty the local dev database and re-apply changes         |
 | `pnpm db:seed`               | add the demo companies                                    |
