@@ -11,6 +11,7 @@ import asyncio
 import contextlib
 import logging
 import time
+from collections.abc import Callable
 from typing import Any
 
 from livekit import api, rtc
@@ -48,12 +49,17 @@ def prewarm(proc: JobProcess) -> None:
 server = AgentServer(setup_fnc=prewarm)
 
 
-async def _wait_answered(p: rtc.RemoteParticipant) -> bool:
-    """An outgoing phone call: wait until the person picks up."""
+async def _wait_answered(
+    p: rtc.RemoteParticipant, still_here: Callable[[], bool] = lambda: True
+) -> bool:
+    """An outgoing phone call: wait until the person picks up, or until the phone side left
+    the room (the ring time ran out or the call was cancelled: its status never changes then)."""
     if p.kind != SIP_KIND:
         return True
     deadline = time.monotonic() + ANSWER_WAIT_S
     while time.monotonic() < deadline:
+        if not still_here():
+            return False
         status = p.attributes.get("sip.callStatus", "active")
         if status == "active":
             return True
@@ -126,7 +132,9 @@ async def entrypoint(ctx: JobContext) -> None:
     participant = await ctx.wait_for_participant()
     try:
         if call_id:
-            if not await _wait_answered(participant):
+            if not await _wait_answered(
+                participant, lambda: participant.identity in ctx.room.remote_participants
+            ):
                 log.info("outgoing call was not answered")
                 ctx.shutdown("not answered")
                 return

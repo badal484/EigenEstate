@@ -98,7 +98,7 @@ export function liveKitRooms(env: {
         fromNumber: from,
         participantIdentity: identity,
         participantName: "Caller",
-        ringingTimeout: ringingTimeoutSeconds ?? 30,
+        ringingTimeout: ringingTimeoutSeconds ?? 45,
         maxCallDuration: maxCallSeconds,
         playDialtone: false,
         hidePhoneNumber: true,
@@ -149,7 +149,7 @@ export function liveKitRooms(env: {
 /** FAKE LiveKit for tests: records what would have happened. */
 export interface FakeVoiceRooms extends VoiceRooms {
   started: Array<{ room: string; callId: string }>;
-  dialled: Array<{ room: string; to: string; from: string }>;
+  dialled: Array<{ room: string; to: string; from: string; ringingTimeoutSeconds?: number }>;
   closed: string[];
   /** Webhook bodies are accepted when the header equals this value. */
   webhookAuth: string;
@@ -170,9 +170,9 @@ export function fakeVoiceRooms(): FakeVoiceRooms {
     async startRoom({ room, callId }) {
       fake.started.push({ room, callId });
     },
-    async dialOut({ room, to, from }) {
+    async dialOut({ room, to, from, ringingTimeoutSeconds }) {
       if (fake.failDial) throw new Error("dial failed");
-      fake.dialled.push({ room, to, from });
+      fake.dialled.push({ room, to, from, ringingTimeoutSeconds });
       return { sipCallId: `fake-sip-${randomUUID()}` };
     },
     async browserToken({ room, identity }) {

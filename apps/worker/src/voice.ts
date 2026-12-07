@@ -31,8 +31,14 @@ const SYSTEM = { type: "SYSTEM" as const, label: "voice worker" };
 /** A call with no change for this long is over (calls last at most 60 minutes). */
 export const STALE_CALL_MINUTES = 70;
 /**
- * A call nobody answered: the network stops ringing after 30 seconds (`ringingTimeoutSeconds`),
- * so one still RINGING after this long ended as no answer, even if that report never came.
+ * How long a call may ring before we give up. The clock starts when we dial, and Indian
+ * networks take several seconds before the phone even rings: at 30 seconds people answered
+ * just as we cancelled, and heard the call drop.
+ */
+export const RING_TIMEOUT_SECONDS = 45;
+/**
+ * A call nobody answered: we stop ringing after RING_TIMEOUT_SECONDS, so one still RINGING
+ * after this long ended as no answer, even if that report never came.
  */
 export const UNANSWERED_CALL_MINUTES = 2;
 
@@ -143,7 +149,7 @@ export function createVoiceHandlers(deps: VoiceWorkerDeps): EventHandler[] {
           to: decision.address,
           from: number.e164,
           identity: `caller-${call.id}`,
-          ringingTimeoutSeconds: 30,
+          ringingTimeoutSeconds: RING_TIMEOUT_SECONDS,
           maxCallSeconds: settings.maxCallMinutes * 60 + 60,
         });
         await tx.call.update({

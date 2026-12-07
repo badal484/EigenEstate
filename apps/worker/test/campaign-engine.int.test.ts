@@ -30,7 +30,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { EventHandler } from "../src/handlers/types.ts";
 import { runCampaignTick } from "../src/campaigns.ts";
 import { hubOptions } from "../src/notify/deliver.ts";
-import { createVoiceHandlers } from "../src/voice.ts";
+import { createVoiceHandlers, RING_TIMEOUT_SECONDS } from "../src/voice.ts";
 import { createAdvisorDeps } from "../src/worker.ts";
 import { ownerQuery, testLogger, testNotifyDeps, testWorkerEnv } from "./helpers.ts";
 
@@ -502,6 +502,8 @@ describe("billing (the entitlements service) right before dialling", () => {
     clearEntitlementCache(c.orgId);
     expect((await runDial(c, e2!.callId!)).failureReason ?? null).toBeNull();
     expect(rooms.dialled.length).toBe(before + 1);
+    // The phone rings long enough to be answered (the clock starts before it rings).
+    expect(rooms.dialled.at(-1)?.ringingTimeoutSeconds).toBe(RING_TIMEOUT_SECONDS);
   });
 });
 
