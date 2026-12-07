@@ -134,7 +134,11 @@ def build_speech(start: StartInfo, settings: Settings) -> tuple[Any, Any, bool]:
     sarvam_first = tts_options(start.locale, start.speech.voices, start.speech.speed, koyal=False)
     # One sample rate for both engines, so the router can switch between them mid-call.
     sarvam_tts = sarvam.TTS(
-        **sarvam_first, api_key=settings.sarvam_api_key, speech_sample_rate=SAMPLE_RATE
+        **sarvam_first,
+        api_key=settings.sarvam_api_key,
+        speech_sample_rate=SAMPLE_RATE,
+        min_buffer_size=25,
+        max_chunk_length=150,
     )
     if not koyal:
         return stt, sarvam_tts, False
@@ -243,13 +247,22 @@ async def entrypoint(ctx: JobContext) -> None:
         "user_away_timeout": None,  # our own silence rules (SilenceTracker)
     }
     if not text_mode:
+        max_ep = 2.5 if start.locale in ("en", "hi") else 3.0
         session_kwargs.update(
             stt=stt,
             vad=ctx.proc.userdata.get("vad"),
+            preemptive_generation=True,
             turn_handling={
                 "turn_detection": turn_detection(),
-                # Barge-in: the caller can interrupt; the agent stops at once.
-                "interruption": {"enabled": True},
+                "endpointing": {"mode": "fixed", "min_delay": 0.35, "max_delay": max_ep},
+                # Barge-in: adaptive mode filters backchannels and resumes false stops.
+                "interruption": {
+                    "enabled": True,
+                    "mode": "adaptive",
+                    "min_duration": 0.2,
+                    "resume_false_interruption": True,
+                    "false_interruption_timeout": 1.5,
+                },
             },
         )
     session: AgentSession = AgentSession(**session_kwargs)

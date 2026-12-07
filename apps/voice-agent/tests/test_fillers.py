@@ -36,6 +36,6 @@ def test_a_single_filler_may_repeat_rather_than_go_silent() -> None:
     assert picker.pick("en") == "One moment."
 
 
-def test_filler_threshold_is_1200_ms() -> None:
+def test_filler_threshold_is_550_ms() -> None:
     # Same as FILLER_AFTER_MS in packages/agent/src/voice/index.ts.
-    assert FILLER_AFTER_S == 1.2
+    assert FILLER_AFTER_S == 0.55

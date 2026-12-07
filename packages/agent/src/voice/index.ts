@@ -536,4 +536,4 @@ export function pickFiller(
 }
 
 /** How long a tool may take before the caller hears a filler. */
-export const FILLER_AFTER_MS = 1200;
+export const FILLER_AFTER_MS = 550;

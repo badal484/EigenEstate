@@ -324,7 +324,7 @@ class CallBrain:
             failed: list[str] | None = None
             started = self.clock()
             first_token_ms: int | None = None
-            buffer = SentenceBuffer()
+            buffer = SentenceBuffer(clause_split=True)
             stream = self.model.stream(
                 self.start.system, self.messages, self.start.tools, self.start.model.maxTokens
             )
