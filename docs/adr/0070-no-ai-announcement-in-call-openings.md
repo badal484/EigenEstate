@@ -26,6 +26,11 @@ phone number.
    number, "Unknown" or "WhatsApp lead" counts as no name), the project of interest, else the
    BHK and area, and the portal the enquiry came from (`enquiries.source_detail`). Nothing is
    invented. English and Hindi have these pieces; other languages use the normal opening.
+   When the name is known the call opens in two steps, as a person rings: only "Hello, am I
+   speaking with Manan?" (`leadWhoLine`); after a short yes (`classifyWhoReply`) the gateway
+   speaks the lead line as a fixed line (`SAY` action, no model). A "no"/wrong number, a bad
+   time or a longer answer goes to the model, which shares nothing about the enquiry with a
+   wrong person.
 4. **No script.** The briefing tells the model what is "Still unknown" (name, area, size, budget,
    timeline, purpose); the v4 voice prompt asks it to learn these one at a time as the talk flows,
    reacting first, never as a form, and never re-asking anything known.

@@ -45,6 +45,7 @@ export const LEAD_PHRASE_KEYS = [
   "leadWhere",
   "leadAskSame",
   "leadAskWhat",
+  "leadWho",
 ] as const;
 export type LeadPhraseKey = (typeof LEAD_PHRASE_KEYS)[number];
 export type VoicePhrases = Record<VoicePhraseKey, string>;
@@ -615,3 +616,41 @@ export function pickFiller(
 
 /** How long a tool may take before the caller hears a filler. */
 export const FILLER_AFTER_MS = 550;
+
+/**
+ * The first beat of a lead call when the name is known, as a person would ring someone:
+ * "Hello, am I speaking with Manan?". The lead details follow only after they answer
+ * (leadOpening), so the caller is not hit with four things at once. Null when the name is
+ * unknown or the language has no lead pieces.
+ */
+export function leadWhoLine(
+  set: VoicePromptSet,
+  locale: string,
+  firstName: string | null,
+): string | null {
+  const p = set.leadPhrases[locale];
+  if (!p || !firstName) return null;
+  return p.leadWho.replace(/\{\{firstName\}\}/g, firstName).trim();
+}
+
+const WRONG_PERSON =
+  /^(no|nope|nahi|nahin|नहीं|नही|ना)(\b|\s|[,.!?।]|$)|wrong number|wrong person|not me|गलत|ग़लत|रॉन्ग|रॉंग/i;
+const BAD_TIME =
+  /\b(busy|later|meeting|driving|call back|not now)\b|बाद में|बिज़ी|बिजी|busy|मीटिंग|गाड़ी|ड्राइव|अभी नहीं|फिर से/i;
+
+/**
+ * How the caller answered "am I speaking with X?". CONFIRMED (yes, haan, speaking, "बोलिए",
+ * "कौन?") lets the fixed lead line follow at once; WRONG_PERSON and BAD_TIME go to the model,
+ * which handles them in its own words; LONG (they said more than a short answer) also goes to
+ * the model, so nothing they said is talked over.
+ */
+export function classifyWhoReply(text: string): "CONFIRMED" | "WRONG_PERSON" | "BAD_TIME" | "LONG" {
+  const t = text.trim().toLowerCase();
+  if (BAD_TIME.test(t)) return "BAD_TIME";
+  // "कौन बोल रहा है?" / "who is this?" is not a no: the lead line introduces us.
+  if (/कौन|^who\b|who('s| is) (this|calling|speaking)|^no (problem|worries|issue)/i.test(t))
+    return "CONFIRMED";
+  if (WRONG_PERSON.test(t)) return "WRONG_PERSON";
+  if (t.split(/\s+/).length > 6) return "LONG";
+  return "CONFIRMED";
+}

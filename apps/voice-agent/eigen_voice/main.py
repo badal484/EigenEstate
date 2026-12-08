@@ -255,8 +255,18 @@ async def entrypoint(ctx: JobContext) -> None:
             turn_handling={
                 "turn_detection": turn_detection(),
                 "endpointing": {"mode": "fixed", "min_delay": min_ep, "max_delay": max_ep},
-                # Barge-in: the caller can interrupt; the agent stops at once.
-                "interruption": {"enabled": True},
+                # Barge-in, but not on "जी", "hmm", "achha" said while listening: the agent
+                # stopped at every sound once the adaptive detector's quota ran out (8 Dec).
+                # At least 0.8 s and two words is a real interruption; if the caller then
+                # says nothing for 1.5 s, the agent carries on where it stopped.
+                # docs/voice/experiments.md #12.
+                "interruption": {
+                    "enabled": True,
+                    "min_duration": 0.8,
+                    "min_words": 2,
+                    "resume_false_interruption": True,
+                    "false_interruption_timeout": 1.5,
+                },
             },
         )
     session: AgentSession = AgentSession(**session_kwargs)

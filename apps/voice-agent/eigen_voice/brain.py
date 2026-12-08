@@ -297,6 +297,11 @@ class CallBrain:
         self.messages.append(
             {"role": "user", "content": [{"type": "text", "text": res.modelMessage}]}
         )
+        if res.action == "SAY":
+            # The gateway chose a fixed line (the lead line after "yes, speaking"): already
+            # spoken above; the model only needs to know it was said.
+            self.messages.append(assistant_message(" ".join(res.sayFirst), []))
+            return
         async for say in self._respond():
             yield say
 

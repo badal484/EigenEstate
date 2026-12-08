@@ -427,6 +427,10 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
 - [ ] **Have native-speaker raters score candidate voices** on `/platform/voice-lab` for each
       launch language (naturalness, clarity, warmth, trust 1–5) to pick final defaults. →
       [Voice listening](voice/listening.md)
+- [ ] **Decide on a paid LiveKit Cloud plan** so "adaptive interruption" works again: it tells a
+      caller's "hmm"/"जी" apart from a real interruption. The free quota ran out on 8 Dec; until
+      then the agent uses a simpler rule (0.8 s and two words). →
+      [LiveKit pricing](https://livekit.io/pricing)
 - [ ] ⚖️ **Collect written consent before adding any real call recordings** to
       `fixtures/voice-corpus/consented-real/` (never commit customer audio). →
       [Consented real corpus README](../fixtures/voice-corpus/consented-real/README.md)

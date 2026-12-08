@@ -28,6 +28,8 @@ import {
   verifyToken,
   voicePhrase,
   leadOpening,
+  leadWhoLine,
+  classifyWhoReply,
   realFirstName,
   voiceToolSpecs,
   pickTransferTarget,
@@ -275,7 +277,13 @@ export const voiceInternalRoutes =
               recording,
             )
           : null;
-      if (leadLine) opening = leadLine;
+      // A known name: first only "Hello, am I speaking with Manan?", the way a person rings;
+      // the lead line follows once they answer (the caller endpoint, "leadFollowUp").
+      const whoLine = leadLine
+        ? leadWhoLine(prompts, locale, realFirstName(briefing.contact?.name ?? null))
+        : null;
+      const leadFollowUp = whoLine ? leadLine : null;
+      if (leadLine) opening = whoLine ?? leadLine;
       const returning = briefing.contact?.isReturning ? briefing.knownRequirements[0] : undefined;
       const lookingFor = returning ? spokenLookingFor(returning, locale) : null;
       const knownFirstName = briefing.contact ? realFirstName(briefing.contact.name) : null;
@@ -303,7 +311,10 @@ export const voiceInternalRoutes =
           playbookGoal: briefing.playbookGoal,
           playbookStage: "opening",
           providerConfig,
-          briefing: briefing as unknown as Prisma.InputJsonValue,
+          briefing: {
+            ...briefing,
+            ...(leadFollowUp ? { leadFollowUp } : {}),
+          } as unknown as Prisma.InputJsonValue,
         },
       });
       const system = [
@@ -575,7 +586,8 @@ export const voiceInternalRoutes =
             200: z.object({
               seq: z.number().int(),
               locale: z.string(),
-              action: z.enum(["RESPOND", "HANDOVER", "END_DONT_CALL", "END_VOICEMAIL"]),
+              /** SAY: speak sayFirst and nothing else this turn (no model). */
+              action: z.enum(["RESPOND", "SAY", "HANDOVER", "END_DONT_CALL", "END_VOICEMAIL"]),
               reason: z.string().nullable(),
               playbookStage: z.string().optional(),
               objectionHint: z.string().nullable().optional(),
@@ -653,7 +665,8 @@ export const voiceInternalRoutes =
           };
           const sayFirst: string[] = [];
           let stopRecording = false;
-          let action: "RESPOND" | "HANDOVER" | "END_DONT_CALL" | "END_VOICEMAIL" = "RESPOND";
+          let action: "RESPOND" | "SAY" | "HANDOVER" | "END_DONT_CALL" | "END_VOICEMAIL" =
+            "RESPOND";
           let reason: string | null = null;
           // An answering machine picked up an outgoing call: hang up, leave nothing.
           const firstWords =
@@ -720,6 +733,31 @@ export const voiceInternalRoutes =
             }
           }
 
+          // Lead call, second beat: the opening only asked "am I speaking with X?". A short yes
+          // (or "who is this?") hears the fixed lead line at once, with no model in between;
+          // anything else goes to the model with a note on what to do.
+          let whoNote = "";
+          const followUp = (call.briefing as { leadFollowUp?: unknown } | null)?.leadFollowUp;
+          if (
+            action === "RESPOND" &&
+            typeof followUp === "string" &&
+            (await tx.callTurn.count({ where: { callId: call.id, speaker: "CALLER" } })) <= 1
+          ) {
+            const kind = classifyWhoReply(text);
+            if (kind === "CONFIRMED" && sayFirst.length === 0) {
+              action = "SAY";
+              sayFirst.push(followUp);
+            } else if (kind === "WRONG_PERSON") {
+              whoNote =
+                "You opened by asking whether you are speaking with the person by name; this answer may mean it is the wrong person. Apologise briefly and ask once whether you have the right number. Share nothing about their enquiry with anyone else; if it is the wrong person, end politely.";
+            } else if (kind === "BAD_TIME") {
+              whoNote =
+                "You opened by asking for the person by name; they say it is a bad time. Say in one short sentence who you are and from which company, then ask when to call back.";
+            } else {
+              whoNote = `You opened by asking for the person by name. React briefly to what they said, then introduce yourself and the reason for the call using only these facts: "${followUp}"`;
+            }
+          }
+
           // Masked for the model; the placeholders' values stay sealed with the company key.
           const vault = await vaultOf(tx, call);
           const masked = maskForModel(text, vault);
@@ -782,6 +820,7 @@ export const voiceInternalRoutes =
             requirement: enquiry ? JSON.stringify(enquiry.requirement ?? {}) : "nothing yet",
             notes: [
               call.contactId ? "" : "The caller is not identified yet.",
+              whoNote,
               `Current playbook stage: ${nextStage}.`,
               objectionHint ? `Suggested gentle objection response: "${objectionHint}"` : "",
               redacted.found.some((k) => k !== "OTP")

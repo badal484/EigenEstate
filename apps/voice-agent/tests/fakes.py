@@ -128,6 +128,7 @@ class FakeGateway:
         model_script: list[dict[str, Any]] | None = None,
         model_delays_s: list[float] | None = None,
         model_errors: int = 0,
+        lead_follow_up: str | None = None,
     ) -> None:
         self.calls: list[tuple[str, Any]] = []
         self.lines: list[dict[str, Any]] = []
@@ -148,6 +149,7 @@ class FakeGateway:
         self.model_delays_s = list(model_delays_s or [])
         self.model_errors = model_errors
         self.model_requests: list[dict[str, Any]] = []
+        self.lead_follow_up = lead_follow_up
 
     # --- protocol -----------------------------------------------------------------------
 
@@ -171,7 +173,7 @@ class FakeGateway:
         self.caller_lines.append(stored)
         say_first: list[str] = []
         stop = False
-        action: Literal["RESPOND", "HANDOVER", "END_DONT_CALL", "END_VOICEMAIL"] = "RESPOND"
+        action: Literal["RESPOND", "SAY", "HANDOVER", "END_DONT_CALL", "END_VOICEMAIL"] = "RESPOND"
         reason = None
         phrases = load_phrases()
         if len(self.caller_lines) == 1 and VOICEMAIL.search(text):
@@ -187,6 +189,10 @@ class FakeGateway:
                 say_first.append(phrases[self.locale]["sensitiveStop"])
             if HUMAN.search(text):
                 action, reason = "HANDOVER", "CUSTOMER_ASKED"
+            elif self.lead_follow_up and len(self.caller_lines) == 1:
+                # The API's lead-call second beat: a fixed line, no model.
+                action = "SAY"
+                say_first.append(self.lead_follow_up)
         return CallerResult(
             seq=len(self.caller_lines),
             locale=self.locale,

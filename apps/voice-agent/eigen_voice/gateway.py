@@ -14,7 +14,7 @@ from typing import Any, Literal, Protocol
 import httpx
 from pydantic import BaseModel, Field
 
-Action = Literal["RESPOND", "HANDOVER", "END_DONT_CALL", "END_VOICEMAIL"]
+Action = Literal["RESPOND", "SAY", "HANDOVER", "END_DONT_CALL", "END_VOICEMAIL"]
 Grounding = Literal["NOT_NEEDED", "PASSED", "PASSED_ON_RETRY", "FAILED"]
 EventKind = Literal[
     "STT_FAILED",

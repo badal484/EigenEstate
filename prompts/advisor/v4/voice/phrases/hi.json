@@ -19,10 +19,11 @@
   "leadHello": "नमस्ते {{firstName}} जी, मैं {{company}} से {{name}} बोल रही हूँ।",
   "leadHelloNoName": "नमस्ते जी, मैं {{company}} से {{name}} बोल रही हूँ।",
   "leadRecording": "ये call record हो सकती है।",
-  "leadProject": "आपने {{where}}{{project}} में interest दिखाया था।",
-  "leadRequirement": "आपने {{where}}{{lookingFor}} के लिए enquiry की थी।",
-  "leadGeneric": "आपने {{where}}property के लिए enquiry की थी।",
-  "leadAskSame": "तो बस ये जानना था, अभी भी वही देख रहे हैं या कुछ बदला है?",
+  "leadProject": "दरअसल मैंने देखा कि आपने {{where}}{{project}} में interest दिखाया था।",
+  "leadRequirement": "दरअसल मैंने देखा कि आपने {{where}}{{lookingFor}} के लिए enquiry की थी।",
+  "leadGeneric": "दरअसल मैंने देखा कि आपने {{where}}property के लिए enquiry की थी।",
+  "leadAskSame": "तो बस ये जानना था कि आपकी requirement अभी भी वही है, या कुछ बदला है?",
   "leadAskWhat": "अभी दो मिनट बात हो सकती है? बताइए, किस तरफ़ घर देख रहे हैं?",
-  "leadWhere": "{{source}} पर "
+  "leadWhere": "{{source}} पर ",
+  "leadWho": "Hello, क्या मेरी बात {{firstName}} जी से हो रही है?"
 }

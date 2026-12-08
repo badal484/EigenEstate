@@ -19,10 +19,11 @@
   "leadHello": "Hi {{firstName}}, this is {{name}} from {{company}}.",
   "leadHelloNoName": "Hi there, this is {{name}} from {{company}}.",
   "leadRecording": "Just so you know, this call may be recorded.",
-  "leadProject": "You'd shown interest in {{project}}{{where}}.",
-  "leadRequirement": "You'd enquired about {{lookingFor}}{{where}}.",
+  "leadProject": "I saw you'd shown interest in {{project}}{{where}}.",
+  "leadRequirement": "I saw you'd enquired about {{lookingFor}}{{where}}.",
   "leadGeneric": "You'd enquired about a property{{where}}.",
-  "leadAskSame": "Just wanted to check, are you still looking for the same, or has anything changed?",
+  "leadAskSame": "So I just wanted to check, is your requirement still the same, or has something changed?",
   "leadAskWhat": "Got two minutes? Which area are you looking in?",
-  "leadWhere": " on {{source}}"
+  "leadWhere": " on {{source}}",
+  "leadWho": "Hello, am I speaking with {{firstName}}?"
 }

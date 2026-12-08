@@ -599,7 +599,7 @@ describe("Talk to the advisor (text mode)", () => {
   });
 
   it("a test call may act as a contact of this company only", async () => {
-    const mine = await createContact(a.owner.browser);
+    const mine = await createContact(a.owner.browser, { name: "Manan Testwala" });
     const theirs = await createContact(b.owner.browser);
     const asContact = expectStatus(
       await a.owner.browser.post(api("/voice/test-calls"), {
@@ -608,9 +608,28 @@ describe("Talk to the advisor (text mode)", () => {
       }),
       200,
     );
-    // Talking as a contact previews the outgoing lead call (ADR 0070): the lead opening.
-    expect(asContact.opening).toMatch(/enquir|enquiry/);
+    // Talking as a contact previews the outgoing lead call (ADR 0070). Like a person rings:
+    // first only "am I speaking with ...?", then, after a yes, the fixed lead line.
+    expect(asContact.opening).toBe("Hello, am I speaking with Manan?");
     expect(asContact.opening).not.toMatch(/\bAI\b/);
+    const second = expectStatus(
+      await a.owner.browser.post(api(`/voice/test-calls/${asContact.callId}/say`), {
+        text: "Yes, speaking",
+      }),
+      200,
+    );
+    expect(second.lines).toHaveLength(1);
+    expect(second.lines[0].kind).toBe("PHRASE");
+    expect(second.lines[0].text).toMatch(/enquir/);
+    expect(second.lines[0].text).toContain("CRM Test Realty");
+    // The next answer goes to the model as usual.
+    const third = expectStatus(
+      await a.owner.browser.post(api(`/voice/test-calls/${asContact.callId}/say`), {
+        text: "I now want a 3 BHK anywhere in Bangalore",
+      }),
+      200,
+    );
+    expect(third.lines.length).toBeGreaterThan(0);
     expect(
       errorCode(
         await a.owner.browser.post(api("/voice/test-calls"), {

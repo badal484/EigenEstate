@@ -361,3 +361,18 @@ async def test_an_interruption_during_a_lookup_keeps_the_history_valid() -> None
     ]
     assert calls and set(calls) <= {r["toolUseId"] for r in results}
     assert any(r.get("isError") for r in results)
+
+
+async def test_the_lead_line_after_yes_speaking_is_fixed_and_the_model_knows_it() -> None:
+    # "Hello, am I speaking with Manan?" - "हाँ" - the lead details, word for word, with no
+    # model call in between; the next turn's model request includes what was said.
+    line = "नमस्ते Manan जी, मैं Asha Realty से Priya बोल रही हूँ। क्या requirement वही है?"
+    brain, gw = make(FakeGateway(lead_follow_up=line))
+    out = await said(brain, "हाँ")
+    assert [s.text for s in out] == [line]
+    assert gw.model_requests == []
+    assert gw.lines[-1]["text"] == line
+    assert brain.messages[-1]["role"] == "assistant"
+    assert brain.messages[-1]["content"][0]["text"] == line
+    await said(brain, "अभी तो पूरा Bangalore देख रहा हूँ")
+    assert gw.model_requests

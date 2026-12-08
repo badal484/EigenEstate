@@ -143,7 +143,7 @@ export function createTextAgent(app: FastifyInstance, serviceToken: string, mode
       const checkMs: number[] = [];
       const caller = await call<{
         locale: string;
-        action: "RESPOND" | "HANDOVER" | "END_DONT_CALL" | "END_VOICEMAIL";
+        action: "RESPOND" | "SAY" | "HANDOVER" | "END_DONT_CALL" | "END_VOICEMAIL";
         reason: string | null;
         sayFirst: string[];
         modelMessage: string;
@@ -180,6 +180,16 @@ export function createTextAgent(app: FastifyInstance, serviceToken: string, mode
           false,
           await this.handover(s, caller.reason ?? "CUSTOMER_ASKED", lines),
         );
+      }
+
+      if (caller.action === "SAY") {
+        // A fixed line only (the lead line after "yes, speaking"): the model hears both sides.
+        s.messages.push({ role: "user", content: [{ type: "text", text: caller.modelMessage }] });
+        s.messages.push({
+          role: "assistant",
+          content: [{ type: "text", text: caller.sayFirst.join(" ") }],
+        });
+        return result("NOT_NEEDED");
       }
 
       s.messages.push({ role: "user", content: [{ type: "text", text: caller.modelMessage }] });

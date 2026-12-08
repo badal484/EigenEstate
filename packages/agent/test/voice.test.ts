@@ -6,6 +6,8 @@ import {
   detectRecordingObjection,
   digitizeSpoken,
   leadOpening,
+  leadWhoLine,
+  classifyWhoReply,
   loadVoicePrompts,
   realFirstName,
   looksLikeSensitiveNumber,
@@ -219,7 +221,7 @@ describe("lead-call opening (v4)", () => {
       false,
     );
     expect(hi).toBe(
-      "नमस्ते Badal जी, मैं Asha Realty से Priya बोल रही हूँ। आपने MagicBricks पर Skyline Residences में interest दिखाया था। तो बस ये जानना था, अभी भी वही देख रहे हैं या कुछ बदला है?",
+      "नमस्ते Badal जी, मैं Asha Realty से Priya बोल रही हूँ। दरअसल मैंने देखा कि आपने MagicBricks पर Skyline Residences में interest दिखाया था। तो बस ये जानना था कि आपकी requirement अभी भी वही है, या कुछ बदला है?",
     );
     const en = leadOpening(
       p,
@@ -229,20 +231,47 @@ describe("lead-call opening (v4)", () => {
       true,
     );
     expect(en).toBe(
-      "Hi Badal, this is Priya from Asha Realty. Just so you know, this call may be recorded. You'd enquired about a 2 BHK in Baner. Just wanted to check, are you still looking for the same, or has anything changed?",
+      "Hi Badal, this is Priya from Asha Realty. Just so you know, this call may be recorded. I saw you'd enquired about a 2 BHK in Baner. So I just wanted to check, is your requirement still the same, or has something changed?",
     );
   });
 
   it("with only a phone number: no name, no invented details, asks what they want", () => {
     const hi = leadOpening(p, "hi", names, { firstName: realFirstName("+91 70000 00000") }, false);
     expect(hi).toBe(
-      "नमस्ते जी, मैं Asha Realty से Priya बोल रही हूँ। आपने property के लिए enquiry की थी। अभी दो मिनट बात हो सकती है? बताइए, किस तरफ़ घर देख रहे हैं?",
+      "नमस्ते जी, मैं Asha Realty से Priya बोल रही हूँ। दरअसल मैंने देखा कि आपने property के लिए enquiry की थी। अभी दो मिनट बात हो सकती है? बताइए, किस तरफ़ घर देख रहे हैं?",
     );
     expect(hi).not.toMatch(/\d/);
   });
 
   it("languages without lead pieces use the normal opening", () => {
     expect(leadOpening(p, "ta", names, { firstName: "Asha" }, false)).toBeNull();
+  });
+
+  it("rings like a person: first only checks it is the right person", () => {
+    expect(leadWhoLine(p, "hi", "Manan")).toBe("Hello, क्या मेरी बात Manan जी से हो रही है?");
+    expect(leadWhoLine(p, "en", "Manan")).toBe("Hello, am I speaking with Manan?");
+    expect(leadWhoLine(p, "hi", null)).toBeNull();
+    expect(leadWhoLine(p, "ta", "Manan")).toBeNull();
+  });
+
+  it("reads the answer to 'am I speaking with ...?'", () => {
+    for (const t of [
+      "हाँ",
+      "हाँ जी, बोलिए",
+      "Yes speaking",
+      "haan",
+      "जी",
+      "कौन बोल रहा है?",
+      "who is this?",
+      "ok",
+    ])
+      expect(classifyWhoReply(t), t).toBe("CONFIRMED");
+    for (const t of ["नहीं", "no", "wrong number", "गलत नंबर है", "Nahi, main uska bhai hoon"])
+      expect(classifyWhoReply(t), t).toBe("WRONG_PERSON");
+    for (const t of ["हाँ पर अभी busy हूँ", "I'm driving, call later", "अभी नहीं, बाद में"])
+      expect(classifyWhoReply(t), t).toBe("BAD_TIME");
+    expect(classifyWhoReply("हाँ बोलिए, वैसे मैंने तो Whitefield वाला देखा था पिछले हफ्ते")).toBe("LONG");
+    expect(classifyWhoReply("no problem, go ahead")).toBe("CONFIRMED");
   });
 
   it("knows when the CRM has no real name", () => {
