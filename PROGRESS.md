@@ -255,6 +255,7 @@ into `main` only when the owner says so.
   - Fix (8 Dec): every Gemini voice turn was refused (`thinkingBudget: 0` on Gemini 3); thinking setting per model family, backup model on any non-key error, `VOICE_GEMINI_MODEL` (default `gemini-2.5-flash-lite`, first word ~0.5–0.7 s)
   - Prompt v4 (ADR 0070): openings no longer announce the AI (still truthful whenever asked); outgoing lead calls open from what the CRM really knows (name, project or BHK/area, portal) and learn missing details naturally, with no script
   - Lead calls follow the owner's reference call: two-step opening ("am I speaking with Manan?", then the fixed lead line), confirm known details instead of re-asking, note changes with `update_requirements`, steer to a site visit (WhatsApp requests: team sends after the call, then one gentle return to the visit); backchannels ("जी", "hmm") no longer stop the agent
+  - The voice decides who speaks: a male voice uses the male Hindi forms ("बोल रहा हूँ") in every call line, filler and model reply, and a male voice still carrying the built-in name "Asha" introduces itself with its own name ("Rahul")
 - [x] **Google sign-in only** (branch `phase-google-signin`, ADR 0063)
   - OpenID Connect with PKCE, state and nonce; ID token checked against Google's keys; accounts linked by Google id; FAKE Google page for local work and tests; production refuses the FAKE
   - Passwords, reset links, email confirmation and "change password" removed; two-step login kept; ownership transfer needs a fresh Google sign-in or a two-step code

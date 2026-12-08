@@ -7,6 +7,7 @@ import {
   digitizeSpoken,
   leadOpening,
   leadWhoLine,
+  forSpeaker,
   classifyWhoReply,
   loadVoicePrompts,
   realFirstName,
@@ -272,6 +273,21 @@ describe("lead-call opening (v4)", () => {
       expect(classifyWhoReply(t), t).toBe("BAD_TIME");
     expect(classifyWhoReply("हाँ बोलिए, वैसे मैंने तो Whitefield वाला देखा था पिछले हफ्ते")).toBe("LONG");
     expect(classifyWhoReply("no problem, go ahead")).toBe("CONFIRMED");
+  });
+
+  it("a male voice speaks Hindi lines in the male form", () => {
+    const opening = voicePhrase(p, "openingNoRecording", "hi", names);
+    expect(forSpeaker(opening, "hi", "MALE")).toContain("बोल रहा हूँ");
+    expect(forSpeaker(opening, "hi", "FEMALE")).toBe(opening);
+    expect(forSpeaker("समझ गई। मैं check करती हूँ, अपडेट कर दूँगी।", "hi", "MALE")).toBe(
+      "समझ गया। मैं check करता हूँ, अपडेट कर दूँगा।",
+    );
+    expect(forSpeaker("मैं टीम की एआई असिस्टेंट हूँ।", "hi", "MALE")).toBe("मैं टीम का एआई असिस्टेंट हूँ।");
+    // Third person stays as it is ("call record हो सकती है").
+    expect(forSpeaker("ये call record हो सकती है।", "hi", "MALE")).toBe("ये call record हो सकती है।");
+    // Every Hindi phrase and filler: no female first-person form left.
+    for (const t of [...Object.values(p.phrases.hi!), ...p.fillers.hi!])
+      expect(forSpeaker(t, "hi", "MALE"), t).not.toMatch(/रही हूँ|ती हूँ|ूँगी|समझ गई/);
   });
 
   it("knows when the CRM has no real name", () => {

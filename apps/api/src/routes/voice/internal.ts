@@ -29,6 +29,7 @@ import {
   voicePhrase,
   leadOpening,
   leadWhoLine,
+  forSpeaker,
   classifyWhoReply,
   realFirstName,
   voiceToolSpecs,
@@ -58,6 +59,8 @@ import {
   AppError,
   DEFAULT_VOICES,
   resolveVoice,
+  speakingName,
+  voiceGender,
   ErrorCode,
   isSupportedLocale,
   normalizePhone,
@@ -223,8 +226,15 @@ export const voiceInternalRoutes =
         : null;
       const locale = contact?.preferredLocale ?? org.defaultLocale;
       const prompts = voicePrompts();
+      // The voice decides who is speaking: a male voice speaks as a man (name and Hindi forms).
+      const speakerVoice = resolveVoice(
+        locale,
+        ((voice.voices ?? {}) as Record<string, string>)[locale],
+      );
+      const gender = voiceGender(speakerVoice);
+      const asSpeaker = (text: string, l: string) => forSpeaker(text, l, gender);
       const names = {
-        name: safeSetting(advisor.advisorName, 40),
+        name: speakingName(safeSetting(advisor.advisorName, 40), speakerVoice),
         company: spokenCompanyName(org.name),
       };
       const recording = voice.recordingEnabled && call.mode !== "BROWSER_TEXT";
@@ -235,11 +245,9 @@ export const voiceInternalRoutes =
         ((number?.greeting ?? {}) as Record<string, string>)[locale] ||
         ((voice.openingLine ?? {}) as Record<string, string>)[locale] ||
         "";
-      const builtIn = voicePhrase(
-        prompts,
-        recording ? "opening" : "openingNoRecording",
+      const builtIn = asSpeaker(
+        voicePhrase(prompts, recording ? "opening" : "openingNoRecording", locale, names),
         locale,
-        names,
       );
       const customOk =
         custom &&
@@ -282,8 +290,8 @@ export const voiceInternalRoutes =
       const whoLine = leadLine
         ? leadWhoLine(prompts, locale, realFirstName(briefing.contact?.name ?? null))
         : null;
-      const leadFollowUp = whoLine ? leadLine : null;
-      if (leadLine) opening = whoLine ?? leadLine;
+      const leadFollowUp = whoLine && leadLine ? asSpeaker(leadLine, locale) : null;
+      if (leadLine) opening = whoLine ?? asSpeaker(leadLine, locale);
       const returning = briefing.contact?.isReturning ? briefing.knownRequirements[0] : undefined;
       const lookingFor = returning ? spokenLookingFor(returning, locale) : null;
       const knownFirstName = briefing.contact ? realFirstName(briefing.contact.name) : null;
@@ -314,11 +322,17 @@ export const voiceInternalRoutes =
           briefing: {
             ...briefing,
             ...(leadFollowUp ? { leadFollowUp } : {}),
+            speaker: { name: names.name, gender },
           } as unknown as Prisma.InputJsonValue,
         },
       });
       const system = [
-        prompts.system,
+        prompts.system.replaceAll(
+          "{{speakerGender}}",
+          gender === "MALE"
+            ? "a man: in Hindi always the male forms (रहा हूँ, करता हूँ, समझ गया, सकता हूँ)"
+            : "a woman: in Hindi always the female forms (रही हूँ, करती हूँ, समझ गई, सकती हूँ)",
+        ),
         fill(prompts.persona, {
           advisorName: names.name,
           companyName: names.company,
@@ -385,12 +399,14 @@ export const voiceInternalRoutes =
             Object.fromEntries(
               Object.keys(prompts.phrases[l]!).map((k) => [
                 k,
-                voicePhrase(prompts, k as never, l, names),
+                asSpeaker(voicePhrase(prompts, k as never, l, names), l),
               ]),
             ),
           ]),
         ),
-        fillers: prompts.fillers,
+        fillers: Object.fromEntries(
+          Object.entries(prompts.fillers).map(([l, list]) => [l, list.map((f) => asSpeaker(f, l))]),
+        ),
         pronunciations: (voice.pronunciations ?? []) as Array<{ term: string; say: string }>,
         limits: {
           maxCallMinutes: voice.maxCallMinutes,
@@ -659,8 +675,13 @@ export const voiceInternalRoutes =
           const languages = call.languages.includes(locale)
             ? call.languages
             : [...call.languages, locale];
+          // Who is speaking was decided at the start (the voice): same name and gender here.
+          const speaker = (
+            call.briefing as { speaker?: { name?: string; gender?: "MALE" | "FEMALE" } } | null
+          )?.speaker;
+          const gender = speaker?.gender ?? "FEMALE";
           const names = {
-            name: safeSetting(settings.advisorName, 40),
+            name: speaker?.name ?? safeSetting(settings.advisorName, 40),
             company: spokenCompanyName(org.name),
           };
           const sayFirst: string[] = [];
@@ -699,7 +720,9 @@ export const voiceInternalRoutes =
           } else {
             if (detectRecordingObjection(text) && call.recordingState !== "OBJECTED") {
               stopRecording = true;
-              sayFirst.push(voicePhrase(prompts, "recordingStopped", locale, names));
+              sayFirst.push(
+                forSpeaker(voicePhrase(prompts, "recordingStopped", locale, names), locale, gender),
+              );
               await tx.call.update({
                 where: { id: call.id },
                 data: { recordingState: "OBJECTED" },
@@ -710,7 +733,9 @@ export const voiceInternalRoutes =
               });
             }
             if (redacted.found.some((k) => k !== "OTP")) {
-              sayFirst.push(voicePhrase(prompts, "sensitiveStop", locale, names));
+              sayFirst.push(
+                forSpeaker(voicePhrase(prompts, "sensitiveStop", locale, names), locale, gender),
+              );
             }
             const signals = inspectMessage(text);
             if (signals.injection) {
@@ -822,7 +847,9 @@ export const voiceInternalRoutes =
               call.contactId ? "" : "The caller is not identified yet.",
               whoNote,
               `Current playbook stage: ${nextStage}.`,
-              objectionHint ? `Suggested gentle objection response: "${objectionHint}"` : "",
+              objectionHint
+                ? `Suggested gentle objection response: "${forSpeaker(objectionHint, locale, gender)}"`
+                : "",
               redacted.found.some((k) => k !== "OTP")
                 ? "The caller started saying a sensitive number; it was removed and they were asked not to share it."
                 : "",
@@ -837,7 +864,7 @@ export const voiceInternalRoutes =
             action,
             reason,
             playbookStage: nextStage,
-            objectionHint,
+            objectionHint: objectionHint ? forSpeaker(objectionHint, locale, gender) : null,
             sayFirst,
             stopRecording,
             modelMessage,

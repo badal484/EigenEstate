@@ -9,6 +9,8 @@ import {
   phoneNumberBodySchema,
   purposeForCall,
   resolveVoice,
+  speakingName,
+  voiceGender,
   seriesFits,
   ttsModelForVoice,
   voicesForLocale,
@@ -103,5 +105,32 @@ describe("speech voices (ADR 0066)", () => {
     expect(koyalLanguage("koyal_ritika_hi", "hi")).toBe("hi");
     expect(koyalLanguage("koyal_ritika_hi", "en")).toBeUndefined();
     expect(koyalLanguage("koyal_prerna_en", "en")).toBe("en-IN");
+  });
+});
+
+describe("who is speaking", () => {
+  it("knows male and female voices by the person's name", () => {
+    for (const v of [
+      "rahul_hi_conversational",
+      "aditya_hi_conversational",
+      "shubh",
+      "dev_en_conversational",
+      "nilesh_mr_conversation",
+    ])
+      expect(voiceGender(v), v).toBe("MALE");
+    for (const v of [
+      "roopa_hi_conversational",
+      "priya",
+      "ritu_hi_customer_warm",
+      "koyal_ritika_hi",
+    ])
+      expect(voiceGender(v), v).toBe("FEMALE");
+  });
+
+  it("a male voice never introduces itself with the built-in woman's name", () => {
+    expect(speakingName("Asha", "rahul_hi_conversational")).toBe("Rahul");
+    expect(speakingName("Asha", "roopa_hi_conversational")).toBe("Asha");
+    // A name the company chose itself is kept.
+    expect(speakingName("Vikram", "rahul_hi_conversational")).toBe("Vikram");
   });
 });

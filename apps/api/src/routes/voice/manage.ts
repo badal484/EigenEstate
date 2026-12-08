@@ -1,4 +1,4 @@
-import { loadVoicePrompts, speechSample, voicePhrase } from "@eigen/agent";
+import { forSpeaker, loadVoicePrompts, speechSample, voicePhrase } from "@eigen/agent";
 import {
   canContact,
   checkEntitlement,
@@ -15,6 +15,9 @@ import {
   canCallResultSchema,
   CALL_COOLDOWN_MINUTES,
   resolveVoice,
+  DEFAULT_ADVISOR_NAME,
+  speakingName,
+  voiceGender,
   ErrorCode,
   LOCALE_CODES,
   NUMBER_SERIES,
@@ -144,15 +147,22 @@ export const voiceManageRoutes =
       async (req, reply) => {
         const m = requireMember(req, "voice.manage");
         const prompts = loadVoicePrompts(ctx.advisor.promptVersion);
-        const text = voicePhrase(prompts, "openingNoRecording", req.query.locale, {
-          name: "Asha",
-          company: m.organization.name,
-        });
+        const voice = resolveVoice(req.query.locale, req.query.voice);
+        // The sample speaks as the voice's person: a male voice says "बोल रहा हूँ" (and a name
+        // that fits it while the built-in "Asha" is set).
+        const text = forSpeaker(
+          voicePhrase(prompts, "openingNoRecording", req.query.locale, {
+            name: speakingName(DEFAULT_ADVISOR_NAME, voice),
+            company: m.organization.name,
+          }),
+          req.query.locale,
+          voiceGender(voice),
+        );
         try {
           const sample = await speechSample({
             text,
             locale: req.query.locale,
-            voice: resolveVoice(req.query.locale, req.query.voice),
+            voice,
             sarvamApiKey: env.SARVAM_API_KEY ?? "",
             plivo: { authId: env.PLIVO_AUTH_ID ?? "", authToken: env.PLIVO_AUTH_TOKEN ?? "" },
           });
@@ -1091,9 +1101,7 @@ export const voiceManageRoutes =
             },
           });
           const ids = calls.map((c) => c.id);
-          const providerByCall = new Map(
-            calls.map((c) => [c.id, c.providerConfig ?? "default"]),
-          );
+          const providerByCall = new Map(calls.map((c) => [c.id, c.providerConfig ?? "default"]));
           const turns = await tx.callTurn.findMany({
             where: { callId: { in: ids }, speaker: "AGENT" },
             select: {
@@ -1161,11 +1169,17 @@ export const voiceManageRoutes =
           }
           const groundingFailed = turns.filter((t) => t.grounding === "FAILED").length;
           if (groundingFailed) failures.GROUNDING_FAILED = groundingFailed;
-          const alerts: Array<{ kind: string; severity: "LOW" | "MEDIUM" | "HIGH"; message: string }> =
-            [];
+          const alerts: Array<{
+            kind: string;
+            severity: "LOW" | "MEDIUM" | "HIGH";
+            message: string;
+          }> = [];
           const totalP50 = percentiles.totalMs?.p50 ?? 0;
           const totalP95 = percentiles.totalMs?.p95 ?? 0;
-          if (percentiles.totalMs?.n && (totalP50 > VOICE_LATENCY_TARGETS.p50Ms || totalP95 > VOICE_LATENCY_TARGETS.p95Ms)) {
+          if (
+            percentiles.totalMs?.n &&
+            (totalP50 > VOICE_LATENCY_TARGETS.p50Ms || totalP95 > VOICE_LATENCY_TARGETS.p95Ms)
+          ) {
             alerts.push({
               kind: "LATENCY_ABOVE_TARGET",
               severity: "HIGH",
@@ -1218,7 +1232,9 @@ export const voiceManageRoutes =
               modelPaisePerMin,
               telephonyPaisePerMin,
               totalPaisePerMin: Number(
-                (sttPaisePerMin + ttsPaisePerMin + modelPaisePerMin + telephonyPaisePerMin).toFixed(1),
+                (sttPaisePerMin + ttsPaisePerMin + modelPaisePerMin + telephonyPaisePerMin).toFixed(
+                  1,
+                ),
               ),
             };
           });

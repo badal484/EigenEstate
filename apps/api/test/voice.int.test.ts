@@ -640,6 +640,39 @@ describe("Talk to the advisor (text mode)", () => {
     ).toBe("NOT_FOUND");
   });
 
+  it("a male voice speaks as a man: his own name and the male Hindi forms", async () => {
+    const before = expectStatus(await a.owner.browser.get(api("/voice/settings")), 200);
+    expectStatus(
+      await a.owner.browser.put(api("/voice/settings"), {
+        ...before,
+        voices: { ...before.voices, hi: "rahul_hi_conversational" },
+      }),
+      200,
+    );
+    try {
+      const lead = await createContact(a.owner.browser, {
+        name: "Manan Testwala",
+        preferredLocale: "hi",
+      });
+      const call = expectStatus(
+        await a.owner.browser.post(api("/voice/test-calls"), {
+          mode: "BROWSER_TEXT",
+          contactId: lead.id,
+        }),
+        200,
+      );
+      expect(call.opening).toBe("Hello, क्या मेरी बात Manan जी से हो रही है?");
+      const second = expectStatus(
+        await a.owner.browser.post(api(`/voice/test-calls/${call.callId}/say`), { text: "हाँ जी" }),
+        200,
+      );
+      expect(second.lines[0].text).toContain("Rahul बोल रहा हूँ");
+      expect(second.lines[0].text).not.toMatch(/रही हूँ|Asha/);
+    } finally {
+      expectStatus(await a.owner.browser.put(api("/voice/settings"), before), 200);
+    }
+  });
+
   it("plays a voice sample (a test tone without a Sarvam key) to people who manage voice", async () => {
     const res = await a.owner.browser.get(api("/voice/settings/sample?locale=hi&voice=priya"));
     expect(res.statusCode).toBe(200);

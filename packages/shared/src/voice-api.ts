@@ -274,6 +274,51 @@ const LEGACY_DEFAULT_VOICES: Record<string, string> = {
   or: "ishita",
 };
 
+/**
+ * Male voices, by the person's name (the part before the first "_" in v4 names). Everything
+ * else (and every Koyal voice) is female. The call lines and the model follow the voice: a male
+ * voice speaks as a man ("बोल रहा हूँ"), a female one as a woman ("बोल रही हूँ").
+ */
+const MALE_VOICE_PEOPLE = new Set([
+  "shubh",
+  "rahul",
+  "amit",
+  "rohan",
+  "dev",
+  "manan",
+  "sumit",
+  "aditya",
+  "kabir",
+  "varun",
+  "sunny",
+  "tarun",
+  "nilesh",
+  "bhavik",
+  "chetan",
+  "bappa",
+]);
+export type VoiceGender = "MALE" | "FEMALE";
+export function voiceGender(voice: string): VoiceGender {
+  return MALE_VOICE_PEOPLE.has(voice.split("_")[0]!.toLowerCase()) ? "MALE" : "FEMALE";
+}
+/** The built-in assistant name (a woman's), used until a company picks its own. */
+export const DEFAULT_ADVISOR_NAME = "Asha";
+/**
+ * The name the assistant gives on calls. A male voice still carrying the built-in woman's name
+ * ("Asha") introduces itself with the voice's own name ("Rahul") instead; a name the company
+ * chose itself is kept.
+ */
+export function speakingName(advisorName: string, voice: string): string {
+  if (
+    voiceGender(voice) === "MALE" &&
+    advisorName.trim().toLowerCase() === DEFAULT_ADVISOR_NAME.toLowerCase()
+  ) {
+    const who = voice.split("_")[0]!;
+    return who.charAt(0).toUpperCase() + who.slice(1).toLowerCase();
+  }
+  return advisorName;
+}
+
 /** v4 voice names always contain "_" (<name>_<language>_<style>); v3 names never do. */
 export function ttsModelForVoice(voice: string): string {
   if (isKoyalVoice(voice)) return KOYAL_TTS_MODEL;

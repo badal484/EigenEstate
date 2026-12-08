@@ -654,3 +654,19 @@ export function classifyWhoReply(text: string): "CONFIRMED" | "WRONG_PERSON" | "
   if (t.split(/\s+/).length > 6) return "LONG";
   return "CONFIRMED";
 }
+
+/**
+ * A call line in the speaker's grammatical gender. The prompt files are written as a woman
+ * speaks; Hindi verbs change with the speaker ("बोल रही हूँ" / "बोल रहा हूँ"), so a male voice
+ * gets the male forms. Other languages' lines are left as written.
+ */
+export function forSpeaker(text: string, locale: string, gender: "MALE" | "FEMALE"): string {
+  if (gender === "FEMALE" || locale !== "hi") return text;
+  return text
+    .replace(/रही हूँ/g, "रहा हूँ")
+    .replace(/रही थी/g, "रहा था")
+    .replace(/(\S+)ती हूँ/g, "$1ता हूँ")
+    .replace(/(\S+)ूँगी/g, "$1ूँगा")
+    .replace(/समझ गई/g, "समझ गया")
+    .replace(/की (एआई|AI) (असिस्टेंट|assistant)/g, "का $1 $2");
+}
