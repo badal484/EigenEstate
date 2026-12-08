@@ -245,10 +245,13 @@ export const voiceInternalRoutes =
         (!recording || /record|रिकॉर्ड|रेकॉर्ड/i.test(custom));
       const baseOpening = customOk ? safeSetting(custom, 300) : builtIn;
       const outBrief = await outboundCallBrief(tx, call.id);
+      // "Talk to the advisor" as a chosen contact plays the outgoing lead call to that contact,
+      // so the lead-call opening and flow can be heard at any hour without phoning anyone.
+      const leadPreview = call.direction === "BROWSER" && call.testMode && Boolean(call.contactId);
       const briefing = await buildCallBriefing(tx, {
         organizationId: orgId,
         contactId: call.contactId,
-        direction: call.direction,
+        direction: leadPreview ? "OUTBOUND" : call.direction,
         campaignGoal: outBrief?.goal ?? null,
         locale,
       });
@@ -256,7 +259,7 @@ export const voiceInternalRoutes =
       const lead = briefing.knownRequirements[0];
       const leadLine =
         !customOk &&
-        call.direction === "OUTBOUND" &&
+        (call.direction === "OUTBOUND" || leadPreview) &&
         briefing.contact &&
         (briefing.playbookGoal === "callback" || briefing.playbookGoal === "reengage_enquiry")
           ? leadOpening(

@@ -29,7 +29,10 @@ phone number.
 4. **No script.** The briefing tells the model what is "Still unknown" (name, area, size, budget,
    timeline, purpose); the v4 voice prompt asks it to learn these one at a time as the talk flows,
    reacting first, never as a form, and never re-asking anything known.
-5. WhatsApp and web chat are unchanged: the chat widget still says it is an AI assistant.
+5. **"Talk to the advisor" as a chosen contact previews the outgoing lead call** (same opening
+   and playbook), so the lead call can be heard from the browser at any hour. No phone call is
+   made, so the 09:00–21:00 calling window is untouched; real calls still obey it.
+6. WhatsApp and web chat are unchanged: the chat widget still says it is an AI assistant.
 
 ## Consequences
 

@@ -601,13 +601,16 @@ describe("Talk to the advisor (text mode)", () => {
   it("a test call may act as a contact of this company only", async () => {
     const mine = await createContact(a.owner.browser);
     const theirs = await createContact(b.owner.browser);
-    expectStatus(
+    const asContact = expectStatus(
       await a.owner.browser.post(api("/voice/test-calls"), {
         mode: "BROWSER_TEXT",
         contactId: mine.id,
       }),
       200,
     );
+    // Talking as a contact previews the outgoing lead call (ADR 0070): the lead opening.
+    expect(asContact.opening).toMatch(/enquir|enquiry/);
+    expect(asContact.opening).not.toMatch(/\bAI\b/);
     expect(
       errorCode(
         await a.owner.browser.post(api("/voice/test-calls"), {
