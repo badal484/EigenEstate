@@ -14,3 +14,4 @@ fixtures
 load
 docs
 *.md
+!prompts/**/*.md
