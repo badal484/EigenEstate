@@ -139,3 +139,31 @@ async def test_a_bad_key_is_not_hidden_by_the_fallback(monkeypatch: pytest.Monke
     with pytest.raises(httpx.HTTPStatusError):
         _ = [e async for e in model.stream("sys", messages, [], 200)]
     assert len(calls) == 1
+
+
+async def test_an_exhausted_model_falls_back_to_a_different_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The free tier allows 20 requests a day per model: 2.5-flash-lite ran out mid-call.
+    urls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        urls.append(str(request.url))
+        if "gemini-2.5-flash-lite" in str(request.url):
+            return httpx.Response(429, content=b'{"error":{"message":"quota"}}')
+        return httpx.Response(
+            200, content=_sse({"candidates": [{"content": {"parts": [{"text": "Ji."}]}}]})
+        )
+
+    real = httpx.AsyncClient
+
+    def client(*args: Any, **kwargs: Any) -> httpx.AsyncClient:
+        kwargs["transport"] = httpx.MockTransport(handler)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(httpx, "AsyncClient", client)
+    model = GeminiModel("gemini-2.5-flash-lite", "test-key", 200)
+    messages: list[Any] = [{"role": "user", "content": [{"type": "text", "text": "hello"}]}]
+    events = [e async for e in model.stream("sys", messages, [], 200)]
+    assert isinstance(events[-1], Finished) and events[-1].model == "gemini-3.5-flash-lite"
+    assert len(urls) == 2

@@ -333,3 +333,31 @@ async def test_a_sentence_said_before_a_lookup_is_not_said_again() -> None:
     ]
     assert texts.count("Riverside Greens, achha!") == 1
     assert "It is ready to move in." in texts
+
+
+async def test_an_interruption_during_a_lookup_keeps_the_history_valid() -> None:
+    # The caller spoke while a tool ran: the turn is closed mid-lookup. The tool call must
+    # still get a result, or the model refuses every later turn ("model failed" on 8 Dec).
+    brain, _ = make(FakeGateway(tool_delay_s=0.5))
+    turn = brain.turn("What is the price of Sky Villa?", stt_final_ms=120)
+    async for _say in turn:
+        break  # the waiting line was said; the caller interrupts here
+    await turn.aclose()
+    # The next turn still works, and the history it sends has a result for every tool call.
+    assert await said(brain, "Okay, and what about visits?")
+    calls = [
+        b["id"]
+        for m in brain.messages
+        if m.get("role") == "assistant"
+        for b in m["content"]
+        if b.get("type") == "tool_use"
+    ]
+    results = [
+        b
+        for m in brain.messages
+        if m.get("role") == "user"
+        for b in m["content"]
+        if b.get("type") == "tool_result"
+    ]
+    assert calls and set(calls) <= {r["toolUseId"] for r in results}
+    assert any(r.get("isError") for r in results)

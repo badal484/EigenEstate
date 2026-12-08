@@ -605,8 +605,22 @@ export const voiceInternalRoutes =
           // Language: follow the caller turn by turn.
           const detected = detectLanguage(text);
           const sttLocale = req.body.locale?.split("-")[0];
-          const confident = detected.confidence >= 0.6 && text.split(/\s+/).length >= 2;
+          const words = text.trim().split(/\s+/).length;
+          const confident = detected.confidence >= 0.6 && words >= 2;
+          // A short reply ("yes", "जी", "हो", "ok") never switches the call's language: it is
+          // too short to tell (8 Dec test: "हो." turned an English call into Marathi).
+          const previous =
+            words < 3
+              ? (
+                  await tx.callTurn.findFirst({
+                    where: { callId: call.id, speaker: "CALLER", locale: { not: null } },
+                    orderBy: { seq: "desc" },
+                    select: { locale: true },
+                  })
+                )?.locale
+              : null;
           const locale =
+            (previous && isSupportedLocale(previous) ? previous : null) ??
             (confident ? detected.locale : null) ??
             (sttLocale && isSupportedLocale(sttLocale) ? sttLocale : null) ??
             session?.locale ??

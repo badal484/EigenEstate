@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
+import logging
 import random
 import re
 import time
@@ -44,6 +45,10 @@ from .sentences import SentenceBuffer
 MAX_TOOL_ROUNDS = 6
 
 SayKind = Literal["speech", "filler", "phrase"]
+
+
+log = logging.getLogger("eigen_voice.brain")
+_INTERRUPTED_RESULT = '{"interrupted":"the caller spoke before this finished"}'
 
 
 @dataclass(frozen=True)
@@ -288,6 +293,7 @@ class CallBrain:
                 yield say
             return
 
+        self._close_dangling_tool_calls()
         self.messages.append(
             {"role": "user", "content": [{"type": "text", "text": res.modelMessage}]}
         )
@@ -300,6 +306,29 @@ class CallBrain:
             self.locales_used.append(locale)
 
     # ------------------------------------------------------------------ the model loop
+
+    def _close_dangling_tool_calls(self) -> None:
+        """The caller can interrupt while a lookup runs: the reply is dropped before its tool
+        result is written. Every tool call must have a result, or the model refuses the whole
+        history on every later turn (Gemini 400: each turn "model failed", seen on 8 Dec)."""
+        if not self.messages or self.messages[-1].get("role") != "assistant":
+            return
+        ids = [b["id"] for b in self.messages[-1]["content"] if b.get("type") == "tool_use"]
+        if ids:
+            self.messages.append(
+                {
+                    "role": "user",
+                    "content": [
+                        {
+                            "type": "tool_result",
+                            "toolUseId": i,
+                            "content": _INTERRUPTED_RESULT,
+                            "isError": True,
+                        }
+                        for i in ids
+                    ],
+                }
+            )
 
     async def _respond(self) -> AsyncIterator[Say]:
         retried = False
@@ -458,6 +487,7 @@ class CallBrain:
         except StopAsyncIteration:
             raise
         except Exception as exc:  # noqa: BLE001 - any model error ends the same safe way
+            log.warning("model request failed: %s", str(exc)[:400])
             raise _ModelFailed(str(exc)) from exc
 
     async def _checked(

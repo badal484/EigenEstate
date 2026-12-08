@@ -238,6 +238,8 @@ class LiveKitAnthropicModel:
 #: The voice backup model: the fastest Gemini that answered steadily from India (round 3 bench,
 #: docs/voice/experiments.md). Also the default voice model (VOICE_GEMINI_MODEL overrides it).
 FALLBACK_GEMINI_MODEL = "gemini-2.5-flash-lite"
+#: Tried in order when the voice model fails before saying anything (busy, quota, refused).
+BACKUP_GEMINI_MODELS = (FALLBACK_GEMINI_MODEL, "gemini-3.5-flash-lite")
 
 
 def thinking_config(model: str) -> dict[str, Any]:
@@ -345,9 +347,9 @@ class GeminiModel:
         call_seq = 0
         if self._client is None:
             self._client = httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=3.0))
-        models_to_try = [self.name]
-        if self.name != FALLBACK_GEMINI_MODEL:
-            models_to_try.append(FALLBACK_GEMINI_MODEL)
+        # Each Gemini model has its own quota (the free tier allows 20 requests a day per model):
+        # the backups are different models, so one exhausted model does not end the call.
+        models_to_try = [self.name] + [m for m in BACKUP_GEMINI_MODELS if m != self.name]
 
         used_model = self.name
         for idx, candidate in enumerate(models_to_try):
@@ -375,7 +377,13 @@ class GeminiModel:
                     # Busy, overloaded, retired or a setting this model refuses (400/404):
                     # nothing was said yet, so the backup model answers instead.
                     continue
-                resp.raise_for_status()
+                if resp.status_code != 200:
+                    reason = (await resp.aread()).decode("utf-8", "replace")[:300]
+                    raise httpx.HTTPStatusError(
+                        f"{candidate} answered {resp.status_code}: {reason}",
+                        request=resp.request,
+                        response=resp,
+                    )
                 used_model = candidate
                 async for line in resp.aiter_lines():
                     trimmed = line.strip()
