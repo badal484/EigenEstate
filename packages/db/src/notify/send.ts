@@ -214,7 +214,7 @@ export async function sendNotification(
     variables: request.hasSecret
       ? {}
       : ({
-          ...jsonValues(request.variables ?? {}),
+          ...(jsonValues(request.variables ?? {}) as Record<string, unknown>),
           ...(request.freeText?.media ? { __media: request.freeText.media } : {}),
         } as Prisma.InputJsonValue),
     dealId: request.related?.dealId ?? null,

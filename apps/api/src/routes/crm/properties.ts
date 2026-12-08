@@ -1192,7 +1192,9 @@ export const propertyRoutes =
         if (direct) return { ...direct, resolvedUrl: req.body.url };
 
         if (!isAllowedGoogleMapsUrl(req.body.url)) {
-          throw new AppError(ErrorCode.VALIDATION_FAILED, "Enter a valid Google Maps link");
+          throw new AppError(ErrorCode.VALIDATION_FAILED, {
+            details: { url: "Enter a valid Google Maps link" },
+          });
         }
 
         let current = req.body.url;
@@ -1215,10 +1217,9 @@ export const propertyRoutes =
           if (finalCoords) return { ...finalCoords, resolvedUrl: res.url || current };
           break;
         }
-        throw new AppError(
-          ErrorCode.VALIDATION_FAILED,
-          "Could not extract coordinates from that Google Maps link",
-        );
+        throw new AppError(ErrorCode.VALIDATION_FAILED, {
+          details: { url: "Could not extract coordinates from that Google Maps link" },
+        });
       },
     );
   };
