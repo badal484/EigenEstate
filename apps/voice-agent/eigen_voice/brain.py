@@ -43,6 +43,12 @@ from .model import (
 from .sentences import SentenceBuffer
 
 MAX_TOOL_ROUNDS = 6
+#: Tools that only write a note (the caller's wishes). When the model has already spoken in
+#: the same answer, the turn ends after saving: no second model round and no "one second".
+NOTE_TOOLS = frozenset({"update_requirements"})
+#: Searches run at most once per turn: on 9 Dec the model searched four times in a row with
+#: other filters after an empty result, and the caller waited six seconds in silence.
+ONCE_PER_TURN = frozenset({"search_properties", "search_knowledge"})
 
 SayKind = Literal["speech", "filler", "phrase"]
 
@@ -294,9 +300,7 @@ class CallBrain:
             return
 
         self._close_dangling_tool_calls()
-        self.messages.append(
-            {"role": "user", "content": [{"type": "text", "text": res.modelMessage}]}
-        )
+        self._add_caller_text(res.modelMessage)
         if res.action == "SAY":
             # The gateway chose a fixed line (the lead line after "yes, speaking"): already
             # spoken above; the model only needs to know it was said.
@@ -304,6 +308,22 @@ class CallBrain:
             return
         async for say in self._respond():
             yield say
+
+    def _add_caller_text(self, text: str) -> None:
+        """The caller's words as the next user message. After a turn that ended on a saved note
+        the last message holds the tool results: the words join it (one user message, as every
+        model expects after a tool call)."""
+        block = {"type": "text", "text": text}
+        last = self.messages[-1] if self.messages else None
+        if (
+            last
+            and last.get("role") == "user"
+            and last.get("content")
+            and all(b.get("type") == "tool_result" for b in last["content"])
+        ):
+            last["content"].append(block)
+            return
+        self.messages.append({"role": "user", "content": [block]})
 
     def _set_locale(self, locale: str) -> None:
         self.locale = locale
@@ -351,6 +371,8 @@ class CallBrain:
         def repeated(sentence: str) -> bool:
             return key_of(sentence) in said_before
 
+        tools_run: set[str] = set()
+
         while rounds < MAX_TOOL_ROUNDS:
             rounds += 1
             text_all = ""
@@ -358,6 +380,7 @@ class CallBrain:
             failed: list[str] | None = None
             started = self.clock()
             first_token_ms: int | None = None
+            spoke_now = False  # the caller heard a sentence from this round
             # Whole sentences only: cutting the first one at a comma for speed made the
             # speech engine start its intonation again mid-sentence, which sounds read out
             # (Sarvam: "a mid-sentence split breaks intonation"). The prompt opens most turns
@@ -388,7 +411,7 @@ class CallBrain:
                                 failed = said
                                 break
                             if said:
-                                spoke = True
+                                spoke = spoke_now = True
                                 said_before.add(key_of(sentence))
                                 yield said
                         if failed:
@@ -428,7 +451,7 @@ class CallBrain:
                         failed = said
                         break
                     if said:
-                        spoke = True
+                        spoke = spoke_now = True
                         said_before.add(key_of(sentence))
                         yield said
 
@@ -465,6 +488,10 @@ class CallBrain:
             results: list[dict[str, Any]] = []
             handover: str | None = None
             for call in calls:
+                if call.name in ONCE_PER_TURN and call.name in tools_run:
+                    results.append(_skipped(call, "already searched in this turn"))
+                    continue
+                tools_run.add(call.name)
                 async for item in self._run_tool(call):
                     if isinstance(item, Say):
                         spoke = True
@@ -476,6 +503,10 @@ class CallBrain:
             if handover:
                 async for say in self.handover(handover):
                     yield say
+                return
+            if spoke_now and all(c.name in NOTE_TOOLS for c in calls):
+                # The caller already heard the answer and the note is saved: a second round
+                # would only add a pause and a "one second" (seen on 9 Dec).
                 return
             # The lookups are quick, but each one needs another model round (about a second):
             # say "let me check" now rather than leave the caller in silence.
@@ -658,3 +689,12 @@ async def _aclose(stream: AsyncIterator[ModelEvent]) -> None:
         # Closing a broken stream must not hide the turn.
         with contextlib.suppress(Exception):
             await close()
+
+
+def _skipped(call: ToolCall, reason: str) -> dict[str, Any]:
+    note = f"Not run: {reason}. Answer the caller now with what you already have."
+    return {
+        "type": "tool_result",
+        "toolUseId": call.id,
+        "content": json.dumps({"skipped": True, "note": note}),
+    }

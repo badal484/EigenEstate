@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol
@@ -258,6 +259,17 @@ def thinking_config(model: str) -> dict[str, Any]:
     return {}
 
 
+#: Models that answered 429 (quota or rate limit) and until when (monotonic seconds): later
+#: turns go straight to a backup instead of waiting for the same refusal on every reply.
+_RESTING: dict[str, float] = {}
+REST_AFTER_429_S = 300.0
+
+
+def _resting(model: str, now: float) -> bool:
+    until = _RESTING.get(model)
+    return until is not None and until > now
+
+
 class GeminiModel:
     """Gemini via the Generative Language SSE REST API."""
 
@@ -350,6 +362,9 @@ class GeminiModel:
         # Each Gemini model has its own quota (the free tier allows 20 requests a day per model):
         # the backups are different models, so one exhausted model does not end the call.
         models_to_try = [self.name] + [m for m in BACKUP_GEMINI_MODELS if m != self.name]
+        now = time.monotonic()
+        awake = [m for m in models_to_try if not _resting(m, now)]
+        models_to_try = awake or models_to_try
 
         used_model = self.name
         for idx, candidate in enumerate(models_to_try):
@@ -373,6 +388,8 @@ class GeminiModel:
                     raise
                 continue
             try:
+                if resp.status_code == 429:
+                    _RESTING[candidate] = time.monotonic() + REST_AFTER_429_S
                 if resp.status_code not in (200, 401, 403) and not last:
                     # Busy, overloaded, retired or a setting this model refuses (400/404):
                     # nothing was said yet, so the backup model answers instead.

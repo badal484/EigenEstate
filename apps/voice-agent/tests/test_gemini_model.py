@@ -167,3 +167,42 @@ async def test_an_exhausted_model_falls_back_to_a_different_one(
     events = [e async for e in model.stream("sys", messages, [], 200)]
     assert isinstance(events[-1], Finished) and events[-1].model == "gemini-3.5-flash-lite"
     assert len(urls) == 2
+
+
+@pytest.fixture(autouse=True)
+def _no_resting_models() -> Any:
+    from eigen_voice import model as m
+
+    m._RESTING.clear()
+    yield
+    m._RESTING.clear()
+
+
+async def test_a_model_out_of_quota_is_skipped_on_the_next_turns(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Asking the exhausted model first on every reply added a refused round trip each time.
+    urls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        urls.append(str(request.url))
+        if "gemini-2.5-flash-lite" in str(request.url):
+            return httpx.Response(429, content=b'{"error":{"message":"quota"}}')
+        return httpx.Response(
+            200, content=_sse({"candidates": [{"content": {"parts": [{"text": "Ji."}]}}]})
+        )
+
+    real = httpx.AsyncClient
+
+    def client(*args: Any, **kwargs: Any) -> httpx.AsyncClient:
+        kwargs["transport"] = httpx.MockTransport(handler)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(httpx, "AsyncClient", client)
+    model = GeminiModel("gemini-2.5-flash-lite", "test-key", 200)
+    messages: list[Any] = [{"role": "user", "content": [{"type": "text", "text": "hello"}]}]
+    _ = [e async for e in model.stream("sys", messages, [], 200)]
+    assert len(urls) == 2
+    events = [e async for e in model.stream("sys", messages, [], 200)]
+    assert len(urls) == 3 and "gemini-2.5-flash-lite" not in urls[-1]
+    assert isinstance(events[-1], Finished) and events[-1].model == "gemini-3.5-flash-lite"

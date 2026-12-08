@@ -385,3 +385,39 @@ async def test_a_sentence_is_never_cut_at_a_comma() -> None:
     brain, _ = make(FakeGateway(model_script=[{"content": [{"type": "text", "text": text}]}]))
     out = [s.text for s in await said(brain, "पूरा Bangalore देख रहा हूँ")]
     assert out == ["अच्छा, तो अब आप पूरे Bangalore में देख रहे हैं, समझ गई।", "Budget अभी भी वही है?"]
+
+
+async def test_a_reply_that_only_saves_a_note_ends_without_a_second_round() -> None:
+    # "Two BHK." - the agent answers and saves the size in the same answer. A second model
+    # round only added a pause and "Hmm, one second" (9 Dec call).
+    reply = {
+        "content": [
+            {"type": "text", "text": "Right, got it. What budget are you thinking of?"},
+            {"type": "tool_use", "id": "n1", "name": "update_requirements", "input": {}},
+        ]
+    }
+    brain, gw = make(FakeGateway(model_script=[reply]))
+    out = await said(brain, "Two BHK")
+    assert [s.kind for s in out] == ["speech", "speech"]
+    assert len(gw.model_requests) == 1
+    assert [t[0] for t in gw.tool_calls] == ["update_requirements"]
+    # The next caller line joins the saved note's result: one user message after the call.
+    await said(brain, "Around one crore")
+    last_user = gw.model_requests[-1]["messages"][-1]
+    assert last_user["role"] == "user"
+    assert [b["type"] for b in last_user["content"]] == ["tool_result", "text"]
+
+
+async def test_a_search_runs_once_per_turn() -> None:
+    search = {"type": "tool_use", "name": "search_properties", "input": {}}
+    script = [
+        {"content": [{**search, "id": "s1"}]},
+        {"content": [{**search, "id": "s2"}]},
+        {"content": [{"type": "text", "text": "Nothing listed there right now."}]},
+    ]
+    brain, gw = make(FakeGateway(model_script=script))
+    out = await said(brain, "Anything in Brookfield?")
+    assert [t[0] for t in gw.tool_calls] == ["search_properties"]
+    assert out[-1].text == "Nothing listed there right now."
+    skipped = gw.model_requests[-1]["messages"][-1]["content"][0]
+    assert skipped["toolUseId"] == "s2" and "skipped" in skipped["content"]
