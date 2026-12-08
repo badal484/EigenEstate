@@ -72,7 +72,11 @@ export interface SendRequest {
   /** Name of the system text (e.g. "verify_email"), stored like a template key for the log. */
   contentKey?: string;
   /** An inbox reply typed by a person (WhatsApp: only inside the 24-hour window). */
-  freeText?: { text: string; subject?: string };
+  freeText?: {
+    text: string;
+    subject?: string;
+    media?: { url: string; contentType: string; fileName: string };
+  };
   /** Channels to try in order; default: the template's channels. */
   channels?: MessageChannel[] | "TEMPLATE_DEFAULT";
   /** Required: the same key never creates a second message. */
@@ -207,7 +211,12 @@ export async function sendNotification(
     idempotencyKey: request.idempotencyKey,
     dedupeKey: request.dedupe?.key ?? null,
     hasSecret: request.hasSecret ?? false,
-    variables: request.hasSecret ? {} : jsonValues(request.variables ?? {}),
+    variables: request.hasSecret
+      ? {}
+      : ({
+          ...jsonValues(request.variables ?? {}),
+          ...(request.freeText?.media ? { __media: request.freeText.media } : {}),
+        } as Prisma.InputJsonValue),
     dealId: request.related?.dealId ?? null,
     bookingId: request.related?.bookingId ?? null,
     siteVisitId: request.related?.siteVisitId ?? null,

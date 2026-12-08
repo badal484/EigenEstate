@@ -65,7 +65,28 @@ export function createWhatsappCloudAdapter(deps: {
                 : [],
             },
           }
-        : { messaging_product: "whatsapp", to, type: "text", text: { body: message.text } };
+        : message.media
+          ? message.media.contentType.startsWith("image/")
+            ? {
+                messaging_product: "whatsapp",
+                to,
+                type: "image",
+                image: {
+                  link: message.media.url,
+                  ...(message.text ? { caption: message.text } : {}),
+                },
+              }
+            : {
+                messaging_product: "whatsapp",
+                to,
+                type: "document",
+                document: {
+                  link: message.media.url,
+                  filename: message.media.fileName,
+                  ...(message.text ? { caption: message.text } : {}),
+                },
+              }
+          : { messaging_product: "whatsapp", to, type: "text", text: { body: message.text } };
       const body = await call(`${phoneNumberId}/messages`, {
         method: "POST",
         body: JSON.stringify(payload),

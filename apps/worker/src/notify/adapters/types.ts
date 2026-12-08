@@ -14,6 +14,8 @@ export interface OutgoingMessage {
   html: string | null;
   /** WhatsApp: a pre-approved template (null: normal text inside the 24-hour window). */
   whatsappTemplate: { name: string; language: string; params: string[] } | null;
+  /** WhatsApp: optional image or document attachment inside the 24-hour window. */
+  media?: { url: string; contentType: string; fileName: string } | null;
   /** SMS: the DLT registration (required for every SMS in India). */
   dlt: { templateId: string; header: string | null } | null;
   /** Email: one-click unsubscribe for marketing (RFC 8058). */

@@ -367,7 +367,7 @@ export const getMyDocumentAnswer = defineTool({
 export const sendMedia = defineTool({
   name: "send_media",
   description:
-    "Send the customer a shareable file (brochure, floor plan, photos) listed in get_project_details. On WhatsApp it is sent as a link; in web chat it appears in the chat.",
+    "Send the customer a shareable file (brochure, floor plan, photos) listed in get_project_details. On WhatsApp it is sent as an image or document attachment; in web chat it appears in the chat.",
   input: z.object({ fileId: z.uuid() }),
   output: z.object({
     sent: z.boolean(),
@@ -404,7 +404,10 @@ export const sendMedia = defineTool({
             organizationId: ctx.orgId,
             recipient: { type: "CONTACT", contactId },
             purpose: "SERVICE",
-            freeText: { text: `${file.fileName}\n${url}` },
+            freeText: {
+              text: file.fileName,
+              media: { url, contentType: file.contentType, fileName: file.fileName },
+            },
             channels: ["WHATSAPP"],
             idempotencyKey: `advisor-media:${ctx.customerMessage.id ?? ctx.session.id}:${fileId}`,
             now: ctx.now,

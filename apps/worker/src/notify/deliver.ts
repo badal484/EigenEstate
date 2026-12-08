@@ -322,6 +322,18 @@ async function buildOutgoing(
           ),
         }
       : null;
+  const rawMedia =
+    message.channel === "WHATSAPP"
+      ? (message.variables as Record<string, unknown> | null)?.__media
+      : undefined;
+  const media =
+    rawMedia &&
+    typeof rawMedia === "object" &&
+    typeof (rawMedia as Record<string, unknown>).url === "string" &&
+    typeof (rawMedia as Record<string, unknown>).contentType === "string" &&
+    typeof (rawMedia as Record<string, unknown>).fileName === "string"
+      ? (rawMedia as { url: string; contentType: string; fileName: string })
+      : null;
   return {
     messageId: message.id,
     organizationId: message.organizationId!,
@@ -332,6 +344,7 @@ async function buildOutgoing(
     text: (sealed ? sealed.text : message.bodyText) ?? "",
     html: sealed ? sealed.html : message.bodyHtml,
     whatsappTemplate,
+    media,
     dlt:
       message.channel === "SMS" && version?.dltTemplateId
         ? {
