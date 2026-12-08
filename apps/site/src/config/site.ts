@@ -1,6 +1,6 @@
 import { SUPPORTED_LOCALES, type Locale } from "@eigen/shared";
 
-export const SITE_URL = (import.meta.env.PUBLIC_SITE_URL || "https://eigenestate.in").replace(
+export const SITE_URL = (import.meta.env.PUBLIC_SITE_URL || "https://eigenestate.com").replace(
   /\/$/,
   "",
 );

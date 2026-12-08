@@ -1,11 +1,11 @@
 # Marketing website (apps/site) static hosting on S3 + CloudFront.
-# Root domain (e.g. eigenestate.in and www.eigenestate.in) serves the Astro static site;
+# Root domain (e.g. eigenestate.com and www.eigenestate.com) serves the Astro static site;
 # the product web app lives at app.<domain>.
 
 variable "site_domain" {
   type        = string
-  description = "Root marketing domain (e.g. eigenestate.in)"
-  default     = "eigenestate.in"
+  description = "Root marketing domain (e.g. eigenestate.com)"
+  default     = "eigenestate.com"
 }
 
 variable "site_environment" {

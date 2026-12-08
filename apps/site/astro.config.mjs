@@ -3,7 +3,7 @@ import { defineConfig } from "astro/config";
 
 export default defineConfig({
   output: "static",
-  site: process.env.SITE_URL || "https://eigenestate.in",
+  site: process.env.SITE_URL || "https://eigenestate.com",
   trailingSlash: "never",
   // Public website is English only; permanently redirect any /hi/* URL to its English equivalent.
   redirects: {

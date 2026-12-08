@@ -23,7 +23,7 @@ function devServerSettings() {
 }
 
 /** The public website (apps/site), for the Terms and Privacy links. Not a secret. */
-export const DEFAULT_WEBSITE_URL = "https://eigenestate.in";
+export const DEFAULT_WEBSITE_URL = "https://eigenestate.com";
 
 export default defineConfig(({ command }) => {
   const settings = devServerSettings();

@@ -297,8 +297,8 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       `apps/site/src/content/home.en.ts` (the public website is English only).
 - [ ] **Real testimonials & customer logos only with written permission**: replace the empty
       placeholder slots on the Home page only after obtaining written approval from real customers.
-- [ ] **Choose and configure the marketing domain** (e.g. `eigenestate.in` / `www.eigenestate.in` for
-      `apps/site` and `app.eigenestate.in` for `apps/web`) in `infra/terraform/site.tf` and DNS.
+- [ ] **Choose and configure the marketing domain** (e.g. `eigenestate.com` / `www.eigenestate.com` for
+      `apps/site` and `app.eigenestate.com` for `apps/web`) in `infra/terraform/site.tf` and DNS.
 - [ ] **⚖️ Lawyer-approved legal pages**: replace the DRAFT Privacy Notice, Terms of Service,
       Grievance Officer details, and Cookie Notice in `apps/site/src/pages/[locale]/legal/` and
       `docs/legal/`.
@@ -351,7 +351,7 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
 
 ### Terms and Privacy links on sign-up
 
-- [ ] **Set `WEBSITE_URL` on the server** if the public website is not at `https://eigenestate.in`:
+- [ ] **Set `WEBSITE_URL` on the server** if the public website is not at `https://eigenestate.com`:
       the sign-up page links to `<WEBSITE_URL>/en/legal/terms` and `/en/legal/privacy` (the DRAFT
       pages until the lawyer's text replaces them). → [.env.example](../.env.example)
 
