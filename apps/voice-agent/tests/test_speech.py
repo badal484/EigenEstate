@@ -99,7 +99,9 @@ def test_default_voices_exist_at_sarvam_and_match_the_api() -> None:
     for locale, names in re.findall(r"(\w+): \[([^\]]*)\]", offered):
         for name in re.findall(r'"([\w]+)"', names):
             assert name in BULBUL_V4_FLASH_SPEAKERS, name
-            assert f"_{locale}_" in name or f"_{locale}hi_" in name, name
+            # Hinglish (enhi) voices speak both Hindi and English.
+            hinglish = locale in ("hi", "en") and "_enhi_" in name
+            assert f"_{locale}_" in name or f"_{locale}hi_" in name or hinglish, name
 
 
 def test_stt_keyterms_are_cleaned_to_fit_sarvam() -> None:

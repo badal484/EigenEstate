@@ -358,7 +358,12 @@ class CallBrain:
             failed: list[str] | None = None
             started = self.clock()
             first_token_ms: int | None = None
-            buffer = SentenceBuffer(clause_split=True)
+            # Whole sentences only: cutting the first one at a comma for speed made the
+            # speech engine start its intonation again mid-sentence, which sounds read out
+            # (Sarvam: "a mid-sentence split breaks intonation"). The prompt opens most turns
+            # with a short reaction sentence instead, so the first audio still comes early.
+            # docs/voice/experiments.md #14.
+            buffer = SentenceBuffer()
             stream = self.model.stream(
                 self.start.system, self.messages, self.start.tools, self.start.model.maxTokens
             )

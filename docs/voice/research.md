@@ -5,13 +5,13 @@
 
 ## Environment & Key Inventory
 
-| Key | Status | Notes |
-| --- | --- | --- |
-| `SARVAM_API_KEY` | SET | Used for live Saaras STT and Bulbul TTS measurements |
-| `GEMINI_API_KEY` | SET | Active LLM provider (`ADVISOR_MODEL_PROVIDER=auto`) |
-| `ANTHROPIC_API_KEY` | EMPTY | Anthropic TTFT & live prompt caching cannot be measured live; code/caching support built and tested with mocks |
-| `LIVEKIT_URL` / `KEY` / `SECRET` | SET | LiveKit Cloud (`India South` region observed in worker registration) |
-| `PLIVO_AUTH_ID` / `TOKEN` / `FROM_NUMBER` | SET | Available for Koyal TTS and Plivo SIP measurements |
+| Key                                       | Status | Notes                                                                                                          |
+| ----------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------- |
+| `SARVAM_API_KEY`                          | SET    | Used for live Saaras STT and Bulbul TTS measurements                                                           |
+| `GEMINI_API_KEY`                          | SET    | Active LLM provider (`ADVISOR_MODEL_PROVIDER=auto`)                                                            |
+| `ANTHROPIC_API_KEY`                       | EMPTY  | Anthropic TTFT & live prompt caching cannot be measured live; code/caching support built and tested with mocks |
+| `LIVEKIT_URL` / `KEY` / `SECRET`          | SET    | LiveKit Cloud (`India South` region observed in worker registration)                                           |
+| `PLIVO_AUTH_ID` / `TOKEN` / `FROM_NUMBER` | SET    | Available for Koyal TTS and Plivo SIP measurements                                                             |
 
 ## Installed SDK Versions (`apps/voice-agent`)
 
@@ -57,3 +57,35 @@ Verified against `livekit.agents.AgentSession` and `TurnHandlingOptions`:
 
 - **Active local provider**: `GEMINI_API_KEY` is set (`gemini-3.5-flash-lite`). Reusing a persistent `httpx.AsyncClient` and setting `thinkingConfig: {"thinkingBudget": 0}` on Flash models eliminates connection-handshake and thinking-token overhead on live voice turns.
 - **Anthropic (`anthropic==1.17.0` / `livekit-plugins-anthropic==1.9.1`)**: Prompt caching requires a static prefix (tools + system prompt) above the model's minimum token threshold (512–4,096 tokens depending on model) with `cache_control: {"type": "ephemeral"}`, cutting prefill TTFT by 50–85% on multi-turn calls. Cannot be measured live until `ANTHROPIC_API_KEY` is set.
+
+## Sounding spoken, not read (9 December 2026)
+
+Question from the owner: the Bulbul voice sounds real, yet the calls still sound like someone
+reading. What do the best voice agents do?
+
+- **Two kinds of voice agent.** _Speech-to-speech_ models (Gemini 3.8 Live native audio, OpenAI
+  realtime) make the audio themselves, with breathing, laughs and emotion, and sound the most
+  human. But they speak before any text exists, so our rule that every sentence passes the
+  grounding check before it is spoken cannot hold, LiveKit's Google plugin does not expose
+  affective dialog, and Hindi quality on 3.8 Live is not documented. We stay with the
+  _cascade_ (speech to text, model, check, text to speech) and make each part sound spoken.
+  Sources: [Gemini 3.8 Live guide](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/guides/gemini-3-8-live),
+  [Live API capabilities](https://ai.google.dev/gemini-api/docs/live-api/capabilities).
+- **Bulbul v4 Flash** has no SSML; rhythm comes from punctuation (comma short pause, "।" end,
+  "!" emphasis, "…" hesitation used sparingly), short sentences, whole-sentence chunks ("a
+  mid-sentence split breaks intonation"), `pace` 1.0 for conversational agents, Indic words in
+  their own script and English words in Latin letters, and the `_enhi_` personas for
+  Hindi-English mixed text. Sarvam's own picks for Hindi sales: `aparna_hi_customer` (female),
+  `shubh_hi_customer` (male). Sources: [Bulbul v4 best practices](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/best-practices),
+  [Sarvam voices](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/voices),
+  [Bulbul v4 Flash launch](https://www.sarvam.ai/blogs/bulbul-v4-flash).
+- **Writing for the ear** (vendor guides): contractions, spoken joining words, fillers in small
+  doses (a sales agent lighter than "2–4 per turn"), and pauses that come with the filler.
+  Prompt-only control of fillers and backchannels is unreliable (2026 audit), so we keep the
+  rules few and listen to real calls. Sources: [LiveKit](https://livekit.com/blog/prompting-voice-agents-to-sound-more-realistic),
+  [Vapi](https://docs.vapi.ai/prompting-guide), [Rime](https://docs.rime.ai/docs/prompting),
+  [arXiv 2610.11015](https://arxiv.org/abs/2610.11015).
+- **Other voices** (ElevenLabs v3 Conversational, Cartesia Sonic 3.5 with Hinglish voices) are
+  candidates for a blind listening test; no independent Hindi benchmark exists, and both need
+  new accounts. Sources: [ElevenLabs India](https://elevenlabs.io/blog/powering-indian-voice-agent-infrastructure),
+  [Cartesia Hindi](https://cartesia.ai/hindi).

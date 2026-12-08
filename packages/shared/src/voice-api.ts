@@ -218,6 +218,14 @@ export const SARVAM_V4_VOICES: Partial<Record<string, readonly string[]>> = {
     "shubh_enhi_companion",
   ],
   hi: [
+    // Hinglish voices (Sarvam's enhi personas): made for Hindi with English words, which
+    // is how our Hindi lines are written; the same voice also speaks plain English.
+    "simran_enhi_customer",
+    "ishita_enhi_customer_expressive",
+    "shalini_enhi_customer",
+    "shubh_enhi_companion",
+    "sunny_enhi_customer",
+    "ratan_hi_customer_expressive",
     "ritu_hi_customer_warm",
     "ritu_hi_customer",
     "kavya_hi_conversational",
@@ -296,6 +304,7 @@ const MALE_VOICE_PEOPLE = new Set([
   "bhavik",
   "chetan",
   "bappa",
+  "ratan",
 ]);
 export type VoiceGender = "MALE" | "FEMALE";
 export function voiceGender(voice: string): VoiceGender {

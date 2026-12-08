@@ -376,3 +376,12 @@ async def test_the_lead_line_after_yes_speaking_is_fixed_and_the_model_knows_it(
     assert brain.messages[-1]["content"][0]["text"] == line
     await said(brain, "अभी तो पूरा Bangalore देख रहा हूँ")
     assert gw.model_requests
+
+
+async def test_a_sentence_is_never_cut_at_a_comma() -> None:
+    # The speech engine restarts its intonation at each piece it gets: a sentence split at a
+    # comma sounds like reading. Every spoken piece is a whole sentence.
+    text = "अच्छा, तो अब आप पूरे Bangalore में देख रहे हैं, समझ गई। Budget अभी भी वही है?"
+    brain, _ = make(FakeGateway(model_script=[{"content": [{"type": "text", "text": text}]}]))
+    out = [s.text for s in await said(brain, "पूरा Bangalore देख रहा हूँ")]
+    assert out == ["अच्छा, तो अब आप पूरे Bangalore में देख रहे हैं, समझ गई।", "Budget अभी भी वही है?"]
