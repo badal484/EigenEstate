@@ -40,8 +40,8 @@ test(
     await page.getByRole("button", { name: new RegExp(buyer) }).click();
     await page.getByRole("button", { name: "Start the call" }).click();
     const transcript = page.getByTestId("talk-transcript");
-    // The opening line says it is an AI assistant.
-    await expect(transcript.getByText(/AI/).first()).toBeVisible();
+    // The opening line greets the caller (it no longer announces the AI, ADR 0079).
+    await expect(transcript.getByText(/नमस्ते|Hi|Hello/).first()).toBeVisible();
 
     await say(page, "मुझे 80 लाख के अंदर 2BHK फ्लैट चाहिए");
     await expect(transcript.getByText(/Palm Meadows/).first()).toBeVisible({ timeout: 30_000 });

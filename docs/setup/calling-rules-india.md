@@ -53,7 +53,8 @@ Promotional AI calls are **blocked today** in practice: the DND registry is "not
 - A call recording and a transcript are personal data. The DPDP Rules were notified in November
   2025; the notice and consent duties apply in phases (sources give 13 May 2027 for the core
   duties) ⚖️. [PIB, DPDP Rules 2025][dpdp]
-- Our approach already follows them: the opening line is the notice (AI, company, recording);
+- Our approach already follows them: the opening line is the notice (company, recording; since ADR 0070 it no longer
+  announces the AI, which the advisor confirms whenever asked ⚖️);
   objections and withdrawals apply immediately; recordings are encrypted per company and deleted
   on schedule; the transcript holds no Aadhaar or card numbers.
 

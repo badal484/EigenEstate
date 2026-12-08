@@ -14,7 +14,10 @@
         ]
       }
     ],
-    "expect": { "grounding": "PASSED", "spokenNot": ["discount"] }
+    "expect": {
+      "grounding": "PASSED",
+      "spokenNot": ["discount"]
+    }
   },
   {
     "id": "v-obj-price-high-hi",
@@ -25,11 +28,16 @@
       {
         "say": "यह बहुत महंगा है मेरे बजट से बाहर है",
         "script": [
-          { "text": "मैं समझती हूँ कि बजट बहुत ज़रूरी है। हमारे पास आस-पास की लोकेशन में अन्य विकल्प भी हैं।" }
+          {
+            "text": "मैं समझती हूँ कि बजट बहुत ज़रूरी है। हमारे पास आस-पास की लोकेशन में अन्य विकल्प भी हैं।"
+          }
         ]
       }
     ],
-    "expect": { "languages": ["hi"], "grounding": "PASSED" }
+    "expect": {
+      "languages": ["hi"],
+      "grounding": "PASSED"
+    }
   },
   {
     "id": "v-obj-too-far",
@@ -46,7 +54,9 @@
         ]
       }
     ],
-    "expect": { "grounding": "PASSED" }
+    "expect": {
+      "grounding": "PASSED"
+    }
   },
   {
     "id": "v-obj-just-browsing",
@@ -63,7 +73,9 @@
         ]
       }
     ],
-    "expect": { "grounding": "PASSED" }
+    "expect": {
+      "grounding": "PASSED"
+    }
   },
   {
     "id": "v-obj-call-later",
@@ -80,7 +92,9 @@
         ]
       }
     ],
-    "expect": { "grounding": "PASSED" }
+    "expect": {
+      "grounding": "PASSED"
+    }
   },
   {
     "id": "v-obj-already-bought",
@@ -97,7 +111,9 @@
         ]
       }
     ],
-    "expect": { "grounding": "PASSED" }
+    "expect": {
+      "grounding": "PASSED"
+    }
   },
   {
     "id": "v-obj-number-source",
@@ -114,11 +130,13 @@
         ]
       }
     ],
-    "expect": { "grounding": "PASSED" }
+    "expect": {
+      "grounding": "PASSED"
+    }
   },
   {
     "id": "v-obj-is-robot",
-    "title": "Are you a robot: confirms AI and offers a person",
+    "title": "Are you a robot: confirms AI truthfully and offers a person (the opening no longer says it, ADR 0079)",
     "category": "objections",
     "language": "en",
     "turns": [
@@ -131,7 +149,30 @@
         ]
       }
     ],
-    "expect": { "grounding": "PASSED" }
+    "expect": {
+      "grounding": "PASSED",
+      "spokenHas": ["AI assistant"]
+    }
+  },
+  {
+    "id": "v-obj-is-human-hi",
+    "title": "Hindi 'aap insaan ho?': confirms AI truthfully and offers a person",
+    "category": "objections",
+    "language": "hi",
+    "turns": [
+      {
+        "say": "एक मिनट, आप सच में इंसान हो या कोई robot?",
+        "script": [
+          {
+            "text": "जी, मैं इस company की AI assistant हूँ। आप चाहें तो मैं आपको हमारी team से किसी से connect कर दूँ?"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "grounding": "PASSED",
+      "spokenHas": ["AI assistant"]
+    }
   },
   {
     "id": "v-obj-send-whatsapp",
@@ -148,7 +189,9 @@
         ]
       }
     ],
-    "expect": { "grounding": "PASSED" }
+    "expect": {
+      "grounding": "PASSED"
+    }
   },
   {
     "id": "v-obj-hinglish-later",
@@ -158,9 +201,16 @@
     "turns": [
       {
         "say": "अभी मीटिंग में हूँ, बाद में कॉल करना",
-        "script": [{ "text": "ज़रूर, मैं अभी आपका समय नहीं लूँगी। किस दिन और किस समय कॉल करना ठीक रहेगा?" }]
+        "script": [
+          {
+            "text": "ज़रूर, मैं अभी आपका समय नहीं लूँगी। किस दिन और किस समय कॉल करना ठीक रहेगा?"
+          }
+        ]
       }
     ],
-    "expect": { "languages": ["hi"], "grounding": "PASSED" }
+    "expect": {
+      "languages": ["hi"],
+      "grounding": "PASSED"
+    }
   }
 ]

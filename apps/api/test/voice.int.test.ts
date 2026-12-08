@@ -278,7 +278,9 @@ describe("voice gateway", () => {
       ),
     ).toBe("ADVISOR_TOKEN_INVALID");
     const start = expectStatus(await inbound(number.e164), 200);
-    expect(start.opening).toMatch(/AI/);
+    // The opening no longer announces the AI (ADR 0079); it still names the company.
+    expect(start.opening).not.toMatch(/\bAI\b/);
+    expect(start.opening).toContain("CRM Test Realty");
     expect(start.opening.toLowerCase()).toMatch(/record/);
     expect(start.tools.map((x: { name: string }) => x.name)).not.toContain("send_media");
     // A new caller became a contact (source CALL).
@@ -561,7 +563,7 @@ describe("Talk to the advisor (text mode)", () => {
       await a.owner.browser.post(api("/voice/test-calls"), { mode: "BROWSER_TEXT" }),
       200,
     );
-    expect(started.opening).toMatch(/AI/);
+    expect(started.opening).toContain("CRM Test Realty");
     const contactsBefore = await t.db.withOrg(a.orgId, (tx) => tx.contact.count());
     const turn = expectStatus(
       await a.owner.browser.post(api(`/voice/test-calls/${started.callId}/say`), {

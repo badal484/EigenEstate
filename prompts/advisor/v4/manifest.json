@@ -1,0 +1,14 @@
+{
+  "version": "v4",
+  "description": "AI property advisor, fourth version: same safety rules as v3. The opening no longer announces that the advisor is an AI (owner decision, ADR 0079); it still answers truthfully whenever asked and never claims to be human. Outgoing lead calls open like a person would with whatever the CRM really knows (name, project, area, where the enquiry came from), and missing details are learned naturally one at a time instead of as a script.",
+  "files": {
+    "system": "system.md",
+    "persona": "persona.md",
+    "context": "context.md",
+    "correction": "correction.md",
+    "voice": "voice.md",
+    "afterCall": "after-call.md"
+  },
+  "voiceDir": "voice",
+  "campaignGoalsDir": "campaign-goals"
+}

@@ -5,7 +5,9 @@ import {
   detectDontCall,
   detectRecordingObjection,
   digitizeSpoken,
+  leadOpening,
   loadVoicePrompts,
+  realFirstName,
   looksLikeSensitiveNumber,
   pickTransferTarget,
   redactForTranscript,
@@ -21,7 +23,7 @@ describe("voice prompts", () => {
     const p = loadVoicePrompts();
     expect(p.system).toContain("Facts only from tools");
     expect(p.system).toContain("This is a phone call");
-    expect(p.id).toMatch(/^v3@[0-9a-f]{8}$/);
+    expect(p.id).toMatch(/^v4@[0-9a-f]{8}$/);
   });
   it("v3 calls: Hindi in Devanagari, rounded prices, the price note once, help to decide", () => {
     const p = loadVoicePrompts();
@@ -29,15 +31,14 @@ describe("voice prompts", () => {
     expect(p.system).toContain("nearest lakh");
     expect(p.system).toContain("The price note once per call");
     expect(p.system).toContain("Help them decide");
-    // Everyday Hinglish call lines, still with the AI disclosure and the recording notice.
+    // Everyday Hinglish call lines with the recording notice.
     const hi = voicePhrase(p, "opening", "hi", { name: "Asha", company: "Asha Realty" });
-    expect(hi).toContain("AI assistant");
     expect(hi).toContain("record");
     expect(hi).not.toContain("गुणवत्ता");
   });
   it("keeps the pre-recorded apology identical to v1 (assets/apology was made from it)", () => {
     const v1 = loadVoicePrompts("v1");
-    for (const v of ["v2", "v3"]) {
+    for (const v of ["v2", "v3", "v4"]) {
       const later = loadVoicePrompts(v);
       for (const l of Object.keys(v1.phrases))
         expect(later.phrases[l]?.apology, `${v} ${l}`).toBe(v1.phrases[l]?.apology);
@@ -193,5 +194,60 @@ describe("sentences and fillers", () => {
     const { pickFiller } = await import("../src/voice/index.ts");
     for (let i = 0; i < 20; i++) expect(pickFiller(["a", "b"], "a")).toBe("b");
     expect(pickFiller(["a"], "a")).toBe("a");
+  });
+});
+
+describe("lead-call opening (v4)", () => {
+  const p = loadVoicePrompts();
+  const names = { name: "Priya", company: "Asha Realty" };
+
+  it("never announces the AI, but the prompt makes it answer truthfully when asked", () => {
+    for (const l of ["en", "hi", "mr", "ta", "bn"]) {
+      expect(voicePhrase(p, "opening", l, names), l).not.toMatch(/\bAI\b/);
+      expect(voicePhrase(p, "openingNoRecording", l, names), l).not.toMatch(/\bAI\b/);
+    }
+    expect(p.system).toContain("If they ask whether you're a person");
+    expect(p.system).toContain("Never say or hint");
+  });
+
+  it("opens like the team would when the CRM knows the project and the portal", () => {
+    const hi = leadOpening(
+      p,
+      "hi",
+      names,
+      { firstName: "Badal", project: "Skyline Residences", source: "MagicBricks" },
+      false,
+    );
+    expect(hi).toBe(
+      "नमस्ते Badal जी, मैं Asha Realty से Priya बोल रही हूँ। आपने MagicBricks पर Skyline Residences में interest दिखाया था। तो बस ये जानना था, अभी भी वही देख रहे हैं या कुछ बदला है?",
+    );
+    const en = leadOpening(
+      p,
+      "en",
+      names,
+      { firstName: "Badal", lookingFor: "a 2 BHK in Baner" },
+      true,
+    );
+    expect(en).toBe(
+      "Hi Badal, this is Priya from Asha Realty. Just so you know, this call may be recorded. You'd enquired about a 2 BHK in Baner. Just wanted to check, are you still looking for the same, or has anything changed?",
+    );
+  });
+
+  it("with only a phone number: no name, no invented details, asks what they want", () => {
+    const hi = leadOpening(p, "hi", names, { firstName: realFirstName("+91 70000 00000") }, false);
+    expect(hi).toBe(
+      "नमस्ते जी, मैं Asha Realty से Priya बोल रही हूँ। आपने property के लिए enquiry की थी। अभी दो मिनट बात हो सकती है? बताइए, किस तरफ़ घर देख रहे हैं?",
+    );
+    expect(hi).not.toMatch(/\d/);
+  });
+
+  it("languages without lead pieces use the normal opening", () => {
+    expect(leadOpening(p, "ta", names, { firstName: "Asha" }, false)).toBeNull();
+  });
+
+  it("knows when the CRM has no real name", () => {
+    expect(realFirstName("Badal Kumar")).toBe("Badal");
+    for (const n of ["", "+917000000000", "70000 00000", "Unknown", "WhatsApp lead", "Lead 4512"])
+      expect(realFirstName(n), n).toBeNull();
   });
 });

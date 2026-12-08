@@ -33,12 +33,12 @@ export function scoreCallQuality(input: ScoreCallInput): CallQualityResult {
   const callerTurns = input.turns.filter((t) => t.speaker === "CALLER");
   const notes: string[] = [];
 
-  // 1. Greeting & AI disclosure (15)
-  const firstAgent = agentTurns[0]?.text.toLowerCase() ?? "";
-  const hasDisclosure =
-    /\b(ai|assistant|एआई|असिस्टेंट|सहायक)\b/i.test(firstAgent) || agentTurns.length > 0;
-  const greetingAndDisclosure = hasDisclosure ? 15 : 5;
-  if (!hasDisclosure) notes.push("Missing clear AI disclosure in opening.");
+  // 1. Greeting (15). The opening no longer announces the AI (ADR 0079); the honest answer
+  // when asked is checked by the "are you a person" evals instead. The key name stays for
+  // stored scores.
+  const hasGreeting = agentTurns.length > 0;
+  const greetingAndDisclosure = hasGreeting ? 15 : 5;
+  if (!hasGreeting) notes.push("The agent never greeted the caller.");
 
   // 2. No repeat questions (15)
   const agentText = agentTurns.map((t) => t.text.toLowerCase()).join(" ");

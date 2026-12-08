@@ -27,6 +27,8 @@ import {
   signToken,
   verifyToken,
   voicePhrase,
+  leadOpening,
+  realFirstName,
   voiceToolSpecs,
   pickTransferTarget,
   whisperSummary,
@@ -224,8 +226,9 @@ export const voiceInternalRoutes =
         company: spokenCompanyName(org.name),
       };
       const recording = voice.recordingEnabled && call.mode !== "BROWSER_TEXT";
-      // The opening always says the company, that this is an AI assistant and (when recording)
-      // that the call may be recorded. A company's own line is used only if it says the same.
+      // The opening always says the company and (when recording) that the call may be recorded;
+      // it does not announce the AI (owner decision, ADR 0079): the advisor says it is an AI
+      // whenever asked. A company's own line is used only if it says the same.
       const custom =
         ((number?.greeting ?? {}) as Record<string, string>)[locale] ||
         ((voice.openingLine ?? {}) as Record<string, string>)[locale] ||
@@ -238,7 +241,6 @@ export const voiceInternalRoutes =
       );
       const customOk =
         custom &&
-        /\bAI\b/.test(custom) &&
         custom.toLowerCase().includes(org.name.toLowerCase()) &&
         (!recording || /record|रिकॉर्ड|रेकॉर्ड/i.test(custom));
       const baseOpening = customOk ? safeSetting(custom, 300) : builtIn;
@@ -251,12 +253,33 @@ export const voiceInternalRoutes =
         locale,
       });
       let opening = baseOpening;
+      const lead = briefing.knownRequirements[0];
+      const leadLine =
+        !customOk &&
+        call.direction === "OUTBOUND" &&
+        briefing.contact &&
+        (briefing.playbookGoal === "callback" || briefing.playbookGoal === "reengage_enquiry")
+          ? leadOpening(
+              prompts,
+              locale,
+              names,
+              {
+                firstName: realFirstName(briefing.contact.name),
+                project: lead?.projectName ? safeSetting(lead.projectName, 60) : null,
+                lookingFor: lead ? spokenLookingFor(lead, locale) : null,
+                source: lead?.sourceDetail ? safeSetting(lead.sourceDetail, 30) : null,
+              },
+              recording,
+            )
+          : null;
+      if (leadLine) opening = leadLine;
       const returning = briefing.contact?.isReturning ? briefing.knownRequirements[0] : undefined;
       const lookingFor = returning ? spokenLookingFor(returning, locale) : null;
-      if (!customOk && briefing.contact && lookingFor) {
+      const knownFirstName = briefing.contact ? realFirstName(briefing.contact.name) : null;
+      if (!leadLine && !customOk && knownFirstName && lookingFor) {
         // The built-in opening ends with "How can I help you today?"; a returning caller hears
         // one question about what they were looking for instead of two questions in a row.
-        const firstName = briefing.contact.name.split(/\s+/)[0] ?? briefing.contact.name;
+        const firstName = knownFirstName;
         opening =
           locale === "hi"
             ? `${withoutLastQuestion(baseOpening)} ${firstName} जी, ${lookingFor} अभी भी देख रहे हैं?`

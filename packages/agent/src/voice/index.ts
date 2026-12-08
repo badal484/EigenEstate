@@ -34,6 +34,19 @@ export const VOICE_PHRASE_KEYS = [
   "goodbye",
 ] as const;
 export type VoicePhraseKey = (typeof VOICE_PHRASE_KEYS)[number];
+/** Pieces of the outgoing lead-call opening (v4+, English and Hindi; others use "opening"). */
+export const LEAD_PHRASE_KEYS = [
+  "leadHello",
+  "leadHelloNoName",
+  "leadRecording",
+  "leadProject",
+  "leadRequirement",
+  "leadGeneric",
+  "leadWhere",
+  "leadAskSame",
+  "leadAskWhat",
+] as const;
+export type LeadPhraseKey = (typeof LEAD_PHRASE_KEYS)[number];
 export type VoicePhrases = Record<VoicePhraseKey, string>;
 
 export interface VoicePromptSet {
@@ -46,6 +59,8 @@ export interface VoicePromptSet {
   correction: string;
   afterCall: string;
   phrases: Record<string, VoicePhrases>;
+  /** Lead-call opening pieces, only for languages that have all of them. */
+  leadPhrases: Record<string, Record<LeadPhraseKey, string>>;
   fillers: Record<string, string[]>;
   /** "complete" or "needs-review" per language (phrases). */
   review: Record<string, string>;
@@ -70,6 +85,7 @@ export function loadVoicePrompts(version = CURRENT_PROMPT_VERSION): VoicePromptS
   const voice = read(manifest.files.voice);
   const afterCall = read(manifest.files.afterCall);
   const phrases: Record<string, VoicePhrases> = {};
+  const leadPhrases: Record<string, Record<LeadPhraseKey, string>> = {};
   const fillers: Record<string, string[]> = {};
   const review: Record<string, string> = {};
   for (const f of readdirSync(path.join(dir, manifest.voiceDir, "phrases")).sort()) {
@@ -83,6 +99,12 @@ export function loadVoicePrompts(version = CURRENT_PROMPT_VERSION): VoicePromptS
     phrases[locale] = Object.fromEntries(
       VOICE_PHRASE_KEYS.map((k) => [k, data[k] ?? ""]),
     ) as VoicePhrases;
+    if (LEAD_PHRASE_KEYS.every((k) => typeof data[k] === "string" && data[k])) {
+      leadPhrases[locale] = Object.fromEntries(LEAD_PHRASE_KEYS.map((k) => [k, data[k]])) as Record<
+        LeadPhraseKey,
+        string
+      >;
+    }
   }
   for (const f of readdirSync(path.join(dir, manifest.voiceDir, "fillers")).sort()) {
     if (!f.endsWith(".json")) continue;
@@ -103,7 +125,16 @@ export function loadVoicePrompts(version = CURRENT_PROMPT_VERSION): VoicePromptS
   }
   const hash = createHash("sha256")
     .update(
-      JSON.stringify([chat.id, voice, afterCall, phrases, fillers, campaignFrame, campaignGoals]),
+      JSON.stringify([
+        chat.id,
+        voice,
+        afterCall,
+        phrases,
+        leadPhrases,
+        fillers,
+        campaignFrame,
+        campaignGoals,
+      ]),
     )
     .digest("hex")
     .slice(0, 8);
@@ -115,6 +146,7 @@ export function loadVoicePrompts(version = CURRENT_PROMPT_VERSION): VoicePromptS
     correction: chat.correction,
     afterCall,
     phrases,
+    leadPhrases,
     fillers,
     review,
     campaignFrame,
@@ -133,6 +165,52 @@ export function voicePhrase(
 ): string {
   const text = set.phrases[locale]?.[key] || set.phrases.en![key];
   return text.replace(/\{\{(\w+)\}\}/g, (_m, k: string) => values[k] ?? "");
+}
+
+/** What the CRM knows about a lead, for the opening of an outgoing call. */
+export interface LeadOpeningFacts {
+  /** A real first name, or null (only a phone number, "Unknown"...). */
+  firstName: string | null;
+  /** A project they showed interest in. */
+  project?: string | null;
+  /** What they asked for in words ("Baner में 2 BHK", "a 2 BHK in Baner"). */
+  lookingFor?: string | null;
+  /** Where the enquiry came from, as the team typed it ("MagicBricks", "99acres"). */
+  source?: string | null;
+}
+
+/**
+ * The opening of an outgoing lead call, the way a person from the team would start it: hello
+ * (by name when known), who is calling, the recording notice when recording, what they enquired
+ * about (only what the CRM really holds) and one question. Null when this language has no lead
+ * pieces: the normal opening is used then.
+ */
+export function leadOpening(
+  set: VoicePromptSet,
+  locale: string,
+  names: { name: string; company: string },
+  facts: LeadOpeningFacts,
+  recording: boolean,
+): string | null {
+  const p = set.leadPhrases[locale];
+  if (!p) return null;
+  const fill = (t: string, v: Record<string, string>) =>
+    t.replace(/\{\{(\w+)\}\}/g, (_m, k: string) => v[k] ?? "");
+  const where = facts.source ? fill(p.leadWhere, { source: facts.source }) : "";
+  const parts = [
+    facts.firstName
+      ? fill(p.leadHello, { ...names, firstName: facts.firstName })
+      : fill(p.leadHelloNoName, names),
+  ];
+  if (recording) parts.push(p.leadRecording);
+  if (facts.project) {
+    parts.push(fill(p.leadProject, { project: facts.project, where }), p.leadAskSame);
+  } else if (facts.lookingFor) {
+    parts.push(fill(p.leadRequirement, { lookingFor: facts.lookingFor, where }), p.leadAskSame);
+  } else {
+    parts.push(fill(p.leadGeneric, { where }), p.leadAskWhat);
+  }
+  return parts.join(" ").replace(/\s+/g, " ").trim();
 }
 
 /**

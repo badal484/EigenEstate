@@ -75,6 +75,9 @@ repository. `.env.example` lists every setting with a safe placeholder.
 - [ ] **Consent texts**: the website form and chat widget consent wording (English and Hindi)
       that customers accept; each version is stored as evidence (set in the advisor and
       website settings). → [ADR 0017](adr/0017-website-lead-capture.md), [ADR 0030](adr/0030-web-chat-widget.md)
+- [ ] **AI calls without announcing the AI** ⚖️: calls no longer start with "I'm an AI
+      assistant" (the advisor still says so whenever asked). Ask the lawyer whether TRAI's A2P rules
+      or the DPDP Act need it said up front. → [ADR 0070](adr/0070-no-ai-announcement-in-call-openings.md)
 - [ ] **Number series for service callbacks**: may your company use a 1601-series number or an
       ordinary number for now? → [Calling rules](setup/calling-rules-india.md#checklist-before-the-first-real-call-️)
 - [ ] **Is real estate in TRAI's 1601 Phase II** (announced 27 November 2026), and by when must

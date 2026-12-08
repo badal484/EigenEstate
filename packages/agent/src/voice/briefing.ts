@@ -23,6 +23,9 @@ export interface CallBriefing {
     /** For the spoken opening ("a 2 BHK in Baner"): size and localities only. */
     bhk?: string;
     localities?: string[];
+    /** For the lead-call opening: where the lead came from ("MagicBricks") and the project. */
+    sourceDetail?: string;
+    projectName?: string;
   }>;
   openDeals: Array<{ id: string; title: string; stage: string }>;
   upcomingVisits: Array<{ id: string; project: string; scheduledAt: string }>;
@@ -48,6 +51,24 @@ export interface CallBriefing {
     nextPayment: { title: string; dueDate: string; amountMinor: string | null } | null;
   };
 }
+
+/**
+ * The caller's first name, or null when the CRM has no real name (a lead that came with only a
+ * phone number is often saved as the number itself, "Unknown", "WhatsApp lead" and so on).
+ */
+export function realFirstName(name: string | null | undefined): string | null {
+  const t = (name ?? "").trim();
+  if (!t || /\d{4,}/.test(t) || /^\+?[\d\s-]+$/.test(t)) return null;
+  if (
+    /^(unknown|no name|n\/?a|customer|lead|user|caller|guest|test|whatsapp|portal|new)\b/i.test(t)
+  )
+    return null;
+  const first = t.split(/\s+/)[0] ?? "";
+  return first.length >= 2 ? first : null;
+}
+
+/** The details a lead call tries to learn, in the order a person would usually ask them. */
+const LEARN_ORDER = ["name", "location", "bhk", "budget", "timeline", "purpose"] as const;
 
 /** What each enquiry purpose means, in plain words for the model. */
 const PURPOSE_WORDS: Record<string, string> = {
@@ -125,8 +146,15 @@ export async function buildCallBriefing(
           id: true,
           status: true,
           source: true,
+          sourceDetail: true,
           purpose: true,
           requirement: true,
+          interests: {
+            select: { projectId: true },
+            where: { projectId: { not: null } },
+            orderBy: { createdAt: "desc" },
+            take: 1,
+          },
         },
         orderBy: { updatedAt: "desc" },
         take: 3,
@@ -207,8 +235,8 @@ export async function buildCallBriefing(
       })
     : [];
 
-  const knownRequirements: Array<{ text: string; source: string }> = [];
-  const doNotAskAgain: string[] = ["name"];
+  const knownRequirements: CallBriefing["knownRequirements"] = [];
+  const doNotAskAgain: string[] = realFirstName(contact.name) ? ["name"] : [];
   const latestEnq = contact.enquiries[0];
   if (latestEnq) {
     const reqObj = (latestEnq.requirement ?? {}) as Record<string, unknown>;
@@ -238,8 +266,15 @@ export async function buildCallBriefing(
       parts.push(`timeline: ${reqObj.timeline}`);
       doNotAskAgain.push("timeline");
     }
+    const projectId = latestEnq.interests[0]?.projectId;
+    const project = projectId
+      ? await tx.project.findUnique({ where: { id: projectId }, select: { name: true } })
+      : null;
+    if (project) parts.push(`(interested in ${project.name})`);
     if (parts.filter(Boolean).length) {
       knownRequirements.push({
+        ...(latestEnq.sourceDetail ? { sourceDetail: latestEnq.sourceDetail } : {}),
+        ...(project ? { projectName: project.name } : {}),
         text: parts.filter(Boolean).join(" "),
         source: latestEnq.source,
         ...(typeof reqObj.bhk === "number" || typeof reqObj.bhk === "string"
@@ -351,7 +386,7 @@ export function formatBriefingForPrompt(briefing: CallBriefing): string {
   if (pb) lines.push(pb.slice(0, 800));
   if (briefing.contact) {
     lines.push(
-      `Caller: ${briefing.contact.name} | Preferred language: ${briefing.contact.preferredLocale} | Form of address: ${briefing.contact.formOfAddress} | Returning: ${briefing.contact.isReturning ? "yes" : "no"}`,
+      `Caller: ${realFirstName(briefing.contact.name) ? briefing.contact.name : "(name not known yet: ask it naturally)"} | Preferred language: ${briefing.contact.preferredLocale} | Form of address: ${briefing.contact.formOfAddress} | Returning: ${briefing.contact.isReturning ? "yes" : "no"}`,
     );
   }
   if (briefing.relationshipSummary) {
@@ -364,6 +399,12 @@ export function formatBriefingForPrompt(briefing: CallBriefing): string {
   }
   if (briefing.doNotAskAgain.length) {
     lines.push(`DO NOT ASK AGAIN: ${briefing.doNotAskAgain.join(", ")}`);
+  }
+  const missing = LEARN_ORDER.filter((k) => !briefing.doNotAskAgain.includes(k));
+  if (missing.length) {
+    lines.push(
+      `Still unknown (learn these naturally during the talk, one question at a time, only when it fits; never as a form): ${missing.join(", ")}`,
+    );
   }
   if (briefing.upcomingVisits.length) {
     lines.push(

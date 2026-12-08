@@ -22,11 +22,11 @@ async def said(brain: CallBrain, text: str) -> list[Say]:
     return [s async for s in brain.turn(text, stt_final_ms=120)]
 
 
-async def test_ai_disclosure_is_always_the_first_line() -> None:
+async def test_the_opening_is_always_the_first_line() -> None:
     brain, gw = make()
     first = await brain.opening()
     assert gw.lines[0]["text"] == first.text
-    assert "AI assistant" in first.text and "Asha Realty" in first.text and "recorded" in first.text
+    assert "Asha Realty" in first.text and "recorded" in first.text
 
 
 async def test_tool_calls_go_through_the_gateway_and_speak_the_speakable_amount() -> None:
