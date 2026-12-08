@@ -1,10 +1,13 @@
 import { createDb } from "@eigen/db";
-import { parseEnv, workerEnvSchema } from "@eigen/shared";
+import { assertNoDevFlagsInProduction, parseEnv, workerEnvSchema } from "@eigen/shared";
 import { createLogger, loadConfigOrExit, loadDotEnv } from "@eigen/shared/node";
 import { startWorker } from "./worker.ts";
 
 loadDotEnv();
-const env = loadConfigOrExit(() => parseEnv(workerEnvSchema));
+const env = loadConfigOrExit(() => {
+  assertNoDevFlagsInProduction();
+  return parseEnv(workerEnvSchema);
+});
 const logger = createLogger({ name: "worker", level: env.LOG_LEVEL });
 const db = createDb({ url: env.DATABASE_URL, poolSize: env.DATABASE_POOL_SIZE });
 const worker = await startWorker({ env, db, logger });

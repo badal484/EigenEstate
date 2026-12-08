@@ -5,6 +5,7 @@ import {
   DEFAULT_CONTACT_RULES,
   type ContactRules,
   decideContact,
+  devCallsAnyHour,
   type DndStatus,
 } from "@eigen/shared";
 import type { TenantTx } from "../client.ts";
@@ -184,19 +185,27 @@ export async function canContact(
     }
   }
 
-  const decision = decideContact(
-    channel,
-    purpose,
-    at,
-    {
-      optedOutOfEverything: contact.optedOutAll,
-      address,
-      suppressed,
-      latestConsent: latest?.status ?? null,
-      marketingSentLast7Days,
-      dnd,
-    },
-    await contactRules(tx),
-  );
+  const facts = {
+    optedOutOfEverything: contact.optedOutAll,
+    address,
+    suppressed,
+    latestConsent: latest?.status ?? null,
+    marketingSentLast7Days,
+    dnd,
+  };
+  const rules = await contactRules(tx);
+  let decision = decideContact(channel, purpose, at, facts, rules);
+  if (
+    !decision.allowed &&
+    channel === "CALL" &&
+    (decision.reason === "QUIET_HOURS" || decision.reason === "AVOID_DAY") &&
+    devCallsAnyHour()
+  ) {
+    // Local testing only (never in production): judge the call as if it were midday on a
+    // normal day, so every other rule (consent, opt-out, suppression, DND) still applies.
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: rules.timeZone }).format(at);
+    const midday = new Date(`${day}T12:00:00+05:30`);
+    decision = decideContact(channel, purpose, midday, facts, { ...rules, avoidDays: [] });
+  }
   return { ...decision, contactId: contact.id, channel, purpose, address };
 }

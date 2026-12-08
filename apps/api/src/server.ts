@@ -1,5 +1,5 @@
 import { createDb } from "@eigen/db";
-import { apiEnvSchema, parseEnv } from "@eigen/shared";
+import { apiEnvSchema, assertNoDevFlagsInProduction, parseEnv } from "@eigen/shared";
 import { createLogger, loadConfigOrExit, loadDotEnv } from "@eigen/shared/node";
 import { buildApp } from "./app.ts";
 import { createS3Storage } from "./lib/storage.ts";
@@ -7,7 +7,10 @@ import { createS3Storage } from "./lib/storage.ts";
 loadDotEnv();
 // Stops with a clear message if any setting is missing or wrong
 // (including ENABLE_DEMO_LOGIN=true in production).
-const env = loadConfigOrExit(() => parseEnv(apiEnvSchema));
+const env = loadConfigOrExit(() => {
+  assertNoDevFlagsInProduction();
+  return parseEnv(apiEnvSchema);
+});
 const logger = createLogger({ name: "api", level: env.LOG_LEVEL });
 const db = createDb({ url: env.DATABASE_URL, poolSize: env.DATABASE_POOL_SIZE });
 const app = await buildApp({

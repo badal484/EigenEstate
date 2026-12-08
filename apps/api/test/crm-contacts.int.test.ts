@@ -286,6 +286,19 @@ describe("consent and canContact", () => {
       allowed: false,
       reason: "QUIET_HOURS",
     });
+    // Local-testing switch (ignored in production): calls ring at any hour, nothing else changes.
+    process.env.DEV_CALLS_ANY_HOUR = "true";
+    try {
+      expect(await can(c.id, "CALL", "SERVICE", "2026-12-07T17:30:00Z")).toMatchObject({
+        allowed: true,
+      });
+    } finally {
+      delete process.env.DEV_CALLS_ANY_HOUR;
+    }
+    expect(await can(c.id, "CALL", "SERVICE", "2026-12-07T17:30:00Z")).toMatchObject({
+      allowed: false,
+      reason: "QUIET_HOURS",
+    });
     expectStatus(
       await a.owner.browser.post(api(`/crm/contacts/${c.id}/consents`), {
         channel: "CALL",
@@ -300,6 +313,16 @@ describe("consent and canContact", () => {
       allowed: false,
       reason: "WITHDRAWN",
     });
+    process.env.DEV_CALLS_ANY_HOUR = "true";
+    try {
+      // The switch never overrides a withdrawal.
+      expect(await can(c.id, "CALL", "SERVICE", "2026-12-07T17:30:00Z")).toMatchObject({
+        allowed: false,
+        reason: "WITHDRAWN",
+      });
+    } finally {
+      delete process.env.DEV_CALLS_ANY_HOUR;
+    }
     const history = expectStatus(
       await a.owner.browser.get(api(`/crm/contacts/${c.id}/consents`)),
       200,
