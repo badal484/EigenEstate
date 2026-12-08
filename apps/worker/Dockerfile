@@ -24,6 +24,7 @@ RUN apk add --no-cache tesseract-ocr tesseract-ocr-data-eng tesseract-ocr-data-h
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/packages ./packages
 COPY --from=build /app/apps/worker ./apps/worker
+COPY --from=build /app/prompts ./prompts
 USER node
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
   CMD pgrep -f "apps/worker/dist/main.js" || exit 1
