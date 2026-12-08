@@ -1,5 +1,5 @@
 import { findMatches, unitPrice } from "@eigen/db";
-import { formatIndianWords, money, type Requirement, UNIT_TYPES } from "@eigen/shared";
+import { buildGoogleMapsUrl, formatIndianWords, money, type Requirement, UNIT_TYPES } from "@eigen/shared";
 import { z } from "zod";
 import { defineTool, ToolFailure } from "./types.ts";
 
@@ -95,6 +95,9 @@ export const getProjectDetails = defineTool({
     city: z.string(),
     locality: z.string().nullable(),
     address: z.string().nullable(),
+    latitude: z.number().nullable(),
+    longitude: z.number().nullable(),
+    googleMapsUrl: z.string().nullable(),
     status: z.string(),
     possessionDate: z.string().nullable(),
     amenities: z.array(z.string()),
@@ -145,6 +148,8 @@ export const getProjectDetails = defineTool({
       take: 20,
     });
     const description = (p.description ?? {}) as Record<string, string>;
+    const latitude = p.latitude === null ? null : Number(p.latitude);
+    const longitude = p.longitude === null ? null : Number(p.longitude);
     return {
       projectId: p.id,
       name: p.name,
@@ -153,6 +158,9 @@ export const getProjectDetails = defineTool({
       city: p.city,
       locality: p.locality,
       address: p.address,
+      latitude,
+      longitude,
+      googleMapsUrl: buildGoogleMapsUrl(latitude, longitude),
       status: p.status,
       possessionDate: p.possessionDate ? p.possessionDate.toISOString().slice(0, 10) : null,
       amenities: p.amenities,

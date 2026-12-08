@@ -2,6 +2,9 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import {
+  buildGoogleMapsUrl,
+  isShortGoogleMapsUrl,
+  parseGoogleMapsCoords,
   type ProjectBody,
   PROJECT_RELATIONSHIPS,
   PROJECT_STATUSES,
@@ -63,8 +66,47 @@ export function ProjectForm({
     mandateEnd: project?.mandateEnd ?? "",
     commissionTerms: project?.commissionTerms ?? "",
   });
+  const [mapsLink, setMapsLink] = useState("");
+  const [mapsError, setMapsError] = useState<string | null>(null);
+  const [resolvingMaps, setResolvingMaps] = useState(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) =>
     setF((x) => ({ ...x, [k]: e.target.value }));
+  const handleMapsLink = async (raw: string) => {
+    setMapsLink(raw);
+    setMapsError(null);
+    const trimmed = raw.trim();
+    if (!trimmed) return;
+    const direct = parseGoogleMapsCoords(trimmed);
+    if (direct) {
+      setF((x) => ({
+        ...x,
+        latitude: String(direct.latitude),
+        longitude: String(direct.longitude),
+      }));
+      return;
+    }
+    if (!isShortGoogleMapsUrl(trimmed)) return;
+    setResolvingMaps(true);
+    try {
+      const resolved = await api.post<{ latitude: number; longitude: number }>(
+        "/crm/maps/resolve",
+        { url: trimmed },
+      );
+      setF((x) => ({
+        ...x,
+        latitude: String(resolved.latitude),
+        longitude: String(resolved.longitude),
+      }));
+    } catch {
+      setMapsError(t("crm.projects.mapsLinkInvalid"));
+    } finally {
+      setResolvingMaps(false);
+    }
+  };
+  const mapsUrl =
+    f.latitude.trim() && f.longitude.trim()
+      ? buildGoogleMapsUrl(Number(f.latitude), Number(f.longitude))
+      : null;
   const action = useAction(async () => {
     const body: ProjectBody = {
       name: f.name,
@@ -131,6 +173,22 @@ export function ProjectForm({
       <div className="md:col-span-2">
         <Input label={t("crm.projects.address")} value={f.address} onChange={set("address")} />
       </div>
+      <div className="md:col-span-2">
+        <Input
+          label={t("crm.projects.mapsLink")}
+          hint={
+            resolvingMaps
+              ? "..."
+              : mapsError
+                ? undefined
+                : t("crm.projects.mapsLinkHint")
+          }
+          error={mapsError ?? undefined}
+          placeholder="https://maps.app.goo.gl/... or https://www.google.com/maps/..."
+          value={mapsLink}
+          onChange={(e) => void handleMapsLink(e.target.value)}
+        />
+      </div>
       <Input
         label={t("crm.projects.latitude")}
         inputMode="decimal"
@@ -143,6 +201,18 @@ export function ProjectForm({
         value={f.longitude}
         onChange={set("longitude")}
       />
+      {mapsUrl && (
+        <div className="md:col-span-2 -mt-1">
+          <a
+            href={mapsUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="text-sm underline text-ink-muted hover:text-ink"
+          >
+            {t("crm.projects.openInMaps")} ↗
+          </a>
+        </div>
+      )}
       <div className="md:col-span-2">
         <Input
           label={t("crm.projects.amenities")}

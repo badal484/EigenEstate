@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import {
+  buildGoogleMapsUrl,
   type CrmFileDto,
   FACINGS,
   MEDIA_KINDS,
@@ -898,6 +899,26 @@ export function ProjectDetailPage() {
             [t("crm.projects.possession"), fmt.date(p.possessionDate)],
             [t("crm.projects.relationship"), enumT("relationship", p.relationship)],
             [t("crm.projects.amenities"), p.amenities.join(", ") || "—"],
+            ...(p.address ? [[t("crm.projects.address"), p.address] as [string, string]] : []),
+            ...(() => {
+              const url = buildGoogleMapsUrl(p.latitude, p.longitude);
+              return url
+                ? [
+                    [
+                      t("crm.projects.location"),
+                      <a
+                        key="maps"
+                        href={url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline"
+                      >
+                        {t("crm.projects.openInMaps")} ↗
+                      </a>,
+                    ] as [string, React.ReactNode],
+                  ]
+                : [];
+            })(),
           ]}
         />
         {(p.description[locale] || p.description.en) && (

@@ -13,12 +13,14 @@ import {
   type Facing,
   type Permission,
   idParamsSchema,
+  isAllowedGoogleMapsUrl,
   listingBodySchema,
   listingSchema,
   MEDIA_KINDS,
   LOCALE_CODES,
   pagedSchema,
   pageQuerySchema,
+  parseGoogleMapsCoords,
   paymentPlanBodySchema,
   paymentPlanSchema,
   priceListBodySchema,
@@ -1165,6 +1167,58 @@ export const propertyRoutes =
           return after;
         });
         return listingView(l);
+      },
+    );
+
+    app.post(
+      "/crm/maps/resolve",
+      {
+        schema: {
+          tags,
+          summary: "Extract latitude and longitude from a Google Maps link",
+          body: z.object({ url: z.string().trim().min(1).max(2000) }),
+          response: {
+            200: z.object({
+              latitude: z.number(),
+              longitude: z.number(),
+              resolvedUrl: z.string(),
+            }),
+          },
+        },
+      },
+      async (req) => {
+        requireMember(req, "properties.edit");
+        const direct = parseGoogleMapsCoords(req.body.url);
+        if (direct) return { ...direct, resolvedUrl: req.body.url };
+
+        if (!isAllowedGoogleMapsUrl(req.body.url)) {
+          throw new AppError(ErrorCode.VALIDATION_FAILED, "Enter a valid Google Maps link");
+        }
+
+        let current = req.body.url;
+        for (let hop = 0; hop < 5; hop++) {
+          if (!isAllowedGoogleMapsUrl(current)) break;
+          const res = await fetch(current, {
+            method: "GET",
+            redirect: "manual",
+            signal: AbortSignal.timeout(5000),
+          });
+          const location = res.headers.get("location");
+          if (location) {
+            const next = new URL(location, current).toString();
+            const coords = parseGoogleMapsCoords(next);
+            if (coords) return { ...coords, resolvedUrl: next };
+            current = next;
+            continue;
+          }
+          const finalCoords = parseGoogleMapsCoords(res.url || current);
+          if (finalCoords) return { ...finalCoords, resolvedUrl: res.url || current };
+          break;
+        }
+        throw new AppError(
+          ErrorCode.VALIDATION_FAILED,
+          "Could not extract coordinates from that Google Maps link",
+        );
       },
     );
   };
