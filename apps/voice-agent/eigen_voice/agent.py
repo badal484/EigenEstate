@@ -18,6 +18,7 @@ from livekit import rtc
 from livekit.agents import Agent, AgentSession, FlushSentinel, ModelSettings, llm, room_io, stt
 
 from .apology import apology_frames
+from .audio_meter import AudioMeter
 from .brain import CallBrain, Say
 from .gateway import Gateway
 from .koyal import SpeechRouter
@@ -265,6 +266,7 @@ class CallRuntime:
 
         @session.on("user_state_changed")
         def _user_state(ev: Any) -> None:
+            log.info("caller state: %s -> %s", ev.old_state, ev.new_state)
             now = time.monotonic()
             if ev.new_state == "speaking":
                 self.silence.caller_spoke()
@@ -275,6 +277,12 @@ class CallRuntime:
 
         @session.on("user_input_transcribed")
         def _transcribed(ev: Any) -> None:
+            # Length only: the words themselves never go to the log.
+            log.info(
+                "heard: %s, %d characters",
+                "final" if ev.is_final else "partial",
+                len(ev.transcript or ""),
+            )
             # Words heard mean the caller is talking, even when the voice detector missed it
             # (quiet phone audio): never ask "are you still there?" while they are answering.
             if (ev.transcript or "").strip():
@@ -300,6 +308,12 @@ class CallRuntime:
         @session.on("error")
         def _error(ev: Any) -> None:
             err = ev.error
+            log.warning(
+                "session error (%s, recoverable=%s): %s",
+                getattr(err, "type", type(err).__name__),
+                getattr(err, "recoverable", None),
+                str(getattr(err, "error", err))[:300],
+            )
             if getattr(err, "recoverable", True):
                 return
             kind = str(getattr(err, "type", ""))
@@ -366,9 +380,15 @@ class AdvisorAgent(Agent):
     ) -> AsyncIterator[stt.SpeechEvent | str]:
         rec = self.rt.recorder
 
+        meter = AudioMeter()
+
         async def tapped() -> AsyncIterator[rtc.AudioFrame]:
             resampler: rtc.AudioResampler | None = None
             async for frame in audio:
+                # Levels only (no words): tells "the line is silent" from "we dropped it".
+                line = meter.add(bytes(frame.data), frame.sample_rate, time.monotonic())
+                if line:
+                    log.info(line)
                 if rec and not rec.stopped and self.rt.brain.recording_allowed:
                     if frame.sample_rate != 16000 or frame.num_channels != 1:
                         resampler = resampler or rtc.AudioResampler(
