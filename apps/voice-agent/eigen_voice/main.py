@@ -244,8 +244,11 @@ async def entrypoint(ctx: JobContext) -> None:
         "user_away_timeout": None,  # our own silence rules (SilenceTracker)
     }
     if not text_mode:
-        min_ep = 0.45 if start.locale in ("en", "hi") else 0.55
-        max_ep = 2.5 if start.locale in ("en", "hi") else 3.0
+        # Silence before the agent answers. 0.45 s cut callers off mid-sentence (8 Dec test:
+        # turns committed while the turn model rated them 1-15% finished); people on Indian
+        # calls pause while thinking. docs/voice/experiments.md #11.
+        min_ep = 0.9 if start.locale in ("en", "hi") else 1.1
+        max_ep = 3.0 if start.locale in ("en", "hi") else 3.5
         session_kwargs.update(
             stt=stt,
             vad=ctx.proc.userdata.get("vad"),
