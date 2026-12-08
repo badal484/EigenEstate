@@ -23,6 +23,9 @@ class Settings:
     plivo_auth_token: str = ""
     #: Seconds before a model request counts as timed out (filler, then one retry).
     model_timeout_s: float = 6.0
+    #: The Gemini model for voice turns. Phone turns need a first word in well under a second;
+    #: the chat model (ADVISOR_MODEL) can be slower. Empty keeps the chat model.
+    voice_gemini_model: str = "gemini-2.5-flash-lite"
 
     @property
     def livekit_http_url(self) -> str:
@@ -45,4 +48,5 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         plivo_auth_id=e.get("PLIVO_AUTH_ID", ""),
         plivo_auth_token=e.get("PLIVO_AUTH_TOKEN", ""),
         model_timeout_s=float(e.get("VOICE_MODEL_TIMEOUT_S", "6")),
+        voice_gemini_model=e.get("VOICE_GEMINI_MODEL", "gemini-2.5-flash-lite").strip(),
     )

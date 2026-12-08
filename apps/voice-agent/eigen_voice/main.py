@@ -76,7 +76,8 @@ def build_model(start: StartInfo, gateway: HttpGateway, settings: Settings) -> M
             start.model.name, settings.anthropic_api_key, start.model.maxTokens
         )
     if start.model.provider == "gemini" and settings.gemini_api_key:
-        return GeminiModel(start.model.name, settings.gemini_api_key, start.model.maxTokens)
+        name = settings.voice_gemini_model or start.model.name
+        return GeminiModel(name, settings.gemini_api_key, start.model.maxTokens)
     return GatewayFakeModel(gateway)
 
 

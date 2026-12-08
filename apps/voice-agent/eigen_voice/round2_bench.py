@@ -182,9 +182,7 @@ async def main() -> None:
 
     # Pre-synthesize 5 8 kHz phone-simulated utterances per language, then run 50 turns/lang
     koyals = {
-        lang: KoyalTTS(
-            auth_id=plivo_id, auth_token=plivo_token, voice=v, locale=lang.split("-")[0]
-        )
+        lang: KoyalTTS(auth_id=plivo_id, auth_token=plivo_token, voice=v, locale=lang.split("-")[0])
         for lang, v in _KOYAL_BY_LANG.items()
     }
     gemini = GeminiModel("gemini-2.5-flash-lite", gemini_key, 100)

@@ -235,6 +235,27 @@ class LiveKitAnthropicModel:
         yield Finished(model=self.name, input_tokens=input_tokens, output_tokens=output_tokens)
 
 
+#: The voice backup model: the fastest Gemini that answered steadily from India (round 3 bench,
+#: docs/voice/experiments.md). Also the default voice model (VOICE_GEMINI_MODEL overrides it).
+FALLBACK_GEMINI_MODEL = "gemini-2.5-flash-lite"
+
+
+def thinking_config(model: str) -> dict[str, Any]:
+    """The fastest "thinking" setting each Gemini family accepts (voice needs a quick first word).
+
+    Gemini 2.5 flash models take `thinkingBudget: 0`; Gemini 3+ refuses it with 400
+    INVALID_ARGUMENT (every voice turn failed and was handed to a person) and takes
+    `thinkingLevel: "minimal"` instead. Pro models cannot switch thinking off: leave them alone.
+    """
+    if "pro" in model:
+        return {}
+    if model.startswith("gemini-2.5"):
+        return {"thinkingConfig": {"thinkingBudget": 0}}
+    if re.match(r"^gemini-[3-9]", model):
+        return {"thinkingConfig": {"thinkingLevel": "minimal"}}
+    return {}
+
+
 class GeminiModel:
     """Gemini via the Generative Language SSE REST API."""
 
@@ -299,9 +320,6 @@ class GeminiModel:
             contents.append({"role": "model" if role == "assistant" else "user", "parts": parts})
 
         gen_config: dict[str, Any] = {"maxOutputTokens": max_tokens or self._max_tokens}
-        if re.match(r"^gemini-(2\.5|3)", self.name) and "pro" not in self.name:
-            # Voice turns need low first-token latency; disable thinking on flash models.
-            gen_config["thinkingConfig"] = {"thinkingBudget": 0}
 
         body: dict[str, Any] = {
             "systemInstruction": {"parts": [{"text": system}]},
@@ -326,10 +344,10 @@ class GeminiModel:
         input_tokens = output_tokens = 0
         call_seq = 0
         if self._client is None:
-            self._client = httpx.AsyncClient(timeout=60.0)
+            self._client = httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=3.0))
         models_to_try = [self.name]
-        if self.name != "gemini-2.5-flash-lite":
-            models_to_try.append("gemini-2.5-flash-lite")
+        if self.name != FALLBACK_GEMINI_MODEL:
+            models_to_try.append(FALLBACK_GEMINI_MODEL)
 
         used_model = self.name
         for idx, candidate in enumerate(models_to_try):
@@ -337,13 +355,25 @@ class GeminiModel:
                 f"https://generativelanguage.googleapis.com/v1beta/models/"
                 f"{candidate}:streamGenerateContent?alt=sse"
             )
-            async with self._client.stream(
-                "POST",
-                cand_url,
-                headers={"Content-Type": "application/json", "x-goog-api-key": self._api_key},
-                json=body,
-            ) as resp:
-                if resp.status_code in (429, 503) and idx + 1 < len(models_to_try):
+            body["generationConfig"] = {**gen_config, **thinking_config(candidate)}
+            last = idx + 1 == len(models_to_try)
+            try:
+                opened = self._client.stream(
+                    "POST",
+                    cand_url,
+                    headers={"Content-Type": "application/json", "x-goog-api-key": self._api_key},
+                    json=body,
+                )
+                resp = await opened.__aenter__()
+            except httpx.TransportError:
+                # Could not reach the model at all: nothing was said yet, so try the next one.
+                if last:
+                    raise
+                continue
+            try:
+                if resp.status_code not in (200, 401, 403) and not last:
+                    # Busy, overloaded, retired or a setting this model refuses (400/404):
+                    # nothing was said yet, so the backup model answers instead.
                     continue
                 resp.raise_for_status()
                 used_model = candidate
@@ -379,6 +409,8 @@ class GeminiModel:
                                     signature=part.get("thoughtSignature"),
                                 )
                 break
+            finally:
+                await opened.__aexit__(None, None, None)
         yield Finished(model=used_model, input_tokens=input_tokens, output_tokens=output_tokens)
 
 

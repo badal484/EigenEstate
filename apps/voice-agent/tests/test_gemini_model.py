@@ -74,3 +74,68 @@ async def test_tool_call_signature_is_sent_back(sent: list[dict[str, Any]]) -> N
     model_turn = sent[1]["contents"][1]
     assert model_turn["role"] == "model"
     assert model_turn["parts"][0]["thoughtSignature"] == SIGNATURE
+
+
+def test_thinking_setting_matches_the_model_family() -> None:
+    from eigen_voice.model import thinking_config
+
+    # Gemini 3+ refuses thinkingBudget 0 (400 INVALID_ARGUMENT): every voice turn failed.
+    assert thinking_config("gemini-3.5-flash-lite") == {
+        "thinkingConfig": {"thinkingLevel": "minimal"}
+    }
+    assert thinking_config("gemini-2.5-flash-lite") == {"thinkingConfig": {"thinkingBudget": 0}}
+    assert thinking_config("gemini-2.5-pro") == {}
+
+
+@pytest.mark.parametrize("status", [400, 404, 429, 500, 503])
+async def test_a_refused_model_falls_back_before_anything_is_said(
+    monkeypatch: pytest.MonkeyPatch, status: int
+) -> None:
+    urls: list[str] = []
+    configs: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        urls.append(str(request.url))
+        configs.append(json.loads(request.content)["generationConfig"])
+        if "gemini-3.5-flash-lite" in str(request.url):
+            return httpx.Response(status, content=b'{"error":{"message":"no"}}')
+        return httpx.Response(
+            200, content=_sse({"candidates": [{"content": {"parts": [{"text": "Haan ji."}]}}]})
+        )
+
+    real = httpx.AsyncClient
+
+    def client(*args: Any, **kwargs: Any) -> httpx.AsyncClient:
+        kwargs["transport"] = httpx.MockTransport(handler)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(httpx, "AsyncClient", client)
+    model = GeminiModel("gemini-3.5-flash-lite", "test-key", 200)
+    messages: list[Any] = [{"role": "user", "content": [{"type": "text", "text": "hello"}]}]
+    events = [e async for e in model.stream("sys", messages, [], 200)]
+    texts = [e.text for e in events if hasattr(e, "text")]
+    assert texts == ["Haan ji."]
+    assert isinstance(events[-1], Finished) and events[-1].model == "gemini-2.5-flash-lite"
+    assert len(urls) == 2
+    assert configs[1]["thinkingConfig"] == {"thinkingBudget": 0}
+
+
+async def test_a_bad_key_is_not_hidden_by_the_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(str(request.url))
+        return httpx.Response(403, content=b"{}")
+
+    real = httpx.AsyncClient
+
+    def client(*args: Any, **kwargs: Any) -> httpx.AsyncClient:
+        kwargs["transport"] = httpx.MockTransport(handler)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(httpx, "AsyncClient", client)
+    model = GeminiModel("gemini-3.5-flash-lite", "test-key", 200)
+    messages: list[Any] = [{"role": "user", "content": [{"type": "text", "text": "hello"}]}]
+    with pytest.raises(httpx.HTTPStatusError):
+        _ = [e async for e in model.stream("sys", messages, [], 200)]
+    assert len(calls) == 1
