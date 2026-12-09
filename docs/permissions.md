@@ -44,6 +44,7 @@ crm.contacts.edit        | yes             | yes             | yes             |
 crm.contacts.merge       | yes             | yes             | yes             | -               | -               | -
 crm.assign               | yes             | yes             | yes             | -               | -               | -
 crm.consent.record       | yes             | yes             | yes             | yes             | -               | -
+crm.consent.on_add       | yes             | -               | -               | -               | -               | -
 crm.suppression.manage   | yes             | yes             | yes             | -               | -               | -
 crm.deals.view           | yes             | yes             | yes             | yes             | yes             | yes
 crm.deals.edit           | yes             | yes             | yes             | yes             | -               | -

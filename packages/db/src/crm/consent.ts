@@ -1,4 +1,5 @@
 import {
+  CONTACT_CHANNELS,
   type ContactChannel,
   type ContactDecision,
   type ContactPurpose,
@@ -83,6 +84,44 @@ export async function recordConsent(
     entity: { type: "contact", id: input.contactId },
   });
   return record;
+}
+
+/** The source written on consent granted by the "Leads we add are consented" setting. */
+export const CONSENT_ON_ADD_SOURCE = "Company confirmed (leads we add are consented)";
+
+/**
+ * "Leads we add are consented" (ADR 0072): when the company turned it on, a NEW contact gets
+ * call, WhatsApp, SMS and email consent for service and marketing, recorded through
+ * `recordConsent` like any other (append-only, withdrawable at once). The evidence names who
+ * turned the setting on and when, and how the contact was added. Returns whether it granted.
+ * Everything else in `canContact` still applies: opt-out, suppression, DND, quiet hours.
+ */
+export async function grantConsentOnAdd(
+  tx: TenantTx,
+  orgId: string,
+  contactId: string,
+  addedVia: string,
+  actor: EventActor,
+): Promise<boolean> {
+  const s = await tx.crmSettings.findFirst({
+    select: { consentOnAdd: true, consentOnAddByUserId: true, consentOnAddAt: true },
+  });
+  if (!s?.consentOnAdd) return false;
+  const when = s.consentOnAddAt?.toISOString().slice(0, 10) ?? "unknown date";
+  const evidence =
+    `Company setting "Leads we add are consented" turned on by user ` +
+    `${s.consentOnAddByUserId ?? "unknown"} on ${when}; contact added via ${addedVia}.`;
+  for (const purpose of ["SERVICE", "MARKETING"] as const) {
+    for (const channel of CONTACT_CHANNELS) {
+      await recordConsent(
+        tx,
+        orgId,
+        { contactId, channel, purpose, status: "GRANTED", source: CONSENT_ON_ADD_SOURCE, evidence },
+        actor,
+      );
+    }
+  }
+  return true;
 }
 
 export async function contactRules(tx: TenantTx): Promise<ContactRules> {

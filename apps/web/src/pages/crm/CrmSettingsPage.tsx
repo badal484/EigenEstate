@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   type AssignmentRuleDto,
+  type ConsentOnAddDto,
   type CrmSettingsDto,
   type FirmDto,
   type LeadCaptureKeyDto,
@@ -52,6 +53,71 @@ const fromTime = (value: string) => {
   const [h = "0", m = "0"] = value.split(":");
   return Number(h) * 60 + Number(m);
 };
+
+/** "Leads we add are consented" (ADR 0072): the owner confirms once instead of per contact. */
+function ConsentOnAdd() {
+  const { t } = useTranslation();
+  const { can } = useSession();
+  const fmt = useFmt();
+  const run = useRun();
+  const [confirmed, setConfirmed] = useState(false);
+  const q = useQuery({
+    queryKey: ["crm", "consent-on-add"],
+    queryFn: () => api.get<ConsentOnAddDto>("/crm/settings/consent-on-add"),
+  });
+  if (q.isPending) return <Spinner />;
+  if (q.isError) return <ErrorState error={q.error} />;
+  const on = q.data.enabled;
+  const save = (enabled: boolean) =>
+    void run(
+      () => api.put("/crm/settings/consent-on-add", { enabled, confirm: enabled || undefined }),
+      t("common.saved"),
+      [["crm", "consent-on-add"]],
+    );
+  return (
+    <section
+      className="mb-6 flex flex-col gap-3 border-b border-border pb-6"
+      data-testid="consent-on-add"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="text-base font-semibold">{t("crm.settings.consentOnAdd")}</h2>
+        <Badge tone={on ? "green" : "slate"}>
+          {on ? t("crm.settings.consentOnAddOn") : t("crm.settings.consentOnAddOff")}
+        </Badge>
+      </div>
+      <p className="text-sm text-ink-muted">{t("crm.settings.consentOnAddIntro")}</p>
+      {on && q.data.confirmedAt && (
+        <p className="text-sm">
+          {t("crm.settings.consentOnAddSince", { date: fmt.dateTime(q.data.confirmedAt) })}
+        </p>
+      )}
+      {can("crm.consent.on_add") ? (
+        on ? (
+          <div>
+            <Button variant="secondary" onClick={() => save(false)}>
+              {t("crm.settings.consentOnAddTurnOff")}
+            </Button>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            <Checkbox
+              label={t("crm.settings.consentOnAddConfirm")}
+              checked={confirmed}
+              onChange={(e) => setConfirmed(e.target.checked)}
+            />
+            <div>
+              <Button disabled={!confirmed} onClick={() => save(true)}>
+                {t("crm.settings.consentOnAddTurnOn")}
+              </Button>
+            </div>
+          </div>
+        )
+      ) : (
+        <p className="text-xs text-ink-muted">{t("crm.settings.consentOnAddOwnerOnly")}</p>
+      )}
+    </section>
+  );
+}
 
 function ContactRules() {
   const settings = useQuery({
@@ -980,7 +1046,12 @@ export function CrmSettingsPage() {
       <PageHeader title={t("crm.settings.title")} intro={t("crm.settings.intro")} />
       <Tabs<Tab> label={t("crm.settings.title")} value={tab} onChange={setTab} tabs={tabs} />
       <Card>
-        {tab === "RULES" && <ContactRules />}
+        {tab === "RULES" && (
+          <>
+            <ConsentOnAdd />
+            <ContactRules />
+          </>
+        )}
         {tab === "PIPELINE" && <Pipeline />}
         {tab === "TEAMS" && <Teams />}
         {tab === "ASSIGN" && <AssignmentRules />}

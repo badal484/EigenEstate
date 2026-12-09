@@ -1,6 +1,7 @@
 import { fieldsWithAadhaar, type LeadSource } from "@eigen/shared";
 import type { TenantTx } from "../client.ts";
 import { emitEvent, type EventActor } from "../outbox.ts";
+import { grantConsentOnAdd } from "./consent.ts";
 import { CrmError } from "./errors.ts";
 
 /** Refuses Aadhaar-like numbers in any free text (names, notes, tags, details...). */
@@ -27,6 +28,9 @@ export interface ContactInput {
   notes?: string | null;
   isNri?: boolean;
   country?: string | null;
+  /** False when the person adding said this contact did NOT agree (e.g. "no" in an upload's
+   *  consent column): the company's "leads we add are consented" setting is not applied. */
+  consentOnAdd?: boolean;
 }
 
 export interface DuplicateMatch {
@@ -121,6 +125,9 @@ export async function createContact(
     payload: { contactId: contact.id, source: contact.source },
     actor,
   });
+  if (input.consentOnAdd !== false) {
+    await grantConsentOnAdd(tx, orgId, contact.id, contact.source, actor);
+  }
   return contact;
 }
 

@@ -80,23 +80,23 @@ Every message from every screen goes through one "notification hub". It checks p
 
 ## SETTINGS: how everything behaves
 
-| Screen                  | What it is for                                                                                                                     |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| **Company**             | Company name, logo, default language, address.                                                                                     |
-| **Team**                | Invite people and give each a role (Owner, Admin, Manager, Agent, Channel partner, Viewer). Roles decide what they can see and do. |
-| **Billing**             | Your plan, wallet balance (top up), invoices, usage.                                                                               |
-| **CRM settings**        | Deal stages, lead sources, how enquiries are assigned to agents.                                                                   |
-| **Channels**            | Connect WhatsApp, SMS and email providers. Keys are stored encrypted; only the last 4 characters are shown.                        |
-| **Message templates**   | Pre-approved WhatsApp/SMS texts (visit confirmation, reminders…). WhatsApp templates are submitted to Meta from here.              |
-| **AI advisor settings** | The advisor's name, tone, working hours, what it may say, when it hands over to a person.                                          |
-| **Voice settings**      | Voices per language, speaking speed, recording on or off, call length, phone numbers, transfer list. Play samples here.            |
-| **Outbound rules**      | Calling hours (never wider than 09:00 to 21:00 India time), days, holidays, and the emergency "stop all outbound" switch.          |
-| **Document settings**   | Which document types to read and who must confirm them.                                                                            |
-| **Service settings**    | Service desk categories and response times.                                                                                        |
-| **Security**            | Two-step login rules, allowed sign-in methods, session length.                                                                     |
-| **Audit log**           | Who did what and when (every important change is recorded).                                                                        |
-| **Privacy**             | Buyers' data requests under India's data protection law (see, correct or delete their data) and consent records.                   |
-| **Support tickets**     | Ask our team for help. Our staff can see your company data only if an Owner or Admin grants time-limited access.                   |
+| Screen                  | What it is for                                                                                                                                                                   |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Company**             | Company name, logo, default language, address.                                                                                                                                   |
+| **Team**                | Invite people and give each a role (Owner, Admin, Manager, Agent, Channel partner, Viewer). Roles decide what they can see and do.                                               |
+| **Billing**             | Your plan, wallet balance (top up), invoices, usage.                                                                                                                             |
+| **CRM settings**        | Deal stages, lead sources, how enquiries are assigned to agents, and "Leads we add are consented" (owner only: new contacts get calling and messaging permission automatically). |
+| **Channels**            | Connect WhatsApp, SMS and email providers. Keys are stored encrypted; only the last 4 characters are shown.                                                                      |
+| **Message templates**   | Pre-approved WhatsApp/SMS texts (visit confirmation, reminders…). WhatsApp templates are submitted to Meta from here.                                                            |
+| **AI advisor settings** | The advisor's name, tone, working hours, what it may say, when it hands over to a person.                                                                                        |
+| **Voice settings**      | Voices per language, speaking speed, recording on or off, call length, phone numbers, transfer list. Play samples here.                                                          |
+| **Outbound rules**      | Calling hours (never wider than 09:00 to 21:00 India time), days, holidays, and the emergency "stop all outbound" switch.                                                        |
+| **Document settings**   | Which document types to read and who must confirm them.                                                                                                                          |
+| **Service settings**    | Service desk categories and response times.                                                                                                                                      |
+| **Security**            | Two-step login rules, allowed sign-in methods, session length.                                                                                                                   |
+| **Audit log**           | Who did what and when (every important change is recorded).                                                                                                                      |
+| **Privacy**             | Buyers' data requests under India's data protection law (see, correct or delete their data) and consent records.                                                                 |
+| **Support tickets**     | Ask our team for help. Our staff can see your company data only if an Owner or Admin grants time-limited access.                                                                 |
 
 ## Other screens (open them with ⌘K)
 

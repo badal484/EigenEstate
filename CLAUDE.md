@@ -155,7 +155,9 @@ docs/            architecture.md, permissions.md, events.md (every outbox event)
   `canContact(tx, contactId, channel, purpose, at)` from `@eigen/db` and obey `allowed` and
   `reason`. No module may decide this by itself; the notification hub calls it for every
   message, when queueing and again right before sending.
-- Consent is append-only (`recordConsent`); withdrawal applies immediately. The DND registry is
+- Consent is append-only (`recordConsent`); withdrawal applies immediately. "Leads we add are consented"
+  (owner-only company setting, ADR 0072) records consent for new contacts through
+  `grantConsentOnAdd` in `createContact`; never grant consent any other way. The DND registry is
   "not configured" (marketing calls and SMS blocked) until a provider is connected.
 - Quiet hours are India time and never wider than 09:00 to 21:00.
 - Customer language lives only on `contacts.preferred_locale`.

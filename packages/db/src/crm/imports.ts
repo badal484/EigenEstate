@@ -265,6 +265,8 @@ async function processRow(
         source: "IMPORT",
         notes: v("notes") || null,
         ownerUserId: owner,
+        // An explicit "no" in the consent column wins over the company setting.
+        consentOnAdd: !v("consent").trim() || consent !== "NONE",
       },
       opts.actor,
     );

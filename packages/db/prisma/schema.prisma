@@ -747,22 +747,28 @@ enum DuplicateMode {
 
 /// Company CRM settings (one row per company).
 model CrmSettings {
-  id                       String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId           String   @unique @map("organization_id") @db.Uuid
+  id                       String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId           String    @unique @map("organization_id") @db.Uuid
   /// Calls and marketing allowed from / until (minutes after midnight, India time).
   /// The stricter of this and the legal 09:00-21:00 window always applies.
-  quietEndsMinute          Int      @default(540) @map("quiet_ends_minute")
-  quietStartsMinute        Int      @default(1260) @map("quiet_starts_minute")
+  quietEndsMinute          Int       @default(540) @map("quiet_ends_minute")
+  quietStartsMinute        Int       @default(1260) @map("quiet_starts_minute")
   /// 0 = Sunday ... 6 = Saturday.
-  avoidDays                Int[]    @default([]) @map("avoid_days")
-  maxMarketingPerWeek      Int      @default(3) @map("max_marketing_per_week")
-  holdHours                Int      @default(48) @map("hold_hours")
-  protectionDays           Int      @default(60) @map("protection_days")
-  siteVisitReminderMinutes Int      @default(120) @map("site_visit_reminder_minutes")
+  avoidDays                Int[]     @default([]) @map("avoid_days")
+  maxMarketingPerWeek      Int       @default(3) @map("max_marketing_per_week")
+  holdHours                Int       @default(48) @map("hold_hours")
+  protectionDays           Int       @default(60) @map("protection_days")
+  siteVisitReminderMinutes Int       @default(120) @map("site_visit_reminder_minutes")
   /// Last booking number used (BK-0001, BK-0002 ...).
-  bookingCounter           Int      @default(0) @map("booking_counter")
-  createdAt                DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt                DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  bookingCounter           Int       @default(0) @map("booking_counter")
+  /// "Leads we add are consented": every new contact gets call, WhatsApp, SMS and email
+  /// consent (service and marketing) recorded automatically, as the company confirmed (ADR 0072).
+  consentOnAdd             Boolean   @default(false) @map("consent_on_add")
+  /// Who turned it on and when (the company's confirmation, kept as evidence).
+  consentOnAddByUserId     String?   @map("consent_on_add_by_user_id") @db.Uuid
+  consentOnAddAt           DateTime? @map("consent_on_add_at") @db.Timestamptz(3)
+  createdAt                DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@index([organizationId])
   @@map("crm_settings")
@@ -1012,37 +1018,37 @@ model CrmFile {
 }
 
 model Contact {
-  id                    String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId        String     @map("organization_id") @db.Uuid
+  id                           String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId               String     @map("organization_id") @db.Uuid
   /// Exactly as typed, in any script.
-  name                  String
-  types                 String[]   @default([])
-  tags                  String[]   @default([])
+  name                         String
+  types                        String[]   @default([])
+  tags                         String[]   @default([])
   /// The ONE place a customer's language lives.
-  preferredLocale       String     @default("en") @map("preferred_locale")
+  preferredLocale              String     @default("en") @map("preferred_locale")
   /// Who set the language: DEFAULT (never chosen), USER, IMPORT, AI_ADVISOR (from the first clear messages).
-  preferredLocaleSource String     @default("DEFAULT") @map("preferred_locale_source")
-  relationshipSummary   String?    @map("relationship_summary")
-  relationshipSummaryVersion Int   @default(0) @map("relationship_summary_version")
-  relationshipSummaryUpdatedAt DateTime? @map("relationship_summary_updated_at") @db.Timestamptz(3)
-  formOfAddress         String?    @map("form_of_address")
-  city                  String?
-  source                LeadSource @default(OTHER)
-  sourceDetail          String?    @map("source_detail")
-  ownerUserId           String?    @map("owner_user_id") @db.Uuid
+  preferredLocaleSource        String     @default("DEFAULT") @map("preferred_locale_source")
+  relationshipSummary          String?    @map("relationship_summary")
+  relationshipSummaryVersion   Int        @default(0) @map("relationship_summary_version")
+  relationshipSummaryUpdatedAt DateTime?  @map("relationship_summary_updated_at") @db.Timestamptz(3)
+  formOfAddress                String?    @map("form_of_address")
+  city                         String?
+  source                       LeadSource @default(OTHER)
+  sourceDetail                 String?    @map("source_detail")
+  ownerUserId                  String?    @map("owner_user_id") @db.Uuid
   /// Partner firm that sourced this contact (they may see it).
-  channelPartnerFirmId  String?    @map("channel_partner_firm_id") @db.Uuid
-  notes                 String?
-  isNri                 Boolean    @default(false) @map("is_nri")
-  country               String?    @db.Char(2)
-  optedOutAll           Boolean    @default(false) @map("opted_out_all")
-  optedOutAt            DateTime?  @map("opted_out_at") @db.Timestamptz(3)
+  channelPartnerFirmId         String?    @map("channel_partner_firm_id") @db.Uuid
+  notes                        String?
+  isNri                        Boolean    @default(false) @map("is_nri")
+  country                      String?    @db.Char(2)
+  optedOutAll                  Boolean    @default(false) @map("opted_out_all")
+  optedOutAt                   DateTime?  @map("opted_out_at") @db.Timestamptz(3)
   /// Set when this contact was merged into another; the record is kept for tracing.
-  mergedIntoId          String?    @map("merged_into_id") @db.Uuid
-  mergedAt              DateTime?  @map("merged_at") @db.Timestamptz(3)
-  createdByUserId       String?    @map("created_by_user_id") @db.Uuid
-  createdAt             DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt             DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  mergedIntoId                 String?    @map("merged_into_id") @db.Uuid
+  mergedAt                     DateTime?  @map("merged_at") @db.Timestamptz(3)
+  createdByUserId              String?    @map("created_by_user_id") @db.Uuid
+  createdAt                    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                    DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   phones    ContactPhone[]
   emails    ContactEmail[]
@@ -4007,15 +4013,15 @@ model HelpArticle {
 
 /// One language version of an article (English and Hindi complete; others fall back to English).
 model HelpArticleTranslation {
-  id        String                                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  articleId String                                  @map("article_id") @db.Uuid
-  locale    String
-  title     String
-  bodyMd    String                                  @map("body_md")
-  embedding Unsupported("extensions.vector(1024)")?
-  embeddingModel String?                          @map("embedding_model")
-  createdAt DateTime                                @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime                                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id             String                                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  articleId      String                                  @map("article_id") @db.Uuid
+  locale         String
+  title          String
+  bodyMd         String                                  @map("body_md")
+  embedding      Unsupported("extensions.vector(1024)")?
+  embeddingModel String?                                 @map("embedding_model")
+  createdAt      DateTime                                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime                                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@unique([articleId, locale])
   @@map("help_article_translations")

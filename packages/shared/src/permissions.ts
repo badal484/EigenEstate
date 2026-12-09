@@ -33,6 +33,7 @@ export const PERMISSIONS = [
   "crm.contacts.merge",
   "crm.assign",
   "crm.consent.record",
+  "crm.consent.on_add",
   "crm.suppression.manage",
   "crm.deals.view",
   "crm.deals.edit",
@@ -120,6 +121,8 @@ export const ROLE_PERMISSIONS: Record<MembershipRole, readonly Permission[]> = {
   ADMIN: without(
     "ownership.transfer",
     "privacy.deletion.request",
+    // "Leads we add are consented" is the company's legal confirmation: the owner's call.
+    "crm.consent.on_add",
     "crm.records.view_own",
     // Billing belongs to the owner by default (it decides money).
     "billing.view",

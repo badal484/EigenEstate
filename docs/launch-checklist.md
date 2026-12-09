@@ -301,6 +301,12 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       start in (Shubh for a man, Simran or Ishita for a woman: they speak English and Hindi), then
       make one test call switching English → Hindi and check you hear the same person throughout.
       → [ADR 0071](adr/0071-one-voice-per-call.md)
+- [ ] **⚖️ Lawyer check of "Leads we add are consented"**: the confirmation an owner ticks in CRM
+      settings > Contact rules, and whether bought or portal leads may use it. Off by default; turn
+      it on only for companies whose leads really agreed. → [ADR 0072](adr/0072-leads-we-add-are-consented.md)
+- [ ] **Connect a DND (do-not-disturb) checking provider**: until then marketing calls and SMS
+      stay blocked even with consent; service calls about the buyer's own enquiry are allowed. →
+      [Calling rules](setup/calling-rules-india.md)
 - [ ] **Delete the old "eigen-voice" agent in the LiveKit Cloud dashboard**: it used to pick up
       calls meant for this computer and crash. → [LiveKit dashboard](https://cloud.livekit.io/)
 - [ ] **Turn on billing for the Gemini API key**: the free tier allows about 20 requests a day per

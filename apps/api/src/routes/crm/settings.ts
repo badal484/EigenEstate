@@ -6,6 +6,8 @@ import {
   AppError,
   assignmentRuleBodySchema,
   assignmentRuleSchema,
+  consentOnAddBodySchema,
+  consentOnAddSchema,
   crmSettingsSchema,
   ErrorCode,
   idParamsSchema,
@@ -69,6 +71,71 @@ export const crmSettingsRoutes =
           });
         });
         return b;
+      },
+    );
+
+    // ------------------------------------------- leads we add are consented (ADR 0072)
+
+    const consentOnAddView = (s: {
+      consentOnAdd: boolean;
+      consentOnAddByUserId: string | null;
+      consentOnAddAt: Date | null;
+    }) => ({
+      enabled: s.consentOnAdd,
+      confirmedByUserId: s.consentOnAdd ? s.consentOnAddByUserId : null,
+      confirmedAt: s.consentOnAdd ? (s.consentOnAddAt?.toISOString() ?? null) : null,
+    });
+
+    app.get(
+      "/crm/settings/consent-on-add",
+      {
+        schema: {
+          tags,
+          summary: '"Leads we add are consented": on or off, who confirmed it and when',
+          response: { 200: consentOnAddSchema },
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "crm.contacts.view");
+        const s = found(await db.withMember(m, (tx) => tx.crmSettings.findFirst()));
+        return consentOnAddView(s);
+      },
+    );
+
+    app.put(
+      "/crm/settings/consent-on-add",
+      {
+        schema: {
+          tags,
+          summary:
+            'Turn "Leads we add are consented" on (owner only, with confirm: true) or off. ' +
+            "Applies to contacts added from now on; never to existing ones.",
+          body: consentOnAddBodySchema,
+          response: { 200: consentOnAddSchema },
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "crm.consent.on_add");
+        const b = req.body;
+        const actor = actorOf(m.auth);
+        return db.withMember(m, async (tx) => {
+          await tx.crmSettings.updateMany({
+            data: b.enabled
+              ? {
+                  consentOnAdd: true,
+                  consentOnAddByUserId: actor.userId ?? null,
+                  consentOnAddAt: new Date(),
+                }
+              : { consentOnAdd: false },
+          });
+          await emitEvent(tx, {
+            type: "crm_settings.updated",
+            organizationId: m.orgId,
+            payload: { changedFields: ["consentOnAdd"] },
+            actor,
+          });
+          return consentOnAddView(found(await tx.crmSettings.findFirst()));
+        });
       },
     );
 

@@ -80,6 +80,19 @@ export const crmSettingsSchema = z.object({
 });
 export type CrmSettingsDto = z.infer<typeof crmSettingsSchema>;
 
+/** "Leads we add are consented" (ADR 0072): read by anyone who sees contacts. */
+export const consentOnAddSchema = z.object({
+  enabled: z.boolean(),
+  /** Who turned it on and when (null while off or never turned on). */
+  confirmedByUserId: z.uuid().nullable(),
+  confirmedAt: z.iso.datetime().nullable(),
+});
+export type ConsentOnAddDto = z.infer<typeof consentOnAddSchema>;
+/** Turning it on needs `confirm: true`: the owner confirms the people they add agreed. */
+export const consentOnAddBodySchema = z
+  .object({ enabled: z.boolean(), confirm: z.boolean().optional() })
+  .refine((b) => !b.enabled || b.confirm === true, { message: "confirm required" });
+
 export const teamSchema = z.object({
   id: z.uuid(),
   name: z.string(),
