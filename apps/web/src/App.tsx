@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement } from "react";
 import type { Permission } from "@eigen/shared";
 import { createBrowserRouter, createMemoryRouter, RouterProvider } from "react-router";
@@ -11,6 +11,7 @@ import {
   RequirePlatformAdmin,
 } from "./components/layout/Guards.tsx";
 import { ToastProvider } from "./components/ui/Toast.tsx";
+import { createQueryClient } from "./lib/query-client.ts";
 import { SessionProvider } from "./lib/session.tsx";
 import { ThemeProvider } from "./lib/theme.tsx";
 import { ProfilePage } from "./pages/account/ProfilePage.tsx";
@@ -319,8 +320,7 @@ export function App({
   const router = initialPath
     ? createMemoryRouter(routes, { initialEntries: [initialPath] })
     : createBrowserRouter(routes);
-  const client =
-    queryClient ?? new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
+  const client = queryClient ?? createQueryClient();
   return (
     <QueryClientProvider client={client}>
       <ThemeProvider>
