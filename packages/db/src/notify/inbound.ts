@@ -99,6 +99,7 @@ export async function recordInbound(
       {
         contactId: contact.id,
         purpose: "BUY_SELF_USE",
+        purposeConfirmed: false,
         source,
         sourceDetail: input.channel === "SMS" ? "SMS" : null,
         ownerUserId: owner,

@@ -208,6 +208,10 @@ docs/            architecture.md, permissions.md, events.md (every outbox event)
 - Test calls (`testMode`) never send, never write to the CRM and never change consent.
 - Calling rules and their sources live in `docs/setup/calling-rules-india.md`; when TRAI changes
   them, update that page, `ALLOWED_SERIES` and the database check together.
+- **Taking the requirement** (ADR 0076): ask "is this a good time?" first, then location,
+  configuration, ready or under construction, budget, self use or investment; save each answer
+  with `update_requirements`. Sir or Ma'am only from `contacts.form_of_address` or the caller's
+  own words, never guessed from a name or voice ("<name> ji" until known).
 - New voice behaviour gets cases in `evals/voice/` (fake model in CI) and, for speech timing,
   Python tests in `apps/voice-agent/tests`.
 - **Voice tuning rules**: measure caller-side latency (end of caller's last audible word to start of

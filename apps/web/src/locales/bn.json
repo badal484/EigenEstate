@@ -728,7 +728,9 @@
       "duplicateHidden": "A contact with this phone number already exists, but it is assigned to someone else. Ask your manager.",
       "openExisting": "Open the existing contact",
       "mergedInto": "This contact was merged into another contact.",
-      "openKept": "Open the kept contact"
+      "openKept": "Open the kept contact",
+      "formOfAddress": "Address as",
+      "formOfAddressHint": "How the AI advisor addresses them on calls. Until it is known it says \"<name> ji\"."
     },
     "consent": {
       "title": "Permission to contact",
@@ -807,7 +809,9 @@
       "cities": "Cities",
       "possession": "Possession",
       "financing": "Financing",
-      "language": "Language"
+      "language": "Language",
+      "readiness": "Ready or under construction",
+      "purpose": "Looking to"
     },
     "enquiries": {
       "title": "Enquiries",
@@ -1922,6 +1926,16 @@
         "NO_ANSWER": "Nobody answered",
         "NO_ONE_AVAILABLE": "Nobody available",
         "OUTSIDE_HOURS": "Outside working hours"
+      },
+      "readiness": {
+        "READY_TO_MOVE": "Ready to move",
+        "UNDER_CONSTRUCTION": "Under construction",
+        "EITHER": "Either"
+      },
+      "formOfAddress": {
+        "SIR": "Sir",
+        "MAAM": "Ma'am",
+        "UNKNOWN": "Not known (\"ji\")"
       }
     }
   },

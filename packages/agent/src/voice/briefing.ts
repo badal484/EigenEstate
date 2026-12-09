@@ -7,7 +7,8 @@ export interface CallBriefing {
     id: string;
     name: string;
     preferredLocale: string;
-    formOfAddress: string;
+    /** SIR or MAAM once it is clear; null = say "<name> ji" (ADR 0076). */
+    formOfAddress: "SIR" | "MAAM" | null;
     isReturning: boolean;
   } | null;
   relationshipSummary: string | null;
@@ -67,8 +68,40 @@ export function realFirstName(name: string | null | undefined): string | null {
   return first.length >= 2 ? first : null;
 }
 
-/** The details a lead call tries to learn, in the order a person would usually ask them. */
-const LEARN_ORDER = ["name", "location", "bhk", "budget", "timeline", "purpose"] as const;
+/**
+ * The details a lead call learns, in the order the owner's sales team asks them (ADR 0076):
+ * where, which configuration, ready to move or under construction, budget for that
+ * configuration, then self use or investment.
+ */
+const LEARN_ORDER = ["name", "location", "bhk", "readiness", "budget", "purpose"] as const;
+
+/** Plain words for the requirement codes, so the model never reads a code aloud. */
+const READINESS_WORDS: Record<string, string> = {
+  READY_TO_MOVE: "ready to move in",
+  UNDER_CONSTRUCTION: "under construction is fine",
+  EITHER: "ready or under construction, either is fine",
+};
+const POSSESSION_WORDS: Record<string, string> = {
+  IMMEDIATE: "possession: immediately",
+  WITHIN_6_MONTHS: "possession: within 6 months",
+  WITHIN_1_YEAR: "possession: within a year",
+  WITHIN_2_YEARS: "possession: within 2 years",
+  ANY: "possession: any time",
+};
+
+/** "BHK2" -> "2", "BHK2_5" -> "2.5", "BHK5_PLUS" -> "5+"; other types are not a BHK. */
+export function bhkOf(unitType: string): string | null {
+  const m = /^BHK(\d)(_5|_PLUS)?$/.exec(unitType);
+  if (!m) return null;
+  return `${m[1]}${m[2] === "_5" ? ".5" : m[2] === "_PLUS" ? "+" : ""}`;
+}
+const UNIT_WORDS: Record<string, string> = {
+  STUDIO: "a studio",
+  VILLA: "a villa",
+  PLOT: "a plot",
+  SHOP: "a shop",
+  OFFICE: "an office",
+};
 
 /** What each enquiry purpose means, in plain words for the model. */
 const PURPOSE_WORDS: Record<string, string> = {
@@ -148,6 +181,7 @@ export async function buildCallBriefing(
           source: true,
           sourceDetail: true,
           purpose: true,
+          purposeConfirmed: true,
           requirement: true,
           interests: {
             select: { projectId: true },
@@ -241,30 +275,51 @@ export async function buildCallBriefing(
   if (latestEnq) {
     const reqObj = (latestEnq.requirement ?? {}) as Record<string, unknown>;
     const parts: string[] = [];
-    if (typeof reqObj.bhk === "number" || typeof reqObj.bhk === "string") {
-      parts.push(`${reqObj.bhk} BHK`);
+    const strings = (v: unknown) =>
+      Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x !== "") : [];
+    const unitTypes = strings(reqObj.unitTypes);
+    const bhks = unitTypes.map(bhkOf).filter((b): b is string => Boolean(b));
+    const otherUnits = unitTypes.filter((u) => !bhkOf(u)).map((u) => UNIT_WORDS[u] ?? "");
+    const firstBhk = bhks[0];
+    if (unitTypes.length) {
+      parts.push([...bhks.map((b) => `${b} BHK`), ...otherUnits].filter(Boolean).join(" or "));
       doNotAskAgain.push("bhk");
     }
-    if (Array.isArray(reqObj.localities) && reqObj.localities.length) {
-      parts.push(`in ${reqObj.localities.join(", ")}`);
+    const localities = strings(reqObj.localities);
+    const cities = strings(reqObj.cities);
+    if (localities.length || cities.length) {
+      parts.push(`in ${[...localities, ...cities].join(", ")}`);
       doNotAskAgain.push("location");
     }
-    if (typeof reqObj.budgetMaxMinor === "string" || typeof reqObj.budgetMaxMinor === "number") {
-      try {
-        parts.push(`around ${formatIndianWords(money(BigInt(reqObj.budgetMaxMinor)))}`);
-        doNotAskAgain.push("budget");
-      } catch {
-        // Ignore malformed budget values.
-      }
+    if (typeof reqObj.readiness === "string" && READINESS_WORDS[reqObj.readiness]) {
+      parts.push(`(${READINESS_WORDS[reqObj.readiness]})`);
+      doNotAskAgain.push("readiness");
     }
-    if (latestEnq.purpose) {
+    const budget = (v: unknown) => {
+      try {
+        return typeof v === "string" || typeof v === "number"
+          ? formatIndianWords(money(BigInt(v)))
+          : null;
+      } catch {
+        return null; // Ignore malformed budget values.
+      }
+    };
+    const min = budget(reqObj.budgetMinMinor);
+    const max = budget(reqObj.budgetMaxMinor);
+    if (min || max) {
+      parts.push(
+        min && max ? `budget ${min} to ${max}` : max ? `budget up to ${max}` : `budget from ${min}`,
+      );
+      doNotAskAgain.push("budget");
+    }
+    // A purpose is known only when someone said it: an automatic lead's default is not.
+    if (latestEnq.purpose && latestEnq.purposeConfirmed) {
       // Plain words, never the stored code (the model would read "buy_self_use" aloud).
       parts.push(PURPOSE_WORDS[latestEnq.purpose] ?? "");
       doNotAskAgain.push("purpose");
     }
-    if (typeof reqObj.timeline === "string" && reqObj.timeline) {
-      parts.push(`timeline: ${reqObj.timeline}`);
-      doNotAskAgain.push("timeline");
+    if (typeof reqObj.possession === "string" && POSSESSION_WORDS[reqObj.possession]) {
+      parts.push(POSSESSION_WORDS[reqObj.possession] ?? "");
     }
     const projectId = latestEnq.interests[0]?.projectId;
     const project = projectId
@@ -277,18 +332,17 @@ export async function buildCallBriefing(
         ...(project ? { projectName: project.name } : {}),
         text: parts.filter(Boolean).join(" "),
         source: latestEnq.source,
-        ...(typeof reqObj.bhk === "number" || typeof reqObj.bhk === "string"
-          ? { bhk: String(reqObj.bhk) }
-          : {}),
-        ...(Array.isArray(reqObj.localities)
-          ? { localities: reqObj.localities.filter((l): l is string => typeof l === "string") }
-          : {}),
+        ...(firstBhk ? { bhk: firstBhk } : {}),
+        ...(localities.length ? { localities } : {}),
       });
     }
   }
 
   const locale = contact.preferredLocale || input.locale || "en";
-  const formOfAddress = contact.formOfAddress ?? (locale === "hi" ? "aap" : "polite");
+  const formOfAddress =
+    contact.formOfAddress === "SIR" || contact.formOfAddress === "MAAM"
+      ? contact.formOfAddress
+      : null;
   const playbookGoal = goalForCall({
     direction: input.direction,
     campaignGoal: input.campaignGoal ?? null,
@@ -378,6 +432,21 @@ export async function buildCallBriefing(
   );
 }
 
+const LEARN_WORDS: Record<(typeof LEARN_ORDER)[number], string> = {
+  name: "their name",
+  location: "area or city",
+  bhk: "configuration (1, 2, 3 BHK ...)",
+  readiness: "ready to move or under construction",
+  budget: "tentative budget for that configuration",
+  purpose: "self use or investment",
+};
+
+const ADDRESS_WORDS: Record<string, string> = {
+  SIR: "Sir",
+  MAAM: "Ma'am",
+  UNKNOWN: "not known yet (use their first name with ji, never Sir or Ma'am until it is clear)",
+};
+
 /** Formats the briefing + playbook into a compact system prompt block for the voice agent. */
 export function formatBriefingForPrompt(briefing: CallBriefing): string {
   const lines: string[] = [];
@@ -386,7 +455,7 @@ export function formatBriefingForPrompt(briefing: CallBriefing): string {
   if (pb) lines.push(pb.slice(0, 800));
   if (briefing.contact) {
     lines.push(
-      `Caller: ${realFirstName(briefing.contact.name) ? briefing.contact.name : "(name not known yet: ask it naturally)"} | Preferred language: ${briefing.contact.preferredLocale} | Form of address: ${briefing.contact.formOfAddress} | Returning: ${briefing.contact.isReturning ? "yes" : "no"}`,
+      `Caller: ${realFirstName(briefing.contact.name) ? briefing.contact.name : "(name not known yet: ask it naturally)"} | Preferred language: ${briefing.contact.preferredLocale} | Address them as: ${ADDRESS_WORDS[briefing.contact.formOfAddress ?? "UNKNOWN"]} | Returning: ${briefing.contact.isReturning ? "yes" : "no"}`,
     );
   }
   if (briefing.relationshipSummary) {
@@ -403,7 +472,7 @@ export function formatBriefingForPrompt(briefing: CallBriefing): string {
   const missing = LEARN_ORDER.filter((k) => !briefing.doNotAskAgain.includes(k));
   if (missing.length) {
     lines.push(
-      `Still unknown (learn these naturally during the talk, one question at a time, only when it fits; never as a form): ${missing.join(", ")}`,
+      `Still unknown, in the order to ask (one per turn, skip what they already said): ${missing.map((k) => LEARN_WORDS[k]).join(", ")}`,
     );
   }
   if (briefing.upcomingVisits.length) {

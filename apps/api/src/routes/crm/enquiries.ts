@@ -196,7 +196,8 @@ export const enquiryRoutes =
         return db.withMember(m, async (tx) => {
           const before = await load(tx, req.params.id);
           if (Object.keys(req.body).length) {
-            const r = await tx.enquiry.updateMany({ where: { id: before.id }, data: req.body });
+            const data = req.body.purpose ? { ...req.body, purposeConfirmed: true } : req.body;
+            const r = await tx.enquiry.updateMany({ where: { id: before.id }, data });
             if (r.count !== 1) throw new CrmError("NOT_FOUND");
           }
           await emitEvent(tx, {

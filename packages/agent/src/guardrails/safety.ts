@@ -56,6 +56,18 @@ const ANGRY: RegExp[] = [
   /(बहुत बुरा|गुस्सा)/u,
 ];
 
+/**
+ * "Are you a human / a robot?" is a question to answer truthfully (ADR 0070), not a request for
+ * a person: "आप सच में इंसान हो?" must not ring the team. Asking for a person stays a request.
+ */
+const ASKS_IF_HUMAN: RegExp[] = [
+  /\b(are|r) (you|u)\b.{0,20}\b(human|real|person|robot|bot|machine|ai|computer|recording)\b/i,
+  /\b(aap|tum)\b.{0,25}\b(insaan|insan|robot|machine|computer)\b.{0,15}\b(ho|hain|hai)\b/i,
+  /(आप|तुम).{0,25}(इंसान|robot|रोबोट|मशीन|computer|कंप्यूटर).{0,15}(हो|हैं|है)/u,
+];
+const ASKS_FOR_PERSON =
+  /\b(talk|speak|connect|transfer)\b|\bse baat\b|से बात|बात कर|बात कराओ|connect कर/iu;
+
 export interface MessageSignals {
   injection: boolean;
   humanRequested: boolean;
@@ -70,7 +82,8 @@ export function inspectMessage(text: string): MessageSignals {
   const shouting = letters.length >= 12 && letters === letters.toUpperCase();
   return {
     injection: any(INJECTION, text),
-    humanRequested: any(HUMAN_REQUEST, text),
+    humanRequested:
+      any(HUMAN_REQUEST, text) && !(any(ASKS_IF_HUMAN, text) && !ASKS_FOR_PERSON.test(text)),
     legalOrTax: any(LEGAL_TAX, text),
     complaint: any(COMPLAINT, text),
     abusive: any(ABUSE, text),

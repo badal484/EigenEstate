@@ -29,7 +29,7 @@ describe("voice prompts", () => {
     const p = loadVoicePrompts();
     expect(p.system).toContain("Facts only from tools");
     expect(p.system).toContain("This is a phone call");
-    expect(p.id).toMatch(/^v4@[0-9a-f]{8}$/);
+    expect(p.id).toMatch(/^v5@[0-9a-f]{8}$/);
   });
   it("v3 calls: Hindi in Devanagari, rounded prices, the price note once, help to decide", () => {
     const p = loadVoicePrompts();
@@ -203,7 +203,7 @@ describe("sentences and fillers", () => {
   });
 });
 
-describe("lead-call opening (v4)", () => {
+describe("lead-call opening (v5)", () => {
   const p = loadVoicePrompts();
   const names = { name: "Priya", company: "Asha Realty" };
 
@@ -225,7 +225,7 @@ describe("lead-call opening (v4)", () => {
       false,
     );
     expect(hi).toBe(
-      "नमस्ते Badal जी, मैं Asha Realty से Priya बोल रही हूँ। दरअसल मैंने देखा कि आपने MagicBricks पर Skyline Residences में interest दिखाया था। तो बस ये जानना था कि आपकी requirement अभी भी वही है, या कुछ बदला है?",
+      "नमस्ते Badal जी, मैं Asha Realty से Priya बोल रही हूँ। दरअसल मैंने देखा कि आपने MagicBricks पर Skyline Residences में interest दिखाया था। अभी दो मिनट बात हो सकती है?",
     );
     const en = leadOpening(
       p,
@@ -235,14 +235,35 @@ describe("lead-call opening (v4)", () => {
       true,
     );
     expect(en).toBe(
-      "Hi Badal, this is Priya from Asha Realty. Just so you know, this call may be recorded. I saw you'd enquired about a 2 BHK in Baner. So I just wanted to check, is your requirement still the same, or has something changed?",
+      "Hi Badal ji, Priya this side, from Asha Realty. Just so you know, this call may be recorded. I saw you'd enquired about a 2 BHK in Baner. Is this a good time to talk?",
+    );
+  });
+
+  it("asks if it is a good time first, and says sir or ma'am only once the CRM knows (ADR 0076)", () => {
+    const facts = { firstName: "Kiran", lookingFor: "a 2 BHK in Baner" };
+    expect(leadOpening(p, "en", names, facts, false)).toMatch(
+      /^Hi Kiran ji, .* Is this a good time to talk\?$/,
+    );
+    expect(leadOpening(p, "en", names, { ...facts, formOfAddress: "MAAM" }, false)).toMatch(
+      /^Hi Kiran ma'am,/,
+    );
+    expect(leadOpening(p, "en", names, { ...facts, formOfAddress: "SIR" }, false)).toMatch(
+      /^Hi Kiran sir,/,
+    );
+    expect(leadWhoLine(p, "en", "Kiran", "SIR")).toBe("Hello, am I speaking with Kiran sir?");
+    // No requirement question before they say it is a good time.
+    expect(leadOpening(p, "en", names, facts, false)).not.toMatch(/budget|area|requirement/i);
+    // The older version still opens the way it did (calls recorded with v4 keep their meaning).
+    const v4 = loadVoicePrompts("v4");
+    expect(leadOpening(v4, "en", names, facts, false)).toMatch(
+      /is your requirement still the same/,
     );
   });
 
   it("with only a phone number: no name, no invented details, asks what they want", () => {
     const hi = leadOpening(p, "hi", names, { firstName: realFirstName("+91 70000 00000") }, false);
     expect(hi).toBe(
-      "नमस्ते जी, मैं Asha Realty से Priya बोल रही हूँ। दरअसल मैंने देखा कि आपने property के लिए enquiry की थी। अभी दो मिनट बात हो सकती है? बताइए, किस तरफ़ घर देख रहे हैं?",
+      "नमस्ते जी, मैं Asha Realty से Priya बोल रही हूँ। दरअसल मैंने देखा कि आपने property के लिए enquiry की थी। अभी दो मिनट बात हो सकती है?",
     );
     expect(hi).not.toMatch(/\d/);
   });
@@ -253,7 +274,7 @@ describe("lead-call opening (v4)", () => {
 
   it("rings like a person: first only checks it is the right person", () => {
     expect(leadWhoLine(p, "hi", "Manan")).toBe("Hello, क्या मेरी बात Manan जी से हो रही है?");
-    expect(leadWhoLine(p, "en", "Manan")).toBe("Hello, am I speaking with Manan?");
+    expect(leadWhoLine(p, "en", "Manan")).toBe("Hello, am I speaking with Manan ji?");
     expect(leadWhoLine(p, "hi", null)).toBeNull();
     expect(leadWhoLine(p, "ta", "Manan")).toBeNull();
   });

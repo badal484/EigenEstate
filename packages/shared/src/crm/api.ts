@@ -12,6 +12,7 @@ import {
   CONTACT_TYPES,
   DUPLICATE_MODES,
   ENQUIRY_PURPOSES,
+  FORMS_OF_ADDRESS,
   ENQUIRY_STATUSES,
   FACINGS,
   FIRM_STATUSES,
@@ -377,6 +378,8 @@ export const contactPatchSchema = contactBodySchema
   .extend({
     phones: contactBodySchema.shape.phones.optional(),
     emails: contactBodySchema.shape.emails.optional(),
+    /** Sir or Ma'am for calls; null = not known, the advisor says "<name> ji" (ADR 0076). */
+    formOfAddress: z.enum(FORMS_OF_ADDRESS).nullable().optional(),
   });
 
 export const contactSummarySchema = z.object({
@@ -414,6 +417,7 @@ export const contactSchema = contactSummarySchema.extend({
     }),
   ),
   preferredLocale: z.string(),
+  formOfAddress: z.enum(FORMS_OF_ADDRESS).nullable(),
   sourceDetail: z.string().nullable(),
   notes: z.string().nullable(),
   isNri: z.boolean(),

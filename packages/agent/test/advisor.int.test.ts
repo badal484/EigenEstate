@@ -8,6 +8,7 @@
 import { createHash } from "node:crypto";
 import {
   createContact,
+  createEnquiry,
   type Db,
   installStarterTemplates,
   rateLimitTake,
@@ -15,6 +16,7 @@ import {
   SYSTEM_ACTOR,
   type TenantTx,
   clearEntitlementCache,
+  resolveSuggestion,
 } from "@eigen/db";
 import { createTestDb, createTestOrganization, fakePhone, seedCrmFixture } from "@eigen/db/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -27,7 +29,9 @@ import {
   queueWhatsAppTurn,
   recordCustomerMessage,
 } from "../src/runtime/sessions.ts";
+import { CURRENT_PROMPT_VERSION } from "../src/prompt/prompts.ts";
 import { type AdvisorEngine, runTurn } from "../src/runtime/turn.ts";
+import { buildCallBriefing, formatBriefingForPrompt } from "../src/voice/briefing.ts";
 import {
   type AdvisorServices,
   emptyEffects,
@@ -233,6 +237,122 @@ describe("tool gateway", () => {
     expect((enquiry.requirement as { budgetMaxMinor: string }).budgetMaxMinor).toBe("700000000");
   });
 
+  it("saves the sales team's questions: readiness, purpose and Sir/Ma'am, never over a person (ADR 0076)", async () => {
+    const c = await newCustomer();
+    const s = await chat("WEB_CHAT", c.id);
+    const g = gateway(info(s, "WEB_CHAT"));
+    // The briefing before anything is known asks in the team's order.
+    let brief = await sys((tx) =>
+      buildCallBriefing(tx, {
+        organizationId: O(),
+        contactId: c.id,
+        direction: "OUTBOUND",
+        locale: "en",
+      }),
+    );
+    expect(brief.contact?.formOfAddress).toBeNull();
+    expect(formatBriefingForPrompt(brief)).toContain(
+      "Still unknown, in the order to ask (one per turn, skip what they already said): area or city, configuration (1, 2, 3 BHK ...), ready to move or under construction, tentative budget for that configuration, self use or investment",
+    );
+    expect(formatBriefingForPrompt(brief)).toContain("use their first name with ji");
+
+    const first = await executeTool(g, "update_requirements", {
+      localities: ["Wakad"],
+      unitTypes: ["BHK2"],
+      readiness: "UNDER_CONSTRUCTION",
+      budgetMaxRupees: 8_000_000,
+      purpose: "INVESTMENT",
+      formOfAddress: "MAAM",
+    });
+    expect(first.output).toMatchObject({
+      created: true,
+      savedFields: expect.arrayContaining(["purpose", "readiness", "unitTypes", "formOfAddress"]),
+    });
+    const enquiryId = (first.output as { enquiryId: string }).enquiryId;
+    const saved = await sys((tx) => tx.enquiry.findUniqueOrThrow({ where: { id: enquiryId } }));
+    expect(saved).toMatchObject({ purpose: "BUY_INVESTMENT", purposeConfirmed: true });
+    expect((saved.requirement as { readiness: string }).readiness).toBe("UNDER_CONSTRUCTION");
+
+    // The next call knows all of it, in plain words, and asks none of it again.
+    brief = await sys((tx) =>
+      buildCallBriefing(tx, {
+        organizationId: O(),
+        contactId: c.id,
+        direction: "OUTBOUND",
+        locale: "en",
+      }),
+    );
+    const text = formatBriefingForPrompt(brief);
+    expect(brief.contact?.formOfAddress).toBe("MAAM");
+    expect(text).toContain("Address them as: Ma'am");
+    expect(text).toContain("2 BHK in Wakad (under construction is fine) budget up to");
+    expect(text).toContain("to buy as an investment");
+    expect(text).not.toContain("Still unknown");
+    expect(brief.knownRequirements[0]).toMatchObject({ bhk: "2", localities: ["Wakad"] });
+
+    // A different purpose or salutation later never overwrites: purpose becomes a suggestion.
+    const again = await executeTool(g, "update_requirements", {
+      purpose: "SELF_USE",
+      formOfAddress: "SIR",
+    });
+    expect(again.output).toMatchObject({ savedFields: [], suggestedFields: 1 });
+    const after = await sys((tx) =>
+      Promise.all([
+        tx.enquiry.findUniqueOrThrow({ where: { id: enquiryId } }),
+        tx.contact.findUniqueOrThrow({ where: { id: c.id } }),
+        tx.enquirySuggestion.findFirstOrThrow({ where: { enquiryId, field: "purpose" } }),
+      ]),
+    );
+    expect(after[0].purpose).toBe("BUY_INVESTMENT");
+    expect(after[1].formOfAddress).toBe("MAAM");
+    expect(after[2].suggestedValue).toBe("BUY_SELF_USE");
+    // The owner accepts it: the purpose changes, confirmed.
+    await sys((tx) => resolveSuggestion(tx, O(), after[2].id, true, SYSTEM_ACTOR));
+    expect(
+      await sys((tx) => tx.enquiry.findUniqueOrThrow({ where: { id: enquiryId } })),
+    ).toMatchObject({ purpose: "BUY_SELF_USE", purposeConfirmed: true });
+  });
+
+  it("an automatic lead's default purpose is not taken as known: the advisor asks and sets it", async () => {
+    const c = await newCustomer();
+    const enquiry = await sys((tx) =>
+      createEnquiry(
+        tx,
+        O(),
+        {
+          contactId: c.id,
+          purpose: "BUY_SELF_USE",
+          purposeConfirmed: false,
+          source: "PORTAL",
+          sourceDetail: null,
+          ownerUserId: null,
+          channelPartnerFirmId: null,
+          requirement: {},
+          projectIds: [],
+          listingIds: [],
+        },
+        SYSTEM_ACTOR,
+      ),
+    );
+    const brief = await sys((tx) =>
+      buildCallBriefing(tx, {
+        organizationId: O(),
+        contactId: c.id,
+        direction: "OUTBOUND",
+        locale: "en",
+      }),
+    );
+    expect(brief.doNotAskAgain).not.toContain("purpose");
+    const s = await chat("WEB_CHAT", c.id);
+    const r = await executeTool(gateway(info(s, "WEB_CHAT")), "update_requirements", {
+      purpose: "INVESTMENT",
+    });
+    expect(r.output).toMatchObject({ created: false, savedFields: ["purpose"] });
+    expect(
+      await sys((tx) => tx.enquiry.findUniqueOrThrow({ where: { id: enquiry.id } })),
+    ).toMatchObject({ purpose: "BUY_INVESTMENT", purposeConfirmed: true });
+  });
+
   it("books a visit in an open slot once, and the playground books nothing", async () => {
     const c = await newCustomer();
     const s = await chat("WEB_CHAT", c.id);
@@ -321,7 +441,7 @@ describe("conversation turns", () => {
     expect(r.reply?.text).toMatch(/AI/);
     expect(r.grounding).not.toBe("FAILED");
     const turn = await sys((tx) => tx.advisorTurn.findUniqueOrThrow({ where: { id: r.turnId } }));
-    expect(turn.promptVersion).toMatch(/^v3@/);
+    expect(turn.promptVersion).toMatch(new RegExp(`^${CURRENT_PROMPT_VERSION}@`));
     expect(turn.status).toBe("DONE");
     // The same message again does nothing new.
     const again = await runTurn(engine(createRuleBasedModel()), {

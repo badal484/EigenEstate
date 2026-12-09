@@ -125,6 +125,7 @@ export async function saveWebsiteLead(
     {
       contactId,
       purpose: "BUY_SELF_USE",
+      purposeConfirmed: false,
       source: "WEBSITE_FORM",
       sourceDetail: host,
       ownerUserId: owner,

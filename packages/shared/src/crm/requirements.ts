@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { LOCALE_CODES } from "../locales.ts";
-import { FINANCING, POSSESSION_TIMELINES, type RequirementSource, UNIT_TYPES } from "./enums.ts";
+import {
+  FINANCING,
+  POSSESSION_TIMELINES,
+  READINESS,
+  type RequirementSource,
+  UNIT_TYPES,
+} from "./enums.ts";
 
 const amount = z.string().regex(/^\d+$/, "Amount in paise as a whole number");
 
@@ -17,6 +23,7 @@ export const requirementSchema = z
     areaMinHundredths: z.number().int().min(0).nullish(),
     areaMaxHundredths: z.number().int().min(0).nullish(),
     possession: z.enum(POSSESSION_TIMELINES).nullish(),
+    readiness: z.enum(READINESS).nullish(),
     financing: z.enum(FINANCING).nullish(),
     language: z.enum(LOCALE_CODES).nullish(),
   })

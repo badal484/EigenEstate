@@ -1031,6 +1031,7 @@ model Contact {
   relationshipSummary          String?    @map("relationship_summary")
   relationshipSummaryVersion   Int        @default(0) @map("relationship_summary_version")
   relationshipSummaryUpdatedAt DateTime?  @map("relationship_summary_updated_at") @db.Timestamptz(3)
+  /// SIR or MAAM once it is clear (ADR 0076); null = not known, the advisor says "<name> ji".
   formOfAddress                String?    @map("form_of_address")
   city                         String?
   source                       LeadSource @default(OTHER)
@@ -1177,6 +1178,8 @@ model Enquiry {
   organizationId       String         @map("organization_id") @db.Uuid
   contactId            String         @map("contact_id") @db.Uuid
   purpose              EnquiryPurpose
+  /// False while the purpose is only the default of an automatic lead (ADR 0076).
+  purposeConfirmed     Boolean        @default(true) @map("purpose_confirmed")
   status               EnquiryStatus  @default(NEW)
   lostReason           String?        @map("lost_reason")
   source               LeadSource     @default(OTHER)

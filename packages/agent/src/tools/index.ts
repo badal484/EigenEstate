@@ -29,7 +29,15 @@ import {
 
 export * from "./types.ts";
 export { PRICE_NOTE } from "./catalogue.ts";
-export { HANDOVER_REASONS, requirementInput, toRequirement, type RequirementInput } from "./crm.ts";
+export {
+  type CallFactsInput,
+  callFactsInput,
+  HANDOVER_REASONS,
+  requirementInput,
+  type RequirementInput,
+  saveCallFacts,
+  toRequirement,
+} from "./crm.ts";
 export { CODE_MAX_ATTEMPTS, CODE_TTL_MS, hashCode } from "./customer.ts";
 export { openVisitSlots } from "./visits.ts";
 

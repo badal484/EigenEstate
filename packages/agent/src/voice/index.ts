@@ -47,7 +47,9 @@ export const LEAD_PHRASE_KEYS = [
   "leadAskWhat",
   "leadWho",
 ] as const;
-export type LeadPhraseKey = (typeof LEAD_PHRASE_KEYS)[number];
+/** Lead pieces a version may add (v5: "is this a good time to talk?", ADR 0076). */
+const OPTIONAL_LEAD_KEYS = ["leadAskTime"] as const;
+export type LeadPhraseKey = (typeof LEAD_PHRASE_KEYS)[number] | (typeof OPTIONAL_LEAD_KEYS)[number];
 export type VoicePhrases = Record<VoicePhraseKey, string>;
 
 export interface VoicePromptSet {
@@ -101,10 +103,9 @@ export function loadVoicePrompts(version = CURRENT_PROMPT_VERSION): VoicePromptS
       VOICE_PHRASE_KEYS.map((k) => [k, data[k] ?? ""]),
     ) as VoicePhrases;
     if (LEAD_PHRASE_KEYS.every((k) => typeof data[k] === "string" && data[k])) {
-      leadPhrases[locale] = Object.fromEntries(LEAD_PHRASE_KEYS.map((k) => [k, data[k]])) as Record<
-        LeadPhraseKey,
-        string
-      >;
+      leadPhrases[locale] = Object.fromEntries(
+        [...LEAD_PHRASE_KEYS, ...OPTIONAL_LEAD_KEYS].map((k) => [k, data[k] ?? ""]),
+      ) as Record<LeadPhraseKey, string>;
     }
   }
   for (const f of readdirSync(path.join(dir, manifest.voiceDir, "fillers")).sort()) {
@@ -178,6 +179,13 @@ export interface LeadOpeningFacts {
   lookingFor?: string | null;
   /** Where the enquiry came from, as the team typed it ("MagicBricks", "99acres"). */
   source?: string | null;
+  /** SIR or MAAM when the CRM knows it; otherwise "ji" (ADR 0076). */
+  formOfAddress?: "SIR" | "MAAM" | null;
+}
+
+/** The word after a first name: "sir", "ma'am", or "ji" while it is not known. */
+export function honorificFor(formOfAddress: "SIR" | "MAAM" | null | undefined): string {
+  return formOfAddress === "SIR" ? "sir" : formOfAddress === "MAAM" ? "ma'am" : "ji";
 }
 
 /**
@@ -198,18 +206,25 @@ export function leadOpening(
   const fill = (t: string, v: Record<string, string>) =>
     t.replace(/\{\{(\w+)\}\}/g, (_m, k: string) => v[k] ?? "");
   const where = facts.source ? fill(p.leadWhere, { source: facts.source }) : "";
+  const honorific = honorificFor(facts.formOfAddress);
   const parts = [
     facts.firstName
-      ? fill(p.leadHello, { ...names, firstName: facts.firstName })
+      ? fill(p.leadHello, { ...names, firstName: facts.firstName, honorific })
       : fill(p.leadHelloNoName, names),
   ];
   if (recording) parts.push(p.leadRecording);
+  // v5 (ADR 0076): first "is this a good time to talk?", the way the sales team rings; the
+  // requirement questions follow only once they say yes.
+  const askTime = p.leadAskTime;
   if (facts.project) {
-    parts.push(fill(p.leadProject, { project: facts.project, where }), p.leadAskSame);
+    parts.push(fill(p.leadProject, { project: facts.project, where }), askTime || p.leadAskSame);
   } else if (facts.lookingFor) {
-    parts.push(fill(p.leadRequirement, { lookingFor: facts.lookingFor, where }), p.leadAskSame);
+    parts.push(
+      fill(p.leadRequirement, { lookingFor: facts.lookingFor, where }),
+      askTime || p.leadAskSame,
+    );
   } else {
-    parts.push(fill(p.leadGeneric, { where }), p.leadAskWhat);
+    parts.push(fill(p.leadGeneric, { where }), askTime || p.leadAskWhat);
   }
   return parts.join(" ").replace(/\s+/g, " ").trim();
 }
@@ -679,10 +694,14 @@ export function leadWhoLine(
   set: VoicePromptSet,
   locale: string,
   firstName: string | null,
+  formOfAddress?: "SIR" | "MAAM" | null,
 ): string | null {
   const p = set.leadPhrases[locale];
   if (!p || !firstName) return null;
-  return p.leadWho.replace(/\{\{firstName\}\}/g, firstName).trim();
+  return p.leadWho
+    .replace(/\{\{firstName\}\}/g, firstName)
+    .replace(/\{\{honorific\}\}/g, honorificFor(formOfAddress))
+    .trim();
 }
 
 const WRONG_PERSON =

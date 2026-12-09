@@ -489,11 +489,21 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
 - [ ] **Male voices outside Hindi**: Hindi call lines switch to the male form for a male voice;
       Marathi, Gujarati and Punjabi lines are still written as a woman speaks. Pick female voices
       for those languages, or have a native speaker write male lines first. →
-      [Voice phrases](../prompts/advisor/v4/voice/phrases/)
+      [Voice phrases](../prompts/advisor/v5/voice/phrases/)
 - [ ] **Decide on a paid LiveKit Cloud plan** so "adaptive interruption" works again: it tells a
       caller's "hmm"/"जी" apart from a real interruption. The free quota ran out on 8 Dec; until
       then the agent uses a simpler rule (0.8 s and two words). →
       [LiveKit pricing](https://livekit.io/pricing)
+- [ ] **Listen to a few real lead calls with prompt v5** (ADR 0076): check the advisor asks "is
+      this a good time?", then location, configuration, ready or under construction, budget and
+      self use or investment, and that the contact page shows what it saved. →
+      [ADR 0076](adr/0076-call-requirements-like-the-sales-team.md)
+- [ ] **Set "Address as" (Sir / Ma'am) for your important existing contacts** on each contact
+      page, so the first AI call greets them right; otherwise it says "<name> ji" until it hears
+      it. → [ADR 0076](adr/0076-call-requirements-like-the-sales-team.md)
+- [ ] **Have a native speaker write lead-call openings for Marathi, Gujarati and other
+      languages** (today only English and Hindi ask "is this a good time?"). →
+      [Voice phrases](../prompts/advisor/v5/voice/phrases/)
 - [ ] ⚖️ **Collect written consent before adding any real call recordings** to
       `fixtures/voice-corpus/consented-real/` (never commit customer audio). →
       [Consented real corpus README](../fixtures/voice-corpus/consented-real/README.md)

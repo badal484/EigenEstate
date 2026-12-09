@@ -15,6 +15,7 @@ import {
   ENQUIRY_PURPOSES,
   type EnquiryDto,
   type Paged,
+  FORMS_OF_ADDRESS,
   SUPPORTED_LOCALES,
   type TaskDto,
 } from "@eigen/shared";
@@ -405,6 +406,7 @@ function EditContact({ contact, close }: { contact: ContactDto; close: () => voi
     notes: contact.notes ?? "",
     tags: contact.tags.join(", "),
     preferredLocale: contact.preferredLocale,
+    formOfAddress: contact.formOfAddress ?? "",
   });
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -420,6 +422,7 @@ function EditContact({ contact, close }: { contact: ContactDto; close: () => voi
               city: form.city || null,
               notes: form.notes || null,
               preferredLocale: form.preferredLocale,
+              formOfAddress: (form.formOfAddress || null) as ContactDto["formOfAddress"],
               tags: form.tags
                 .split(",")
                 .map((x) => x.trim())
@@ -440,6 +443,16 @@ function EditContact({ contact, close }: { contact: ContactDto; close: () => voi
         value={form.preferredLocale}
         onChange={set("preferredLocale")}
         options={SUPPORTED_LOCALES.map((l) => ({ value: l.code, label: l.nativeName }))}
+      />
+      <Select
+        label={t("crm.contacts.formOfAddress")}
+        hint={t("crm.contacts.formOfAddressHint")}
+        value={form.formOfAddress}
+        onChange={set("formOfAddress")}
+        options={[
+          { value: "", label: t("crm.enums.formOfAddress.UNKNOWN") },
+          ...FORMS_OF_ADDRESS.map((v) => ({ value: v, label: t(`crm.enums.formOfAddress.${v}`) })),
+        ]}
       />
       <Input
         label={t("crm.contacts.tags")}
@@ -649,6 +662,10 @@ export function ContactDetailPage() {
                   t("crm.contacts.language"),
                   SUPPORTED_LOCALES.find((l) => l.code === c.preferredLocale)?.nativeName ??
                     c.preferredLocale,
+                ],
+                [
+                  t("crm.contacts.formOfAddress"),
+                  t(`crm.enums.formOfAddress.${c.formOfAddress ?? "UNKNOWN"}`),
                 ],
                 [t("crm.contacts.city"), c.city ?? "—"],
                 [

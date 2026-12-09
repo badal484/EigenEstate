@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import {
   FINANCING,
   POSSESSION_TIMELINES,
+  READINESS,
   type Requirement,
   SUPPORTED_LOCALES,
   UNIT_TYPES,
@@ -29,6 +30,7 @@ export interface RequirementDraft {
   areaMin: string;
   areaMax: string;
   possession: string;
+  readiness: string;
   financing: string;
   language: string;
 }
@@ -51,6 +53,7 @@ export function draftFromRequirement(r: Requirement = {}): RequirementDraft {
     areaMin: r.areaMinHundredths ? String(r.areaMinHundredths / 100) : "",
     areaMax: r.areaMaxHundredths ? String(r.areaMaxHundredths / 100) : "",
     possession: r.possession ?? "",
+    readiness: r.readiness ?? "",
     financing: r.financing ?? "",
     language: r.language ?? "",
   };
@@ -69,6 +72,7 @@ export function requirementFromDraft(d: RequirementDraft): Requirement {
     areaMinHundredths: sqftToHundredthsOrNull(d.areaMin),
     areaMaxHundredths: sqftToHundredthsOrNull(d.areaMax),
     possession: (d.possession || null) as Requirement["possession"],
+    readiness: (d.readiness || null) as Requirement["readiness"],
     financing: (d.financing || null) as Requirement["financing"],
     language: (d.language || null) as Requirement["language"],
   };
@@ -159,6 +163,12 @@ export function RequirementFields({
         options={enumOptions("possession", POSSESSION_TIMELINES, t("crm.common.notSet"))}
       />
       <Select
+        label={t("crm.req.readiness")}
+        value={draft.readiness}
+        onChange={set("readiness")}
+        options={enumOptions("readiness", READINESS, t("crm.common.notSet"))}
+      />
+      <Select
         label={t("crm.req.financing")}
         value={draft.financing}
         onChange={set("financing")}
@@ -211,6 +221,8 @@ export function useRequirementText() {
       return (value as string[]).map((u) => enumT("unitType", u)).join(", ");
     if (field === "possession") return enumT("possession", String(value));
     if (field === "financing") return enumT("financing", String(value));
+    if (field === "readiness") return enumT("readiness", String(value));
+    if (field === "purpose") return enumT("enquiryPurpose", String(value));
     if (field === "language")
       return SUPPORTED_LOCALES.find((l) => l.code === value)?.nativeName ?? String(value);
     if (Array.isArray(value)) return value.join(", ");

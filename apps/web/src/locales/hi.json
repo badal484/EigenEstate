@@ -728,7 +728,9 @@
       "duplicateHidden": "इस फ़ोन नंबर से एक संपर्क पहले से है, पर वह किसी और को दिया गया है। अपने मैनेजर से पूछें।",
       "openExisting": "मौजूदा संपर्क खोलें",
       "mergedInto": "यह संपर्क दूसरे संपर्क में मिला दिया गया है।",
-      "openKept": "रखा गया संपर्क खोलें"
+      "openKept": "रखा गया संपर्क खोलें",
+      "formOfAddress": "संबोधन",
+      "formOfAddressHint": "AI सलाहकार call पर इन्हें कैसे संबोधित करे। पता न हो तो \"<नाम> जी\" कहता है।"
     },
     "consent": {
       "title": "संपर्क करने की अनुमति",
@@ -807,7 +809,9 @@
       "cities": "शहर",
       "possession": "पज़ेशन",
       "financing": "भुगतान का तरीका",
-      "language": "भाषा"
+      "language": "भाषा",
+      "readiness": "Ready या under construction",
+      "purpose": "किसलिए"
     },
     "enquiries": {
       "title": "पूछताछ",
@@ -1922,6 +1926,16 @@
         "NO_ANSWER": "किसी ने जवाब नहीं दिया",
         "NO_ONE_AVAILABLE": "कोई उपलब्ध नहीं",
         "OUTSIDE_HOURS": "काम के घंटों के बाहर"
+      },
+      "readiness": {
+        "READY_TO_MOVE": "Ready to move",
+        "UNDER_CONSTRUCTION": "Under construction",
+        "EITHER": "कोई भी"
+      },
+      "formOfAddress": {
+        "SIR": "Sir",
+        "MAAM": "Ma'am",
+        "UNKNOWN": "पता नहीं (\"जी\")"
       }
     }
   },

@@ -82,6 +82,10 @@ function contactView(c: ContactRow, names: Map<string, string>) {
       isPrimary: e.isPrimary,
     })),
     preferredLocale: c.preferredLocale,
+    formOfAddress:
+      c.formOfAddress === "SIR" || c.formOfAddress === "MAAM"
+        ? (c.formOfAddress as "SIR" | "MAAM")
+        : null,
     sourceDetail: c.sourceDetail,
     notes: c.notes,
     isNri: c.isNri,

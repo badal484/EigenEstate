@@ -1,10 +1,17 @@
-import { changeRequirement, emitEvent, pickAssignee, type TenantTx } from "@eigen/db";
+import {
+  changeRequirement,
+  emitEvent,
+  learnEnquiryPurpose,
+  learnFormOfAddress,
+  pickAssignee,
+  type TenantTx,
+} from "@eigen/db";
 import { CALL_OUTCOMES, type CallOutcome } from "@eigen/shared";
 import { z } from "zod";
 import { estimateCostPaise } from "../model/pricing.ts";
 import { fill } from "../prompt/prompts.ts";
 import type { AdvisorEngine } from "../runtime/turn.ts";
-import { requirementInput, toRequirement } from "../tools/index.ts";
+import { callFactsInput, toRequirement } from "../tools/index.ts";
 import { loadVoicePrompts, redactForTranscript } from "./index.ts";
 import { updateRelationshipSummary } from "./memory.ts";
 
@@ -21,7 +28,7 @@ export const afterCallOutputSchema = z.object({
   summary: z.string().trim().min(1).max(1500),
   outcome: z.enum(CALL_OUTCOMES).catch("OTHER"),
   nextStep: z.string().trim().max(300).nullable().catch(null),
-  requirement: requirementInput.partial().catch({}),
+  requirement: callFactsInput.partial().catch({}),
 });
 export type AfterCallOutput = z.infer<typeof afterCallOutputSchema>;
 
@@ -255,6 +262,13 @@ async function writeCrm(
     } catch {
       // Someone saved a newer version meanwhile: their change stands.
     }
+  }
+  // Purpose and form of address: same rules as on the call (ADR 0076).
+  if (enquiryId && record.requirement.purpose) {
+    await learnEnquiryPurpose(tx, orgId, enquiryId, record.requirement.purpose, ACTOR);
+  }
+  if (record.requirement.formOfAddress) {
+    await learnFormOfAddress(tx, orgId, contact.id, record.requirement.formOfAddress, ACTOR);
   }
   await tx.activity.create({
     data: {

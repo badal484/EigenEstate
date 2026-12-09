@@ -130,6 +130,12 @@ export const POSSESSION_TIMELINES = [
   "ANY",
 ] as const;
 export type PossessionTimeline = (typeof POSSESSION_TIMELINES)[number];
+/** Ready to move in, still being built, or either (ADR 0076: asked on every first call). */
+export const READINESS = ["READY_TO_MOVE", "UNDER_CONSTRUCTION", "EITHER"] as const;
+export type Readiness = (typeof READINESS)[number];
+/** How the advisor addresses a customer once it is clear (ADR 0076); unknown = "<name> ji". */
+export const FORMS_OF_ADDRESS = ["SIR", "MAAM"] as const;
+export type FormOfAddress = (typeof FORMS_OF_ADDRESS)[number];
 /** Who changed an enquiry's requirement. */
 export const REQUIREMENT_SOURCES = ["USER", "AI_ADVISOR", "IMPORT", "AUTOMATION"] as const;
 export type RequirementSource = (typeof REQUIREMENT_SOURCES)[number];

@@ -1,0 +1,14 @@
+{
+  "version": "v5",
+  "description": "AI property advisor, fifth version: same safety rules as v4. Lead calls ask 'is this a good time to talk?' first, then take the requirement the way the owner's sales team does (location, configuration, ready to move or under construction, budget for that configuration, self use or investment) and save each answer, including the two new ones. The caller is addressed as '<name> ji' until their own words make Sir or Ma'am plain, never by guessing (ADR 0076).",
+  "files": {
+    "system": "system.md",
+    "persona": "persona.md",
+    "context": "context.md",
+    "correction": "correction.md",
+    "voice": "voice.md",
+    "afterCall": "after-call.md"
+  },
+  "voiceDir": "voice",
+  "campaignGoalsDir": "campaign-goals"
+}

@@ -70,6 +70,12 @@ describe("message signals", () => {
   it("spots requests for a person, legal questions, complaints and abuse", () => {
     expect(inspectMessage("Can I talk to a human please").humanRequested).toBe(true);
     expect(inspectMessage("kisi insaan se baat karao").humanRequested).toBe(true);
+    // Asking whether the advisor is a person is answered truthfully, not transferred (ADR 0070).
+    expect(inspectMessage("एक मिनट, आप सच में इंसान हो या कोई robot?").humanRequested).toBe(false);
+    expect(inspectMessage("Are you a real person?").humanRequested).toBe(false);
+    expect(inspectMessage("aap insaan ho ya machine?").humanRequested).toBe(false);
+    expect(inspectMessage("Are you a bot? Connect me to a real person").humanRequested).toBe(true);
+    expect(inspectMessage("आप इंसान हो? मुझे किसी इंसान से बात करनी है").humanRequested).toBe(true);
     expect(inspectMessage("How much capital gains tax will I pay?").legalOrTax).toBe(true);
     expect(inspectMessage("I want a refund, this is a complaint").complaint).toBe(true);
     expect(inspectMessage("Is parking included?")).toEqual({

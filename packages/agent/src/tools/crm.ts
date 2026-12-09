@@ -1,8 +1,17 @@
-import { changeRequirement, createEnquiry, recordConsent, type TenantTx } from "@eigen/db";
+import {
+  changeRequirement,
+  createEnquiry,
+  learnEnquiryPurpose,
+  learnFormOfAddress,
+  recordConsent,
+  type TenantTx,
+} from "@eigen/db";
 import {
   ENQUIRY_PURPOSES,
   FINANCING,
+  FORMS_OF_ADDRESS,
   POSSESSION_TIMELINES,
+  READINESS,
   type Requirement,
   sqftToHundredths,
   UNIT_TYPES,
@@ -32,9 +41,19 @@ export const requirementInput = z.object({
   areaMinSqft: z.number().min(0).max(100000).optional(),
   areaMaxSqft: z.number().min(0).max(100000).optional(),
   possession: z.enum(POSSESSION_TIMELINES).optional(),
+  readiness: z.enum(READINESS).optional(),
   financing: z.enum(FINANCING).optional(),
 });
 export type RequirementInput = z.infer<typeof requirementInput>;
+
+/** What a call or chat learns beyond the requirement itself (ADR 0076). */
+export const callFactsInput = requirementInput.extend({
+  /** Buying to live in or as an investment, only when the customer said it. */
+  purpose: z.enum(["SELF_USE", "INVESTMENT"]).optional(),
+  /** Only when the customer made it plain (how they speak of themselves); never a guess. */
+  formOfAddress: z.enum(FORMS_OF_ADDRESS).optional(),
+});
+export type CallFactsInput = z.infer<typeof callFactsInput>;
 
 export function toRequirement(r: RequirementInput): Requirement {
   const minor = (v?: number) =>
@@ -50,6 +69,7 @@ export function toRequirement(r: RequirementInput): Requirement {
     areaMinHundredths: r.areaMinSqft === undefined ? undefined : sqftToHundredths(r.areaMinSqft),
     areaMaxHundredths: r.areaMaxSqft === undefined ? undefined : sqftToHundredths(r.areaMaxSqft),
     possession: r.possession,
+    readiness: r.readiness,
     financing: r.financing,
   };
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined)) as Requirement;
@@ -70,7 +90,7 @@ async function openEnquiry(tx: TenantTx, contactId: string) {
 }
 
 const changeOut = z.object({
-  enquiryId: z.string(),
+  enquiryId: z.string().nullable(),
   created: z.boolean(),
   savedFields: z.array(z.string()),
   /** Values that differ from what the team saved: sent to the owner as suggestions. */
@@ -80,53 +100,81 @@ const changeOut = z.object({
 export const updateRequirements = defineTool({
   name: "update_requirements",
   description:
-    "Save what the customer is looking for (budget, home type, area, locality, possession, loan). Empty fields are filled; a value that differs from what the team saved becomes a suggestion for the owner and is never overwritten.",
-  input: requirementInput,
+    "Save what the customer told you: area or city, home type (BHK), ready to move or under construction (readiness), budget, self use or investment (purpose), possession, loan, and formOfAddress (SIR or MAAM) only when it is plain from how they speak of themselves. Empty fields are filled; a value that differs from what the team saved becomes a suggestion for the owner and is never overwritten.",
+  input: callFactsInput,
   output: changeOut,
   permission: "advisor.crm.write",
   needsContact: true,
   needsVerified: false,
   async run(ctx, input) {
     const change = toRequirement(input);
-    if (!Object.keys(change).length) throw new ToolFailure("NOTHING_TO_SAVE");
-    const contactId = ctx.session.contactId!;
-    let enquiry = await openEnquiry(ctx.tx, contactId);
-    let created = false;
-    if (!enquiry) {
-      const contact = await ctx.tx.contact.findUniqueOrThrow({ where: { id: contactId } });
-      enquiry = await createEnquiry(
-        ctx.tx,
-        ctx.orgId,
-        {
-          contactId,
-          purpose: change.rentMaxMinor || change.rentMinMinor ? "RENT" : "BUY_SELF_USE",
-          ...leadSource(ctx),
-          ownerUserId: contact.ownerUserId,
-          channelPartnerFirmId: null,
-          requirement: {},
-          projectIds: [],
-          listingIds: [],
-        },
-        ctx.actor,
-      );
-      created = true;
+    if (!Object.keys(change).length && !input.purpose && !input.formOfAddress) {
+      throw new ToolFailure("NOTHING_TO_SAVE");
     }
-    const result = await changeRequirement(
-      ctx.tx,
-      ctx.orgId,
-      enquiry.id,
-      change,
-      "AI_ADVISOR",
-      ctx.actor,
-    );
-    return {
-      enquiryId: enquiry.id,
-      created,
-      savedFields: result.changedFields,
-      suggestedFields: result.suggestionIds.length,
-    };
+    return saveCallFacts(ctx.tx, ctx.orgId, ctx.session.contactId!, input, {
+      actor: ctx.actor,
+      lead: leadSource(ctx),
+    });
   },
 });
+
+/**
+ * Saves a requirement, the purpose and the form of address for a contact: the live tool and
+ * the after-call record share it, so both follow the same rules (never overwrite a person).
+ */
+export async function saveCallFacts(
+  tx: TenantTx,
+  orgId: string,
+  contactId: string,
+  input: CallFactsInput,
+  opts: {
+    actor: Parameters<typeof changeRequirement>[5];
+    lead: { source: "WHATSAPP" | "CALL" | "WEBSITE_FORM"; sourceDetail: string };
+  },
+) {
+  const change = toRequirement(input);
+  const savedFields: string[] = [];
+  let suggestedFields = 0;
+  let enquiry = await openEnquiry(tx, contactId);
+  let created = false;
+  if (!enquiry && (Object.keys(change).length || input.purpose)) {
+    const contact = await tx.contact.findUniqueOrThrow({ where: { id: contactId } });
+    const rent = Boolean(change.rentMaxMinor || change.rentMinMinor);
+    enquiry = await createEnquiry(
+      tx,
+      orgId,
+      {
+        contactId,
+        purpose: rent ? "RENT" : input.purpose === "INVESTMENT" ? "BUY_INVESTMENT" : "BUY_SELF_USE",
+        purposeConfirmed: rent || Boolean(input.purpose),
+        ...opts.lead,
+        ownerUserId: contact.ownerUserId,
+        channelPartnerFirmId: null,
+        requirement: {},
+        projectIds: [],
+        listingIds: [],
+      },
+      opts.actor,
+    );
+    created = true;
+    if (input.purpose) savedFields.push("purpose");
+  } else if (enquiry && input.purpose) {
+    const r = await learnEnquiryPurpose(tx, orgId, enquiry.id, input.purpose, opts.actor);
+    if (r === "SAVED") savedFields.push("purpose");
+    if (r === "SUGGESTED") suggestedFields += 1;
+  }
+  if (enquiry && Object.keys(change).length) {
+    const result = await changeRequirement(tx, orgId, enquiry.id, change, "AI_ADVISOR", opts.actor);
+    savedFields.push(...result.changedFields);
+    suggestedFields += result.suggestionIds.length;
+  }
+  if (input.formOfAddress) {
+    if (await learnFormOfAddress(tx, orgId, contactId, input.formOfAddress, opts.actor)) {
+      savedFields.push("formOfAddress");
+    }
+  }
+  return { enquiryId: enquiry?.id ?? null, created, savedFields, suggestedFields };
+}
 
 export const createEnquiryTool = defineTool({
   name: "create_enquiry",

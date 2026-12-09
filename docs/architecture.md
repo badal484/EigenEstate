@@ -344,6 +344,15 @@ call the worker writes summary, outcome and next step and updates the CRM throug
 rules (test calls never touch the CRM). Outgoing calls ("Call with AI", callbacks) pass
 `canContact`, the number series rule and the A2P declaration in the API and again in the worker.
 
+**Taking the requirement (ADR 0076, prompt v5).** Lead calls ask "is this a good time to talk?",
+then location, configuration, ready or under construction (`requirement.readiness`), budget for
+that configuration and self use or investment (`enquiries.purpose`, with `purpose_confirmed`
+telling a real answer from an automatic lead's default). Each answer is saved in the same turn
+by `update_requirements` (and again from the transcript after the call) through
+`saveCallFacts`: fill empty values only, a different answer becomes a suggestion. How to address
+the caller lives on `contacts.form_of_address` (`SIR`, `MAAM` or empty = "<name> ji"), learnt
+only from the caller's own words, never guessed.
+
 ## Campaigns and journeys (Prompt 7)
 
 Bulk messages and AI calls to many contacts (campaigns) and automatic follow-ups (journeys),

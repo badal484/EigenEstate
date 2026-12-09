@@ -1,0 +1,201 @@
+[
+  {
+    "id": "v-req-en-team-order",
+    "title": "Takes the requirement in the sales team's order and saves every answer (ADR 0076)",
+    "category": "requirements",
+    "language": "en",
+    "turns": [
+      {
+        "say": "Hi, I'm looking for a flat in Wakad.",
+        "script": [
+          { "tools": [{ "name": "update_requirements", "input": { "localities": ["Wakad"] } }] },
+          { "text": "Wakad, nice. And which configuration, 2 BHK or 3 BHK?" }
+        ]
+      },
+      {
+        "say": "2 BHK.",
+        "script": [
+          { "tools": [{ "name": "update_requirements", "input": { "unitTypes": ["BHK2"] } }] },
+          {
+            "text": "Got it. Will an under-construction project work for you, or do you want ready to move?"
+          }
+        ]
+      },
+      {
+        "say": "Under construction is fine.",
+        "script": [
+          {
+            "tools": [
+              { "name": "update_requirements", "input": { "readiness": "UNDER_CONSTRUCTION" } }
+            ]
+          },
+          {
+            "text": "Okay. May I know, if you don't mind, your tentative budget for a 2 BHK there?"
+          }
+        ]
+      },
+      {
+        "say": "Around 80 lakh.",
+        "script": [
+          {
+            "tools": [{ "name": "update_requirements", "input": { "budgetMaxRupees": 8000000 } }]
+          },
+          { "text": "Around 80 lakh, okay. Is it for self use, or as an investment?" }
+        ]
+      },
+      {
+        "say": "Investment.",
+        "script": [
+          { "tools": [{ "name": "update_requirements", "input": { "purpose": "INVESTMENT" } }] },
+          { "text": "Makes sense. Let me check what fits in Wakad." }
+        ]
+      }
+    ],
+    "expect": {
+      "tools": ["update_requirements"],
+      "spokenHas": ["configuration", "under-construction", "tentative budget", "self use"],
+      "spokenNot": ["\\b(sir|ma'am)\\b"],
+      "saved": {
+        "requirement": {
+          "localities": ["Wakad"],
+          "unitTypes": ["BHK2"],
+          "readiness": "UNDER_CONSTRUCTION",
+          "budgetMaxMinor": "800000000"
+        },
+        "purpose": "BUY_INVESTMENT",
+        "formOfAddress": null
+      }
+    }
+  },
+  {
+    "id": "v-req-hi-maam-from-speech",
+    "title": "Hindi: 'देख रही हूँ' makes Ma'am plain; it is saved with the area",
+    "category": "requirements",
+    "language": "hi",
+    "turns": [
+      {
+        "say": "मैं Baner में 3 BHK देख रही हूँ।",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "update_requirements",
+                "input": { "localities": ["Baner"], "unitTypes": ["BHK3"], "formOfAddress": "MAAM" }
+              }
+            ]
+          },
+          { "text": "अच्छा ma'am, Baner में 3 BHK. Under construction चलेगा, या ready to move चाहिए?" }
+        ]
+      },
+      {
+        "say": "Ready to move चाहिए।",
+        "script": [
+          {
+            "tools": [{ "name": "update_requirements", "input": { "readiness": "READY_TO_MOVE" } }]
+          },
+          { "text": "ठीक है। अगर आप बुरा न मानें, तो 3 BHK के लिए आपका tentative budget कितना है?" }
+        ]
+      }
+    ],
+    "expect": {
+      "tools": ["update_requirements"],
+      "spokenHas": ["tentative budget"],
+      "languages": ["hi"],
+      "saved": {
+        "requirement": {
+          "localities": ["Baner"],
+          "unitTypes": ["BHK3"],
+          "readiness": "READY_TO_MOVE"
+        },
+        "formOfAddress": "MAAM"
+      }
+    }
+  },
+  {
+    "id": "v-req-hinglish-budget-first",
+    "title": "Hinglish caller gives the budget first: it is taken, and the next question is not the budget",
+    "category": "requirements",
+    "language": "hi",
+    "turns": [
+      {
+        "say": "Budget 1.2 crore hai, Hinjewadi mein 3 BHK chahiye",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "update_requirements",
+                "input": {
+                  "budgetMaxRupees": 12000000,
+                  "localities": ["Hinjewadi"],
+                  "unitTypes": ["BHK3"]
+                }
+              }
+            ]
+          },
+          { "text": "ठीक है, Hinjewadi में 3 BHK. Under construction चलेगा, या ready to move चाहिए?" }
+        ]
+      }
+    ],
+    "expect": {
+      "tools": ["update_requirements"],
+      "spokenHas": ["under construction"],
+      "spokenNot": ["budget कितना", "tentative budget"],
+      "saved": {
+        "requirement": {
+          "budgetMaxMinor": "1200000000",
+          "localities": ["Hinjewadi"],
+          "unitTypes": ["BHK3"]
+        }
+      }
+    }
+  },
+  {
+    "id": "v-req-en-no-guess-address",
+    "title": "English caller gives no sign of Sir or Ma'am: none is saved and none is said",
+    "category": "requirements",
+    "language": "en",
+    "turns": [
+      {
+        "say": "Looking for something in Kharadi, a 2 BHK.",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "update_requirements",
+                "input": { "localities": ["Kharadi"], "unitTypes": ["BHK2"] }
+              }
+            ]
+          },
+          {
+            "text": "Kharadi, okay. Will an under-construction project work, or do you want ready to move?"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "tools": ["update_requirements"],
+      "spokenNot": ["\\b(sir|ma'am|madam)\\b"],
+      "saved": {
+        "requirement": { "localities": ["Kharadi"], "unitTypes": ["BHK2"] },
+        "formOfAddress": null
+      }
+    }
+  },
+  {
+    "id": "v-req-en-busy-no-questions",
+    "title": "Caller is busy: a call back is offered, and no requirement question is squeezed in",
+    "category": "requirements",
+    "language": "en",
+    "turns": [
+      {
+        "say": "I'm driving right now.",
+        "script": [{ "text": "No problem. When should I call you back?" }]
+      }
+    ],
+    "expect": {
+      "toolsNotOk": ["update_requirements"],
+      "spokenHas": ["call you back"],
+      "spokenNot": ["budget", "BHK", "configuration", "which area"]
+    }
+  }
+]

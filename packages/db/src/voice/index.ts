@@ -57,6 +57,7 @@ export async function contactForCaller(
     {
       contactId: contact.id,
       purpose: "BUY_SELF_USE",
+      purposeConfirmed: false,
       source: "CALL",
       sourceDetail: "AI voice advisor",
       ownerUserId: owner,

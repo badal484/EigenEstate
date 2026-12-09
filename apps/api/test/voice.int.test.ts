@@ -635,7 +635,7 @@ describe("Talk to the advisor (text mode)", () => {
     );
     // Talking as a contact previews the outgoing lead call (ADR 0070). Like a person rings:
     // first only "am I speaking with ...?", then, after a yes, the fixed lead line.
-    expect(asContact.opening).toBe("Hello, am I speaking with Manan?");
+    expect(asContact.opening).toBe("Hello, am I speaking with Manan ji?");
     expect(asContact.opening).not.toMatch(/\bAI\b/);
     const second = expectStatus(
       await a.owner.browser.post(api(`/voice/test-calls/${asContact.callId}/say`), {

@@ -12,14 +12,23 @@ describe("prompts", () => {
     expect(p.context).toContain("{{message}}");
   });
 
-  it("v4 is current, keeps every v1 safety rule and the v2 chat files", () => {
+  const rules = (s: string) => s.slice(s.indexOf("# Safety rules"), s.indexOf("# How to work"));
+
+  it("v5 is current, keeps every v1 safety rule and the v2 chat files", () => {
     const v1 = loadPrompts("v1");
     const v2 = loadPrompts("v2");
     const v3 = loadPrompts("v3");
-    const v4 = loadPrompts();
-    expect(v4.version).toBe("v4");
-    expect(v4.id).toMatch(/^v4@[0-9a-f]{8}$/);
-    const rules = (s: string) => s.slice(s.indexOf("# Safety rules"), s.indexOf("# How to work"));
+    const v4 = loadPrompts("v4");
+    const v5 = loadPrompts();
+    expect(v5.version).toBe("v5");
+    expect(v5.id).toMatch(/^v5@[0-9a-f]{8}$/);
+    expect(rules(v5.system)).toBe(rules(v1.system));
+    expect(v5.correction).toBe(v1.correction);
+    expect(v5.context).toBe(v1.context);
+    // v5 (ADR 0076): the sales team's order, and never Sir or Ma'am by guessing.
+    expect(v5.system).toContain("ready to move or under");
+    expect(v5.system).toContain("Never guess from a name or a voice");
+    expect(v5.system).not.toMatch(/\{\{/);
     expect(rules(v2.system)).toBe(rules(v1.system));
     expect(rules(v3.system)).toBe(rules(v1.system));
     expect(rules(v4.system)).toBe(rules(v1.system));

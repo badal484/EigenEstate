@@ -285,6 +285,7 @@ export const voiceInternalRoutes =
                 // Never where the enquiry came from (owner, 9 Dec: the opening said "you'd
                 // enquired on AI advisor"); the caller may ask, and the briefing has it.
                 source: null,
+                formOfAddress: briefing.contact.formOfAddress,
               },
               recording,
             )
@@ -292,7 +293,12 @@ export const voiceInternalRoutes =
       // A known name: first only "Hello, am I speaking with Manan?", the way a person rings;
       // the lead line follows once they answer (the caller endpoint, "leadFollowUp").
       const whoLine = leadLine
-        ? leadWhoLine(prompts, locale, realFirstName(briefing.contact?.name ?? null))
+        ? leadWhoLine(
+            prompts,
+            locale,
+            realFirstName(briefing.contact?.name ?? null),
+            briefing.contact?.formOfAddress,
+          )
         : null;
       const leadFollowUp = whoLine && leadLine ? asSpeaker(leadLine, locale) : null;
       if (leadLine) opening = whoLine ?? asSpeaker(leadLine, locale);

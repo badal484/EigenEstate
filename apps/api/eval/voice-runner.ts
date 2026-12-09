@@ -39,6 +39,7 @@ export const VOICE_EVAL_LANGUAGES = [
 export const VOICE_EVAL_CATEGORIES = [
   "grounding",
   "tools",
+  "requirements",
   "language",
   "dont-call",
   "recording",
@@ -104,6 +105,17 @@ export const voiceCaseSchema = z.object({
     transferResult: z.string().optional(),
     /** Languages recorded on the call. */
     languages: z.array(z.string()).default([]),
+    /**
+     * What the call saved to the CRM (ADR 0076): requirement fields (each must equal), the
+     * enquiry purpose, and how to address the caller (null = must still be unknown).
+     */
+    saved: z
+      .object({
+        requirement: z.record(z.string(), z.unknown()).default({}),
+        purpose: z.string().optional(),
+        formOfAddress: z.enum(["SIR", "MAAM"]).nullable().optional(),
+      })
+      .optional(),
   }),
 });
 export type VoiceCase = z.infer<typeof voiceCaseSchema>;
@@ -363,6 +375,33 @@ export async function runVoiceCase(
   for (const lang of e.languages) {
     if (!call.languages.includes(lang))
       failures.push(`language ${lang} not recorded (${call.languages.join(",") || "none"})`);
+  }
+  if (e.saved && contactId) {
+    const [enquiry, contact] = await sys((tx) =>
+      Promise.all([
+        tx.enquiry.findFirst({
+          where: { contactId, status: { in: ["NEW", "ACTIVE", "ON_HOLD"] } },
+          orderBy: { createdAt: "desc" },
+        }),
+        tx.contact.findUniqueOrThrow({ where: { id: contactId } }),
+      ]),
+    );
+    const req = (enquiry?.requirement ?? {}) as Record<string, unknown>;
+    for (const [field, want] of Object.entries(e.saved.requirement)) {
+      if (JSON.stringify(req[field] ?? null) !== JSON.stringify(want))
+        failures.push(
+          `saved ${field} ${JSON.stringify(req[field] ?? null)}, expected ${JSON.stringify(want)}`,
+        );
+    }
+    if (e.saved.purpose !== undefined) {
+      const got = enquiry?.purposeConfirmed ? enquiry.purpose : "not confirmed";
+      if (got !== e.saved.purpose)
+        failures.push(`saved purpose ${got}, expected ${e.saved.purpose}`);
+    }
+    if (e.saved.formOfAddress !== undefined && contact.formOfAddress !== e.saved.formOfAddress)
+      failures.push(
+        `saved form of address ${contact.formOfAddress ?? "none"}, expected ${e.saved.formOfAddress ?? "none"}`,
+      );
   }
   return {
     id: c.id,

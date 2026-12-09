@@ -7,6 +7,8 @@ import { changeRequirement } from "./requirements.ts";
 export interface NewEnquiry {
   contactId: string;
   purpose: EnquiryPurpose;
+  /** False when the purpose is only a default (an automatic lead); see ADR 0076. */
+  purposeConfirmed?: boolean;
   source: LeadSource;
   sourceDetail: string | null;
   ownerUserId: string | null;
@@ -37,6 +39,7 @@ export async function createEnquiry(
       organizationId: orgId,
       contactId: input.contactId,
       purpose: input.purpose,
+      purposeConfirmed: input.purposeConfirmed ?? true,
       source: input.source,
       sourceDetail: input.sourceDetail,
       ownerUserId: input.ownerUserId,
