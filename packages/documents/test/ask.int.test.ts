@@ -82,12 +82,17 @@ const scripted = (answer: string, quote: string): ModelAdapter => ({
   },
 });
 
-const ask = (model: ModelAdapter, question: string) =>
+const ask = (
+  model: ModelAdapter,
+  question: string,
+  history?: Array<{ question: string; answer: string }>,
+) =>
   db.withOrg(orgId, (tx) =>
     askDocuments({ model, embeddings: deps.embeddings }, tx, {
       question,
       language: "en",
       documentId: docId,
+      history,
     }),
   );
 
@@ -112,4 +117,30 @@ it("a figure in the answer that is not in the quotes is held back", async () => 
   const quote = hit.citations[0]!.quote;
   const a = await ask(scripted(`${quote} The penalty is ₹9,99,999.`, quote), "Penalty?");
   expect(a).toMatchObject({ found: false, withheld: "NOT_GROUNDED" });
+});
+
+it("a follow-up is read with the earlier turns, which are never a source of facts", async () => {
+  const first = await ask(deps.model, "When is possession promised?");
+  const quote = first.citations[0]!.quote;
+  const seen: string[] = [];
+  const base = scripted(quote, quote);
+  const watching: ModelAdapter = {
+    name: "watching",
+    async generate(req) {
+      for (const m of req.messages)
+        for (const c of m.content as Array<{ type: string; text?: string }>)
+          if (c.type === "text" && c.text) seen.push(c.text);
+      return base.generate(req);
+    },
+  };
+  const history = [{ question: "When is possession promised?", answer: first.answer! }];
+  const a = await ask(watching, "and what if it is late?", history);
+  expect(a.found).toBe(true);
+  expect(seen.join("\n")).toContain("Earlier in this conversation");
+  expect(seen.join("\n")).toContain("Q: When is possession promised?");
+
+  // A figure only an earlier answer gave (not in the new quotes) is held back.
+  const made = [{ question: "Penalty?", answer: "The penalty is ₹9,99,999." }];
+  const b = await ask(scripted(`${quote} The penalty is ₹9,99,999.`, quote), "Repeat it", made);
+  expect(b).toMatchObject({ found: false, withheld: "NOT_GROUNDED" });
 });

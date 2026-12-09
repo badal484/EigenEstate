@@ -79,6 +79,7 @@ export const ErrorCode = {
   DOCUMENT_NOT_READY: "DOCUMENT_NOT_READY",
   DOCUMENT_BLOCKED: "DOCUMENT_BLOCKED",
   ORIGINAL_NOT_AVAILABLE: "ORIGINAL_NOT_AVAILABLE",
+  DOCUMENT_FILE_MISSING: "DOCUMENT_FILE_MISSING",
   CHECKLIST_ITEM_PRESENT: "CHECKLIST_ITEM_PRESENT",
   NO_CUSTOMER_ON_DEAL: "NO_CUSTOMER_ON_DEAL",
   DOCUMENT_PASSWORD_WRONG: "DOCUMENT_PASSWORD_WRONG",
@@ -179,6 +180,7 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   DOCUMENT_NOT_READY: 409,
   DOCUMENT_BLOCKED: 423,
   ORIGINAL_NOT_AVAILABLE: 409,
+  DOCUMENT_FILE_MISSING: 410,
   CHECKLIST_ITEM_PRESENT: 409,
   NO_CUSTOMER_ON_DEAL: 409,
   DOCUMENT_PASSWORD_WRONG: 400,
@@ -319,6 +321,8 @@ const en: Messages = {
     "This file type is not accepted. Use PDF, JPG, PNG, HEIC, TIFF or DOCX.",
   DOCUMENT_NOT_READY: "This document is not ready yet (it is being checked or read).",
   DOCUMENT_BLOCKED: "This document cannot be opened: the virus check did not pass.",
+  DOCUMENT_FILE_MISSING:
+    "This document's stored file is missing. Delete the document and upload it again.",
   ORIGINAL_NOT_AVAILABLE:
     "The unmasked original is not kept. Only the masked copy can be viewed or downloaded.",
   CHECKLIST_ITEM_PRESENT: "This document is already on the deal; there is nothing to ask for.",
@@ -426,6 +430,7 @@ const hi: Messages = {
     "यह फ़ाइल प्रकार स्वीकार नहीं है। PDF, JPG, PNG, HEIC, TIFF या DOCX का उपयोग करें।",
   DOCUMENT_NOT_READY: "यह दस्तावेज़ अभी तैयार नहीं है (इसकी जाँच या पढ़ाई चल रही है)।",
   DOCUMENT_BLOCKED: "यह दस्तावेज़ नहीं खोला जा सकता: वायरस जाँच पास नहीं हुई।",
+  DOCUMENT_FILE_MISSING: "इस दस्तावेज़ की सहेजी गई फ़ाइल नहीं मिली। दस्तावेज़ हटाकर फिर से अपलोड करें।",
   ORIGINAL_NOT_AVAILABLE:
     "बिना छिपाई गई मूल फ़ाइल रखी नहीं जाती। केवल छिपाई गई प्रति ही देखी या डाउनलोड की जा सकती है।",
   CHECKLIST_ITEM_PRESENT: "यह दस्तावेज़ डील में पहले से है; माँगने की ज़रूरत नहीं।",

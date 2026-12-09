@@ -89,9 +89,15 @@ test("Ask answers from the agreement with the exact quote and page", async ({ pa
   await uploadOnDeal(page, "01-agreement-for-sale-en.pdf");
   const ask = page.getByRole("region", { name: "Ask the documents" });
   await ask.getByLabel("Your question").fill("When is possession promised?");
-  await ask.getByRole("button", { name: "Ask" }).click();
-  await expect(ask.locator("blockquote")).toContainText(/possession/i);
-  await expect(ask.getByRole("link", { name: /page \d+/ })).toBeVisible();
+  await ask.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(ask.locator("blockquote").first()).toContainText(/possession/i);
+  // A quote from this document is shown highlighted on its page.
+  await ask.getByRole("button", { name: /Show on page \d+/ }).first().click();
+  await expect(page.locator("mark")).toContainText(/possession/i);
+  // A follow-up keeps the conversation.
+  await ask.getByLabel("Your question").fill("and what if it is late?");
+  await ask.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(ask.getByTestId("ask-turn")).toHaveCount(2);
 });
 
 test("brokerage waits for a booking; the evidence pack verifies", async ({ page }) => {

@@ -174,6 +174,16 @@ export const askBodySchema = z.object({
   question: z.string().trim().min(3).max(500),
   dealId: z.uuid().optional(),
   documentId: z.uuid().optional(),
+  /** Earlier turns of the conversation (newest last); never a source of facts. */
+  history: z
+    .array(
+      z.object({
+        question: z.string().trim().min(1).max(500),
+        answer: z.string().trim().min(1).max(2_000),
+      }),
+    )
+    .max(6)
+    .optional(),
 });
 export const askResponseSchema = z.object({
   found: z.boolean(),

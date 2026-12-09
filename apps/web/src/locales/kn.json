@@ -3243,7 +3243,8 @@
       "imageNotice": "Black boxes hide Aadhaar numbers and QR codes. The highlighted area is the quote of the selected value.",
       "showText": "Page text",
       "openOriginal": "Open the unmasked original",
-      "originalNotice": "Kept because of your company's reason. Opening it is recorded in the audit log."
+      "originalNotice": "Kept because of your company's reason. Opening it is recorded in the audit log.",
+      "imageMissing": "This page's picture could not be loaded: the document's stored file is missing. The page text is below. To see the picture again, delete the document and upload it again."
     },
     "review": {
       "title": "Values to check",
@@ -3270,7 +3271,50 @@
       "hint": "Answers come only from documents you can see, with the exact quote and page.",
       "submit": "Ask",
       "notFound": "The documents do not say.",
-      "source": "{{file}}, page {{page}}"
+      "source": "{{file}}, page {{page}}",
+      "scope": "Search in",
+      "conversation": "Conversation",
+      "thinking": "Looking in the documents…",
+      "showOnPage": "Show on page {{page}}",
+      "suggestions": "Suggested questions",
+      "newChat": "New conversation",
+      "scopes": {
+        "DOCUMENT": "This document",
+        "DEAL": "All documents of this deal",
+        "ALL": "All my documents"
+      },
+      "suggest": {
+        "GENERAL": {
+          "q1": "What dates does this mention?",
+          "q2": "Which amounts are mentioned?",
+          "q3": "Who are the parties?"
+        },
+        "AGREEMENT_FOR_SALE": {
+          "q1": "When is possession promised?",
+          "q2": "What is the payment plan?",
+          "q3": "What is the penalty for late possession?"
+        },
+        "SALE_DEED": {
+          "q1": "What is the sale price?",
+          "q2": "When was it registered?",
+          "q3": "Who are the buyer and seller?"
+        },
+        "DEMAND_LETTER": {
+          "q1": "How much is due?",
+          "q2": "By when must it be paid?",
+          "q3": "Which stage is this demand for?"
+        },
+        "LOAN_SANCTION_LETTER": {
+          "q1": "What is the sanctioned amount?",
+          "q2": "Until when is the sanction valid?",
+          "q3": "What is the interest rate?"
+        },
+        "RENT_AGREEMENT": {
+          "q1": "What is the monthly rent?",
+          "q2": "How long is the notice period?",
+          "q3": "When does the agreement end?"
+        }
+      }
     },
     "deadlines": {
       "title": "Deadlines",

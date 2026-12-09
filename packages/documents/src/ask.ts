@@ -3,6 +3,8 @@
  * (vectors and full text over MASKED chunks, joined by reciprocal rank). The model must quote;
  * every quote must be found in its passage, and every number, date or amount in the answer must
  * appear in those quotes (grounding check) before the answer is shown. Otherwise: "not found".
+ * It is a conversation: earlier turns help read a follow-up question (and its search), but are
+ * never a source of facts; the grounding check uses only the new quotes and the new question.
  */
 import {
   buildFacts,
@@ -14,7 +16,7 @@ import {
 } from "@eigen/agent";
 import type { TenantTx } from "@eigen/db";
 import { quoteOnPage } from "@eigen/shared";
-import { askModel } from "./model.ts";
+import { askModel, type AskTurn } from "./model.ts";
 
 export interface AskAnswer {
   found: boolean;
@@ -33,9 +35,14 @@ export async function askDocuments(
     language: string;
     dealId?: string | null;
     documentId?: string | null;
+    /** Earlier turns of the conversation (newest last), to read a follow-up question. */
+    history?: AskTurn[];
   },
 ): Promise<AskAnswer> {
-  const hits = await searchDocuments(tx, deps.embeddings, input.question, {
+  const history = (input.history ?? []).slice(-6);
+  // A follow-up ("and the closing date?") is searched together with the last two questions.
+  const searchText = [...history.slice(-2).map((h) => h.question), input.question].join("\n");
+  const hits = await searchDocuments(tx, deps.embeddings, searchText, {
     dealId: input.dealId,
     documentId: input.documentId,
     limit: 8,
@@ -47,7 +54,7 @@ export async function askDocuments(
     page: h.page,
     text: h.content,
   }));
-  const res = await askModel(deps.model, input.question, passages, input.language);
+  const res = await askModel(deps.model, input.question, passages, input.language, history);
   const none = (withheld?: AskAnswer["withheld"]): AskAnswer => ({
     found: false,
     answer: null,

@@ -143,68 +143,195 @@ interface AskAnswer {
   answer: string | null;
   citations: Array<{ documentId: string; fileName: string; page: number; quote: string }>;
 }
+type AskScope = "DOCUMENT" | "DEAL" | "ALL";
+interface AskTurn {
+  question: string;
+  scope: AskScope;
+  answer?: AskAnswer;
+  error?: string;
+}
 
-/** Ask a question; the answer comes only from the documents, with quotes and pages. */
-export function AskPanel({ dealId, documentId }: { dealId?: string; documentId?: string }) {
+/** Document types with their own suggested questions (others use the general ones). */
+const SUGGESTION_TYPES = new Set([
+  "AGREEMENT_FOR_SALE",
+  "SALE_DEED",
+  "DEMAND_LETTER",
+  "LOAN_SANCTION_LETTER",
+  "RENT_AGREEMENT",
+]);
+
+/**
+ * Ask the documents, as a conversation: earlier questions stay on screen and help read a
+ * follow-up ("and the closing date?"). Every answer still comes only from the documents, with
+ * the exact quote and page; a quote on this document can be shown on its page (`onQuote`).
+ */
+export function AskPanel({
+  dealId,
+  documentId,
+  documentDealId,
+  docType,
+  onQuote,
+}: {
+  dealId?: string;
+  documentId?: string;
+  /** On a document page: the deal it belongs to, to offer "all documents of this deal". */
+  documentDealId?: string | null;
+  docType?: string;
+  onQuote?: (c: { documentId: string; page: number; quote: string }) => void;
+}) {
   const { t } = useTranslation();
   const errorText = useErrorText();
   const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState<AskAnswer | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [turns, setTurns] = useState<AskTurn[]>([]);
+  const [scope, setScope] = useState<AskScope>(documentId ? "DOCUMENT" : dealId ? "DEAL" : "ALL");
   const [busy, setBusy] = useState(false);
-  const ask = async () => {
+  const end = useRef<HTMLDivElement>(null);
+  const scopes: AskScope[] = documentId
+    ? ["DOCUMENT", ...(documentDealId ? (["DEAL"] as const) : []), "ALL"]
+    : [];
+  const target = (s: AskScope) =>
+    s === "DOCUMENT"
+      ? { documentId }
+      : s === "DEAL"
+        ? { dealId: dealId ?? documentDealId ?? undefined }
+        : {};
+  const kind = docType && SUGGESTION_TYPES.has(docType) ? docType : "GENERAL";
+  const dt = useDynamicT();
+  const suggestions = [1, 2, 3].map((n) => dt(`documents.ask.suggest.${kind}.q${n}`, ""));
+
+  const ask = async (text: string) => {
+    const q = text.trim();
+    if (q.length < 3 || busy) return;
+    // Earlier answered turns in the same scope (newest last) help read a follow-up.
+    const history = turns
+      .filter((x) => x.scope === scope && x.answer?.found && x.answer.answer)
+      .slice(-6)
+      .map((x) => ({ question: x.question, answer: x.answer!.answer! }));
+    const at = turns.length;
+    setTurns((all) => [...all, { question: q, scope }]);
+    setQuestion("");
     setBusy(true);
-    setError(null);
     try {
-      setAnswer(await api.post<AskAnswer>("/documents/ask", { question, dealId, documentId }));
+      const answer = await api.post<AskAnswer>("/documents/ask", {
+        question: q,
+        ...target(scope),
+        ...(history.length ? { history } : {}),
+      });
+      setTurns((all) => all.map((x, i) => (i === at ? { ...x, answer } : x)));
     } catch (e) {
-      setError(errorText(e));
+      const error = errorText(e);
+      setTurns((all) => all.map((x, i) => (i === at ? { ...x, error } : x)));
     } finally {
       setBusy(false);
+      requestAnimationFrame(() => end.current?.scrollIntoView({ block: "nearest" }));
     }
   };
+
   return (
-    <form
-      className="flex flex-col gap-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void ask();
-      }}
-    >
-      <Input
-        label={t("documents.ask.label")}
-        hint={t("documents.ask.hint")}
-        value={question}
-        maxLength={500}
-        onChange={(e) => setQuestion(e.target.value)}
-      />
-      <div>
-        <Button type="submit" size="sm" loading={busy} disabled={question.trim().length < 3}>
-          {t("documents.ask.submit")}
-        </Button>
-      </div>
-      {error && <Alert tone="error">{error}</Alert>}
-      {answer &&
-        (answer.found ? (
-          <div className="flex flex-col gap-2" aria-live="polite">
-            <p className="font-medium">{answer.answer}</p>
-            <ul className="flex flex-col gap-2">
-              {answer.citations.map((c, i) => (
-                <li key={i} className="rounded-md bg-surface-200 p-2 text-sm ">
-                  <blockquote className="italic">“{c.quote}”</blockquote>
-                  <a
-                    className="text-xs text-brand-marigold underline "
-                    href={`/documents/${c.documentId}?page=${c.page}`}
-                  >
-                    {t("documents.ask.source", { file: c.fileName, page: c.page })}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : (
-          <Alert>{t("documents.ask.notFound")}</Alert>
-        ))}
-    </form>
+    <div className="flex flex-col gap-3">
+      {scopes.length > 1 && (
+        <div className="flex flex-wrap gap-1" role="group" aria-label={t("documents.ask.scope")}>
+          {scopes.map((s) => (
+            <Button
+              key={s}
+              size="sm"
+              variant={s === scope ? "primary" : "ghost"}
+              aria-pressed={s === scope}
+              onClick={() => setScope(s)}
+            >
+              {t(`documents.ask.scopes.${s}`)}
+            </Button>
+          ))}
+        </div>
+      )}
+      {turns.length > 0 && (
+        <div
+          role="log"
+          aria-live="polite"
+          aria-label={t("documents.ask.conversation")}
+          className="flex max-h-[32rem] flex-col gap-3 overflow-auto"
+        >
+          {turns.map((x, i) => (
+            <div key={i} className="flex flex-col gap-2" data-testid="ask-turn">
+              <p className="ml-auto max-w-[85%] rounded-md bg-primary px-3 py-2 text-sm text-on-primary">
+                {x.question}
+              </p>
+              <div className="max-w-[95%] rounded-md bg-surface-200 px-3 py-2 text-sm">
+                {!x.answer && !x.error && (
+                  <p className="text-ink-muted">{t("documents.ask.thinking")}</p>
+                )}
+                {x.error && <Alert tone="error">{x.error}</Alert>}
+                {x.answer &&
+                  (x.answer.found ? (
+                    <div className="flex flex-col gap-2">
+                      <p className="font-medium">{x.answer.answer}</p>
+                      <ul className="flex flex-col gap-2">
+                        {x.answer.citations.map((c, j) => (
+                          <li key={j} className="rounded-md bg-surface-100 p-2">
+                            <blockquote className="italic">“{c.quote}”</blockquote>
+                            {onQuote && c.documentId === documentId ? (
+                              <button
+                                type="button"
+                                className="text-xs text-brand-marigold underline"
+                                onClick={() => onQuote(c)}
+                              >
+                                {t("documents.ask.showOnPage", { page: c.page })}
+                              </button>
+                            ) : (
+                              <a
+                                className="text-xs text-brand-marigold underline "
+                                href={`/documents/${c.documentId}?page=${c.page}`}
+                              >
+                                {t("documents.ask.source", { file: c.fileName, page: c.page })}
+                              </a>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : (
+                    <p>{t("documents.ask.notFound")}</p>
+                  ))}
+              </div>
+            </div>
+          ))}
+          <div ref={end} />
+        </div>
+      )}
+      {turns.length === 0 && (
+        <div className="flex flex-wrap gap-2" aria-label={t("documents.ask.suggestions")}>
+          {suggestions.map((s) => (
+            <Button key={s} size="sm" variant="secondary" onClick={() => void ask(s)}>
+              {s}
+            </Button>
+          ))}
+        </div>
+      )}
+      <form
+        className="flex flex-col gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void ask(question);
+        }}
+      >
+        <Input
+          label={t("documents.ask.label")}
+          hint={t("documents.ask.hint")}
+          value={question}
+          maxLength={500}
+          onChange={(e) => setQuestion(e.target.value)}
+        />
+        <div className="flex gap-2">
+          <Button type="submit" size="sm" loading={busy} disabled={question.trim().length < 3}>
+            {t("documents.ask.submit")}
+          </Button>
+          {turns.length > 0 && (
+            <Button size="sm" variant="ghost" onClick={() => setTurns([])} disabled={busy}>
+              {t("documents.ask.newChat")}
+            </Button>
+          )}
+        </div>
+      </form>
+    </div>
   );
 }

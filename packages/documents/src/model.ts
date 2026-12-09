@@ -21,7 +21,7 @@ import {
  * value must come with an exact quote that is checked in code (no quote, no field).
  */
 
-const PROMPT_DIR = fileURLToPath(new URL("../../../prompts/documents/v1/", import.meta.url));
+const PROMPT_DIR = fileURLToPath(new URL("../../../prompts/documents/v2/", import.meta.url));
 const manifest = JSON.parse(readFileSync(`${PROMPT_DIR}manifest.json`, "utf8")) as {
   version: string;
   files: Record<"classify" | "extract" | "ask", string>;
@@ -299,12 +299,25 @@ export interface AskResult {
   model: string;
 }
 
+/** One earlier question and answer in an Ask conversation. */
+export interface AskTurn {
+  question: string;
+  answer: string;
+}
+
 export async function askModel(
   model: ModelAdapter,
   question: string,
   passages: AskPassage[],
   language: string,
+  history: AskTurn[] = [],
 ): Promise<AskResult> {
+  // Earlier turns help read a follow-up; facts still come only from the passages (quotes).
+  const earlier = history.length
+    ? `Earlier in this conversation (to understand the question only, not a source of facts):\n${history
+        .map((h) => `Q: ${h.question}\nA: ${h.answer}`)
+        .join("\n\n")}\n\n`
+    : "";
   const res = await model.generate({
     system: prompt("ask").replace("{{language}}", language),
     messages: [
@@ -313,7 +326,7 @@ export async function askModel(
         content: [
           {
             type: "text",
-            text: `Passages:\n${passages.map((p) => `[${p.n}] (page ${p.page})\n${p.text}`).join("\n\n")}\n\nQuestion: ${question}`,
+            text: `${earlier}Passages:\n${passages.map((p) => `[${p.n}] (page ${p.page})\n${p.text}`).join("\n\n")}\n\nQuestion: ${question}`,
           },
         ],
       },

@@ -1,0 +1,9 @@
+{
+  "version": "documents-v2",
+  "description": "Document intelligence (Prompt 8): classify a document, extract fields with exact quotes, answer questions from quoted passages. The model only ever sees masked text; every value needs an exact quote checked in code. v2: Ask is a conversation (earlier questions help understand follow-ups, but are never a source of facts).",
+  "files": {
+    "classify": "classify.md",
+    "extract": "extract.md",
+    "ask": "ask.md"
+  }
+}

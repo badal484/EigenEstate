@@ -5,7 +5,8 @@
  * pack verifies. Documents are processed with the same fake reader and model as in development.
  */
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { encryptionFromEnv } from "@eigen/db";
 import { type DocumentDeps, documentDepsFromEnv, processDocument } from "@eigen/documents";
@@ -294,6 +295,21 @@ describe("masked page images and originals", () => {
     expect(
       (await co.agent1.browser.get(api(`/documents/${scanId}/pages/9/image`))).statusCode,
     ).toBe(404);
+  });
+
+  it("a page image whose stored file is gone says so (410), not a server error", async () => {
+    const id = (
+      await uploadAndProcess(co.agent1.browser, co.orgId, "15-encumbrance-certificate-en.pdf", {
+        dealId,
+      })
+    ).id;
+    rmSync(join(tmpdir(), "eigen-api-test-documents", "orgs", co.orgId, "documents", id, "pages"), {
+      recursive: true,
+      force: true,
+    });
+    const res = await co.agent1.browser.get(api(`/documents/${id}/pages/1/image`));
+    expect(res.statusCode).toBe(410);
+    expect(errorCode(res)).toBe("DOCUMENT_FILE_MISSING");
   });
 
   it("an identity document's page image needs documents.view_identity", async () => {

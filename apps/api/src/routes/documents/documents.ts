@@ -448,7 +448,7 @@ export const documentRoutes =
         // Only the generated masked copy is ever downloaded, never the original file.
         if (!d.maskedKey || d.maskedKey === d.originalKey)
           throw new AppError(ErrorCode.DOCUMENT_NOT_READY);
-        const bytes = await readStoredFile(deps, m.orgId, d.maskedKey);
+        const bytes = await readOrMissing(deps, m.orgId, d.maskedKey);
         const name = d.fileName.replace(/\.[a-z0-9]+$/i, "") + ".pdf";
         return reply
           .header("content-type", "application/pdf")
@@ -485,7 +485,7 @@ export const documentRoutes =
             }),
           );
         });
-        const bytes = await readStoredFile(deps, m.orgId, page.imageKey!);
+        const bytes = await readOrMissing(deps, m.orgId, page.imageKey!);
         return reply
           .header("content-type", "image/png")
           .header("x-content-type-options", "nosniff")
@@ -531,7 +531,7 @@ export const documentRoutes =
           });
           return doc;
         });
-        const bytes = await readStoredFile(deps, m.orgId, d.originalKey!);
+        const bytes = await readOrMissing(deps, m.orgId, d.originalKey!);
         return reply
           .header("content-type", d.contentType)
           .header(
@@ -588,6 +588,7 @@ export const documentRoutes =
             language: m.auth.user.locale ?? "en",
             dealId: req.body.dealId,
             documentId: req.body.documentId,
+            history: req.body.history,
           }),
         );
         // Identity documents are searchable only by people allowed to see them.
@@ -841,4 +842,20 @@ async function settingsView(tx: Tx, orgId: string) {
     mutedKinds: s.mutedKinds,
     requireRegisteredAgreement: s.requireRegisteredAgreement,
   };
+}
+
+/**
+ * Reads a stored document file; a file that is no longer in storage (deleted outside the app)
+ * is a clear "missing, upload again" error instead of a server error.
+ */
+async function readOrMissing(...args: Parameters<typeof readStoredFile>): Promise<Buffer> {
+  try {
+    return await readStoredFile(...args);
+  } catch (err) {
+    const e = err as { code?: string; name?: string; Code?: string };
+    if (e.code === "ENOENT" || e.name === "NoSuchKey" || e.Code === "NoSuchKey") {
+      throw new AppError(ErrorCode.DOCUMENT_FILE_MISSING);
+    }
+    throw err;
+  }
 }

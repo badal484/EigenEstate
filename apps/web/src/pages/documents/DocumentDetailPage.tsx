@@ -57,12 +57,26 @@ function PageImage({ docId, page, quote }: { docId: string; page: DocPage; quote
         return b.box && text.length >= 3 && (text.includes(q) || q.includes(text));
       })
     : [];
+  // A picture that cannot be loaded (its stored file is gone) says so, instead of a broken image.
+  const [failed, setFailed] = useState<number | null>(null);
+  if (failed === page.pageNumber) {
+    return (
+      <p
+        role="alert"
+        className="rounded-md bg-surface-200 p-3 text-sm"
+        data-testid="page-image-missing"
+      >
+        {t("documents.detail.imageMissing")}
+      </p>
+    );
+  }
   return (
     <div className="relative w-full overflow-hidden rounded-md border border-border ">
       <img
         src={`${API_PREFIX}/documents/${docId}/pages/${page.pageNumber}/image`}
         alt={t("documents.detail.pageImage", { page: page.pageNumber })}
         className="block w-full"
+        onError={() => setFailed(page.pageNumber)}
       />
       {hits.map((b, i) => (
         <span
@@ -384,6 +398,8 @@ export function DocumentDetailPage() {
   });
   const [selected, setSelected] = useState<string | null>(null);
   const [page, setPage] = useState<number>(Number(params.get("page")) || 1);
+  // A quote from an Ask answer, shown highlighted on its page.
+  const [askQuote, setAskQuote] = useState<{ page: number; quote: string } | null>(null);
   const [linkError, setLinkError] = useState<string | null>(null);
   const fields = doc.data?.fields ?? [];
   // Conflicts first, then the least certain, then the rest.
@@ -393,7 +409,8 @@ export function DocumentDetailPage() {
       Number(b.flags.includes("CONFLICT")) - Number(a.flags.includes("CONFLICT")) ||
       a.confidence - b.confidence,
   );
-  const current = fields.find((f) => f.id === selected);
+  const current: { page: number; quote: string } | undefined =
+    fields.find((f) => f.id === selected) ?? askQuote ?? undefined;
 
   // Keyboard: J and K move between values, A accepts the selected one.
   useEffect(() => {
@@ -569,7 +586,16 @@ export function DocumentDetailPage() {
           </Card>
           {d.status === "READY" && (
             <Card title={t("documents.ask.title")}>
-              <AskPanel documentId={d.id} />
+              <AskPanel
+                documentId={d.id}
+                documentDealId={d.dealId}
+                docType={d.type}
+                onQuote={(c) => {
+                  setSelected(null);
+                  setAskQuote({ page: c.page, quote: c.quote });
+                  setPage(c.page);
+                }}
+              />
             </Card>
           )}
           <Card title={t("documents.detail.history")}>
