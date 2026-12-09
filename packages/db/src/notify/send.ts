@@ -379,6 +379,11 @@ export async function sendNotification(
       no("NO_CONNECTION");
       continue;
     }
+    // Eigen Estate's shared email sender (ADR 0074) carries service emails only.
+    if (connection.provider === "EIGEN" && request.purpose === "MARKETING") {
+      no("SHARED_SENDER_SERVICE_ONLY");
+      continue;
+    }
 
     // Content for this channel (template version in a language, or free text).
     const conversation = await tx.conversation.findUnique({

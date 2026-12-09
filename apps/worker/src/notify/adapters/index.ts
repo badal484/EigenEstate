@@ -1,6 +1,7 @@
 import type { ChannelConnection } from "@prisma/client";
 import type { Db } from "@eigen/db";
-import { createSesAdapter, createSmtpAdapter } from "./email.ts";
+import { createSesAdapter, createSharedEmailAdapter, createSmtpAdapter } from "./email.ts";
+import type { EmailSender } from "./platform-email.ts";
 import { createFakeAdapter } from "./fake.ts";
 import { createPlivoAdapter } from "./plivo.ts";
 import { type ChannelAdapter, ProviderError, type WhatsappAdmin } from "./types.ts";
@@ -15,6 +16,8 @@ export interface AdapterConfig {
   fileDir: string;
   graphUrl: string;
   plivoUrl: string;
+  /** Eigen Estate's shared email sender (ADR 0074); absent = not set up. */
+  sharedEmail?: { sender: EmailSender; fromAddress: string };
 }
 
 /** Voice calls arrive with the AI voice agent (Prompt 6). */
@@ -51,6 +54,8 @@ export function createAdapterFactory(config: AdapterConfig): AdapterFactory {
         return createSmtpAdapter(settings, secrets);
       case "SES":
         return createSesAdapter();
+      case "EIGEN":
+        return createSharedEmailAdapter(settings, config.sharedEmail);
       case "META":
         return createWhatsappCloudAdapter({ graphUrl: config.graphUrl, settings, secrets });
       case "PLIVO":

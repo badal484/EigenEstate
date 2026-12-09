@@ -3,6 +3,7 @@ import {
   companyNow,
   emitEvent,
   hubSettings,
+  ensureSharedEmailConnection,
   installStarterTemplates,
   notifyUser,
   sendNotification,
@@ -118,6 +119,15 @@ const installTemplatesHandler: EventHandler<"organization.created"> = {
   eventType: "organization.created",
   async handle({ tx, payload }) {
     await installStarterTemplates(tx, payload.organizationId);
+  },
+};
+
+/** New company: Eigen Estate's shared email sender until it connects its own (ADR 0074). */
+const sharedEmailHandler: EventHandler<"organization.created"> = {
+  name: "notify.shared-email",
+  eventType: "organization.created",
+  async handle({ tx, payload }) {
+    await ensureSharedEmailConnection(tx, payload.organizationId);
   },
 };
 
@@ -444,6 +454,7 @@ export function createNotifyHandlers(deps: NotifyHandlerDeps): Array<EventHandle
     deliverHandler(deps),
     webhookHandler(deps),
     installTemplatesHandler,
+    sharedEmailHandler,
     templateSubmitHandler(deps),
     siteVisitCustomerHandler(deps, "site_visit.scheduled"),
     siteVisitCustomerHandler(deps, "site_visit.rescheduled"),

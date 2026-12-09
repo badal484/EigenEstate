@@ -15,6 +15,11 @@ export interface EmailMessage {
   template: string;
   /** Extra headers (List-Unsubscribe for marketing). */
   headers?: Record<string, string>;
+  /** Shared sender only (ADR 0074): the company's name and reply address instead of ours. */
+  from?: string;
+  replyTo?: string;
+  /** false: no Eigen Estate logo (a company's email to its customer). Default true. */
+  logo?: boolean;
 }
 
 /**
@@ -73,9 +78,11 @@ export function createSmtpSender(
   const hasLogo = existsSync(logoPath);
   return {
     async send(message) {
-      const html = hasLogo ? withPlatformLogo(message.html) : message.html;
+      const html =
+        hasLogo && message.logo !== false ? withPlatformLogo(message.html) : message.html;
       await transport.sendMail({
-        from: env.MAIL_FROM,
+        from: message.from ?? env.MAIL_FROM,
+        replyTo: message.replyTo,
         to: message.to,
         subject: message.subject,
         html,
@@ -111,4 +118,14 @@ export function createEmailSender(env: WorkerEnv): EmailSender {
   return env.EMAIL_TRANSPORT === "file"
     ? createFileSender(env.EMAIL_FILE_DIR)
     : createSmtpSender(env);
+}
+
+/** The shared sender's address (ADR 0074): SHARED_EMAIL_FROM, else the address in MAIL_FROM. */
+export function sharedEmailAddress(
+  env: Pick<WorkerEnv, "SHARED_EMAIL_FROM" | "MAIL_FROM">,
+): string {
+  const explicit = env.SHARED_EMAIL_FROM?.trim();
+  if (explicit) return explicit;
+  const match = /<([^>]+)>/.exec(env.MAIL_FROM);
+  return (match?.[1] ?? env.MAIL_FROM).trim();
 }

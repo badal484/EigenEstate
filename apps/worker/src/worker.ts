@@ -2,7 +2,7 @@ import PgBoss from "pg-boss";
 import type { Db } from "@eigen/db";
 import type { WorkerEnv } from "@eigen/shared";
 import type { Logger } from "@eigen/shared/node";
-import { createEmailSender } from "./email/sender.ts";
+import { createEmailSender, sharedEmailAddress } from "./email/sender.ts";
 import { ensureJobSchema } from "./job-schema.ts";
 import { createHandlerRegistry, type HandlerRegistry } from "./handlers/index.ts";
 import { processOutboxEvent } from "./outbox/process-event.ts";
@@ -28,6 +28,7 @@ import { type AdvisorWorkerDeps, runAdvisorTick } from "./advisor.ts";
 import { runVoiceTick, type VoiceWorkerDeps } from "./voice.ts";
 import {
   type CampaignWorkerDeps,
+  installMissingSharedEmail,
   installMissingStarters,
   newCampaignTickState,
   runCampaignTick,
@@ -200,6 +201,10 @@ export async function startWorker(deps: {
   // New starter journeys reach existing companies (OFF until a person turns them on).
   void installMissingStarters(db, logger).catch((err) =>
     logger.error({ err }, "starter install failed"),
+  );
+  // Companies without their own email get the shared sender (ADR 0074).
+  void installMissingSharedEmail(db, logger).catch((err) =>
+    logger.error({ err }, "shared email install failed"),
   );
 
   await boss.createQueue(OUTBOX_QUEUE);
@@ -401,6 +406,7 @@ export async function startWorker(deps: {
 /** Everything the notification hub needs in the worker (adapters, encryption, senders). */
 export function createNotifyDeps(env: WorkerEnv, db: Db, logger: Logger): NotifyHandlerDeps {
   const encryption = encryptionFromEnv(env);
+  const platformEmail = createEmailSender(env);
   return {
     db,
     logger: logger.child({ module: "notify" }),
@@ -409,9 +415,10 @@ export function createNotifyDeps(env: WorkerEnv, db: Db, logger: Logger): Notify
       fileDir: env.MESSAGE_FILE_DIR,
       graphUrl: env.WHATSAPP_GRAPH_URL,
       plivoUrl: env.PLIVO_API_URL,
+      sharedEmail: { sender: platformEmail, fromAddress: sharedEmailAddress(env) },
     }),
     encryption,
-    platform: createEmailSender(env),
+    platform: platformEmail,
     appBaseUrl: env.APP_BASE_URL,
     apiPublicUrl: env.API_PUBLIC_URL,
     unsubscribeKey: unsubscribeSigningKey(env.MASTER_ENCRYPTION_KEY),

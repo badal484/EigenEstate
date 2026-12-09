@@ -1679,6 +1679,8 @@ enum ConnectionProvider {
   SES
   META
   PLIVO
+  /// Eigen Estate's shared email sender (service emails only, ADR 0074).
+  EIGEN
 }
 
 enum ConnectionStatus {

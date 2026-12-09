@@ -23,7 +23,12 @@ import {
   type TenantTx,
   versionVariables,
 } from "@eigen/db";
-import { isSupportedLocale, positionalValues, type TemplateValues } from "@eigen/shared";
+import {
+  isSupportedLocale,
+  positionalValues,
+  sharedEmailDailyLimit,
+  type TemplateValues,
+} from "@eigen/shared";
 import { signToken, type UnsubscribeToken } from "@eigen/shared/node";
 import type { Logger } from "@eigen/shared/node";
 import type { EmailSender } from "../email/sender.ts";
@@ -87,6 +92,15 @@ async function decryptSecrets(
       out[name] = await deps.encryption.decrypt(tx, connection.organizationId, value);
   }
   return out;
+}
+
+const IST_OFFSET_MS = 330 * 60_000;
+const DAY_MS = 86_400_000;
+
+/** Start of the India calendar day containing `at`, and 10:00 India time the next day. */
+export function indiaDay(at: Date): { start: Date; next: Date } {
+  const startMs = Math.floor((at.getTime() + IST_OFFSET_MS) / DAY_MS) * DAY_MS - IST_OFFSET_MS;
+  return { start: new Date(startMs), next: new Date(startMs + DAY_MS + 10 * 3_600_000) };
 }
 
 const DEFAULT_PER_SECOND: Record<string, number> = { WHATSAPP: 80, SMS: 10, EMAIL: 10 };
@@ -271,6 +285,19 @@ async function prepare(deps: NotifyDeps, tx: TenantTx, messageId: string): Promi
     sealed = await openSealed(deps, tx, message);
   }
   const settings = (connection.settings ?? {}) as Record<string, unknown>;
+  // Shared email sender (ADR 0074): at most the company's daily allowance per India day; the
+  // rest waits for the next day (quiet hours are checked again then).
+  if (connection.provider === "EIGEN") {
+    const { start, next } = indiaDay(now);
+    const sentToday = await tx.message.count({
+      where: { connectionId: connection.id, sentAt: { gte: start } },
+    });
+    if (sentToday >= sharedEmailDailyLimit(settings)) {
+      await reschedule(tx, message, next, "SHARED_DAILY_LIMIT");
+      await tx.message.update({ where: { id: message.id }, data: { attempts: { decrement: 1 } } });
+      return { kind: "done", outcome: "rescheduled" };
+    }
+  }
   const perSecond =
     Number(settings.messagesPerSecond) || DEFAULT_PER_SECOND[connection.channel] || 10;
   if (!deps.limiter.take(connection.id, perSecond)) {

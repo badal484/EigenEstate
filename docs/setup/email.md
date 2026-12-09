@@ -5,8 +5,11 @@ website domain). Email from your own domain, for example `sales@asharealty.in`, 
 trustworthy and reaches the inbox instead of spam, but only when your domain says that Eigen
 Estate may send for it.
 
-Until you connect your own email, customer emails are not sent (they show "Channel not
-connected"). Account emails (sign-in links, invitations) always come from Eigen Estate itself.
+Until you connect your own email, your service emails to customers (reminders, booking and
+payment updates) go out through Eigen Estate's shared sender as "Your company via Eigen
+Estate", with replies going to your reply-to address (at most 50 a day; marketing needs your own
+email). Connecting your own email replaces it. Account emails (sign-in links, invitations) always
+come from Eigen Estate itself.
 
 ## Eigen Estate's own emails (sign-in links, invitations, team alerts)
 

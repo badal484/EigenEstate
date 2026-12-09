@@ -1626,6 +1626,7 @@
         "DND_CHECK_NEEDED": "Do-not-disturb check needed",
         "DND_REGISTERED": "On the do-not-disturb registry",
         "NO_CONNECTION": "Channel not connected",
+        "SHARED_SENDER_SERVICE_ONLY": "Shared sender sends service emails only; connect your own email for marketing",
         "WINDOW_CLOSED": "WhatsApp 24-hour window closed and no approved template",
         "NO_DLT_TEMPLATE": "No DLT-registered SMS template",
         "RENDER_FAILED": "Template text could not be filled in",
@@ -1689,7 +1690,8 @@
         "SMTP": "SMTP (your email server)",
         "SES": "Amazon SES",
         "META": "Meta WhatsApp Cloud API",
-        "PLIVO": "Plivo"
+        "PLIVO": "Plivo",
+        "EIGEN": "Eigen Estate shared sender"
       },
       "templateStatus": {
         "DRAFT": "Draft",
@@ -2048,6 +2050,8 @@
       "circuitOpen": "Paused after repeated failures; we try again after {{until}}.",
       "lastError": "Last error: {{error}} ({{at}})",
       "fakeNote": "Simulated: nothing really leaves (local testing only).",
+      "sharedNote": "Sent through Eigen Estate as \"your company via Eigen Estate\"; replies go to your reply-to address. Service emails only (reminders, updates); marketing needs your own email. Connect your own email to send from your domain.",
+      "connectOwnEmail": "Connect your own email",
       "change": "Change",
       "pause": "Pause",
       "resume": "Resume",
@@ -2078,7 +2082,8 @@
       "replyTo": "Reply-to address",
       "region": "AWS region",
       "accessKeyId": "Access key id",
-      "secretAccessKey": "Secret access key"
+      "secretAccessKey": "Secret access key",
+      "dailyLimit": "Emails per day (shared sender)"
     },
     "domain": {
       "title": "Check your email domain",

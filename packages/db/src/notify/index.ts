@@ -5,5 +5,6 @@ export * from "./inbound.ts";
 export * from "./retention.ts";
 export * from "./send.ts";
 export * from "./settings.ts";
+export * from "./shared-email.ts";
 export * from "./status.ts";
 export * from "./templates.ts";

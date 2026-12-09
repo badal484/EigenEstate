@@ -84,7 +84,20 @@ export const channelRoutes =
           const existing = await tx.channelConnection.findFirst({
             where: { channel: b.channel, status: { not: "DISCONNECTED" } },
           });
-          if (existing) throw new AppError(ErrorCode.CONNECTION_EXISTS);
+          // Connecting the company's own email replaces Eigen Estate's shared sender (ADR 0074).
+          if (existing?.provider === "EIGEN" && b.provider !== "EIGEN") {
+            await tx.channelConnection.update({
+              where: { id: existing.id },
+              data: { status: "DISCONNECTED" },
+            });
+            await emitEvent(tx, {
+              type: "connection.disconnected",
+              organizationId: m.orgId,
+              payload: { connectionId: existing.id },
+              actor: actorOf(m.auth),
+              entity: { type: "channel_connection", id: existing.id },
+            });
+          } else if (existing) throw new AppError(ErrorCode.CONNECTION_EXISTS);
           const encryptedSecrets: Record<string, string> = {};
           const secretHints: Record<string, string> = {};
           for (const [name, value] of Object.entries(split.secrets)) {

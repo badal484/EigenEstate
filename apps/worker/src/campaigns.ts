@@ -8,6 +8,7 @@ import {
   enterBuyerDeadlineReminders,
   enterPaymentReminders,
   type HubOptions,
+  ensureSharedEmailConnection,
   installStarterJourneys,
   journeyCallEnded,
   journeysOn,
@@ -318,5 +319,27 @@ export async function installMissingStarters(db: Db, logger: Logger): Promise<nu
     }
   }
   if (installed) logger.info({ installed }, "missing starter journeys installed");
+  return installed;
+}
+
+/**
+ * Existing companies without any email connection get Eigen Estate's shared sender (ADR 0074).
+ * Runs at worker start; idempotent, and never re-adds one a company disconnected.
+ */
+export async function installMissingSharedEmail(db: Db, logger: Logger): Promise<number> {
+  const orgs = await db.prisma.$queryRaw<Array<{ organization_id: string }>>`
+    SELECT organization_id FROM support_active_organizations(100000)`;
+  let installed = 0;
+  for (const o of orgs) {
+    try {
+      const created = await db.withOrg(o.organization_id, (tx) =>
+        ensureSharedEmailConnection(tx, o.organization_id),
+      );
+      if (created) installed += 1;
+    } catch (err) {
+      logger.error({ err, organizationId: o.organization_id }, "shared email install failed");
+    }
+  }
+  if (installed) logger.info({ installed }, "shared email sender added");
   return installed;
 }

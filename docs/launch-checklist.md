@@ -63,6 +63,12 @@ repository. `.env.example` lists every setting with a safe placeholder.
 - [x] **Eigen Estate's own emails go out through Resend** (free plan: about 3,000 a month, 100 a
       day) from no-reply@eigenestate.com; eigenestate.com is verified there. Revoke the old Gmail
       app password. → [Email setup](setup/email.md)
+- [ ] **Give the shared sender its own subdomain**: in Resend add `mail.eigenestate.com`, put
+      its 3 DNS records at GoDaddy, then set `SHARED_EMAIL_FROM=notifications@mail.eigenestate.com`
+      in `.env`. Companies without their own email send reminders from it; a subdomain keeps
+      their spam complaints away from eigenestate.com. → [ADR 0074](adr/0074-shared-email-sender.md)
+- [ ] **Watch bounces and complaints in Resend** (Metrics) once companies use the shared sender;
+      pause a company's shared sender on the Channels page if it gets complaints.
 - [ ] **Upgrade Resend to Pro** (about $20 a month) before you pass about 100 emails a day, and
       put the production API key only on the server. → [Resend pricing](https://resend.com/pricing)
 - [ ] Replace every `local-dev-only-...` secret with a long random value on the server:

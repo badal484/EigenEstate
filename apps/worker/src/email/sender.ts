@@ -6,6 +6,7 @@ export {
   createEmailSender,
   createFileSender,
   createSmtpSender,
+  sharedEmailAddress,
   type EmailMessage,
   type EmailSender,
 } from "../notify/adapters/platform-email.ts";

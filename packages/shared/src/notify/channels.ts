@@ -33,11 +33,11 @@ export const MESSAGE_STATUSES = [
 ] as const;
 export type MessageStatus = (typeof MESSAGE_STATUSES)[number];
 
-export const CONNECTION_PROVIDERS = ["FAKE", "SMTP", "SES", "META", "PLIVO"] as const;
+export const CONNECTION_PROVIDERS = ["FAKE", "SMTP", "SES", "META", "PLIVO", "EIGEN"] as const;
 export type ConnectionProvider = (typeof CONNECTION_PROVIDERS)[number];
 /** Which providers can serve which channel. */
 export const PROVIDERS_BY_CHANNEL: Record<ConnectableChannel, readonly ConnectionProvider[]> = {
-  EMAIL: ["FAKE", "SMTP", "SES"],
+  EMAIL: ["FAKE", "SMTP", "SES", "EIGEN"],
   WHATSAPP: ["FAKE", "META"],
   SMS: ["FAKE", "PLIVO"],
 };

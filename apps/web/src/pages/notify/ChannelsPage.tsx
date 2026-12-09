@@ -92,11 +92,22 @@ function FieldInput({
 const clean = (values: Values) =>
   Object.fromEntries(Object.entries(values).filter(([, v]) => v !== "" && v !== undefined));
 
-function ConnectForm({ channel, onDone }: { channel: Channel; onDone: () => void }) {
+function ConnectForm({
+  channel,
+  onDone,
+  replacingShared = false,
+}: {
+  channel: Channel;
+  onDone: () => void;
+  /** Replacing Eigen Estate's shared email sender with the company's own email. */
+  replacingShared?: boolean;
+}) {
   const { t } = useTranslation();
   const enumT = useEnumT();
-  const providers = PROVIDERS_BY_CHANNEL[channel];
-  const [provider, setProvider] = useState(providers.find((p) => p !== "FAKE") ?? providers[0]!);
+  const providers = PROVIDERS_BY_CHANNEL[channel].filter((p) => !replacingShared || p !== "EIGEN");
+  const [provider, setProvider] = useState(
+    providers.find((p) => p !== "FAKE" && p !== "EIGEN") ?? providers[0]!,
+  );
   const [name, setName] = useState(enumT("channel", channel));
   const [values, setValues] = useState<Values>({});
   const fields = CONNECTION_FIELDS[channel][provider] ?? [];
@@ -234,7 +245,13 @@ function ConnectionCard({
             </div>
           </>
         )}
-        {mode === "connect" && <ConnectForm channel={channel} onDone={refresh} />}
+        {mode === "connect" && (
+          <ConnectForm
+            channel={channel}
+            onDone={refresh}
+            replacingShared={connection?.provider === "EIGEN"}
+          />
+        )}
         {connection && mode === "edit" && <EditForm connection={connection} onDone={refresh} />}
         {connection && mode === "view" && (
           <>
@@ -277,6 +294,18 @@ function ConnectionCard({
             )}
             {connection.provider === "FAKE" && (
               <Badge tone="amber">{t("notify.channels.fakeNote")}</Badge>
+            )}
+            {connection.provider === "EIGEN" && (
+              <>
+                <p className="text-sm text-ink-muted" data-testid="shared-email-note">
+                  {t("notify.channels.sharedNote")}
+                </p>
+                <div>
+                  <Button size="sm" onClick={() => setMode("connect")}>
+                    {t("notify.channels.connectOwnEmail")}
+                  </Button>
+                </div>
+              </>
             )}
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="secondary" onClick={() => setMode("edit")}>

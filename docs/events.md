@@ -38,7 +38,7 @@ event below is in the company's audit log even when no worker handler listens to
 
 | Event                         | Payload                                             | Worker handlers                                                                                  |
 | ----------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `organization.created`        | `organizationId`, `name`, `slug`, `createdByUserId` | `audit.organization-created`; `notify.install-templates`: installs the starter message templates |
+| `organization.created`        | `organizationId`, `name`, `slug`, `createdByUserId` | `audit.organization-created`; `notify.install-templates`: installs the starter message templates; `notify.shared-email`: adds Eigen Estate's shared email sender (ADR 0074) |
 | `organization.updated`        | `organizationId`, `changedFields`                   | no listener yet                                                                                  |
 | `organization.suspended`      | `organizationId`, `reason`                          | no listener yet                                                                                  |
 | `organization.reactivated`    | `organizationId`                                    | no listener yet                                                                                  |

@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { installStarterTemplates, notifyUser, recordInbound } from "@eigen/db";
+import {
+  ensureSharedEmailConnection,
+  installStarterTemplates,
+  notifyUser,
+  recordInbound,
+} from "@eigen/db";
 import {
   connectionWebhookKey,
   EIGEN_SIGNATURE_HEADER,
@@ -119,6 +124,36 @@ describe("channels and secrets", () => {
       `%${secret}%`,
     );
     expect(audit[0]!.n).toBe(0);
+  });
+
+  it("connecting the company's own email replaces Eigen Estate's shared sender (ADR 0074)", async () => {
+    const c = await crmCompany(t);
+    const shared = await t.db.withOrg(c.orgId, (tx) => ensureSharedEmailConnection(tx, c.orgId));
+    expect(shared?.provider).toBe("EIGEN");
+    const res = await c.owner.browser.post(api("/channels"), {
+      channel: "EMAIL",
+      provider: "SMTP",
+      name: "Office mail",
+      values: {
+        host: "smtp.example.com",
+        port: 587,
+        fromEmail: "sales@example.com",
+        fromName: "Sales",
+      },
+    });
+    expect(expectStatus(res, 200)).toMatchObject({ provider: "SMTP", status: "ACTIVE" });
+    const old = await t.db.withOrg(c.orgId, (tx) =>
+      tx.channelConnection.findUniqueOrThrow({ where: { id: shared!.id } }),
+    );
+    expect(old.status).toBe("DISCONNECTED");
+    // Any other existing connection still has to be disconnected first.
+    const again = await c.owner.browser.post(api("/channels"), {
+      channel: "EMAIL",
+      provider: "SMTP",
+      name: "Second",
+      values: { host: "smtp.example.com", port: 587, fromEmail: "x@example.com", fromName: "X" },
+    });
+    expect(again.statusCode).toBe(409);
   });
 
   it("only people who manage channels can see them", async () => {

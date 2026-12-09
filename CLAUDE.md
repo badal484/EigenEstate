@@ -172,6 +172,8 @@ docs/            architecture.md, permissions.md, events.md (every outbox event)
 - Provider secrets are encrypted with `EncryptionService` and returned only as last-4 hints.
 - New providers get a FAKE twin; new webhooks are stored in `webhook_events` and processed by
   the worker, never in the request.
+- Companies without their own email get the `EIGEN` shared sender (ADR 0074): service emails
+  only, "<Company> via Eigen Estate", Reply-To the company, a daily allowance per company.
 
 ## AI advisor rule (Prompt 5)
 

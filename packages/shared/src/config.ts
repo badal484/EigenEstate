@@ -79,6 +79,11 @@ const email = {
   /** Password for SMTP_USER (for Gmail an "app password"). Never commit it. */
   SMTP_PASS: z.string().optional(),
   MAIL_FROM: z.string().default("Eigen Estate (local) <no-reply@eigen.local>"),
+  /**
+   * Address of the shared sender for companies without their own email (ADR 0074), e.g.
+   * notifications@mail.eigenestate.com. Empty = the address in MAIL_FROM.
+   */
+  SHARED_EMAIL_FROM: z.string().optional(),
 };
 
 /**

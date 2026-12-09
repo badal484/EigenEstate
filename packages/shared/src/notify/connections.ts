@@ -68,6 +68,12 @@ export const CONNECTION_FIELDS: Record<
       f("accessKeyId", { secret: true }),
       f("secretAccessKey", { secret: true }),
     ],
+    // Eigen Estate's shared sender (ADR 0074): no keys; the company's name and reply address.
+    EIGEN: [
+      f("fromName"),
+      f("replyTo", { kind: "email" }),
+      f("dailyLimit", { kind: "number", required: false }),
+    ],
     FAKE: [
       f("fromEmail", { kind: "email" }),
       f("fromName"),
@@ -75,6 +81,21 @@ export const CONNECTION_FIELDS: Record<
     ],
   },
 };
+
+/**
+ * Shared email sender (ADR 0074): emails per company per India day unless the connection sets
+ * its own `dailyLimit` (never above the maximum), so one company cannot use up the shared
+ * sending allowance.
+ */
+export const SHARED_EMAIL_DAILY_LIMIT = 50;
+export const SHARED_EMAIL_DAILY_LIMIT_MAX = 500;
+
+/** The emails per India day a shared-sender connection may send. */
+export function sharedEmailDailyLimit(settings: Record<string, unknown>): number {
+  const n = Number(settings.dailyLimit);
+  if (!Number.isFinite(n) || n <= 0) return SHARED_EMAIL_DAILY_LIMIT;
+  return Math.min(Math.floor(n), SHARED_EMAIL_DAILY_LIMIT_MAX);
+}
 
 export const SIMULATED_FAILURES = ["none", "retryable", "permanent"] as const;
 export type SimulatedFailure = (typeof SIMULATED_FAILURES)[number];
