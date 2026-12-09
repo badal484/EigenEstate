@@ -3,6 +3,7 @@ import {
   estimateCostPaise,
   type EmbeddingAdapter,
   type ModelAdapter,
+  ModelError,
   toVectorLiteral,
 } from "@eigen/agent";
 import {
@@ -91,6 +92,8 @@ export interface DocumentDeps {
   model: ModelAdapter;
   embeddings: EmbeddingAdapter;
   usdToInr: number;
+  /** Tests: how long a document may wait for a busy AI service (default MODEL_WAIT_LIMIT_MS). */
+  modelWaitLimitMs?: number;
   logger?: { info(o: object, m: string): void; warn(o: object, m: string): void };
 }
 
@@ -218,6 +221,7 @@ type Outcome =
   | "NEEDS_PASSWORD"
   | "NEEDS_BETTER_COPY"
   | "WAITING_READER"
+  | "WAITING_MODEL"
   | "WAITING_ALLOWANCE"
   | "FAILED"
   | "READY"
@@ -261,6 +265,9 @@ async function setState(
     if (action) await activity(tx, { id, organizationId: orgId }, action, detail);
   });
 }
+
+/** How long a document keeps waiting for a busy or unavailable AI service before it fails. */
+export const MODEL_WAIT_LIMIT_MS = 24 * 3_600_000;
 
 /** Step 1: the virus scan. Returns false when processing must stop for now. */
 async function scanStep(
@@ -784,6 +791,33 @@ export async function processDocument(
     if (error instanceof ReaderUnavailable || error instanceof LocalOcrUnavailable) {
       await setState(deps, orgId, documentId, { stage: "WAITING_READER" });
       return "WAITING_READER";
+    }
+    // The AI service is busy, rate limited or briefly down (for example "high demand", 503):
+    // the document waits and the worker tries again every few minutes, up to a day.
+    if (error instanceof ModelError && error.code === "UNAVAILABLE") {
+      const waiting = await deps.db.withOrg(orgId, (tx) =>
+        tx.documentActivity.findFirst({
+          where: { documentId, action: "WAITING_MODEL" },
+          orderBy: { createdAt: "asc" },
+        }),
+      );
+      if (
+        !waiting ||
+        waiting.createdAt.getTime() > Date.now() - (deps.modelWaitLimitMs ?? MODEL_WAIT_LIMIT_MS)
+      ) {
+        deps.logger?.warn(
+          { documentId, reason: error.message.slice(0, 80) },
+          "model busy, will retry",
+        );
+        await setState(
+          deps,
+          orgId,
+          documentId,
+          { stage: "WAITING_MODEL", failureReason: error.message.slice(0, 120) },
+          waiting ? undefined : "WAITING_MODEL",
+        );
+        return "WAITING_MODEL";
+      }
     }
     deps.logger?.warn({ err: error, documentId }, "document processing failed");
     await setState(

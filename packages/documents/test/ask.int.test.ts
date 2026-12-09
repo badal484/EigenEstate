@@ -127,9 +127,13 @@ it("a follow-up is read with the earlier turns, which are never a source of fact
   const watching: ModelAdapter = {
     name: "watching",
     async generate(req) {
-      for (const m of req.messages)
-        for (const c of m.content as Array<{ type: string; text?: string }>)
-          if (c.type === "text" && c.text) seen.push(c.text);
+      for (const m of req.messages) {
+        const content = (m as { content?: unknown }).content;
+        if (typeof content === "string") seen.push(content);
+        else if (Array.isArray(content))
+          for (const c of content as Array<{ type: string; text?: string }>)
+            if (c.type === "text" && c.text) seen.push(c.text);
+      }
       return base.generate(req);
     },
   };

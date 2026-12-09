@@ -7,7 +7,7 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createFakeEmbeddings } from "@eigen/agent";
+import { createFakeEmbeddings, ModelError, type ModelAdapter } from "@eigen/agent";
 import { type Db, encryptionFromEnv } from "@eigen/db";
 import { createTestDb, createTestOrganization } from "@eigen/db/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -272,5 +272,53 @@ describe("reading and extraction", () => {
         }),
       ),
     ).rejects.toThrow();
+  });
+});
+
+describe("a busy AI service", () => {
+  it("makes the document wait and try again instead of failing (Gemini 503 high demand)", async () => {
+    let busy = true;
+    const busyModel: ModelAdapter = {
+      name: "busy",
+      async generate(req) {
+        if (busy) throw new ModelError("UNAVAILABLE", "model error 503: high demand");
+        return model.generate(req);
+      },
+    };
+    const busyDeps = { ...deps, model: busyModel };
+    const bytes = new Uint8Array(readFileSync(join(FIXTURES, "14-rent-agreement-en.pdf")));
+    bytes.set(new TextEncoder().encode("%busy"), bytes.length - 6); // a new fingerprint
+    const doc = await receive("14-rent-agreement-busy.pdf", bytes);
+    expect(await processDocument(busyDeps, orgId, doc.id)).toBe("WAITING_MODEL");
+    expect(await processDocument(busyDeps, orgId, doc.id)).toBe("WAITING_MODEL");
+    const waiting = await docOf(doc.id);
+    expect(waiting.status).toBe("PROCESSING");
+    expect(waiting.stage).toBe("WAITING_MODEL");
+    const notes = await db.withOrg(orgId, (tx) =>
+      tx.documentActivity.count({ where: { documentId: doc.id, action: "WAITING_MODEL" } }),
+    );
+    expect(notes).toBe(1);
+
+    busy = false;
+    expect(await processDocument(busyDeps, orgId, doc.id)).toBe("READY");
+    expect((await fieldsOf(doc.id)).length).toBeGreaterThan(0);
+  });
+
+  it("fails with the reason once it has waited a whole day", async () => {
+    const downModel: ModelAdapter = {
+      name: "down",
+      async generate() {
+        throw new ModelError("UNAVAILABLE", "model error 503: high demand");
+      },
+    };
+    const bytes = new Uint8Array(readFileSync(join(FIXTURES, "14-rent-agreement-en.pdf")));
+    bytes.set(new TextEncoder().encode("%down"), bytes.length - 6);
+    const doc = await receive("14-rent-agreement-down.pdf", bytes);
+    const downDeps = { ...deps, model: downModel };
+    expect(await processDocument(downDeps, orgId, doc.id)).toBe("WAITING_MODEL");
+    // A day later (the limit set to nothing for the test), the next try gives up.
+    const dayLater = { ...downDeps, modelWaitLimitMs: 0 };
+    expect(await processDocument(dayLater, orgId, doc.id)).toBe("FAILED");
+    expect((await docOf(doc.id)).failureReason).toContain("503");
   });
 });

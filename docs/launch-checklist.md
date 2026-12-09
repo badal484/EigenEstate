@@ -69,6 +69,10 @@ repository. `.env.example` lists every setting with a safe placeholder.
       their spam complaints away from eigenestate.com. → [ADR 0074](adr/0074-shared-email-sender.md)
 - [ ] **Watch bounces and complaints in Resend** (Metrics) once companies use the shared sender;
       pause a company's shared sender on the Channels page if it gets complaints.
+- [ ] **Run the document accuracy test before launch** and after any change of AI model:
+      `pnpm --filter @eigen/documents eval` (about 10 minutes, a few rupees). It reads the 15
+      sample documents with the real AI and writes a score to `evals/reports/`. Look at any ❌.
+      → [latest report](../evals/reports/)
 - [ ] **Upgrade Resend to Pro** (about $20 a month) before you pass about 100 emails a day, and
       put the production API key only on the server. → [Resend pricing](https://resend.com/pricing)
 - [ ] Replace every `local-dev-only-...` secret with a long random value on the server:
