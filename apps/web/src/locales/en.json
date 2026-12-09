@@ -3007,11 +3007,12 @@
         "SITE_VISIT_SCHEDULED": "A site visit is booked",
         "BOOKING_CREATED": "A booking is made",
         "PAYMENT_DUE": "A payment falls due",
+        "DEADLINE_DUE": "A buyer's deadline comes up (TDS, registration, loan, possession, rent)",
         "NO_REPLY": "No reply for some days",
         "DEAL_STUCK": "A deal is stuck in a stage"
       },
       "days": "Days",
-      "daysHint": "For payments: days before the due date. For no reply and stuck deals: days of silence.",
+      "daysHint": "For payments and buyer deadlines: days before the due date. For no reply and stuck deals: days of silence.",
       "exits": "Leave the journey when",
       "exit": {
         "REPLIED": "They reply",
@@ -3019,6 +3020,7 @@
         "OPTED_OUT": "They opt out",
         "BOOKING_MADE": "They book",
         "PAYMENT_RECORDED": "The payment is recorded",
+        "DEADLINE_DONE": "The deadline is done or cancelled",
         "REMOVED_BY_HAND": "Taken out by a person",
         "REPLACED_BY_PRIORITY": "A more important journey started",
         "JOURNEY_STOPPED": "The journey was turned off",

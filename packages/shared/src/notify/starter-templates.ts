@@ -54,6 +54,31 @@ function paymentDue(key: string, en: string, hi: string): StarterTemplate {
   };
 }
 
+/**
+ * Buyer deadline reminders (ADR 0073): one template per timing for every buyer deadline kind;
+ * {{task}} is the kind's sentence (BUYER_DEADLINE_TASK) in the buyer's language.
+ */
+function deadlineDue(key: string, en: string, hi: string): StarterTemplate {
+  return {
+    key,
+    purpose: "SERVICE",
+    defaultChannels: ["EMAIL"],
+    variables: [v("name"), v("task"), v("due_date", "date"), v("company")],
+    texts: {
+      en: {
+        subject: `Reminder: due ${en}`,
+        body: `Hello {{name}},\n\n{{task}}\n\nDate: {{due_date}} (${en}).\n\nIf this is already done, please ignore this message. Thank you.\n\n{{company}}`,
+        sms: `Dear {{name}}, {{task}} Date: {{due_date}}. Ignore if already done. - {{company}}`,
+      },
+      hi: {
+        subject: `अनुस्मारक: ${hi} देय`,
+        body: `नमस्ते {{name}},\n\n{{task}}\n\nतारीख: {{due_date}} (${hi})।\n\nयदि यह हो चुका है, तो कृपया इस संदेश को अनदेखा करें। धन्यवाद।\n\n{{company}}`,
+        sms: `प्रिय {{name}}, {{task}} तारीख: {{due_date}}। हो चुका हो तो अनदेखा करें। - {{company}}`,
+      },
+    },
+  };
+}
+
 export const STARTER_TEMPLATES: readonly StarterTemplate[] = [
   {
     key: "welcome",
@@ -174,6 +199,10 @@ export const STARTER_TEMPLATES: readonly StarterTemplate[] = [
   paymentDue("payment_due_3d", "in 3 days", "3 दिनों में"),
   paymentDue("payment_due_1d", "tomorrow", "कल"),
   paymentDue("payment_due_today", "today", "आज"),
+  deadlineDue("deadline_due_7d", "in 7 days", "7 दिनों में"),
+  deadlineDue("deadline_due_3d", "in 3 days", "3 दिनों में"),
+  deadlineDue("deadline_due_1d", "tomorrow", "कल"),
+  deadlineDue("deadline_due_today", "today", "आज"),
   {
     key: "payment_received",
     purpose: "SERVICE",

@@ -20,7 +20,7 @@ import {
 import { createTestDb, createTestOrganization, fakePhone } from "@eigen/db/testing";
 import { addDaysTo, todayIn } from "@eigen/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { reviewField } from "@eigen/documents";
+import { reviewField, upsertDeadline } from "@eigen/documents";
 import { createCampaignHandlers } from "../src/campaigns.ts";
 import { createDocumentHandlers, runDeadlineTick } from "../src/documents.ts";
 import type { EventHandler } from "../src/handlers/types.ts";
@@ -400,5 +400,107 @@ describe("deadlines and reminders, exactly once", () => {
       tx.documentCheck.findMany({ where: { dealId: booking.dealId } }),
     );
     expect(checks.map((c) => c.code)).toEqual(["RERA_S13_ADVANCE_OVER_10PCT"]);
+  });
+});
+
+describe("buyer deadline reminders (ADR 0073)", () => {
+  it("the buyer's own deadlines are reminded by email only, once, and stop when done", async () => {
+    const { contact, deal, booking } = await bookedBuyer([]);
+    const journey = await db.withOrg(orgId, (tx) =>
+      tx.journey.findFirstOrThrow({ where: { starterKey: "deadline_reminders" } }),
+    );
+    expect(journey.status).toBe("OFF"); // a person turns it on
+    const make = (
+      kind: "REGISTRATION" | "INSTALMENT" | "TDS_DEPOSIT",
+      days: number,
+      withContact = true,
+    ) =>
+      db.withOrg(
+        orgId,
+        async (tx) =>
+          (
+            await upsertDeadline(tx, orgId, {
+              kind,
+              source: "MANUAL",
+              sourceKey: `test:${randomUUID()}`,
+              dueDate: addDaysTo(today, days),
+              dealId: deal.id,
+              bookingId: booking.id,
+              contactId: withContact ? contact.id : null,
+              ownerUserId: ownerId,
+              audience: kind === "INSTALMENT" ? "BUYER" : "INTERNAL",
+            })
+          ).deadline,
+      );
+    const registration = await make("REGISTRATION", 3);
+    // OFF: nothing enters.
+    await run("journeys.buyer-deadline-from-deadline", {
+      deadlineId: registration.id,
+      kind: "REGISTRATION",
+    });
+    const inside = () =>
+      db.withOrg(orgId, (tx) =>
+        tx.journeyEnrollment.findMany({ where: { journeyId: journey.id, contactId: contact.id } }),
+      );
+    expect(await inside()).toHaveLength(0);
+
+    await db.withOrg(orgId, (tx) =>
+      tx.journey.update({ where: { id: journey.id }, data: { status: "ON" } }),
+    );
+    // From the event (twice) and the scan: one enrollment, keyed by the deadline.
+    await run("journeys.buyer-deadline-from-deadline", {
+      deadlineId: registration.id,
+      kind: "REGISTRATION",
+    });
+    await run("journeys.buyer-deadline-from-deadline", {
+      deadlineId: registration.id,
+      kind: "REGISTRATION",
+    });
+    await scanTimeTriggers(db, orgId, journey.id, new Date());
+    // Not here: an instalment (Payment reminders owns it) or a deadline 20 days away.
+    const instalment = await make("INSTALMENT", 2);
+    await run("journeys.buyer-deadline-from-deadline", {
+      deadlineId: instalment.id,
+      kind: "INSTALMENT",
+    });
+    await make("REGISTRATION", 20);
+    // A deadline without its own contact reaches the deal's main contact.
+    await db.withOrg(orgId, (tx) =>
+      tx.dealContact.create({
+        data: { organizationId: orgId, dealId: deal.id, contactId: contact.id, isMain: true },
+      }),
+    );
+    const tds = await make("TDS_DEPOSIT", 5, false);
+    await scanTimeTriggers(db, orgId, journey.id, new Date());
+    const enrollments = await inside();
+    expect(enrollments.map((e) => e.triggerKey).sort()).toEqual(
+      [`deadline:${registration.id}`, `deadline:${tds.id}`].sort(),
+    );
+
+    // Entered 3 days before: "in 7 days" is skipped as untrue, "in 3 days" goes by EMAIL only.
+    const reg = enrollments.find((e) => e.triggerKey === `deadline:${registration.id}`)!;
+    const base = new Date(`${today}T11:00:00+05:30`);
+    await runJourneyEnrollment(db, orgId, reg.id, { hub, base });
+    await runJourneyEnrollment(db, orgId, reg.id, { hub, base });
+    const sent = await db.withOrg(orgId, (tx) =>
+      tx.message.findMany({
+        where: { contactId: contact.id, templateKey: { startsWith: "deadline_due_" } },
+        select: { templateKey: true, channel: true, bodyText: true },
+      }),
+    );
+    expect(sent.map((m) => [m.templateKey, m.channel])).toEqual([["deadline_due_3d", "EMAIL"]]);
+    expect(sent[0]!.bodyText).toContain("present your agreement for registration");
+
+    // Marked done: the journey ends at its next step and sends nothing more.
+    await db.withOrg(orgId, async (tx) => {
+      await tx.deadline.update({ where: { id: registration.id }, data: { status: "DONE" } });
+      await tx.journeyEnrollment.update({ where: { id: reg.id }, data: { nextRunAt: new Date() } });
+    });
+    await runJourneyEnrollment(db, orgId, reg.id, { hub, base });
+    const ended = await db.withOrg(orgId, (tx) =>
+      tx.journeyEnrollment.findUniqueOrThrow({ where: { id: reg.id } }),
+    );
+    expect(ended.status).not.toBe("ACTIVE");
+    expect(ended.exitReason).toBe("DEADLINE_DONE");
   });
 });

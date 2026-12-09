@@ -323,6 +323,13 @@ export async function exitReasonFor(
       });
       if (!open) return rule;
     }
+    if (rule === "DEADLINE_DONE" && ctx.deadlineId) {
+      // The buyer's deadline was marked done, waived or cancelled.
+      const open = await tx.deadline.count({
+        where: { id: ctx.deadlineId, status: { in: ["UPCOMING", "DUE_SOON", "OVERDUE"] } },
+      });
+      if (!open) return rule;
+    }
     if (rule === "PAYMENT_RECORDED" && ctx.bookingId) {
       const paid = await tx.bookingPayment.count({
         where: {
@@ -499,10 +506,13 @@ async function stepRun(
   });
 }
 
-/** Days before the due date a payment reminder template speaks of ("in 3 days" = 3), else null. */
+/**
+ * Days before the due date a payment or buyer deadline reminder template speaks of ("in 3 days"
+ * = 3), else null.
+ */
 export function dueLeadDays(templateKey: string): number | null {
-  if (templateKey === "payment_due_today") return 0;
-  const m = /^payment_due_(\d+)d$/.exec(templateKey);
+  if (templateKey === "payment_due_today" || templateKey === "deadline_due_today") return 0;
+  const m = /^(?:payment|deadline)_due_(\d+)d$/.exec(templateKey);
   return m ? Number(m[1]) : null;
 }
 

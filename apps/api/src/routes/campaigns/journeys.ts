@@ -63,7 +63,7 @@ async function journeyProblems(tx: TenantTx, b: Body) {
     }
   }
   if (
-    ["NO_REPLY", "DEAL_STUCK", "PAYMENT_DUE"].includes(b.trigger) &&
+    ["NO_REPLY", "DEAL_STUCK", "PAYMENT_DUE", "DEADLINE_DUE"].includes(b.trigger) &&
     b.triggerConfig.days === undefined
   ) {
     problems.push({ path: "triggerConfig.days", message: "REQUIRED" });

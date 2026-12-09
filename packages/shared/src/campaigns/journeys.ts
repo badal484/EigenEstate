@@ -14,6 +14,7 @@ export const JOURNEY_TRIGGERS = [
   "SITE_VISIT_SCHEDULED",
   "BOOKING_CREATED",
   "PAYMENT_DUE",
+  "DEADLINE_DUE",
   "NO_REPLY",
   "DEAL_STUCK",
 ] as const;
@@ -25,6 +26,7 @@ export const JOURNEY_EXITS = [
   "OPTED_OUT",
   "BOOKING_MADE",
   "PAYMENT_RECORDED",
+  "DEADLINE_DONE",
 ] as const;
 export type JourneyExit = (typeof JOURNEY_EXITS)[number];
 
@@ -203,6 +205,7 @@ const W: Record<SummaryLocale, Record<string, string>> = {
     SITE_VISIT_NO_SHOW: "When a customer misses a site visit",
     BOOKING_CREATED: "When a booking is made",
     PAYMENT_DUE: "Before a payment is due",
+    DEADLINE_DUE: "Before a buyer's deadline (TDS, registration, loan, possession, rent)",
     NO_REPLY: "When a customer has not replied",
     DEAL_STUCK: "When a deal is stuck in one stage",
     wait: "wait {n}",
@@ -249,6 +252,7 @@ const W: Record<SummaryLocale, Record<string, string>> = {
     SITE_VISIT_NO_SHOW: "जब ग्राहक साइट विज़िट पर न आए",
     BOOKING_CREATED: "जब बुकिंग हो",
     PAYMENT_DUE: "भुगतान की तारीख से पहले",
+    DEADLINE_DUE: "खरीदार की समय-सीमा से पहले (TDS, पंजीकरण, लोन, कब्ज़ा, किराया)",
     NO_REPLY: "जब ग्राहक ने जवाब न दिया हो",
     DEAL_STUCK: "जब डील एक ही चरण में अटकी हो",
     wait: "{n} रुकें",

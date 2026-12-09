@@ -234,6 +234,41 @@ export const STARTER_JOURNEYS: readonly StarterJourney[] = [
     exitRules: ["PAYMENT_RECORDED"],
   },
   {
+    // ADR 0073: the buyer's own deadlines other than instalments. Email only for now; add
+    // WHATSAPP to the channels once the four deadline_due_* templates are approved by Meta.
+    key: "deadline_reminders",
+    name: { en: "Buyer deadline reminders", hi: "खरीदार की समय-सीमा अनुस्मारक" },
+    trigger: "DEADLINE_DUE",
+    triggerConfig: { days: 7 },
+    purpose: "SERVICE",
+    priority: 85,
+    steps: [
+      { id: "due_7d", type: "SEND_TEMPLATE", templateKey: "deadline_due_7d", channels: ["EMAIL"] },
+      { id: "wait_4d", type: "WAIT", minutes: 4 * DAY },
+      { id: "due_3d", type: "SEND_TEMPLATE", templateKey: "deadline_due_3d", channels: ["EMAIL"] },
+      { id: "wait_2d", type: "WAIT", minutes: 2 * DAY },
+      { id: "due_1d", type: "SEND_TEMPLATE", templateKey: "deadline_due_1d", channels: ["EMAIL"] },
+      { id: "wait_1d", type: "WAIT", minutes: DAY },
+      {
+        id: "due_today",
+        type: "SEND_TEMPLATE",
+        templateKey: "deadline_due_today",
+        channels: ["EMAIL"],
+      },
+      { id: "wait_after", type: "WAIT", minutes: DAY },
+      {
+        id: "task",
+        type: "CREATE_TASK",
+        title: {
+          en: "Buyer's deadline passed: check it was done",
+          hi: "खरीदार की समय-सीमा निकल गई: जाँचें कि काम हो गया",
+        },
+        dueInDays: 0,
+      },
+    ],
+    exitRules: ["DEADLINE_DONE"],
+  },
+  {
     key: "stuck_deal_nudge",
     name: { en: "Stuck deal nudge (team only)", hi: "अटकी डील की याद (केवल टीम)" },
     trigger: "DEAL_STUCK",

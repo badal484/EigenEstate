@@ -304,6 +304,15 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
 - [ ] **⚖️ Lawyer check of "Leads we add are consented"**: the confirmation an owner ticks in CRM
       settings > Contact rules, and whether bought or portal leads may use it. Off by default; turn
       it on only for companies whose leads really agreed. → [ADR 0072](adr/0072-leads-we-add-are-consented.md)
+- [ ] **Turn on "Buyer deadline reminders"** in Journeys when you want buyers emailed before their
+      TDS, registration, loan, possession and rent dates (instalments stay with Payment reminders).
+      → [ADR 0073](adr/0073-buyer-deadline-reminders.md)
+- [ ] **🧾 Accountant check of the buyer deadline wording** (especially TDS deposit and TDS
+      certificate) in `packages/shared/src/campaigns/buyer-deadlines.ts`. →
+      [ADR 0073](adr/0073-buyer-deadline-reminders.md)
+- [ ] **Later: buyer deadline reminders on WhatsApp**: submit the four `deadline_due_*` templates
+      to Meta, and once approved add WhatsApp to the journey's send steps. →
+      [ADR 0073](adr/0073-buyer-deadline-reminders.md)
 - [ ] **Connect a DND (do-not-disturb) checking provider**: until then marketing calls and SMS
       stay blocked even with consent; service calls about the buyer's own enquiry are allowed. →
       [Calling rules](setup/calling-rules-india.md)

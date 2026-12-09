@@ -447,7 +447,7 @@ export function JourneyEditPage() {
   if (id && existing.isPending) return <Spinner />;
   if (id && existing.isError) return <ErrorState error={existing.error} />;
   const j = existing.data;
-  const needsDays = ["PAYMENT_DUE", "NO_REPLY", "DEAL_STUCK"].includes(form.trigger);
+  const needsDays = ["PAYMENT_DUE", "DEADLINE_DUE", "NO_REPLY", "DEAL_STUCK"].includes(form.trigger);
   const steps = form.steps as JourneyStep[];
   const stepName = new Map(
     allSteps(steps).map((s) => [s.id, dt(`campaigns.journeys.stepType.${s.type}`)]),

@@ -1,4 +1,10 @@
-import { todayIn } from "@eigen/shared";
+import {
+  BUYER_DEADLINE_KINDS,
+  BUYER_DEADLINE_TASK,
+  isBuyerDeadlineKind,
+  languageChain,
+  todayIn,
+} from "@eigen/shared";
 import type { Journey } from "@prisma/client";
 import type { Db, TenantTx } from "../client.ts";
 import { enterJourney, type EnterResult } from "./journeys.ts";
@@ -10,6 +16,9 @@ import { enterJourney, type EnterResult } from "./journeys.ts";
  *    the deadline.created event when it is already that close (enterPaymentReminders), otherwise
  *    by this scan when it reaches the window. The starter journey then sends the 7-, 3-, 1-day
  *    and due-day reminders and stops when the payment is recorded.
+ *  - DEADLINE_DUE: one of the buyer's own deadlines other than instalments (TDS, registration,
+ *    possession, loan sanction expiry, rent dates: BUYER_DEADLINE_KINDS) falls due in N days and
+ *    is still open. Entered the same two ways, keyed by deadline (ADR 0073).
  *  - NO_REPLY: our last message to a contact with an open enquiry is N days old and they have
  *    not written since.
  *  - DEAL_STUCK: an open deal has stayed in the same stage for N days.
@@ -39,7 +48,9 @@ export async function scanTimeTriggers(
     if (!journey || journey.status !== "ON") return 0;
     let results: EnterResult[] = [];
     if (journey.trigger === "PAYMENT_DUE") results = await paymentDue(tx, journey, now, limit);
-    else if (journey.trigger === "NO_REPLY") results = await noReply(tx, journey, now, limit);
+    else if (journey.trigger === "DEADLINE_DUE") {
+      results = await deadlineDue(tx, journey, now, limit);
+    } else if (journey.trigger === "NO_REPLY") results = await noReply(tx, journey, now, limit);
     else if (journey.trigger === "DEAL_STUCK") results = await dealStuck(tx, journey, now, limit);
     return results.filter((r) => r === "ENROLLED").length;
   });
@@ -142,6 +153,112 @@ async function paymentDue(tx: TenantTx, journey: Journey, now: Date, limit: numb
   const out: EnterResult[] = [];
   for (const d of due) {
     const r = await enterForDeadline(tx, journey, d, now);
+    if (r) out.push(r);
+    if (out.length >= limit) return out;
+  }
+  return out;
+}
+
+/**
+ * One of the buyer's own deadlines into one DEADLINE_DUE journey, if it is open and falls due
+ * within the journey's days. The buyer is the deadline's contact, else the deal's main contact.
+ * Keyed `deadline:<id>`, so the event handler and the time scan enter it exactly once.
+ */
+async function enterForBuyerDeadline(
+  tx: TenantTx,
+  journey: Journey,
+  d: DeadlineRow,
+  now: Date,
+): Promise<EnterResult | null> {
+  if (!isBuyerDeadlineKind(d.kind) || !d.dueDate) return null;
+  if (!["UPCOMING", "DUE_SOON", "OVERDUE"].includes(d.status)) return null;
+  const today = todayIn("Asia/Kolkata", now);
+  const dueDate = d.dueDate.toISOString().slice(0, 10);
+  if (dueDate < today || dueDate > addDays(today, config(journey).days ?? 7)) return null;
+  if (d.bookingId) {
+    const booking = await tx.booking.findUnique({
+      where: { id: d.bookingId },
+      select: { status: true },
+    });
+    // A cancelled booking's deadlines are not reminded.
+    if (booking && booking.status !== "ACTIVE") return null;
+  }
+  const contactId =
+    d.contactId ??
+    (d.dealId
+      ? (
+          await tx.dealContact.findFirst({
+            where: { dealId: d.dealId },
+            orderBy: [{ isMain: "desc" }, { createdAt: "asc" }],
+            select: { contactId: true },
+          })
+        )?.contactId
+      : null);
+  if (!contactId) return null;
+  // The sentence goes in the language the message will be written in (the hub's chain: the
+  // buyer's language, then the company's, then English); the starters exist in en and hi.
+  const contact = await tx.contact.findUnique({
+    where: { id: contactId },
+    select: { preferredLocale: true },
+  });
+  const org = await tx.organization.findUnique({
+    where: { id: journey.organizationId },
+    select: { defaultLocale: true },
+  });
+  const lang =
+    languageChain(contact?.preferredLocale, org?.defaultLocale).find(
+      (l) => l === "en" || l === "hi",
+    ) ?? "en";
+  return enterJourney(tx, journey, {
+    contactId,
+    triggerKey: `deadline:${d.id}`,
+    context: {
+      deadlineId: d.id,
+      bookingId: d.bookingId ?? undefined,
+      dealId: d.dealId ?? undefined,
+      dueDate,
+      values: { task: BUYER_DEADLINE_TASK[d.kind][lang], due_date: dueDate },
+    },
+    now,
+  });
+}
+
+/**
+ * A buyer deadline other than an instalment was created (deadline.created): it enters every ON
+ * buyer deadline reminders journey now if it is already due within the journey's days; later
+ * ones are entered by the time scan. Safe to run twice.
+ */
+export async function enterBuyerDeadlineReminders(
+  tx: TenantTx,
+  deadlineId: string,
+  now: Date,
+): Promise<number> {
+  const d = await tx.deadline.findUnique({ where: { id: deadlineId } });
+  if (!d || !isBuyerDeadlineKind(d.kind)) return 0;
+  const journeys = await tx.journey.findMany({ where: { trigger: "DEADLINE_DUE", status: "ON" } });
+  let entered = 0;
+  for (const j of journeys) {
+    if ((await enterForBuyerDeadline(tx, j, d, now)) === "ENROLLED") entered++;
+  }
+  return entered;
+}
+
+async function deadlineDue(tx: TenantTx, journey: Journey, now: Date, limit: number) {
+  const days = config(journey).days ?? 7;
+  const today = todayIn("Asia/Kolkata", now);
+  const target = addDays(today, days);
+  const due = await tx.deadline.findMany({
+    where: {
+      kind: { in: [...BUYER_DEADLINE_KINDS] },
+      status: { in: ["UPCOMING", "DUE_SOON", "OVERDUE"] },
+      dueDate: { gte: new Date(`${today}T00:00:00Z`), lte: new Date(`${target}T00:00:00Z`) },
+    },
+    orderBy: { dueDate: "asc" },
+    take: 2_000,
+  });
+  const out: EnterResult[] = [];
+  for (const d of due) {
+    const r = await enterForBuyerDeadline(tx, journey, d, now);
     if (r) out.push(r);
     if (out.length >= limit) return out;
   }

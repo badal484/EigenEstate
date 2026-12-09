@@ -106,7 +106,7 @@ describe("journeys", () => {
   it("starter journeys install switched off, once", async () => {
     const first = await db.withOrg(orgId, (tx) => installStarterJourneys(tx, orgId));
     const again = await db.withOrg(orgId, (tx) => installStarterJourneys(tx, orgId));
-    expect(first).toBe(6);
+    expect(first).toBe(7);
     expect(again).toBe(0);
     const on = await db.withOrg(orgId, (tx) =>
       tx.journey.count({ where: { starterKey: { not: null }, status: "ON" } }),

@@ -5,6 +5,7 @@ import {
   companyNowFor,
   type Db,
   dueJourneyEnrollments,
+  enterBuyerDeadlineReminders,
   enterPaymentReminders,
   type HubOptions,
   installStarterJourneys,
@@ -20,7 +21,7 @@ import {
   tickCampaign,
   triggerJourneys,
 } from "@eigen/db";
-import type { JourneyTrigger } from "@eigen/shared";
+import { isBuyerDeadlineKind, type JourneyTrigger } from "@eigen/shared";
 import type { Logger } from "@eigen/shared/node";
 import type { EventHandler } from "./handlers/types.ts";
 
@@ -222,6 +223,17 @@ export function createCampaignHandlers(deps: CampaignWorkerDeps): EventHandler[]
       },
     } as EventHandler,
     {
+      // The buyer's other deadlines (TDS, registration, possession, loan, rent; ADR 0073) enter
+      // the buyer deadline reminders journey the same way. Keyed by deadline.
+      name: "journeys.buyer-deadline-from-deadline",
+      eventType: "deadline.created",
+      async handle({ tx, payload }) {
+        const p = payload as { deadlineId: string; kind: string };
+        if (!isBuyerDeadlineKind(p.kind)) return;
+        await enterBuyerDeadlineReminders(tx, p.deadlineId, await companyNowFor(tx));
+      },
+    } as EventHandler,
+    {
       name: "journeys.exit-on-payment",
       eventType: "booking.payment_recorded",
       async handle({ tx, payload }) {
@@ -285,4 +297,26 @@ export function createCampaignHandlers(deps: CampaignWorkerDeps): EventHandler[]
   ];
   deps.logger.debug({ handlers: handlers.length }, "campaign handlers registered");
   return handlers;
+}
+
+/**
+ * New starter journeys and templates reach companies that already exist (ADR 0073): run at
+ * worker start for every active company. Only missing starters are added, always OFF; a
+ * company's own journeys and edited templates are left alone.
+ */
+export async function installMissingStarters(db: Db, logger: Logger): Promise<number> {
+  const orgs = await db.prisma.$queryRaw<Array<{ organization_id: string }>>`
+    SELECT organization_id FROM support_active_organizations(100000)`;
+  let installed = 0;
+  for (const o of orgs) {
+    try {
+      installed += await db.withOrg(o.organization_id, (tx) =>
+        installStarterJourneys(tx, o.organization_id),
+      );
+    } catch (err) {
+      logger.error({ err, organizationId: o.organization_id }, "starter install failed");
+    }
+  }
+  if (installed) logger.info({ installed }, "missing starter journeys installed");
+  return installed;
 }

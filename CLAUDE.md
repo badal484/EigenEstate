@@ -246,8 +246,9 @@ docs/            architecture.md, permissions.md, events.md (every outbox event)
   refuses deadlines from unconfirmed values. Differences with the CRM become `document_checks`,
   never overwrites.
 - **Deadlines are the one home for due dates** (ADR 0047): use `upsertDeadline` with a unique
-  `sourceKey`. Buyer reminders come only from the "payment reminders" journey (keyed by
-  deadline); the deadline job sends team reminders only. Never add a second buyer reminder path.
+  `sourceKey`. Buyer reminders come only from the "payment reminders" journey (instalments) and
+  the "buyer deadline reminders" journey (`BUYER_DEADLINE_KINDS`, ADR 0073), both keyed by
+  deadline; the deadline job sends team reminders only. Never add another buyer reminder path.
 - **Legal rules** live in `legal_rules` (platform staff only, versioned by effective date, each
   "pending legal review" until a lawyer signs off; sources in `docs/legal-rules.md`).
 - Identity documents need `documents.view_identity`, even to be listed or searched. Ask answers

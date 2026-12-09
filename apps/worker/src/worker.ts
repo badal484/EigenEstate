@@ -26,7 +26,12 @@ import {
 } from "@eigen/agent";
 import { type AdvisorWorkerDeps, runAdvisorTick } from "./advisor.ts";
 import { runVoiceTick, type VoiceWorkerDeps } from "./voice.ts";
-import { type CampaignWorkerDeps, newCampaignTickState, runCampaignTick } from "./campaigns.ts";
+import {
+  type CampaignWorkerDeps,
+  installMissingStarters,
+  newCampaignTickState,
+  runCampaignTick,
+} from "./campaigns.ts";
 import {
   type DocumentDeps,
   documentDepsFromEnv,
@@ -192,6 +197,10 @@ export async function startWorker(deps: {
   });
   boss.on("error", (err) => logger.error({ err }, "pg-boss error"));
   await boss.start();
+  // New starter journeys reach existing companies (OFF until a person turns them on).
+  void installMissingStarters(db, logger).catch((err) =>
+    logger.error({ err }, "starter install failed"),
+  );
 
   await boss.createQueue(OUTBOX_QUEUE);
   await boss.createQueue(RECONCILE_QUEUE);

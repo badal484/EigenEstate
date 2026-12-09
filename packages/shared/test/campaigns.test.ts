@@ -16,6 +16,8 @@ import {
   nextStep,
   pickVariant,
   sendsThisTick,
+  BUYER_DEADLINE_KINDS,
+  BUYER_DEADLINE_TASK,
   STARTER_JOURNEYS,
   type JourneyStep,
 } from "../src/index.ts";
@@ -274,8 +276,8 @@ describe("journeys", () => {
     expect(nextStep(steps, "call")?.id).toBe("t");
     expect(nextStep(steps, "t")).toBeNull();
   });
-  it("the six starter journeys are valid, have unique step ids and are summarised in English and Hindi", () => {
-    expect(STARTER_JOURNEYS).toHaveLength(6);
+  it("the seven starter journeys are valid, have unique step ids and are summarised in English and Hindi", () => {
+    expect(STARTER_JOURNEYS).toHaveLength(7);
     for (const j of STARTER_JOURNEYS) {
       for (const s of j.steps) expect(journeyStepSchema.safeParse(s).success).toBe(true);
       const ids = allSteps(j.steps).map((s) => s.id);
@@ -300,5 +302,26 @@ describe("journeys", () => {
     expect(journeySummary(lead.trigger, lead.steps, "en")).toContain(
       "AI call (follow up the enquiry)",
     );
+  });
+});
+
+describe("buyer deadline reminders (ADR 0073)", () => {
+  it("cover the buyer's own deadlines only, with a sentence in English and Hindi", () => {
+    expect(BUYER_DEADLINE_KINDS).not.toContain("INSTALMENT"); // Payment reminders owns these
+    expect(BUYER_DEADLINE_KINDS).not.toContain("OTHER"); // titles written for the team
+    for (const kind of BUYER_DEADLINE_KINDS) {
+      const t = BUYER_DEADLINE_TASK[kind];
+      expect(t.en.length, kind).toBeGreaterThan(20);
+      expect(t.hi, kind).toMatch(/[ऀ-ॿ]/);
+    }
+  });
+  it("the starter sends email only for now (WhatsApp waits for Meta approval)", () => {
+    const j = STARTER_JOURNEYS.find((x) => x.key === "deadline_reminders")!;
+    expect(j.trigger).toBe("DEADLINE_DUE");
+    expect(j.purpose).toBe("SERVICE");
+    expect(j.exitRules).toEqual(["DEADLINE_DONE"]);
+    for (const s of allSteps(j.steps)) {
+      if (s.type === "SEND_TEMPLATE") expect(s.channels).toEqual(["EMAIL"]);
+    }
   });
 });
