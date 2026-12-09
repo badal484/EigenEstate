@@ -9,7 +9,7 @@ Reply with ONLY a JSON object, no other text:
 "nextStep": "<one short sentence in {{language}}: the next thing the sales team should do>",
 "requirement": {
 "budgetMinRupees": <number or omit>, "budgetMaxRupees": <number or omit>,
-"unitTypes": [<STUDIO, BHK1, BHK1_5, BHK2, BHK2_5, BHK3, BHK3_5, BHK4, BHK5_PLUS, VILLA, PLOT, SHOP, OFFICE, OTHER>],
+"unitTypes": [<STUDIO, BHK1, BHK1_5, BHK2, BHK2_5, BHK3, BHK3_5, BHK4, BHK4_5, BHK5_PLUS, VILLA, PLOT, SHOP, OFFICE, OTHER>],
 "localities": [<strings>], "cities": [<strings>],
 "possession": "<IMMEDIATE, WITHIN_6_MONTHS, WITHIN_1_YEAR, WITHIN_2_YEARS, ANY or omit>",
 "readiness": "<READY_TO_MOVE, UNDER_CONSTRUCTION, EITHER or omit>",
@@ -18,6 +18,9 @@ Reply with ONLY a JSON object, no other text:
 "formOfAddress": "<SIR or MAAM only when plain from how the customer spoke of themselves (never from the name or voice), or omit>"
 }
 }
+
+Configurations: 2.5 BHK = 3 bedrooms 2 toilets (BHK2_5), 3.5 BHK = 4 bedrooms 3 toilets
+(BHK3_5), 4.5 BHK = 5 bedrooms or 4 bedrooms and a studio, 4 toilets (BHK4_5).
 
 Rules: only what the customer clearly said; never guess; leave unknown fields null or empty.
 No phone numbers, Aadhaar, card numbers or codes in any field.

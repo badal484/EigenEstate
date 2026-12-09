@@ -118,6 +118,7 @@ export function parseUnitType(input: string): UnitType | null {
     "3": "BHK3",
     "3.5": "BHK3_5",
     "4": "BHK4",
+    "4.5": "BHK4_5",
   };
   if (table[String(n)]) return table[String(n)]!;
   return n >= 5 ? "BHK5_PLUS" : null;

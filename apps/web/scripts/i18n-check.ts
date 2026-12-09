@@ -31,6 +31,7 @@ export const SAME_IN_ALL_LANGUAGES = new Set([
   "crm.enums.unitType.BHK3",
   "crm.enums.unitType.BHK3_5",
   "crm.enums.unitType.BHK4",
+  "crm.enums.unitType.BHK4_5",
   "crm.enums.unitType.BHK5_PLUS",
   "crm.enums.source.WHATSAPP",
   "crm.enums.channel.WHATSAPP",

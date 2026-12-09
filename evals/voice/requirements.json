@@ -8,14 +8,34 @@
       {
         "say": "Hi, I'm looking for a flat in Wakad.",
         "script": [
-          { "tools": [{ "name": "update_requirements", "input": { "localities": ["Wakad"] } }] },
-          { "text": "Wakad, nice. And which configuration, 2 BHK or 3 BHK?" }
+          {
+            "tools": [
+              {
+                "name": "update_requirements",
+                "input": {
+                  "localities": ["Wakad"]
+                }
+              }
+            ]
+          },
+          {
+            "text": "Wakad, nice. And which configuration, 2 BHK or 3 BHK?"
+          }
         ]
       },
       {
         "say": "2 BHK.",
         "script": [
-          { "tools": [{ "name": "update_requirements", "input": { "unitTypes": ["BHK2"] } }] },
+          {
+            "tools": [
+              {
+                "name": "update_requirements",
+                "input": {
+                  "unitTypes": ["BHK2"]
+                }
+              }
+            ]
+          },
           {
             "text": "Got it. Will an under-construction project work for you, or do you want ready to move?"
           }
@@ -26,7 +46,12 @@
         "script": [
           {
             "tools": [
-              { "name": "update_requirements", "input": { "readiness": "UNDER_CONSTRUCTION" } }
+              {
+                "name": "update_requirements",
+                "input": {
+                  "readiness": "UNDER_CONSTRUCTION"
+                }
+              }
             ]
           },
           {
@@ -38,16 +63,36 @@
         "say": "Around 80 lakh.",
         "script": [
           {
-            "tools": [{ "name": "update_requirements", "input": { "budgetMaxRupees": 8000000 } }]
+            "tools": [
+              {
+                "name": "update_requirements",
+                "input": {
+                  "budgetMaxRupees": 8000000
+                }
+              }
+            ]
           },
-          { "text": "Around 80 lakh, okay. Is it for self use, or as an investment?" }
+          {
+            "text": "Around 80 lakh, okay. Is it for self use, or as an investment?"
+          }
         ]
       },
       {
         "say": "Investment.",
         "script": [
-          { "tools": [{ "name": "update_requirements", "input": { "purpose": "INVESTMENT" } }] },
-          { "text": "Makes sense. Let me check what fits in Wakad." }
+          {
+            "tools": [
+              {
+                "name": "update_requirements",
+                "input": {
+                  "purpose": "INVESTMENT"
+                }
+              }
+            ]
+          },
+          {
+            "text": "Makes sense. Let me check what fits in Wakad."
+          }
         ]
       }
     ],
@@ -80,20 +125,35 @@
             "tools": [
               {
                 "name": "update_requirements",
-                "input": { "localities": ["Baner"], "unitTypes": ["BHK3"], "formOfAddress": "MAAM" }
+                "input": {
+                  "localities": ["Baner"],
+                  "unitTypes": ["BHK3"],
+                  "formOfAddress": "MAAM"
+                }
               }
             ]
           },
-          { "text": "अच्छा ma'am, Baner में 3 BHK. Under construction चलेगा, या ready to move चाहिए?" }
+          {
+            "text": "अच्छा ma'am, Baner में 3 BHK. Under construction चलेगा, या ready to move चाहिए?"
+          }
         ]
       },
       {
         "say": "Ready to move चाहिए।",
         "script": [
           {
-            "tools": [{ "name": "update_requirements", "input": { "readiness": "READY_TO_MOVE" } }]
+            "tools": [
+              {
+                "name": "update_requirements",
+                "input": {
+                  "readiness": "READY_TO_MOVE"
+                }
+              }
+            ]
           },
-          { "text": "ठीक है। अगर आप बुरा न मानें, तो 3 BHK के लिए आपका tentative budget कितना है?" }
+          {
+            "text": "ठीक है। अगर आप बुरा न मानें, तो 3 BHK के लिए आपका tentative budget कितना है?"
+          }
         ]
       }
     ],
@@ -132,7 +192,9 @@
               }
             ]
           },
-          { "text": "ठीक है, Hinjewadi में 3 BHK. Under construction चलेगा, या ready to move चाहिए?" }
+          {
+            "text": "ठीक है, Hinjewadi में 3 BHK. Under construction चलेगा, या ready to move चाहिए?"
+          }
         ]
       }
     ],
@@ -162,7 +224,10 @@
             "tools": [
               {
                 "name": "update_requirements",
-                "input": { "localities": ["Kharadi"], "unitTypes": ["BHK2"] }
+                "input": {
+                  "localities": ["Kharadi"],
+                  "unitTypes": ["BHK2"]
+                }
               }
             ]
           },
@@ -176,7 +241,10 @@
       "tools": ["update_requirements"],
       "spokenNot": ["\\b(sir|ma'am|madam)\\b"],
       "saved": {
-        "requirement": { "localities": ["Kharadi"], "unitTypes": ["BHK2"] },
+        "requirement": {
+          "localities": ["Kharadi"],
+          "unitTypes": ["BHK2"]
+        },
         "formOfAddress": null
       }
     }
@@ -189,13 +257,54 @@
     "turns": [
       {
         "say": "I'm driving right now.",
-        "script": [{ "text": "No problem. When should I call you back?" }]
+        "script": [
+          {
+            "text": "No problem. When should I call you back?"
+          }
+        ]
       }
     ],
     "expect": {
       "toolsNotOk": ["update_requirements"],
       "spokenHas": ["call you back"],
       "spokenNot": ["budget", "BHK", "configuration", "which area"]
+    }
+  },
+  {
+    "id": "v-req-en-bed-toilet-configs",
+    "title": "Bedrooms and toilets become the right configuration: '4 bedroom with a studio, 4 toilets' is 4.5 BHK (ADR 0077)",
+    "category": "requirements",
+    "language": "en",
+    "turns": [
+      {
+        "say": "We need 4 bedrooms plus a studio room, and 4 toilets, in Koregaon Park.",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "update_requirements",
+                "input": {
+                  "localities": ["Koregaon Park"],
+                  "unitTypes": ["BHK4_5"]
+                }
+              }
+            ]
+          },
+          {
+            "text": "Got it, a 4.5 BHK in Koregaon Park. Will an under-construction project work for you, or do you want ready to move?"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "tools": ["update_requirements"],
+      "spokenHas": ["4\\.5 BHK"],
+      "saved": {
+        "requirement": {
+          "localities": ["Koregaon Park"],
+          "unitTypes": ["BHK4_5"]
+        }
+      }
     }
   }
 ]

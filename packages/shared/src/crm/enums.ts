@@ -21,6 +21,7 @@ export const UNIT_TYPES = [
   "BHK3",
   "BHK3_5",
   "BHK4",
+  "BHK4_5",
   "BHK5_PLUS",
   "VILLA",
   "PLOT",
@@ -30,7 +31,11 @@ export const UNIT_TYPES = [
 ] as const;
 export type UnitType = (typeof UNIT_TYPES)[number];
 
-/** Bedrooms for matching ("BHK2" -> 2). Non-residential types have none. */
+/**
+ * Size order for matching ("BHK2" -> 2). Not a bedroom count for the ".5" types: in this market
+ * 2.5 BHK is 3 bedrooms and 2 toilets, 3.5 BHK 4 bedrooms and 3 toilets, 4.5 BHK 5 bedrooms
+ * (or 4 and a studio) and 4 toilets (ADR 0077). Non-residential types have none.
+ */
 export const UNIT_TYPE_BEDROOMS: Partial<Record<UnitType, number>> = {
   STUDIO: 0,
   BHK1: 1,
@@ -40,6 +45,7 @@ export const UNIT_TYPE_BEDROOMS: Partial<Record<UnitType, number>> = {
   BHK3: 3,
   BHK3_5: 3.5,
   BHK4: 4,
+  BHK4_5: 4.5,
   BHK5_PLUS: 5,
 };
 

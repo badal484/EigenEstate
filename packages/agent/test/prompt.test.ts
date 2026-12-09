@@ -28,6 +28,9 @@ describe("prompts", () => {
     // v5 (ADR 0076): the sales team's order, and never Sir or Ma'am by guessing.
     expect(v5.system).toContain("ready to move or under");
     expect(v5.system).toContain("Never guess from a name or a voice");
+    // ADR 0077: the configurations as this market says them.
+    expect(v5.system).toContain("2.5 BHK = 3\n  bedrooms, 2 toilets (BHK2_5)");
+    expect(v5.system).toContain("(BHK4_5)");
     expect(v5.system).not.toMatch(/\{\{/);
     expect(rules(v2.system)).toBe(rules(v1.system));
     expect(rules(v3.system)).toBe(rules(v1.system));

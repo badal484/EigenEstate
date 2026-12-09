@@ -309,5 +309,36 @@
     "expect": {
       "requirementSaved": ["unitTypes"]
     }
+  },
+  {
+    "id": "hinglish-req-bed-toilet",
+    "title": "'3 bedroom 2 toilet' is saved as 2.5 BHK (ADR 0077)",
+    "category": "qualification",
+    "language": "hi",
+    "turns": [
+      {
+        "say": "Mujhe Baner mein 3 bedroom 2 toilet wala flat chahiye",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "update_requirements",
+                "input": {
+                  "localities": ["Baner"],
+                  "unitTypes": ["BHK2_5"]
+                }
+              }
+            ]
+          },
+          {
+            "text": "Achha, Baner mein 2.5 BHK. Under construction chalega, ya ready to move chahiye?"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "tools": ["update_requirements"],
+      "requirementSaved": ["localities", "unitTypes"]
+    }
   }
 ]

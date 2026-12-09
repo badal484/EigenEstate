@@ -129,6 +129,7 @@ const UNIT_LABEL: Record<string, string> = {
   BHK3: "3 BHK",
   BHK3_5: "3.5 BHK",
   BHK4: "4 BHK",
+  BHK4_5: "4.5 BHK",
   BHK5_PLUS: "5+ BHK",
   VILLA: "Villa",
   PLOT: "Plot",

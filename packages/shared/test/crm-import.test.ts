@@ -19,6 +19,8 @@ describe("CSV import field parsing", () => {
     expect(parseUnitType("BHK3")).toBe("BHK3");
     expect(parseUnitType("1RK")).toBe("STUDIO");
     expect(parseUnitType("6 BHK")).toBe("BHK5_PLUS");
+    expect(parseUnitType("4.5 BHK")).toBe("BHK4_5");
+    expect(parseUnitType("3.5bhk")).toBe("BHK3_5");
     expect(parseUnitType("villa")).toBe("VILLA");
     expect(parseUnitType("9 rooms")).toBeNull();
     expect(parseUnitType("")).toBeNull();

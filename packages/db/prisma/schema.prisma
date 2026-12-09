@@ -514,6 +514,7 @@ enum UnitType {
   BHK3
   BHK3_5
   BHK4
+  BHK4_5
   BHK5_PLUS
   VILLA
   PLOT

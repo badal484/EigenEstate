@@ -8,6 +8,7 @@ import {
   detectDontCall,
   detectRecordingObjection,
   digitizeSpoken,
+  bhkOf,
   leadOpening,
   leadWhoLine,
   forSpeaker,
@@ -270,6 +271,17 @@ describe("lead-call opening (v5)", () => {
 
   it("languages without lead pieces use the normal opening", () => {
     expect(leadOpening(p, "ta", names, { firstName: "Asha" }, false)).toBeNull();
+  });
+
+  it("reads every configuration, 4.5 BHK too, for the opening (ADR 0077)", () => {
+    expect(["BHK1", "BHK2_5", "BHK3_5", "BHK4_5", "BHK5_PLUS", "VILLA"].map(bhkOf)).toEqual([
+      "1",
+      "2.5",
+      "3.5",
+      "4.5",
+      "5+",
+      null,
+    ]);
   });
 
   it("rings like a person: first only checks it is the right person", () => {

@@ -498,6 +498,8 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       this a good time?", then location, configuration, ready or under construction, budget and
       self use or investment, and that the contact page shows what it saved. →
       [ADR 0076](adr/0076-call-requirements-like-the-sales-team.md)
+- [ ] **Fix any 4.5 BHK homes saved as "5+ BHK"** before 9 Dec (units and enquiries): the app
+      had no 4.5 BHK until then. → [ADR 0077](adr/0077-configurations-as-the-market-says-them.md)
 - [ ] **Set "Address as" (Sir / Ma'am) for your important existing contacts** on each contact
       page, so the first AI call greets them right; otherwise it says "<name> ji" until it hears
       it. → [ADR 0076](adr/0076-call-requirements-like-the-sales-team.md)
