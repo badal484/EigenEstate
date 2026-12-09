@@ -623,6 +623,23 @@ export const FILLER_AFTER_MS = 550;
  * (leadOpening), so the caller is not hit with four things at once. Null when the name is
  * unknown or the language has no lead pieces.
  */
+const CLOSING: RegExp[] = [
+  /\b(good ?bye|bye( bye)?|take care)\b/i,
+  /\bhave a (good|great|nice|lovely|wonderful) (day|evening|night|weekend|one)\b/i,
+  /\btalk (to you )?(soon|later|then|tomorrow)\b/i,
+  /अलविदा|बाय|आपका दिन (शुभ|अच्छा)|शुभ दिन|अपना ध्यान रखिए|फिर बात करते हैं|फिर मिलते हैं/,
+];
+
+/** A sentence that closes the call ("Goodbye!", "Have a good day, Badal."). When the advisor's
+ * last sentence of a turn closes the call, the call ends after it is spoken (9 Dec: the
+ * advisor said goodbye and the line stayed open, asking "are you still there?"). A question
+ * never closes the call. */
+export function closesCall(sentence: string): boolean {
+  const t = sentence.trim();
+  if (!t || /[?？]\s*$/.test(t)) return false;
+  return CLOSING.some((p) => p.test(t));
+}
+
 /** Words that mention a time: "no, call me tomorrow" still asks for a call back. */
 const CALL_TIME =
   /\b(after|later|tomorrow|tonight|evening|morning|afternoon|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday|weekend|baje|kal|shaam|subah)\b|\d|बजे|कल|शाम|सुबह|दोपहर|बाद में|घंटे/i;

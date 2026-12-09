@@ -28,6 +28,7 @@ import {
   verifyToken,
   voicePhrase,
   leadOpening,
+  closesCall,
   declinesCallback,
   leadWhoLine,
   forSpeaker,
@@ -1011,6 +1012,8 @@ export const voiceInternalRoutes =
               ok: z.boolean(),
               checked: z.number().int(),
               misses: z.array(z.object({ kind: z.string(), text: z.string() })),
+              /** The sentence ends the call once spoken (a goodbye as the turn's last line). */
+              closesCall: z.boolean(),
               ms: z.number(),
             }),
           },
@@ -1043,7 +1046,11 @@ export const voiceInternalRoutes =
             ],
           });
         });
-        return { ...report, ms: Math.round((performance.now() - started) * 10) / 10 };
+        return {
+          ...report,
+          closesCall: report.ok && closesCall(req.body.text),
+          ms: Math.round((performance.now() - started) * 10) / 10,
+        };
       },
     );
 

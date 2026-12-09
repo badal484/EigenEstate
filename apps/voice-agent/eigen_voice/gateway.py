@@ -116,6 +116,8 @@ class CheckResult(BaseModel):
     ok: bool
     checked: int
     misses: list[CheckMiss] = Field(default_factory=list)
+    #: A goodbye: if it is the turn's last sentence, the call ends once it is spoken.
+    closesCall: bool = False
     ms: float
 
 

@@ -485,3 +485,19 @@ async def test_a_declined_call_back_is_not_promised() -> None:
     assert out == [PHRASES["en"]["goodbye"]]
     pending = brain.take_pending()
     assert pending and pending.reason == "DECLINED"
+
+
+async def test_a_goodbye_as_the_last_line_ends_the_call() -> None:
+    # 9 Dec: "Hang up the call." - "Sure, goodbye!" - and the line stayed open.
+    script = [{"content": [{"type": "text", "text": "Sure, no problem. Goodbye!"}]}]
+    brain, _ = make(FakeGateway(model_script=script))
+    await said(brain, "Hang up the call.")
+    pending = brain.take_pending()
+    assert pending and (pending.kind, pending.reason) == ("end", "GOODBYE")
+
+
+async def test_a_goodbye_followed_by_a_question_keeps_the_call() -> None:
+    script = [{"content": [{"type": "text", "text": "Have a good day! Anything else?"}]}]
+    brain, _ = make(FakeGateway(model_script=script))
+    await said(brain, "Thanks")
+    assert brain.take_pending() is None

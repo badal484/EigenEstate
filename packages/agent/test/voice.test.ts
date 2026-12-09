@@ -1,6 +1,7 @@
 import { addSpeakable } from "@eigen/shared";
 import { describe, expect, it } from "vitest";
 import {
+  closesCall,
   declinesCallback,
   checkSpokenSentence,
   detectDontCall,
@@ -319,5 +320,29 @@ describe("declinesCallback", () => {
       null,
     ])
       expect(declinesCallback(t), String(t)).toBe(false);
+  });
+});
+
+describe("closesCall", () => {
+  it("ends the call on a goodbye that is not a question", () => {
+    for (const t of [
+      "Goodbye!",
+      "Sure, goodbye!",
+      "Have a good day, Badal.",
+      "Talk to you then, Sarvesh.",
+      "ठीक है, आपका दिन शुभ हो।",
+      "Take care.",
+    ])
+      expect(closesCall(t), t).toBe(true);
+  });
+  it("keeps the call for anything else", () => {
+    for (const t of [
+      "Alright, no problem at all.",
+      "Have a good day! Anything else?",
+      "What budget are you thinking of?",
+      "Thank you.",
+      "",
+    ])
+      expect(closesCall(t), t).toBe(false);
   });
 });
