@@ -8,6 +8,20 @@ Estate may send for it.
 Until you connect your own email, customer emails are not sent (they show "Channel not
 connected"). Account emails (sign-in links, invitations) always come from Eigen Estate itself.
 
+## Eigen Estate's own emails (sign-in links, invitations, team alerts)
+
+These go out through Nodemailer with the `SMTP_*` settings in `.env`. Locally they are caught by
+Mailpit, or saved as files with `EMAIL_TRANSPORT=file`. To send them for real while testing,
+a Gmail account works:
+
+1. In your Google account turn on 2-Step Verification, then create an **app password**
+   ([Google help](https://support.google.com/accounts/answer/185833)).
+2. In `.env` (never in chat or git) set `EMAIL_TRANSPORT=smtp`, `SMTP_HOST=smtp.gmail.com`,
+   `SMTP_PORT=465`, `SMTP_SECURE=true`, `SMTP_USER=` your Gmail address, `SMTP_PASS=` the app
+   password, and `MAIL_FROM="Eigen Estate <your Gmail address>"` (Gmail sends only as you).
+3. Restart the API and worker. Gmail allows about 500 emails a day; before launch switch to a
+   proper email service (Amazon SES, Brevo, Resend) with your own domain.
+
 ## Option A: your existing email provider (SMTP)
 
 Use this if your company already has email with Google Workspace, Microsoft 365, Zoho Mail or

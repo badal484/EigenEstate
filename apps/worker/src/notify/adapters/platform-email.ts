@@ -25,17 +25,26 @@ export interface EmailSender {
   send(message: EmailMessage): Promise<void>;
 }
 
-/** SMTP (Mailpit locally: http://localhost:8025 shows every email). */
+/**
+ * SMTP through Nodemailer: Mailpit locally (http://localhost:8025 shows every email), or a real
+ * mail server such as Gmail (smtp.gmail.com, port 465, SMTP_SECURE=true, an app password).
+ */
 export function createSmtpSender(
-  env: Pick<WorkerEnv, "SMTP_HOST" | "SMTP_PORT" | "MAIL_FROM">,
+  env: Pick<
+    WorkerEnv,
+    "SMTP_HOST" | "SMTP_PORT" | "SMTP_SECURE" | "SMTP_USER" | "SMTP_PASS" | "MAIL_FROM"
+  >,
 ): EmailSender {
+  const local = env.SMTP_HOST === "localhost" || env.SMTP_HOST === "127.0.0.1";
   const transport = nodemailer.createTransport({
     host: env.SMTP_HOST,
     port: env.SMTP_PORT,
-    secure: false,
-    // Mailpit has no TLS locally. A real provider (later) will use TLS.
-    ignoreTLS: env.SMTP_HOST === "localhost" || env.SMTP_HOST === "127.0.0.1",
-    connectionTimeout: 5_000,
+    secure: env.SMTP_SECURE,
+    // Mailpit has no TLS locally; a real server always uses TLS.
+    ignoreTLS: local,
+    requireTLS: !local && !env.SMTP_SECURE,
+    auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS ?? "" } : undefined,
+    connectionTimeout: 10_000,
   });
   return {
     async send(message) {

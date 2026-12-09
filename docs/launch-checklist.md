@@ -60,6 +60,9 @@ repository. `.env.example` lists every setting with a safe placeholder.
       **Settings → Channels**, stored encrypted. → [WhatsApp setup](setup/whatsapp.md)
 - [ ] `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM` (and SMTP user and password): sending email from
       your domain. → [Email setup](setup/email.md)
+- [ ] **Replace the Gmail test sender before launch**: local emails now go out through your Gmail
+      app password (about 500 a day, sent as your Gmail address). Move to an email service on
+      your own domain and revoke the app password. → [Email setup](setup/email.md)
 - [ ] Replace every `local-dev-only-...` secret with a long random value on the server:
       `SESSION_SECRET`, `MFA_ENCRYPTION_KEY`, `MASTER_ENCRYPTION_KEY`, `ADVISOR_SERVICE_TOKEN`,
       `ADVISOR_SECRET`, database passwords. → [.env.example](../.env.example)

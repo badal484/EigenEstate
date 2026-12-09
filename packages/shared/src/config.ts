@@ -72,6 +72,12 @@ const email = {
   EMAIL_FILE_DIR: z.string().default(".data/emails"),
   SMTP_HOST: z.string().default("localhost"),
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
+  /** true for port 465 (TLS from the start, e.g. Gmail); false for 587 (STARTTLS) or Mailpit. */
+  SMTP_SECURE: booleanFlag(false),
+  /** Login for a real mail server (e.g. a Gmail address); empty for Mailpit. */
+  SMTP_USER: z.string().optional(),
+  /** Password for SMTP_USER (for Gmail an "app password"). Never commit it. */
+  SMTP_PASS: z.string().optional(),
   MAIL_FROM: z.string().default("Eigen Estate (local) <no-reply@eigen.local>"),
 };
 
@@ -505,4 +511,8 @@ export const OTHER_DOCUMENTED_ENV_KEYS = [
   // Read by the Python voice agent (apps/voice-agent).
   "VOICE_API_URL",
   "VOICE_FAKE_LIVEKIT",
+  "VOICE_GEMINI_MODEL",
+  "VOICE_NOISE_FILTER",
+  // Read directly from process.env by dev-flags.ts (local testing only, refused in production).
+  "DEV_CALLS_ANY_HOUR",
 ] as const;
