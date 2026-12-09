@@ -92,7 +92,10 @@ test("Ask answers from the agreement with the exact quote and page", async ({ pa
   await ask.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(ask.locator("blockquote").first()).toContainText(/possession/i);
   // A quote from this document is shown highlighted on its page.
-  await ask.getByRole("button", { name: /Show on page \d+/ }).first().click();
+  await ask
+    .getByRole("button", { name: /Show on page \d+/ })
+    .first()
+    .click();
   await expect(page.locator("mark")).toContainText(/possession/i);
   // A follow-up keeps the conversation.
   await ask.getByLabel("Your question").fill("and what if it is late?");
