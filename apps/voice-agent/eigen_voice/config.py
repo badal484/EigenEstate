@@ -26,6 +26,8 @@ class Settings:
     #: The Gemini model for voice turns. Phone turns need a first word in well under a second;
     #: the chat model (ADVISOR_MODEL) can be slower. Empty keeps the chat model.
     voice_gemini_model: str = "gemini-2.5-flash-lite"
+    #: Caller audio filter: voices (default), noise or off (eigen_voice/noise.py).
+    noise_filter: str = "voices"
 
     @property
     def livekit_http_url(self) -> str:
@@ -49,4 +51,5 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         plivo_auth_token=e.get("PLIVO_AUTH_TOKEN", ""),
         model_timeout_s=float(e.get("VOICE_MODEL_TIMEOUT_S", "6")),
         voice_gemini_model=e.get("VOICE_GEMINI_MODEL", "gemini-2.5-flash-lite").strip(),
+        noise_filter=e.get("VOICE_NOISE_FILTER", "voices").strip(),
     )

@@ -32,6 +32,7 @@ from .model import (
     ModelClient,
     gateway_only_llm,
 )
+from .noise import build_filter, load_plugin
 from .recorder import CallRecorder
 from .speech import STT_MODEL, is_koyal_voice, tts_options, uses_koyal
 from .transfer import LiveKitTransferer
@@ -45,6 +46,7 @@ def prewarm(proc: JobProcess) -> None:
     from livekit.plugins import silero
 
     proc.userdata["vad"] = silero.VAD.load()
+    load_plugin()  # load the caller audio filter before a call, not during its first seconds
 
 
 server = AgentServer(setup_fnc=prewarm)
@@ -279,7 +281,15 @@ async def entrypoint(ctx: JobContext) -> None:
         agent=AdvisorAgent(rt),
         room=ctx.room,
         room_options=room_io.RoomOptions(
-            audio_input=not text_mode,
+            # Clean the caller's audio first: background voices and noise otherwise reach
+            # speech-to-text as words (docs/voice/experiments.md #19).
+            audio_input=False
+            if text_mode
+            else room_io.AudioInputOptions(
+                noise_cancellation=build_filter(
+                    settings.noise_filter, phone=participant.kind == SIP_KIND
+                )
+            ),
             text_input=room_io.TextInputOptions(text_input_cb=typed_line),
             audio_output=True,
             text_output=True,

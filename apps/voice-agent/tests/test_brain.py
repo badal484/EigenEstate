@@ -342,7 +342,7 @@ async def test_an_interruption_during_a_lookup_keeps_the_history_valid() -> None
     turn = brain.turn("What is the price of Sky Villa?", stt_final_ms=120)
     async for _say in turn:
         break  # the waiting line was said; the caller interrupts here
-    await turn.aclose()
+    await turn.aclose()  # pyright: ignore[reportAttributeAccessIssue]
     # The next turn still works, and the history it sends has a result for every tool call.
     assert await said(brain, "Okay, and what about visits?")
     calls = [

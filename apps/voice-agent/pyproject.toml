@@ -12,6 +12,7 @@ dependencies = [
   "livekit-api==2.0.1",
   "httpx>=0.28,<1",
   "pydantic>=2.10,<3",
+  "livekit-plugins-noise-cancellation==0.3.3",
 ]
 
 [dependency-groups]

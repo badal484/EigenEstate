@@ -291,6 +291,16 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       [ADR 0061](adr/0061-voice-quality-and-briefing.md)
 - [ ] **Run `pnpm eval:voice` with real `ANTHROPIC_API_KEY` and `SARVAM_API_KEY`** before live voice
       traffic to measure real-provider latency against the 800 ms p50 target.
+- [ ] **Background voice removal on LiveKit**: calls clean the caller's audio with LiveKit
+      Cloud's background voice cancellation. Check that your LiveKit plan includes "enhanced noise
+      cancellation" and what it costs per minute; set `VOICE_NOISE_FILTER=off` to turn it off. →
+      [LiveKit noise cancellation](https://docs.livekit.io/home/cloud/noise-cancellation/)
+- [ ] **Test a few real calls in noisy places** (TV on, people talking, street) and listen to the
+      transcripts in Calls. → [Voice experiments #19](voice/experiments.md)
+- [ ] **Delete the old "eigen-voice" agent in the LiveKit Cloud dashboard**: it used to pick up
+      calls meant for this computer and crash. → [LiveKit dashboard](https://cloud.livekit.io/)
+- [ ] **Turn on billing for the Gemini API key**: the free tier allows about 20 requests a day per
+      model, far too few for calls. → [Gemini billing](https://ai.google.dev/gemini-api/docs/billing)
 
 ## 11B. Public marketing website (`apps/site`)
 

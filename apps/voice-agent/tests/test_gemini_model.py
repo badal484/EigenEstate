@@ -8,7 +8,7 @@ from typing import Any
 import httpx
 import pytest
 
-from eigen_voice.model import Finished, GeminiModel, ToolCall, assistant_message
+from eigen_voice.model import Finished, GeminiModel, TextDelta, ToolCall, assistant_message
 
 SIGNATURE = "sig-abc123"
 
@@ -113,7 +113,7 @@ async def test_a_refused_model_falls_back_before_anything_is_said(
     model = GeminiModel("gemini-3.5-flash-lite", "test-key", 200)
     messages: list[Any] = [{"role": "user", "content": [{"type": "text", "text": "hello"}]}]
     events = [e async for e in model.stream("sys", messages, [], 200)]
-    texts = [e.text for e in events if hasattr(e, "text")]
+    texts = [e.text for e in events if isinstance(e, TextDelta)]
     assert texts == ["Haan ji."]
     assert isinstance(events[-1], Finished) and events[-1].model == "gemini-2.5-flash-lite"
     assert len(urls) == 2
