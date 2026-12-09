@@ -60,9 +60,11 @@ repository. `.env.example` lists every setting with a safe placeholder.
       **Settings → Channels**, stored encrypted. → [WhatsApp setup](setup/whatsapp.md)
 - [ ] `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM` (and SMTP user and password): sending email from
       your domain. → [Email setup](setup/email.md)
-- [ ] **Replace the Gmail test sender before launch**: local emails now go out through your Gmail
-      app password (about 500 a day, sent as your Gmail address). Move to an email service on
-      your own domain and revoke the app password. → [Email setup](setup/email.md)
+- [x] **Eigen Estate's own emails go out through Resend** (free plan: about 3,000 a month, 100 a
+      day) from no-reply@eigenestate.com; eigenestate.com is verified there. Revoke the old Gmail
+      app password. → [Email setup](setup/email.md)
+- [ ] **Upgrade Resend to Pro** (about $20 a month) before you pass about 100 emails a day, and
+      put the production API key only on the server. → [Resend pricing](https://resend.com/pricing)
 - [ ] Replace every `local-dev-only-...` secret with a long random value on the server:
       `SESSION_SECRET`, `MFA_ENCRYPTION_KEY`, `MASTER_ENCRYPTION_KEY`, `ADVISOR_SERVICE_TOKEN`,
       `ADVISOR_SECRET`, database passwords. → [.env.example](../.env.example)

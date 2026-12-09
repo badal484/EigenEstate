@@ -23,6 +23,9 @@ a Gmail account works:
    Mail India: `SMTP_HOST=smtp.zoho.in`, `SMTP_PORT=465`, `SMTP_SECURE=true`, a Zoho app
    password, and `MAIL_FROM="Eigen Estate <you@yourdomain>"` (a paid Zoho plan may be needed
    for SMTP).
+   With Resend (what Eigen Estate uses): verify your domain in Resend, then
+   `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=465`, `SMTP_SECURE=true`, `SMTP_USER=resend`,
+   `SMTP_PASS=` your Resend API key, `MAIL_FROM="Eigen Estate <no-reply@yourdomain>"`.
 3. Restart the API and worker. Gmail allows about 500 emails a day; before launch switch to a
    proper email service (Amazon SES, Brevo, Resend) with your own domain.
 
