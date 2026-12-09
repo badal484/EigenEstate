@@ -623,6 +623,20 @@ export const FILLER_AFTER_MS = 550;
  * (leadOpening), so the caller is not hit with four things at once. Null when the name is
  * unknown or the language has no lead pieces.
  */
+/** Words that mention a time: "no, call me tomorrow" still asks for a call back. */
+const CALL_TIME =
+  /\b(after|later|tomorrow|tonight|evening|morning|afternoon|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday|weekend|baje|kal|shaam|subah)\b|\d|बजे|कल|शाम|सुबह|दोपहर|बाद में|घंटे/i;
+const NO_THANKS =
+  /^(no|nope|nah|nahi|nahin|नहीं|नही|ना|मत)(\b|\s|[,.!?।]|$)|\b(don'?t|do not) (need|want)|\bno need\b|\bnot (needed|interested|required)\b|ज़रूरत नहीं|जरूरत नहीं|नहीं चाहिए|मत करो|मत कीजिए/i;
+
+/** Asked when to call back, the caller declined ("No, I don't need"): no call back is
+ * promised and no task is made (9 Dec call: "No, I don't need" was saved as the time). */
+export function declinesCallback(text: string | null): boolean {
+  const t = (text ?? "").trim().toLowerCase();
+  if (!t || !NO_THANKS.test(t)) return false;
+  return !CALL_TIME.test(t) || /\b(don'?t|do not) (need|want)\b|no need|नहीं चाहिए/i.test(t);
+}
+
 export function leadWhoLine(
   set: VoicePromptSet,
   locale: string,

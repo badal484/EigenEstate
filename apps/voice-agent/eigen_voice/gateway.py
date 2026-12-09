@@ -181,7 +181,10 @@ class Gateway(Protocol):
     ) -> None: ...
     async def transfer(self, reason: str, needs: str | None, locale: str) -> TransferPlan: ...
     async def transfer_result(self, answered: bool) -> None: ...
-    async def callback(self, preferred_time: str | None, reason: str) -> None: ...
+    async def callback(self, preferred_time: str | None, reason: str) -> bool:
+        """Records the call back; False when the caller declined one."""
+        ...
+
     async def event(self, kind: EventKind) -> None: ...
     async def recording(self, wav: bytes) -> None: ...
     async def end(
@@ -347,11 +350,12 @@ class HttpGateway:
     async def transfer_result(self, answered: bool) -> None:
         await self._post(self._call("/transfer/result"), {"answered": answered})
 
-    async def callback(self, preferred_time: str | None, reason: str) -> None:
-        await self._post(
+    async def callback(self, preferred_time: str | None, reason: str) -> bool:
+        out = await self._post(
             self._call("/callback"),
             {"preferredTime": preferred_time[:200] if preferred_time else None, "reason": reason},
         )
+        return not (isinstance(out, dict) and out.get("declined"))
 
     async def event(self, kind: EventKind) -> None:
         await self._post(self._call("/events"), {"kind": kind})

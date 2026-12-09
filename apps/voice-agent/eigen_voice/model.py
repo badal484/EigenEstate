@@ -86,9 +86,17 @@ class RoutedModel:
         self._fast = fast
         self._strong = strong
         self.name = f"routed({getattr(fast, 'name', 'fast')}->{getattr(strong, 'name', 'strong')})"
+        self.can_answer_without_tools = all(
+            getattr(m, "can_answer_without_tools", False) for m in (fast, strong)
+        )
 
     async def stream(
-        self, system: str, messages: list[Message], tools: list[ToolSpec], max_tokens: int
+        self,
+        system: str,
+        messages: list[Message],
+        tools: list[ToolSpec],
+        max_tokens: int,
+        **options: Any,
     ) -> AsyncIterator[ModelEvent]:
         last_user = ""
         has_tool_result = False
@@ -102,7 +110,7 @@ class RoutedModel:
                 break
         tier = route_model_for_turn(last_user, has_tools=has_tool_result)
         chosen = self._strong if tier == "strong" else self._fast
-        async for ev in chosen.stream(system, messages, tools, max_tokens):
+        async for ev in chosen.stream(system, messages, tools, max_tokens, **options):
             yield ev
 
 
@@ -273,6 +281,10 @@ def _resting(model: str, now: float) -> bool:
 class GeminiModel:
     """Gemini via the Generative Language SSE REST API."""
 
+    #: `stream(..., speak_only=True)` answers in words only (the tools stay declared, so a
+    #: history with tool calls is still valid, but the model may not call one).
+    can_answer_without_tools = True
+
     def __init__(self, model_name: str, api_key: str, max_tokens: int) -> None:
         self.name = model_name
         self._api_key = api_key
@@ -280,7 +292,12 @@ class GeminiModel:
         self._client: Any = None
 
     async def stream(
-        self, system: str, messages: list[Message], tools: list[ToolSpec], max_tokens: int
+        self,
+        system: str,
+        messages: list[Message],
+        tools: list[ToolSpec],
+        max_tokens: int,
+        speak_only: bool = False,
     ) -> AsyncIterator[ModelEvent]:
         import httpx
 
@@ -354,6 +371,8 @@ class GeminiModel:
                     ]
                 }
             ]
+            if speak_only:
+                body["toolConfig"] = {"functionCallingConfig": {"mode": "NONE"}}
 
         input_tokens = output_tokens = 0
         call_seq = 0

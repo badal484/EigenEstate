@@ -421,3 +421,67 @@ async def test_a_search_runs_once_per_turn() -> None:
     assert out[-1].text == "Nothing listed there right now."
     skipped = gw.model_requests[-1]["messages"][-1]["content"][0]
     assert skipped["toolUseId"] == "s2" and "skipped" in skipped["content"]
+
+
+class _NoteFirstModel:
+    """Like Gemini on 9 Dec: asked for a detail, the first answer only saves a note."""
+
+    can_answer_without_tools = True
+
+    def __init__(self, first_tool: str = "update_requirements") -> None:
+        self.first_tool = first_tool
+        self.requests: list[bool] = []
+
+    async def stream(
+        self,
+        system: object,
+        messages: object,
+        tools: object,
+        max_tokens: int,
+        speak_only: bool = False,
+    ):  # type: ignore[no-untyped-def]
+        from eigen_voice.model import Finished, TextDelta, ToolCall
+
+        self.requests.append(speak_only)
+        last = messages[-1]["content"]  # type: ignore[index]
+        if speak_only:
+            yield TextDelta("Got it, Whitefield. What budget are you thinking of?")
+        elif any(b.get("type") == "tool_result" for b in last):
+            yield TextDelta("Nothing listed there right now.")
+        else:
+            yield ToolCall(id="n1", name=self.first_tool, input={})
+        yield Finished(model="fake", input_tokens=1, output_tokens=1)
+
+
+async def test_a_note_only_first_answer_speaks_the_parallel_answer_at_once() -> None:
+    model = _NoteFirstModel()
+    gw = FakeGateway()
+    brain = CallBrain(start_info(), gw, model, model_timeout_s=0.3, filler_after_s=0.05)
+    out = await said(brain, "In Whitefield")
+    assert [s.text for s in out] == ["Got it, Whitefield.", "What budget are you thinking of?"]
+    assert model.requests == [False, True]  # both asked at once, no second round
+    assert [t[0] for t in gw.tool_calls] == ["update_requirements"]
+    # The history holds the spoken words with the saved note and its result.
+    assistant = [m for m in brain.messages if m["role"] == "assistant"][-1]
+    assert [b["type"] for b in assistant["content"]] == ["text", "tool_use"]
+    assert brain.messages[-1]["content"][0]["type"] == "tool_result"
+
+
+async def test_a_search_first_drops_the_parallel_answer() -> None:
+    model = _NoteFirstModel(first_tool="search_properties")
+    gw = FakeGateway()
+    brain = CallBrain(start_info(), gw, model, model_timeout_s=0.3, filler_after_s=0.05)
+    out = await said(brain, "Anything in Whitefield?")
+    texts = [s.text for s in out if s.kind == "speech"]
+    assert texts == ["Nothing listed there right now."]
+    assert "Got it, Whitefield." not in " ".join(s.text for s in out)
+
+
+async def test_a_declined_call_back_is_not_promised() -> None:
+    brain, gw = make()
+    brain.awaiting_callback = "OUTSIDE_HOURS"
+    out = [s.text for s in await said(brain, "No, I don't need.")]
+    assert PHRASES["en"]["callbackNoted"] not in out
+    assert out == [PHRASES["en"]["goodbye"]]
+    pending = brain.take_pending()
+    assert pending and pending.reason == "DECLINED"

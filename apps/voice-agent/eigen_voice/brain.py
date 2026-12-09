@@ -117,6 +117,10 @@ class CallBrain:
         self.fillers = FillerPicker(start.fillers, rand)
         self.model_timeout_s = model_timeout_s
         self.filler_after_s = filler_after_s
+        # Ask for a speak-only answer next to the first one of each turn (see _first_round).
+        self._speculate = bool(getattr(model, "can_answer_without_tools", False)) and bool(
+            start.tools
+        )
         # A waiting line on every question sounds scripted: at most one per turn, never in
         # two turns in a row.
         self._filler_this_turn = False
@@ -288,11 +292,13 @@ class CallBrain:
             # The caller just told us when to call back.
             reason = self.awaiting_callback
             self.awaiting_callback = None
-            await self.gateway.callback(text, reason)
+            booked = await self.gateway.callback(text, reason)
             self.callback_done = True
-            yield await self._phrase("callbackNoted")
+            if booked:
+                yield await self._phrase("callbackNoted")
+            # Declined ("No, I don't need"): no call back is promised, just a warm goodbye.
             yield await self._phrase("goodbye")
-            self.pending = Pending("end", "COMPLETED", "CALLBACK")
+            self.pending = Pending("end", "COMPLETED", "CALLBACK" if booked else "DECLINED")
             return
         if res.action == "HANDOVER":
             async for say in self.handover(res.reason or "CUSTOMER_ASKED"):
@@ -387,9 +393,13 @@ class CallBrain:
             # with a short reaction sentence instead, so the first audio still comes early.
             # docs/voice/experiments.md #14.
             buffer = SentenceBuffer()
-            stream = self.model.stream(
-                self.start.system, self.messages, self.start.tools, self.start.model.maxTokens
-            )
+            note_calls: list[ToolCall] = []
+            if rounds == 1 and not retried and self._speculate:
+                stream, note_calls = await self._first_round()
+            else:
+                stream = self.model.stream(
+                    self.start.system, self.messages, self.start.tools, self.start.model.maxTokens
+                )
             try:
                 first = True
                 while True:
@@ -441,6 +451,8 @@ class CallBrain:
                 return
             finally:
                 await _aclose(stream)
+            # A first answer that only saved a note: its words came from the speak-only answer.
+            calls = note_calls + calls
 
             if not failed:
                 for sentence in buffer.flush():
@@ -515,6 +527,55 @@ class CallBrain:
                 if filler:
                     spoke = True
                     yield filler
+
+    async def _first_round(self) -> tuple[AsyncIterator[ModelEvent], list[ToolCall]]:
+        """The turn's first model answer, with a speak-only answer asked for at the same time.
+
+        Asked for a detail ("Two BHK", "Whitefield"), the model's first answer is usually only
+        a note to save, with no words; the words came a whole model round later, after a "one
+        second" (9 Dec call: 3 to 4.7 s before the answer). Now a second answer that may only
+        speak runs alongside. If the first answer only saves notes, the caller hears the second
+        answer's words at once and the notes are saved with them. Otherwise the second answer
+        is dropped and the turn goes on exactly as before. Returns the stream to speak from
+        and the note calls to run with it.
+        """
+        args = (self.start.system, self.messages, self.start.tools, self.start.model.maxTokens)
+        main = self.model.stream(*args)
+        spare = self.model.stream(*args, speak_only=True)  # type: ignore[call-arg]
+        spare_first = asyncio.ensure_future(anext(spare))
+        seen: list[ModelEvent] = []
+
+        def drop_spare() -> None:
+            asyncio.ensure_future(_drop(spare_first, spare))
+
+        try:
+            while True:
+                try:
+                    ev = await asyncio.wait_for(anext(main), timeout=self.model_timeout_s)
+                except StopAsyncIteration:
+                    break
+                seen.append(ev)
+                if isinstance(ev, TextDelta):
+                    break  # the main answer speaks: use it as it streams
+        except Exception as exc:  # noqa: BLE001 - the usual timeout/failure handling decides
+            drop_spare()
+            await _aclose(main)
+            return _raising(exc), []
+        calls = [e for e in seen if isinstance(e, ToolCall)]
+        texts = any(isinstance(e, TextDelta) for e in seen)
+        if texts or not calls or any(c.name not in NOTE_TOOLS for c in calls):
+            drop_spare()
+            return _replay(seen, main), []
+        # Notes only, no words: speak the spare answer.
+        try:
+            first = await asyncio.wait_for(spare_first, timeout=self.model_timeout_s)
+        except Exception:  # noqa: BLE001 - no spare answer: the next round speaks, as before
+            drop_spare()
+            return _replay(seen, None), []
+        for e in seen:
+            if isinstance(e, Finished):
+                self._add_usage(e)
+        return _replay([first], spare), calls
 
     async def _next(self, stream: AsyncIterator[ModelEvent], first: bool) -> ModelEvent:
         try:
@@ -689,6 +750,34 @@ async def _aclose(stream: AsyncIterator[ModelEvent]) -> None:
         # Closing a broken stream must not hide the turn.
         with contextlib.suppress(Exception):
             await close()
+
+
+async def _replay(
+    first: list[ModelEvent], rest: AsyncIterator[ModelEvent] | None
+) -> AsyncIterator[ModelEvent]:
+    """Events already read, then the rest of the stream."""
+    try:
+        for e in first:
+            yield e
+        if rest is not None:
+            async for e in rest:
+                yield e
+    finally:
+        if rest is not None:
+            await _aclose(rest)
+
+
+async def _raising(exc: BaseException) -> AsyncIterator[ModelEvent]:
+    raise exc
+    yield  # pragma: no cover - makes this an async generator
+
+
+async def _drop(first: asyncio.Future[ModelEvent], stream: AsyncIterator[ModelEvent]) -> None:
+    """Stops an answer nobody will hear (its request is closed)."""
+    first.cancel()
+    with contextlib.suppress(BaseException):
+        await first
+    await _aclose(stream)
 
 
 def _skipped(call: ToolCall, reason: str) -> dict[str, Any]:

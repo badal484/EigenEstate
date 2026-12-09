@@ -281,8 +281,10 @@ class FakeGateway:
     async def transfer_result(self, answered: bool) -> None:
         self.transfer_results.append(answered)
 
-    async def callback(self, preferred_time: str | None, reason: str) -> None:
+    async def callback(self, preferred_time: str | None, reason: str) -> bool:
         self.callbacks.append((preferred_time, reason))
+        # The API decides (declinesCallback); enough of it for the agent's tests.
+        return not (preferred_time or "").lower().startswith("no, i don")
 
     async def event(self, kind: str) -> None:
         self.events.append(kind)

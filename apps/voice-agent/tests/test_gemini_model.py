@@ -206,3 +206,32 @@ async def test_a_model_out_of_quota_is_skipped_on_the_next_turns(
     events = [e async for e in model.stream("sys", messages, [], 200)]
     assert len(urls) == 3 and "gemini-2.5-flash-lite" not in urls[-1]
     assert isinstance(events[-1], Finished) and events[-1].model == "gemini-3.5-flash-lite"
+
+
+async def test_speak_only_forbids_tool_calls_but_keeps_them_declared(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    bodies: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        bodies.append(json.loads(request.content))
+        return httpx.Response(
+            200, content=_sse({"candidates": [{"content": {"parts": [{"text": "Ji."}]}}]})
+        )
+
+    real = httpx.AsyncClient
+
+    def client(*args: Any, **kwargs: Any) -> httpx.AsyncClient:
+        kwargs["transport"] = httpx.MockTransport(handler)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(httpx, "AsyncClient", client)
+    from eigen_voice.gateway import ToolSpec
+
+    tools = [ToolSpec(name="update_requirements", description="d", inputSchema={})]
+    model = GeminiModel("gemini-3.5-flash-lite", "test-key", 200)
+    messages: list[Any] = [{"role": "user", "content": [{"type": "text", "text": "hello"}]}]
+    _ = [e async for e in model.stream("sys", messages, tools, 200, speak_only=True)]
+    _ = [e async for e in model.stream("sys", messages, tools, 200)]
+    assert bodies[0]["toolConfig"] == {"functionCallingConfig": {"mode": "NONE"}}
+    assert bodies[0]["tools"] and "toolConfig" not in bodies[1]

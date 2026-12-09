@@ -1,6 +1,7 @@
 import { addSpeakable } from "@eigen/shared";
 import { describe, expect, it } from "vitest";
 import {
+  declinesCallback,
   checkSpokenSentence,
   detectDontCall,
   detectRecordingObjection,
@@ -294,5 +295,29 @@ describe("lead-call opening (v4)", () => {
     expect(realFirstName("Badal Kumar")).toBe("Badal");
     for (const n of ["", "+917000000000", "70000 00000", "Unknown", "WhatsApp lead", "Lead 4512"])
       expect(realFirstName(n), n).toBeNull();
+  });
+});
+
+describe("declinesCallback", () => {
+  it("hears a no to a call back, in English and Hindi", () => {
+    for (const t of [
+      "No, I don't need.",
+      "No.",
+      "no need",
+      "I don't want a call",
+      "नहीं चाहिए",
+      "नहीं",
+    ])
+      expect(declinesCallback(t), t).toBe(true);
+  });
+  it("keeps a time, even after a no", () => {
+    for (const t of [
+      "Yes. You can reach me after one hour",
+      "No, call me tomorrow",
+      "शाम को 5 बजे",
+      "कल सुबह",
+      null,
+    ])
+      expect(declinesCallback(t), String(t)).toBe(false);
   });
 });

@@ -28,6 +28,7 @@ import {
   verifyToken,
   voicePhrase,
   leadOpening,
+  declinesCallback,
   leadWhoLine,
   forSpeaker,
   classifyWhoReply,
@@ -280,7 +281,9 @@ export const voiceInternalRoutes =
                 firstName: realFirstName(briefing.contact.name),
                 project: lead?.projectName ? safeSetting(lead.projectName, 60) : null,
                 lookingFor: lead ? spokenLookingFor(lead, locale) : null,
-                source: lead?.sourceDetail ? safeSetting(lead.sourceDetail, 30) : null,
+                // Never where the enquiry came from (owner, 9 Dec: the opening said "you'd
+                // enquired on AI advisor"); the caller may ask, and the briefing has it.
+                source: null,
               },
               recording,
             )
@@ -1279,13 +1282,22 @@ export const voiceInternalRoutes =
             preferredTime: z.string().trim().max(200).nullable().default(null),
             reason: z.string().max(60).default("CALLBACK"),
           }),
-          response: { 200: okSchema },
+          response: { 200: z.object({ ok: z.literal(true), declined: z.boolean() }) },
         },
       },
       async (req) => {
         const c = callAuth(req, req.params.callId);
+        const declined = declinesCallback(req.body.preferredTime);
         await db.withContext(sys(c.orgId), async (tx) => {
           const call = await liveCall(tx, c.callId);
+          if (declined) {
+            // "No, I don't need": nothing is promised and nobody is asked to call.
+            await appendCallTurn(tx, call, {
+              speaker: "SYSTEM",
+              text: "The caller declined a call back.",
+            });
+            return;
+          }
           await appendCallTurn(tx, call, {
             speaker: "SYSTEM",
             text: `Callback requested${req.body.preferredTime ? ` (preferred time: ${redactForTranscript(req.body.preferredTime).text})` : ""}.`,
@@ -1294,7 +1306,7 @@ export const voiceInternalRoutes =
           if (call.testMode) return;
           await createCallbackTask(tx, call, req.body.reason, req.body.preferredTime);
         });
-        return { ok: true as const };
+        return { ok: true as const, declined };
       },
     );
 
