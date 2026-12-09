@@ -291,6 +291,31 @@ describe("voice gateway", () => {
     expect(call.recordingState).toBe("RECORDING");
   });
 
+  it("keeps one person for the whole call: the opening voice also speaks Hindi", async () => {
+    const before = expectStatus(await a.owner.browser.get(api("/voice/settings")), 200);
+    expectStatus(
+      await a.owner.browser.put(api("/voice/settings"), {
+        ...before,
+        voices: { ...before.voices, en: "shubh_enhi_companion", hi: "roopa_hi_conversational" },
+      }),
+      200,
+    );
+    try {
+      const number = expectStatus(
+        await addNumber(a, { e164: fakePhone(), purpose: "INBOUND_ADVISOR", series: "MOBILE" }),
+        200,
+      );
+      const start = expectStatus(await inbound(number.e164), 200);
+      expect(start.locale).toBe("en");
+      expect(start.speech.voices.en).toBe("shubh_enhi_companion");
+      // Not the saved woman's Hindi voice: the caller would hear a different person.
+      expect(start.speech.voices.hi).toBe("shubh_enhi_companion");
+      expect(start.speech.voices.mr).toBe("nilesh_mr_conversation");
+    } finally {
+      expectStatus(await a.owner.browser.put(api("/voice/settings"), before), 200);
+    }
+  });
+
   it("runs caller lines, tools and sentence checks; another company's token is refused", async () => {
     const number = expectStatus(
       await addNumber(a, { e164: fakePhone(), purpose: "INBOUND_ADVISOR", series: "MOBILE" }),

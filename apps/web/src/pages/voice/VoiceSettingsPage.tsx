@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  callVoices,
   isKoyalVoice,
   LOCALE_CODES,
   type OrganizationResponse,
@@ -77,6 +78,9 @@ export function VoiceSettingsPage() {
   // The company's languages (Settings > Company); English and Hindi until they load.
   const companyLanguages: string[] = org.data?.languages.length ? org.data.languages : ["en", "hi"];
   const languages = LOCALE_CODES.filter((l) => companyLanguages.includes(l));
+  // What a call that starts in the company's default language really uses (one person per call).
+  const startLocale = org.data?.defaultLocale ?? "en";
+  const onCall = callVoices(startLocale, form.voices);
   const set = <K extends keyof Form>(key: K, value: Form[K]) =>
     setEdits((f) => {
       const base = f ?? initial;
@@ -138,6 +142,14 @@ export function VoiceSettingsPage() {
               >
                 {t("voice.settings.play")}
               </Button>
+              {onCall[locale] !== resolveVoice(locale, form.voices[locale]) && (
+                <p className="w-full text-xs text-ink-muted">
+                  {t("voice.settings.onCallUses", {
+                    language: localeName(startLocale),
+                    voice: onCall[locale],
+                  })}
+                </p>
+              )}
             </div>
           ))}
         </div>

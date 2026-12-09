@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  callVoices,
   DEFAULT_VOICES,
   guessSeries,
   KOYAL_VOICES,
@@ -14,6 +15,7 @@ import {
   seriesFits,
   ttsModelForVoice,
   voicesForLocale,
+  voiceSpeaks,
 } from "../src/index.ts";
 
 describe("calling number series", () => {
@@ -132,5 +134,50 @@ describe("who is speaking", () => {
     expect(speakingName("Asha", "roopa_hi_conversational")).toBe("Asha");
     // A name the company chose itself is kept.
     expect(speakingName("Vikram", "rahul_hi_conversational")).toBe("Vikram");
+  });
+});
+
+describe("callVoices: one person for the whole call", () => {
+  const ALL = Object.keys(DEFAULT_VOICES);
+
+  it("keeps Shubh's Hinglish voice for English and Hindi", () => {
+    const v = callVoices("en", { en: "shubh_enhi_companion" });
+    expect(v.en).toBe("shubh_enhi_companion");
+    expect(v.hi).toBe("shubh_enhi_companion");
+  });
+
+  it("ignores a different-gender Hindi choice so the caller never hears a new person", () => {
+    const v = callVoices("en", { en: "shubh_enhi_companion", hi: "roopa_hi_conversational" });
+    expect(v.hi).toBe("shubh_enhi_companion");
+  });
+
+  it("moves to the same person in another language", () => {
+    const v = callVoices("en", {});
+    expect(v.en).toBe("roopa_en_conversational");
+    expect(v.hi).toBe("roopa_hi_conversational");
+    expect(v.bn).toBe("roopa_bn_conversational");
+  });
+
+  it("uses a same-gender voice where the person does not exist", () => {
+    const v = callVoices("en", { en: "shubh_enhi_companion" });
+    expect(v.mr).toBe("nilesh_mr_conversation");
+    expect(v.kn).toBe("chetan_kn_conversation");
+  });
+
+  it("never changes gender in any language, for every start voice", () => {
+    for (const start of ALL) {
+      for (const main of voicesForLocale(start)) {
+        const v = callVoices(start, { [start]: main });
+        for (const l of ALL) {
+          expect(voiceGender(v[l]!), `${main} → ${l}`).toBe(voiceGender(main));
+          expect(voiceSpeaks(v[l]!, l), `${v[l]} speaks ${l}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("keeps the company's own same-gender choice for a language the person lacks", () => {
+    const v = callVoices("en", { en: "shubh_enhi_companion", gu: "bhavik_gu_conversation" });
+    expect(v.gu).toBe("bhavik_gu_conversation");
   });
 });

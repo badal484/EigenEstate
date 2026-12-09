@@ -618,3 +618,52 @@ export type VoiceHealth = z.infer<typeof voiceHealthSchema>;
 
 /** Latency targets for "caller stops talking -> agent starts talking" (p50 <= 800 ms, p95 <= 1300 ms). */
 export const VOICE_LATENCY_TARGETS = { p50Ms: 800, p95Ms: 1300 } as const;
+
+/** The person a voice belongs to: "shubh" for both "shubh_enhi_companion" and v3 "shubh". */
+export function voicePerson(voice: string): string {
+  const parts = voice.toLowerCase().split("_");
+  return (isKoyalVoice(voice) ? parts[1] : parts[0]) ?? voice;
+}
+
+/** Whether a voice can speak a language (enhi voices speak English and Hindi, v3 voices all). */
+export function voiceSpeaks(voice: string, locale: string): boolean {
+  return voicesForLocale(locale).includes(voice);
+}
+
+/**
+ * The voice for every language of ONE call, so the caller always hears the same person
+ * (ADR 0071). The call's first language decides the main voice; for another language it keeps:
+ * 1. the main voice, if it speaks that language (Shubh's Hinglish voice speaks English and Hindi);
+ * 2. the same person's voice in that language (Roopa English, then Roopa Hindi);
+ * 3. a voice of the same gender: the company's choice for that language, else its default,
+ *    else the first natural (v4 or Koyal) voice of that gender;
+ * 4. the same person's older v3 voice (any language), else any v3 voice of that gender.
+ * The gender never changes mid-call: the call lines and the Hindi verb forms follow it.
+ */
+export function callVoices(
+  startLocale: string,
+  saved: Partial<Record<string, string>>,
+): Record<string, string> {
+  const main = resolveVoice(startLocale, saved[startLocale]);
+  const person = voicePerson(main);
+  const gender = voiceGender(main);
+  const pick = (locale: string): string => {
+    if (locale === startLocale || voiceSpeaks(main, locale)) return main;
+    const natural = [
+      ...(SARVAM_V4_VOICES[locale] ?? []),
+      ...(KOYAL_VOICES_BY_LOCALE[locale] ?? []),
+    ];
+    const samePerson = natural.find((v) => voicePerson(v) === person);
+    if (samePerson) return samePerson;
+    const chosen = resolveVoice(locale, saved[locale]);
+    const sameGender = [chosen, DEFAULT_VOICES[locale] ?? "", ...natural].find(
+      (v) => v && voiceSpeaks(v, locale) && voiceGender(v) === gender,
+    );
+    if (sameGender) return sameGender;
+    const older: readonly string[] = SARVAM_VOICES;
+    return (
+      older.find((v) => v === person) ?? older.find((v) => voiceGender(v) === gender) ?? chosen
+    );
+  };
+  return Object.fromEntries(Object.keys(DEFAULT_VOICES).map((l) => [l, pick(l)]));
+}

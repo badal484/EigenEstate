@@ -297,6 +297,10 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       [LiveKit noise cancellation](https://docs.livekit.io/home/cloud/noise-cancellation/)
 - [ ] **Test a few real calls in noisy places** (TV on, people talking, street) and listen to the
       transcripts in Calls. → [Voice experiments #19](voice/experiments.md)
+- [ ] **Choose your company's main call voice** in Settings > Voice for the language most calls
+      start in (Shubh for a man, Simran or Ishita for a woman: they speak English and Hindi), then
+      make one test call switching English → Hindi and check you hear the same person throughout.
+      → [ADR 0071](adr/0071-one-voice-per-call.md)
 - [ ] **Delete the old "eigen-voice" agent in the LiveKit Cloud dashboard**: it used to pick up
       calls meant for this computer and crash. → [LiveKit dashboard](https://cloud.livekit.io/)
 - [ ] **Turn on billing for the Gemini API key**: the free tier allows about 20 requests a day per
