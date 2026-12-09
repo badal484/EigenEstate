@@ -194,6 +194,13 @@ export function sarvamReader(options: {
         Number(res.headers.get("retry-after") ?? 30) || 30,
       );
     }
+    // No credit left (402), a wrong or expired key (401, 403) or Sarvam down (5xx): scans wait
+    // and are read once it is fixed, instead of failing for good.
+    if ([401, 402, 403].includes(res.status) || res.status >= 500) {
+      const why =
+        res.status === 402 ? "no credit left" : res.status >= 500 ? "down" : "key refused";
+      throw new ReaderUnavailable(`sarvam ${res.status}: ${why}`, 300);
+    }
     if (!res.ok) throw new Error(`sarvam ${res.status}`);
     return res.json() as Promise<Record<string, unknown>>;
   };

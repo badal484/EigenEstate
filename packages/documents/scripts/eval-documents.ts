@@ -197,10 +197,9 @@ for (const truth of truths) {
       const matches = fields.filter((f) => f.key === wanted || f.key.startsWith(`${wanted}.`));
       let got: string;
       if (key === "paymentPlanRows") {
-        const one = matches.find((f) => f.key === wanted);
-        got = one
-          ? flat(one.value)
-          : String(new Set(matches.map((f) => f.key.split(".")[1])).size || "");
+        // One extracted field per plan row (same key), or one field holding the whole list.
+        const rowsFound = matches.filter((f) => f.key === wanted);
+        got = rowsFound.length === 1 ? flat(rowsFound[0]!.value) : String(rowsFound.length || "");
       } else {
         got = matches[0] ? flat(matches[0].value) : "";
       }

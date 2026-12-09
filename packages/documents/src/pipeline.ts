@@ -789,7 +789,10 @@ export async function processDocument(
     return await understand(deps, orgId, doc.id);
   } catch (error) {
     if (error instanceof ReaderUnavailable || error instanceof LocalOcrUnavailable) {
-      await setState(deps, orgId, documentId, { stage: "WAITING_READER" });
+      await setState(deps, orgId, documentId, {
+        stage: "WAITING_READER",
+        failureReason: error.message.slice(0, 120),
+      });
       return "WAITING_READER";
     }
     // The AI service is busy, rate limited or briefly down (for example "high demand", 503):

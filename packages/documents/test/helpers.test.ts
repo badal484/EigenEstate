@@ -9,6 +9,7 @@ import { namesMatch } from "../src/link.ts";
 import { parsePlanRow, parseRelative } from "../src/normalize.ts";
 import { verifyEvidencePack } from "../src/evidence.ts";
 import { fileStoreFromEnv } from "../src/storage.ts";
+import { ReaderUnavailable, sarvamReader } from "../src/reader.ts";
 
 describe("corrected values", () => {
   it("accepts a calendar date, paise and whole numbers", () => {
@@ -67,5 +68,32 @@ describe("document folder", () => {
   it("is local in development and refused in production", () => {
     expect(fileStoreFromEnv(env).kind).toBe("local");
     expect(() => fileStoreFromEnv({ ...env, NODE_ENV: "production" })).toThrow();
+  });
+});
+
+describe("Sarvam reader problems make scans wait, not fail", () => {
+  const input = { bytes: new Uint8Array([1, 2, 3]), contentType: "image/png", pages: [1] };
+  for (const [status, why] of [
+    [402, "no credit left"],
+    [401, "key refused"],
+    [403, "key refused"],
+    [500, "down"],
+    [503, "busy"],
+    [429, "busy"],
+  ] as const) {
+    it(`${status}: waits (${why})`, async () => {
+      const reader = sarvamReader({
+        apiKey: "test-key",
+        fetchImpl: async () => new Response("{}", { status }),
+      });
+      await expect(reader.read(input)).rejects.toBeInstanceOf(ReaderUnavailable);
+    });
+  }
+  it("a bad request still fails (it would never work)", async () => {
+    const reader = sarvamReader({
+      apiKey: "test-key",
+      fetchImpl: async () => new Response("{}", { status: 400 }),
+    });
+    await expect(reader.read(input)).rejects.not.toBeInstanceOf(ReaderUnavailable);
   });
 });

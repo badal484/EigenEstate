@@ -69,6 +69,10 @@ repository. `.env.example` lists every setting with a safe placeholder.
       their spam complaints away from eigenestate.com. → [ADR 0074](adr/0074-shared-email-sender.md)
 - [ ] **Watch bounces and complaints in Resend** (Metrics) once companies use the shared sender;
       pause a company's shared sender on the Channels page if it gets complaints.
+- [ ] **Top up Sarvam credit** (dashboard.sarvam.ai): the scan reader answered "402 Payment
+      Required" on 9 Dec 2026, so scanned documents (photos, Hindi and Marathi scans) wait unread
+      until the account has credit. Then run the accuracy test again for the 4 scans.
+      → [Sarvam setup](setup/sarvam-documents.md)
 - [ ] **Run the document accuracy test before launch** and after any change of AI model:
       `pnpm --filter @eigen/documents eval` (about 10 minutes, a few rupees). It reads the 15
       sample documents with the real AI and writes a score to `evals/reports/`. Look at any ❌.
