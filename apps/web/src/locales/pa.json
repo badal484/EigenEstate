@@ -4083,6 +4083,8 @@
     "scope": "You see: {{scope}}",
     "noData": "Nothing in this period.",
     "daily": "Day by day",
+    "dailyTotal": "Total: {{total}}",
+    "dailyPeak": "Busiest day: {{day}} ({{value}})",
     "split": "Split",
     "weekly": "Send me the Monday summary email",
     "weeklyOn": "You will get the Monday summary.",
