@@ -708,14 +708,14 @@ export const EVENT_DEFINITIONS = {
   },
   "payment.requested": {
     scope: "organization",
-    payload: z.object({ paymentId: id, purpose: z.enum(["INVOICE", "TOPUP"]) }),
+    payload: z.object({ paymentId: id, purpose: z.enum(["INVOICE", "TOPUP", "PLAN_START"]) }),
   },
   "payment.succeeded": {
     scope: "organization",
     payload: z.object({
       paymentId: id,
       invoiceId: id.nullable(),
-      purpose: z.enum(["INVOICE", "TOPUP"]),
+      purpose: z.enum(["INVOICE", "TOPUP", "PLAN_START"]),
       amountMinor: paise,
     }),
   },

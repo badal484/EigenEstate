@@ -143,7 +143,11 @@ export async function createPaymentLinkFor(
     paymentId: payment.id,
     amountMinor: payment.amountMinor,
     currency: payment.currency,
-    description: invoice ? `Eigen Estate invoice ${invoice.number}` : "Eigen Estate wallet top-up",
+    description: invoice
+      ? `Eigen Estate invoice ${invoice.number}`
+      : payment.purpose === "PLAN_START"
+        ? "Eigen Estate plan: first payment"
+        : "Eigen Estate wallet top-up",
     customer: { name: account.legalName ?? org.name, email: account.billingEmail },
     callbackUrl: `${input.env.APP_BASE_URL}/billing`,
   });

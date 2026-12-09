@@ -115,7 +115,8 @@ export const choosePlanBodySchema = z.object({
   interval: z.enum(BILLING_INTERVALS),
 });
 export const choosePlanResultSchema = z.object({
-  effective: z.enum(["NOW", "NEXT_INVOICE"]),
+  /** AFTER_PAYMENT: the first plan starts when its payment is made (ADR 0075). */
+  effective: z.enum(["NOW", "NEXT_INVOICE", "AFTER_PAYMENT"]),
   invoiceId: z.uuid().nullable(),
   paymentId: z.uuid().nullable(),
 });
@@ -148,7 +149,7 @@ export const topupQuoteSchema = z.object({
 
 export const billingPaymentSchema = z.object({
   id: z.uuid(),
-  purpose: z.enum(["INVOICE", "TOPUP"]),
+  purpose: z.enum(["INVOICE", "TOPUP", "PLAN_START"]),
   status: z.enum(["CREATED", "PAID", "FAILED", "EXPIRED", "CANCELLED"]),
   amountMinor: minor,
   walletCreditMinor: minor,
@@ -279,6 +280,8 @@ export const platformBillingConfigSchema = z.object({
   graceCreditMinor: minor,
   graceDays: z.number().int(),
   trialCreditMinor: minor,
+  /** New companies get the free trial; off means they choose a plan and pay first (ADR 0075). */
+  newCompanyTrial: z.boolean(),
 });
 
 export const platformBillingConfigBodySchema = z.object({
@@ -308,4 +311,5 @@ export const platformBillingConfigBodySchema = z.object({
   graceCreditMinor: z.string().regex(/^\d{1,12}$/),
   graceDays: z.number().int().min(1).max(30),
   trialCreditMinor: z.string().regex(/^\d{1,12}$/),
+  newCompanyTrial: z.boolean().optional(),
 });

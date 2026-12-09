@@ -60,6 +60,7 @@ interface Config {
   graceCreditMinor: string;
   graceDays: number;
   trialCreditMinor: string;
+  newCompanyTrial: boolean;
 }
 
 const KEY = ["platform-billing"];
@@ -433,6 +434,7 @@ function ConfigForm({ c }: { c: Config }) {
               graceCreditMinor: rupeesToPaise(f.grace) ?? "0",
               graceDays: f.graceDays,
               trialCreditMinor: rupeesToPaise(f.trial) ?? "0",
+              newCompanyTrial: f.newCompanyTrial,
             }),
           t("platformBilling.configSaved"),
           [KEY],
@@ -521,6 +523,11 @@ function ConfigForm({ c }: { c: Config }) {
         max={30}
         value={f.graceDays}
         onChange={(e) => setF({ ...f, graceDays: Number(e.target.value) })}
+      />
+      <Checkbox
+        label={t("platformBilling.newCompanyTrial")}
+        checked={f.newCompanyTrial}
+        onChange={(e) => setF({ ...f, newCompanyTrial: e.target.checked })}
       />
       <Input
         label={t("platformBilling.trialCredit")}

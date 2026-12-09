@@ -37,6 +37,7 @@ export function RequireCompany({
 }) {
   const { t } = useTranslation();
   const { session, can } = useSession();
+  const location = useLocation();
   const org = session?.activeOrganization;
   const membership = session?.memberships.find((m) => m.organizationId === org?.id);
   if (!org) return <Navigate to="/onboarding" replace />;
@@ -54,6 +55,13 @@ export function RequireCompany({
         <PageHeader title={t("deactivated.title")} />
         <Alert tone="warning">{t("deactivated.body", { company: org.name })}</Alert>
       </div>
+    );
+  }
+  // No plan paid for yet (ADR 0075): only billing opens until the first payment is confirmed.
+  if (org.awaitingPayment && !location.pathname.startsWith("/billing")) {
+    if (can("billing.manage")) return <Navigate to="/billing/plans" replace />;
+    return (
+      <Alert tone="warning">{t("billing.banner.awaitingPaymentMember", { company: org.name })}</Alert>
     );
   }
   if (permission && !can(permission)) {

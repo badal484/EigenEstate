@@ -2,6 +2,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Membership, Organization, Session, TenantTx, User } from "@eigen/db";
 import type { EventActor } from "@eigen/db";
 import {
+  API_PREFIX,
   AppError,
   checkPassword,
   ErrorCode,
@@ -19,6 +20,25 @@ export const SESSION_COOKIE = "eigen_session";
 export interface AuthMembership {
   membership: Membership;
   organization: Organization;
+  /** The company has not paid for a plan yet (ADR 0075). */
+  awaitingPayment?: boolean;
+}
+
+/**
+ * What a company that has not paid for a plan yet may still use: choosing a plan and paying,
+ * its own account and company setup, notifications and asking support for help.
+ */
+const OPEN_BEFORE_PAYMENT = [
+  "/billing",
+  "/account",
+  "/auth",
+  "/organization",
+  "/notifications",
+  "/support",
+].map((p) => `${API_PREFIX}${p}`);
+
+function openBeforePayment(url: string | undefined): boolean {
+  return !!url && OPEN_BEFORE_PAYMENT.some((p) => url === p || url.startsWith(`${p}/`));
 }
 
 /** The signed-in person for this request (loaded by the session plugin). */
@@ -159,6 +179,9 @@ export function requireMember(req: FastifyRequest, permission?: Permission): Mem
   if (!active) throw new AppError(ErrorCode.NO_ACTIVE_ORGANIZATION);
   if (active.organization.status !== "ACTIVE") throw new AppError(ErrorCode.ORGANIZATION_SUSPENDED);
   if (active.membership.status !== "ACTIVE") throw new AppError(ErrorCode.FORBIDDEN);
+  if (active.awaitingPayment && !openBeforePayment(req.routeOptions.url)) {
+    throw new AppError(ErrorCode.PAYMENT_REQUIRED);
+  }
   const role = active.membership.role as MembershipRole;
   if (permission && !hasPermission(role, permission)) throw new AppError(ErrorCode.FORBIDDEN);
   return {

@@ -1,9 +1,10 @@
 /**
- * Billing safety at the database level (Prompt 9): the trial, the immutable wallet ledger, fixed
+ * Billing safety at the database level (Prompt 9): pay before access (ADR 0075), the trial, the immutable wallet ledger, fixed
  * invoice contents, gap-free invoice numbers under concurrency, the wallet floor, payment-only
  * credits, dunning with the clock moved (grace -> restricted -> restored), the entitlement gate
  * in the notification hub, and company isolation of every billing table.
  */
+import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { CalendarDate } from "@eigen/shared";
 import type { Db, TenantTx } from "../src/client.ts";
@@ -28,7 +29,12 @@ import { recordConsent } from "../src/crm/consent.ts";
 import { createContact } from "../src/crm/contacts.ts";
 import { installStarterTemplates, sendNotification } from "../src/notify/index.ts";
 import { SYSTEM_ACTOR } from "../src/outbox.ts";
-import { createTestDb, createTestOrganization, fakePhone } from "../src/testing.ts";
+import {
+  createTestDb,
+  createTestOrganization,
+  fakePhone,
+  testDatabaseUrls,
+} from "../src/testing.ts";
 
 let db: Db;
 type Org = Awaited<ReturnType<typeof createTestOrganization>>;
@@ -43,6 +49,7 @@ const MONDAY_11 = new Date("2026-12-07T05:30:00Z");
 const night = (n: number) => new Date(Date.UTC(2026, 11, 7 + n - 1, 20, 40));
 const APP = "http://localhost:5173";
 const day = (value: string) => value as CalendarDate;
+const calendarDateOf = (d: Date) => d.toISOString().slice(0, 10);
 
 async function planId(code: string) {
   const plan = await db.prisma.billingPlan.findFirst({
@@ -50,6 +57,59 @@ async function planId(code: string) {
     orderBy: { version: "desc" },
   });
   return plan!.id;
+}
+
+/** Pays a payment request with a verified (fake) provider event. */
+async function payWith(orgId: string, paymentId: string, at: Date) {
+  const payment = await db.withOrg(orgId, (tx) =>
+    tx.billingPayment.findUniqueOrThrow({ where: { id: paymentId } }),
+  );
+  return db.withOrg(orgId, (tx) =>
+    applyPaymentEvent(tx, orgId, {
+      provider: "FAKE",
+      kind: "PAID",
+      linkId: null,
+      providerPaymentId: `pay_fake_${paymentId.slice(0, 12)}`,
+      ourPaymentId: paymentId,
+      amountMinor: payment.amountMinor,
+      occurredAt: at,
+    }),
+  );
+}
+
+/** Chooses a first plan and pays for it: the plan starts and its paid invoice is issued. */
+async function startPaidPlan(
+  orgId: string,
+  code: string,
+  interval: "MONTHLY" | "YEARLY",
+  at: Date,
+) {
+  const chosen = await db.withOrg(orgId, async (tx) =>
+    choosePlan(tx, { orgId, planId: await planId(code), interval, actor: SYSTEM_ACTOR, now: at }),
+  );
+  expect(chosen.effective).toBe("AFTER_PAYMENT");
+  expect(await payWith(orgId, chosen.paymentId!, at)).toBe("PAID");
+  const payment = await db.withOrg(orgId, (tx) =>
+    tx.billingPayment.findUniqueOrThrow({ where: { id: chosen.paymentId! } }),
+  );
+  return { paymentId: payment.id, invoiceId: payment.invoiceId! };
+}
+
+/**
+ * Creates a company the normal way with the free trial switched off, as in production (ADR 0075).
+ * The test database keeps the trial on for every other test; integration test files run one at a
+ * time, so switching it off for this one call is safe.
+ */
+async function createCompanyWithoutTrial(label: string) {
+  const owner = new pg.Client({ connectionString: testDatabaseUrls().owner });
+  await owner.connect();
+  try {
+    await owner.query("UPDATE platform_billing_config SET new_company_trial = false WHERE id = 1");
+    return await createTestOrganization(db, label);
+  } finally {
+    await owner.query("UPDATE platform_billing_config SET new_company_trial = true WHERE id = 1");
+    await owner.end();
+  }
 }
 
 beforeAll(async () => {
@@ -289,16 +349,22 @@ describe("dunning with the clock moved", () => {
       }).catch(() => null),
     );
     expect(chosen).toBeNull(); // an unknown plan is refused
-    const result = await sys(O, async (tx) =>
-      choosePlan(tx, {
-        orgId: O,
-        planId: await planId("STARTER"),
-        interval: "MONTHLY",
-        actor: SYSTEM_ACTOR,
-        now: MONDAY_11,
-      }),
-    );
-    expect(result.effective).toBe("NOW");
+    // A paid plan, then a plan invoice that is not paid on its due date (as at a renewal).
+    await startPaidPlan(O, "STARTER", "MONTHLY", MONDAY_11);
+    const result = await sys(O, async (tx) => ({
+      invoiceId: (
+        await issueInvoice(tx, {
+          orgId: O,
+          purpose: "PLAN",
+          lines: [
+            { description: "Starter plan (renewal, test)", quantity: 1, unitMinor: 299_900n },
+          ],
+          issueDate: "2026-12-07" as CalendarDate,
+          dueDate: "2026-12-07" as CalendarDate,
+          planId: await planId("STARTER"),
+        })
+      ).id,
+    }));
     const day = async (n: number) => {
       clearEntitlementCache(O);
       const r = await sys(O, (tx) => runBillingDay(tx, O, { now: night(n), appBaseUrl: APP }));
@@ -396,7 +462,13 @@ describe("dunning with the clock moved", () => {
         now: after,
       }),
     );
-    expect(chosen.effective).toBe("NOW");
+    // Choosing is not enough: the plan starts only when its first payment is made (ADR 0075).
+    expect(chosen.effective).toBe("AFTER_PAYMENT");
+    clearEntitlementCache(O);
+    expect(
+      await sys(O, (tx) => checkEntitlement(tx, O, "AI_REPLY", { now: after, announce: false })),
+    ).toMatchObject({ allowed: false, reason: "TRIAL_ENDED" });
+    expect(await payWith(O, chosen.paymentId!, after)).toBe("PAID");
     clearEntitlementCache(O);
     expect(
       await sys(O, (tx) => checkEntitlement(tx, O, "AI_REPLY", { now: after, announce: false })),
@@ -410,16 +482,7 @@ describe("changing plan on a paid period", () => {
   it("an upgrade starts today with an invoice for the days left; a downgrade waits", async () => {
     const org = await createTestOrganization(db, "Upgrade Co");
     const O = org.organization.id;
-    const started = await sys(O, async (tx) =>
-      choosePlan(tx, {
-        orgId: O,
-        planId: await planId("STARTER"),
-        interval: "MONTHLY",
-        actor: SYSTEM_ACTOR,
-        now: MONDAY_11,
-      }),
-    );
-    expect(started.effective).toBe("NOW");
+    const started = await startPaidPlan(O, "STARTER", "MONTHLY", MONDAY_11);
     const first = await sys(O, (tx) =>
       tx.invoice.findUniqueOrThrow({ where: { id: started.invoiceId! } }),
     );
@@ -492,6 +555,125 @@ describe("changing plan on a paid period", () => {
       "NOW",
       "NEXT_INVOICE",
     ]);
+  });
+});
+
+describe("pay before access (ADR 0075)", () => {
+  it("with the trial off, a new company waits for its first payment and gets no trial credit", async () => {
+    const org = await createCompanyWithoutTrial("No Trial Co");
+    const O = org.organization.id;
+    expect(
+      await sys(O, (tx) => tx.billingAccount.findUniqueOrThrow({ where: { organizationId: O } })),
+    ).toMatchObject({ status: "AWAITING_PAYMENT", trialEndsAt: null, periodEnd: null });
+    expect(await sys(O, (tx) => tx.walletEntry.count())).toBe(0);
+    expect(await sys(O, (tx) => walletBalance(tx, O))).toBe(0n);
+  });
+
+  it("nothing works until paid; the plan and its paid invoice start only from the verified payment", async () => {
+    const org = await createCompanyWithoutTrial("Pay First Co");
+    const O = org.organization.id;
+    const gate = (action: Parameters<typeof checkEntitlement>[2]) =>
+      sys(O, (tx) => checkEntitlement(tx, O, action, { now: MONDAY_11, announce: false }));
+    // Not even replies or service messages: a company that never paid has no customers yet.
+    for (const action of ["HUMAN_REPLY", "MESSAGE_SERVICE", "AI_REPLY", "CAMPAIGN_RUN"] as const) {
+      expect(await gate(action)).toMatchObject({ allowed: false, reason: "PAYMENT_REQUIRED" });
+    }
+    // The session's yes/no answers only for the company's own members.
+    const waiting = (userId: string) =>
+      db.withUser(userId, async (tx) => {
+        const rows = await tx.$queryRaw<Array<{ w: boolean }>>`
+          SELECT billing_awaiting_payment(${O}::uuid) AS w`;
+        return rows[0]!.w;
+      });
+    expect(await waiting(org.owner.id)).toBe(true);
+    expect(await waiting(a.owner.id)).toBe(false);
+
+    // Choosing a plan asks for a payment; no invoice, no plan yet.
+    const choose = async (code: string) =>
+      sys(O, async (tx) =>
+        choosePlan(tx, {
+          orgId: O,
+          planId: await planId(code),
+          interval: "MONTHLY",
+          actor: SYSTEM_ACTOR,
+          now: MONDAY_11,
+        }),
+      );
+    const starter = await choose("STARTER");
+    expect(starter).toMatchObject({ effective: "AFTER_PAYMENT", invoiceId: null });
+    // Another choice replaces the first request; the same choice again reuses its request.
+    const growth = await choose("GROWTH");
+    expect(growth.paymentId).not.toBe(starter.paymentId);
+    expect((await choose("GROWTH")).paymentId).toBe(growth.paymentId);
+    const payments = await sys(O, (tx) =>
+      tx.billingPayment.findMany({
+        where: { purpose: "PLAN_START" },
+        orderBy: { createdAt: "asc" },
+      }),
+    );
+    expect(payments.map((p) => [p.status, p.failureReason])).toEqual([
+      ["EXPIRED", "REPLACED"],
+      ["CREATED", null],
+    ]);
+    expect(await sys(O, (tx) => tx.invoice.count())).toBe(0);
+    expect(
+      await sys(O, (tx) => tx.billingAccount.findUniqueOrThrow({ where: { organizationId: O } })),
+    ).toMatchObject({ status: "AWAITING_PAYMENT", periodEnd: null });
+
+    // A failed attempt changes nothing.
+    await sys(O, (tx) =>
+      applyPaymentEvent(tx, O, {
+        provider: "FAKE",
+        kind: "FAILED",
+        linkId: null,
+        providerPaymentId: null,
+        ourPaymentId: growth.paymentId!,
+        amountMinor: null,
+        occurredAt: MONDAY_11,
+        reason: "card declined (test)",
+      }),
+    );
+    expect(await gate("AI_REPLY")).toMatchObject({ allowed: false, reason: "PAYMENT_REQUIRED" });
+
+    // The verified payment starts the plan from the payment day, with its paid invoice.
+    const PAID_AT = new Date("2026-12-08T06:00:00Z");
+    expect(await payWith(O, growth.paymentId!, PAID_AT)).toBe("PAID");
+    expect(await payWith(O, growth.paymentId!, PAID_AT)).toBe("ALREADY_PAID"); // exactly once
+    const account = await sys(O, (tx) =>
+      tx.billingAccount.findUniqueOrThrow({ where: { organizationId: O } }),
+    );
+    expect(account).toMatchObject({ status: "ACTIVE", planId: await planId("GROWTH") });
+    expect(calendarDateOf(account.periodStart!)).toBe("2026-12-08");
+    const paid = await sys(O, (tx) =>
+      tx.billingPayment.findUniqueOrThrow({ where: { id: growth.paymentId! } }),
+    );
+    const invoice = await sys(O, (tx) =>
+      tx.invoice.findUniqueOrThrow({ where: { id: paid.invoiceId! } }),
+    );
+    expect(invoice).toMatchObject({ purpose: "PLAN", status: "PAID" });
+    expect(invoice.totalMinor).toBe(paid.amountMinor);
+    clearEntitlementCache(O);
+    expect(await gate("AI_REPLY")).toMatchObject({ allowed: true });
+
+    // The replaced Starter link paid later anyway: the money is kept as wallet credit, never lost,
+    // and the plan stays Growth.
+    const before = await sys(O, (tx) => walletBalance(tx, O));
+    expect(await payWith(O, starter.paymentId!, PAID_AT)).toBe("PAID");
+    const late = await sys(O, (tx) =>
+      tx.billingPayment.findUniqueOrThrow({ where: { id: starter.paymentId! } }),
+    );
+    const credit = await sys(O, (tx) =>
+      tx.invoice.findUniqueOrThrow({ where: { id: late.invoiceId! } }),
+    );
+    expect(credit).toMatchObject({
+      purpose: "WALLET_TOPUP",
+      status: "PAID",
+      totalMinor: late.amountMinor,
+    });
+    expect((await sys(O, (tx) => walletBalance(tx, O))) - before).toBe(credit.subtotalMinor);
+    expect(
+      await sys(O, (tx) => tx.billingAccount.findUniqueOrThrow({ where: { organizationId: O } })),
+    ).toMatchObject({ planId: await planId("GROWTH") });
   });
 });
 

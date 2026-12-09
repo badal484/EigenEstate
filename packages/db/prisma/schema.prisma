@@ -3562,6 +3562,9 @@ model DocumentCheck {
 
 enum BillingStatus {
   TRIALING
+  /// A new company that has not paid for a plan yet (no free trial, ADR 0075): nothing works
+  /// except choosing a plan and paying.
+  AWAITING_PAYMENT
   ACTIVE
   PAST_DUE
   RESTRICTED
@@ -3605,6 +3608,8 @@ enum InvoiceStatus {
 enum BillingPaymentPurpose {
   INVOICE
   TOPUP
+  /// The first payment for a plan: the plan starts (and its invoice is issued) once it is paid.
+  PLAN_START
 }
 
 enum BillingPaymentStatus {
@@ -3680,6 +3685,8 @@ model PlatformBillingConfig {
   graceDays                Int             @default(7) @map("grace_days")
   /// Wallet credit every new company receives with its trial (paise).
   trialCreditMinor         BigInt          @default(50000) @map("trial_credit_minor")
+  /// New companies get the free trial (off: they choose a plan and pay first, ADR 0075).
+  newCompanyTrial          Boolean         @default(false) @map("new_company_trial")
   invoicePrefix            String          @default("EE") @map("invoice_prefix")
   creditNotePrefix         String          @default("CN") @map("credit_note_prefix")
   updatedByUserId          String?         @map("updated_by_user_id") @db.Uuid
@@ -3819,6 +3826,10 @@ model BillingPayment {
   amountMinor       BigInt                @map("amount_minor")
   /// Top-ups: what the wallet receives once paid (the amount without GST).
   walletCreditMinor BigInt                @default(0) @map("wallet_credit_minor")
+  /// PLAN_START: the plan, interval and seats the amount was worked out for.
+  planId            String?               @map("plan_id") @db.Uuid
+  planInterval      BillingInterval?      @map("plan_interval")
+  planSeats         Int?                  @map("plan_seats")
   tdsMinor          BigInt                @default(0) @map("tds_minor")
   currency          String                @default("INR") @db.Char(3)
   idempotencyKey    String                @unique @map("idempotency_key")

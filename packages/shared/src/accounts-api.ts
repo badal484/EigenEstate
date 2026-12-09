@@ -89,6 +89,8 @@ export const sessionResponseSchema = z.object({
       hasLogo: z.boolean(),
       /** Set while Eigen Estate support may view the company (banner). */
       supportAccessUntil: z.iso.datetime().nullable(),
+      /** No plan paid for yet (ADR 0075): only choosing a plan and paying are open. */
+      awaitingPayment: z.boolean(),
     })
     .nullable(),
 });

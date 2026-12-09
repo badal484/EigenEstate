@@ -73,6 +73,7 @@ export function sessionFor(
           defaultLocale: "en" as const,
           hasLogo: false,
           supportAccessUntil: null,
+          awaitingPayment: false,
           ...overrides.org,
         };
   return {

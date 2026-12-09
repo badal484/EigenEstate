@@ -251,10 +251,11 @@ export const en = {
   pricing: {
     title: "Pricing — Eigen Estate",
     description:
-      "Transparent plans for Indian brokerages, channel partners, and developers. Start with a 14-day free trial and ₹500 message credit.",
+      "Transparent plans for Indian brokerages, channel partners, and developers. Choose a plan, pay online and start the same day.",
     badge: "Pricing",
     headline: "Simple plans that scale with your team.",
-    subheadline: "Start with a 14-day free trial and ₹500 wallet credit — no card required.",
+    subheadline:
+      "Choose a plan and pay online on Razorpay's secure page. Your workspace opens as soon as the payment is confirmed.",
     placeholderBanner:
       "Placeholder pricing: These starting figures match our internal billing catalogue and are subject to final confirmation before commercial launch. All prices are exclusive of 18% GST.",
     perMonth: "/month",
@@ -274,7 +275,7 @@ export const en = {
     faqs: [
       {
         q: "Is there a free trial?",
-        a: "Yes. Every new company starts on a 14-day free trial with ₹500 in message wallet credit and no credit card required.",
+        a: "Not at the moment. Book a demo and we'll show you the product working with your own projects and languages before you choose a plan.",
       },
       {
         q: "Are prices inclusive of GST?",

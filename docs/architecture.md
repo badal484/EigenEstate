@@ -504,8 +504,10 @@ is written to the document's activity and the audit log.
   `@eigen/db` (`src/billing/`): plans, accounts, entitlements, usage, wallet, invoices,
   payments, dunning.
 - **Plans** are versioned rows (`billing_plans`); a company is on one version until it changes.
-  New companies start a trial with ₹500 wallet credit (a database trigger). Viewers are never
-  billed seats.
+  New companies start `AWAITING_PAYMENT` (no free trial, ADR 0075): only billing, account and
+  company setup work until the first plan payment is confirmed; the plan and its paid invoice
+  start from that payment. Staff can turn the 14-day trial with ₹500 credit back on
+  (`new_company_trial`, ADR 0052). Viewers are never billed seats.
 - **Entitlements** (`checkEntitlement`) is the one gate: plan features, monthly allowances
   (AI turns, voice minutes, document pages, campaign sends), the wallet floor and the account
   status. Callers: the notification hub (queue time and before sending), the AI turn loop,
@@ -608,13 +610,13 @@ hub) and moves account emails and site visit reminders onto it.
 
 ## Voice & AI data processors
 
-| Provider | What it processes | Where | Data-use & retention terms |
-| --- | --- | --- | --- |
-| **Plivo** | PSTN/SIP call audio & Koyal TTS text | India (`India South` SIP) | Telecom & TTS processor; check DPDP processor list (`docs/adr/0069-plivo-koyal-voices.md`) |
-| **LiveKit** | Real-time call audio rooms (metadata holds only `callId`) | LiveKit Cloud (`India South`) | Ephemeral media routing in India; room recordings stored encrypted in our S3 |
-| **Sarvam AI** | Call audio (STT) & advisor reply text (TTS) | India | Paid API tier does not train on customer data; verify retention window before launch |
-| **Google Gemini** | Masked conversation text (Aadhaar/cards/PINs stripped) | Google Cloud API | Paid API tier does not train on customer data; zero-retention/abuse-log check in launch checklist |
-| **Anthropic** (optional) | Masked conversation text when `ANTHROPIC_API_KEY` is set | Anthropic API | Commercial/paid API tier does not train on customer data; verify zero-retention agreement |
+| Provider                 | What it processes                                         | Where                         | Data-use & retention terms                                                                        |
+| ------------------------ | --------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------- |
+| **Plivo**                | PSTN/SIP call audio & Koyal TTS text                      | India (`India South` SIP)     | Telecom & TTS processor; check DPDP processor list (`docs/adr/0069-plivo-koyal-voices.md`)        |
+| **LiveKit**              | Real-time call audio rooms (metadata holds only `callId`) | LiveKit Cloud (`India South`) | Ephemeral media routing in India; room recordings stored encrypted in our S3                      |
+| **Sarvam AI**            | Call audio (STT) & advisor reply text (TTS)               | India                         | Paid API tier does not train on customer data; verify retention window before launch              |
+| **Google Gemini**        | Masked conversation text (Aadhaar/cards/PINs stripped)    | Google Cloud API              | Paid API tier does not train on customer data; zero-retention/abuse-log check in launch checklist |
+| **Anthropic** (optional) | Masked conversation text when `ANTHROPIC_API_KEY` is set  | Anthropic API                 | Commercial/paid API tier does not train on customer data; verify zero-retention agreement         |
 
 ## Planned modules (Prompts 2 to 14)
 

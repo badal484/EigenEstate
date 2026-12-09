@@ -151,6 +151,8 @@ export function OnboardingPage() {
   if (org && org.onboardingStep === "DONE") return <Navigate to="/" replace />;
   const step = !org ? "COMPANY" : org.onboardingStep === "LANGUAGES" ? "LANGUAGES" : "TEAM";
   const canManage = !org || org.permissions.includes("onboarding.manage");
+  // After the company step: choose a plan and pay before anything else (ADR 0075).
+  if (org?.awaitingPayment && canManage) return <Navigate to="/billing/plans" replace />;
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
       <PageHeader title={t("onboarding.title")} intro={t("onboarding.intro")} />

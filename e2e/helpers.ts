@@ -3,7 +3,13 @@ import { createHmac, randomUUID } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
-import { EMAIL_DIR, MAILPIT_URL, REPO_ROOT, serverEnv } from "./env.ts";
+import {
+  EMAIL_DIR,
+  MAILPIT_URL,
+  REPO_ROOT,
+  serverEnv,
+  TEST_MIGRATION_DATABASE_URL,
+} from "./env.ts";
 
 /** A fresh, clearly fictional person for each test. */
 export function newPerson(label: string) {
@@ -155,4 +161,27 @@ export async function createPlatformAdmin(person: { name: string; email: string 
   const code = await new Promise<number | null>((resolve) => child.on("close", resolve));
   if (code !== 0) throw new Error(`platform:create-admin failed: ${output}`);
   expect(output).toContain("Platform admin ready");
+}
+
+/**
+ * Turns the free trial for new companies on or off in the TEST database (ADR 0075). The test
+ * database keeps it on; end-to-end tests run one at a time, so a test may switch it off around
+ * its own sign-up and must switch it back on afterwards.
+ */
+export async function setNewCompanyTrial(on: boolean) {
+  const script = `
+    import pg from "pg";
+    const c = new pg.Client({ connectionString: process.env.E2E_OWNER_URL });
+    await c.connect();
+    await c.query("UPDATE platform_billing_config SET new_company_trial = $1 WHERE id = 1", [${on}]);
+    await c.end();`;
+  const child = spawn(process.execPath, ["--input-type=module", "-e", script], {
+    cwd: join(REPO_ROOT, "packages", "db"),
+    env: { ...process.env, E2E_OWNER_URL: TEST_MIGRATION_DATABASE_URL },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let output = "";
+  child.stderr.on("data", (d) => (output += d));
+  const code = await new Promise<number | null>((resolve) => child.on("close", resolve));
+  if (code !== 0) throw new Error(`could not change the trial setting: ${output}`);
 }

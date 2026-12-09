@@ -272,6 +272,10 @@ docs/            architecture.md, permissions.md, events.md (every outbox event)
 - **Invoice numbers are gap-free**: assigned with `billing_next_number` inside the invoice's
   transaction (a rollback gives the number back), per financial year, at most 16 characters.
   Issued invoices never change; corrections are credit notes.
+- **Pay before access** (ADR 0075): with the trial off (`new_company_trial`, the default) a new
+  company is `AWAITING_PAYMENT` and can only use billing, its account and company setup; a first
+  plan starts, with its paid invoice, only from a verified `PLAN_START` payment
+  (`startPlanFromPayment`). Never start a plan or open the product before that.
 - **Entitlements are the one gate** for paid actions (`checkEntitlement`); never decide plan,
   allowance or wallet questions anywhere else.
 - **One-to-one SERVICE messages and a person's own replies are never blocked** for late

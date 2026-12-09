@@ -36,6 +36,7 @@ export type EntitlementAction = (typeof ENTITLEMENT_ACTIONS)[number];
 
 export const ENTITLEMENT_REASONS = [
   "SUSPENDED",
+  "PAYMENT_REQUIRED",
   "RESTRICTED",
   "TRIAL_ENDED",
   "FEATURE_NOT_IN_PLAN",
@@ -127,6 +128,8 @@ export function decideEntitlement(input: EntitlementInput): EntitlementDecision 
   });
   const { action } = input;
 
+  // A company that has not paid for a plan yet (ADR 0075) has no customers to answer: nothing runs.
+  if (input.status === "AWAITING_PAYMENT") return block("PAYMENT_REQUIRED");
   if (input.status === "SUSPENDED") {
     return action === "HUMAN_REPLY" ? { allowed: true, warnings } : block("SUSPENDED");
   }

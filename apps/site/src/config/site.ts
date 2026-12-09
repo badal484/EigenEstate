@@ -48,8 +48,8 @@ export interface PricingPlan {
 export const PRICING_CONFIG = {
   isPlaceholder: true,
   gstRatePercent: 18,
-  trialDays: 14,
-  trialWalletCreditInr: 500,
+  /** No free trial for now (ADR 0075): a company chooses a plan and pays before it starts. */
+  freeTrial: false,
   plans: [
     {
       code: "STARTER",

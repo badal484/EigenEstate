@@ -27,6 +27,7 @@ export const ErrorCode = {
   // Companies and teams
   NO_ACTIVE_ORGANIZATION: "NO_ACTIVE_ORGANIZATION",
   ORGANIZATION_SUSPENDED: "ORGANIZATION_SUSPENDED",
+  PAYMENT_REQUIRED: "PAYMENT_REQUIRED",
   ROLE_NOT_ALLOWED: "ROLE_NOT_ALLOWED",
   LAST_OWNER: "LAST_OWNER",
   INVITE_EMAIL_MISMATCH: "INVITE_EMAIL_MISMATCH",
@@ -129,6 +130,7 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   SESSION_EXPIRED: 401,
   NO_ACTIVE_ORGANIZATION: 409,
   ORGANIZATION_SUSPENDED: 403,
+  PAYMENT_REQUIRED: 402,
   ROLE_NOT_ALLOWED: 403,
   LAST_OWNER: 409,
   INVITE_EMAIL_MISMATCH: 403,
@@ -255,6 +257,7 @@ const en: Messages = {
   NO_ACTIVE_ORGANIZATION: "Choose or create a company first.",
   ORGANIZATION_SUSPENDED:
     "This company's account is suspended. Please contact Eigen Estate support.",
+  PAYMENT_REQUIRED: "Choose a plan and pay to start using Eigen Estate.",
   ROLE_NOT_ALLOWED: "You cannot give or change this role.",
   LAST_OWNER: "A company must always have at least one owner.",
   INVITE_EMAIL_MISMATCH: "This invitation was sent to a different email address.",
@@ -374,6 +377,7 @@ const hi: Messages = {
   SESSION_EXPIRED: "आपका सत्र समाप्त हो गया है। कृपया फिर से लॉग इन करें।",
   NO_ACTIVE_ORGANIZATION: "पहले कोई कंपनी चुनें या बनाएँ।",
   ORGANIZATION_SUSPENDED: "इस कंपनी का खाता निलंबित है। कृपया Eigen Estate सहायता से संपर्क करें।",
+  PAYMENT_REQUIRED: "Eigen Estate शुरू करने के लिए एक प्लान चुनें और भुगतान करें।",
   ROLE_NOT_ALLOWED: "आप यह भूमिका नहीं दे सकते या बदल नहीं सकते।",
   LAST_OWNER: "कंपनी में हमेशा कम से कम एक मालिक होना चाहिए।",
   INVITE_EMAIL_MISMATCH: "यह आमंत्रण किसी दूसरे ईमेल पते पर भेजा गया था।",

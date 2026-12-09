@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { API_PREFIX, INDIAN_STATES } from "@eigen/shared";
@@ -78,7 +78,7 @@ interface Overview {
 }
 interface Payment {
   id: string;
-  purpose: "INVOICE" | "TOPUP";
+  purpose: "INVOICE" | "TOPUP" | "PLAN_START";
   status: string;
   amountMinor: string;
   walletCreditMinor: string;
@@ -136,6 +136,7 @@ interface InvoiceDetail extends InvoiceSummary {
 const KEY = ["billing"];
 const STATUS_TONE: Record<string, Tone> = {
   TRIALING: "blue",
+  AWAITING_PAYMENT: "amber",
   ACTIVE: "green",
   PAST_DUE: "amber",
   RESTRICTED: "red",
@@ -318,6 +319,18 @@ export function StatusAlert({ status }: { status: BillingStatus }) {
     ) : null;
   if (status.status === "SUSPENDED")
     return <Alert tone="error">{t("billing.banner.suspended")}</Alert>;
+  if (status.status === "AWAITING_PAYMENT") {
+    return (
+      <Alert tone="warning">
+        {t("billing.banner.awaitingPayment")}
+        {can("billing.manage") && (
+          <Link to="/billing/plans" className="ml-2 font-medium underline">
+            {t("billing.banner.choosePlan")}
+          </Link>
+        )}
+      </Alert>
+    );
+  }
   if (status.status === "RESTRICTED") {
     return (
       <Alert tone="error">
@@ -380,6 +393,9 @@ export function PlansPage() {
   if (plans.isError) return <ErrorState error={plans.error} />;
   if (overview.isError) return <ErrorState error={overview.error} />;
   const current = overview.data.plan;
+  const status = overview.data.status.status;
+  // A company that has never paid: the plan starts when its first payment is made (ADR 0075).
+  const firstPlan = status === "AWAITING_PAYMENT" || current.code === "TRIAL";
   const choose = async (plan: Plan) => {
     setBusy(true);
     // Same rule as choosePlan on the server: on an active paid plan, a dearer plan with the same
@@ -398,7 +414,13 @@ export function PlansPage() {
           interval,
         });
       },
-      t(upgrade ? "billing.plans.upgraded" : "billing.plans.chosen"),
+      t(
+        firstPlan
+          ? "billing.plans.payToStart"
+          : upgrade
+            ? "billing.plans.upgraded"
+            : "billing.plans.chosen",
+      ),
       [KEY, ["billing-status"], ["organization"]],
     );
     setBusy(false);
@@ -407,7 +429,12 @@ export function PlansPage() {
   };
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("billing.plans.title")} intro={t("billing.plans.intro")} />
+      <PageHeader
+        title={t("billing.plans.title")}
+        intro={t(
+          status === "AWAITING_PAYMENT" ? "billing.plans.startIntro" : "billing.plans.intro",
+        )}
+      />
       <BillingNav />
       <Select
         label={t("billing.overview.interval")}
@@ -472,12 +499,19 @@ export function PayPage() {
   const fmt = useFmt();
   const bt = useBillingT();
   const { id } = useParams();
+  const { session, refresh } = useSession();
   const q = useQuery({
     queryKey: [...KEY, "payment", id],
     queryFn: () => api.get<Payment>(`/billing/payments/${id}`),
     // Waits for the link (made by the worker) and then for the verified result.
     refetchInterval: (query) => (query.state.data?.status === "PAID" ? false : 2000),
   });
+  const started = q.data?.status === "PAID" && q.data.purpose === "PLAN_START";
+  const waiting = !!session?.activeOrganization?.awaitingPayment;
+  // The first plan payment opens the company: reload the session so every page opens.
+  useEffect(() => {
+    if (started && waiting) void refresh();
+  }, [started, waiting, refresh]);
   if (q.isPending) return <Spinner />;
   if (q.isError) return <ErrorState error={q.error} />;
   const p = q.data;
@@ -490,7 +524,17 @@ export function PayPage() {
           [t("billing.pay.status"), bt("paymentStatus", p.status)],
         ]}
       />
-      {p.status === "PAID" ? (
+      {started ? (
+        <>
+          <Alert tone="success">{t("billing.pay.started")}</Alert>
+          <Link
+            to="/onboarding"
+            className="inline-flex w-fit rounded-md bg-primary px-4 py-2 font-medium text-on-primary hover:bg-primary"
+          >
+            {t("billing.pay.continue")}
+          </Link>
+        </>
+      ) : p.status === "PAID" ? (
         <Alert tone="success">{t("billing.pay.paid")}</Alert>
       ) : p.linkUrl ? (
         <>

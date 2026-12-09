@@ -1,4 +1,4 @@
-import type { BillingAccount, BillingInterval, BillingPlan } from "@prisma/client";
+import type { BillingAccount, BillingInterval, BillingPayment, BillingPlan } from "@prisma/client";
 import {
   addDays,
   addMonths,
@@ -15,6 +15,7 @@ import {
   formatMoney,
   isSupportedLocale,
   overageRatesSchema,
+  splitGst,
   todayIn,
 } from "@eigen/shared";
 import type { TenantTx } from "../client.ts";
@@ -22,7 +23,7 @@ import { emitEvent, type EventActor, SYSTEM_ACTOR } from "../outbox.ts";
 import { sendBillingAlert } from "./alerts.ts";
 import { clearEntitlementCache } from "./cache.ts";
 import { platformBillingConfig } from "./config.ts";
-import { amountDue, type InvoiceLineInput, issueInvoice } from "./invoices.ts";
+import { amountDue, invoiceParties, type InvoiceLineInput, issueInvoice } from "./invoices.ts";
 
 export class BillingError extends Error {
   constructor(
@@ -152,8 +153,10 @@ export function upgradeLine(input: {
 }
 
 /**
- * The company chooses a plan. From the trial (or after it ended) the paid period starts today
- * with an invoice and a payment link. On an active paid plan, an upgrade (same interval, higher
+ * The company chooses a plan. A company that has never paid (waiting for its first payment, on
+ * the trial, or after the trial ended) gets a payment link: the plan starts, and its tax invoice
+ * is issued, only when the provider's verified webhook says it was paid (`startPlanFromPayment`,
+ * ADR 0075). On an active paid plan, an upgrade (same interval, higher
  * period price for today's seats) starts today with an invoice for the rest of the period
  * (`upgradeLine`, ADR 0067); any other change starts at the next invoice.
  */
@@ -167,18 +170,18 @@ export async function choosePlan(
     userId?: string | null;
     now?: Date;
   },
-): Promise<{ effective: "NOW" | "NEXT_INVOICE"; invoiceId: string | null }> {
+): Promise<{
+  effective: "NOW" | "NEXT_INVOICE" | "AFTER_PAYMENT";
+  invoiceId: string | null;
+  paymentId?: string | null;
+}> {
   const now = input.now ?? new Date();
   const account = await billingAccount(tx, input.orgId);
   const plan = await tx.billingPlan.findUnique({ where: { id: input.planId } });
   if (!plan || !plan.active || !plan.isPublic || plan.code === "TRIAL") {
     throw new BillingError("PLAN_NOT_AVAILABLE");
   }
-  const startsNow =
-    account.status === "TRIALING" ||
-    (account.status === "RESTRICTED" && account.statusReason === "TRIAL_ENDED") ||
-    !account.periodEnd;
-  if (!startsNow) {
+  if (!neverPaid(account)) {
     if (account.planId === plan.id && account.interval === input.interval && !account.nextPlanId) {
       throw new BillingError("SAME_PLAN");
     }
@@ -198,28 +201,139 @@ export async function choosePlan(
     clearEntitlementCache(input.orgId);
     return { effective: "NEXT_INVOICE", invoiceId: null };
   }
-  const today = todayIn("Asia/Kolkata", now);
-  const end = periodEndFor(today, input.interval);
+  const payment = await requestPlanStart(tx, { ...input, now, plan });
+  return { effective: "AFTER_PAYMENT", invoiceId: null, paymentId: payment.id };
+}
+
+/** True while the company has never had a paid period (waiting, trial, or trial ended). */
+function neverPaid(account: BillingAccount): boolean {
+  return (
+    account.status === "AWAITING_PAYMENT" ||
+    account.status === "TRIALING" ||
+    (account.status === "RESTRICTED" && account.statusReason === "TRIAL_ENDED") ||
+    !account.periodEnd
+  );
+}
+
+/** The GST-inclusive first payment for a plan, for today's seats (paise). */
+export async function planStartQuote(
+  tx: TenantTx,
+  input: { orgId: string; plan: BillingPlan; interval: BillingInterval; seats: number; now: Date },
+): Promise<{ subtotalMinor: bigint; totalMinor: bigint }> {
+  const today = todayIn("Asia/Kolkata", input.now);
+  const lines = planLines(input.plan, input.interval, input.seats, {
+    start: today,
+    end: periodEndFor(today, input.interval),
+  });
+  const subtotal = lines.reduce((sum, l) => sum + l.unitMinor * BigInt(l.quantity), 0n);
+  const { config, supplier, place } = await invoiceParties(tx, input.orgId);
+  const gst = splitGst({
+    taxableMinor: subtotal,
+    rateBp: config.gstRateBp,
+    supplierStateCode: supplier.stateCode,
+    placeOfSupply: place.stateCode,
+  });
+  return { subtotalMinor: subtotal, totalMinor: gst.totalMinor };
+}
+
+/**
+ * The payment request for a first plan. The same choice reuses its open request; another choice
+ * replaces it (the earlier request is marked expired and no longer offered).
+ */
+async function requestPlanStart(
+  tx: TenantTx,
+  input: {
+    orgId: string;
+    plan: BillingPlan;
+    interval: BillingInterval;
+    actor: EventActor;
+    userId?: string | null;
+    now: Date;
+  },
+): Promise<BillingPayment> {
+  const seats = await billableSeats(tx, input.orgId);
+  const quote = await planStartQuote(tx, { ...input, seats });
+  const open = await tx.billingPayment.findMany({
+    where: { purpose: "PLAN_START", status: { in: ["CREATED", "FAILED"] }, manual: false },
+    orderBy: { createdAt: "desc" },
+  });
+  const same = open.find(
+    (p) =>
+      p.planId === input.plan.id &&
+      p.planInterval === input.interval &&
+      p.planSeats === seats &&
+      p.amountMinor === quote.totalMinor,
+  );
+  if (same) return same;
+  for (const old of open) {
+    await tx.billingPayment.update({
+      where: { id: old.id },
+      data: { status: "EXPIRED", failureReason: "REPLACED" },
+    });
+  }
+  const config = await platformBillingConfig(tx);
+  const count = await tx.billingPayment.count({ where: { purpose: "PLAN_START" } });
+  const payment = await tx.billingPayment.create({
+    data: {
+      organizationId: input.orgId,
+      purpose: "PLAN_START",
+      provider: config.provider,
+      amountMinor: quote.totalMinor,
+      planId: input.plan.id,
+      planInterval: input.interval,
+      planSeats: seats,
+      idempotencyKey: `plan-start:${input.orgId}:${count + 1}`,
+      createdByUserId: input.userId ?? null,
+    },
+  });
+  await emitEvent(tx, {
+    type: "payment.requested",
+    organizationId: input.orgId,
+    payload: { paymentId: payment.id, purpose: "PLAN_START" },
+    actor: input.actor,
+    entity: { type: "billing_payment", id: payment.id },
+  });
+  return payment;
+}
+
+/**
+ * A verified, paid PLAN_START payment: the plan starts today (the payment day) and its tax
+ * invoice is issued as paid. Returns null when the company already started a plan from another
+ * payment (the caller keeps that money as wallet credit; it is never lost).
+ */
+export async function startPlanFromPayment(
+  tx: TenantTx,
+  orgId: string,
+  payment: BillingPayment,
+  options: { now: Date; actor?: EventActor },
+): Promise<string | null> {
+  const account = await billingAccount(tx, orgId);
+  if (!neverPaid(account) || !payment.planId || !payment.planInterval) return null;
+  const plan = await tx.billingPlan.findUniqueOrThrow({ where: { id: payment.planId } });
+  const interval = payment.planInterval;
+  const today = todayIn("Asia/Kolkata", options.now);
+  const end = periodEndFor(today, interval);
   const wasRestricted = account.status === "RESTRICTED";
   await tx.billingAccount.update({
-    where: { organizationId: input.orgId },
+    where: { organizationId: orgId },
     data: {
       planId: plan.id,
-      interval: input.interval,
+      interval,
       nextPlanId: null,
       nextInterval: null,
       status: "ACTIVE",
       statusReason: null,
       restrictedAt: null,
       pastDueSince: null,
+      trialEndsAt: null,
       periodStart: calendarDateToDb(today),
       periodEnd: calendarDateToDb(end),
     },
   });
   const invoice = await issueInvoice(tx, {
-    orgId: input.orgId,
+    orgId,
     purpose: "PLAN",
-    lines: planLines(plan, input.interval, await billableSeats(tx, input.orgId), {
+    lines: planLines(plan, interval, payment.planSeats ?? (await billableSeats(tx, orgId)), {
       start: today,
       end,
     }),
@@ -228,27 +342,29 @@ export async function choosePlan(
     periodStart: today,
     periodEnd: end,
     planId: plan.id,
-    createdByUserId: input.userId ?? null,
-    actor: input.actor,
+    paid: true,
+    createdByUserId: payment.createdByUserId,
+    actor: options.actor,
   });
+  const actor = options.actor ?? SYSTEM_ACTOR;
   await emitEvent(tx, {
     type: "subscription.started",
-    organizationId: input.orgId,
-    payload: { planId: plan.id, interval: input.interval, invoiceId: invoice.id },
-    actor: input.actor,
+    organizationId: orgId,
+    payload: { planId: plan.id, interval, invoiceId: invoice.id },
+    actor,
     entity: { type: "billing_account", id: account.id },
   });
   if (wasRestricted) {
     await emitEvent(tx, {
       type: "account.restored",
-      organizationId: input.orgId,
+      organizationId: orgId,
       payload: { status: "ACTIVE", reason: "PLAN_CHOSEN" },
-      actor: input.actor,
+      actor,
       entity: { type: "billing_account", id: account.id },
     });
   }
-  clearEntitlementCache(input.orgId);
-  return { effective: "NOW", invoiceId: invoice.id };
+  clearEntitlementCache(orgId);
+  return invoice.id;
 }
 
 /**

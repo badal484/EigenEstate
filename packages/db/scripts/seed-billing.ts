@@ -14,7 +14,6 @@ import {
   issueCreditNote,
   loadBillingFacts,
   recordUsage,
-  requestInvoicePayment,
   requestTopup,
 } from "../src/billing/index.ts";
 import { SYSTEM_ACTOR } from "../src/outbox.ts";
@@ -58,10 +57,14 @@ export async function seedBilling(db: Db, company: DemoCompany, index: number): 
   const account = await db.withOrg(orgId, (tx) =>
     tx.billingAccount.findUnique({ where: { organizationId: orgId } }),
   );
-  if (!account || account.status !== "TRIALING") return "already set up";
+  // A new company waits for its first payment (or is on the trial when staff turned it on).
+  if (!account || !["TRIALING", "AWAITING_PAYMENT"].includes(account.status)) {
+    return "already set up";
+  }
 
   const planCode = PLANS[index % PLANS.length]!;
-  const planInvoiceId = await db.withOrg(orgId, async (tx) => {
+  // The plan starts when its first payment is made (ADR 0075); its invoice is issued then.
+  const planPaymentId = await db.withOrg(orgId, async (tx) => {
     const plan = await tx.billingPlan.findFirstOrThrow({
       where: { code: planCode, active: true },
       orderBy: { version: "desc" },
@@ -73,12 +76,13 @@ export async function seedBilling(db: Db, company: DemoCompany, index: number): 
       actor,
       userId: company.owner.id,
     });
-    return chosen.invoiceId!;
+    return chosen.paymentId!;
   });
-  const planPayment = await db.withOrg(orgId, (tx) =>
-    requestInvoicePayment(tx, { orgId, invoiceId: planInvoiceId, actor, userId: company.owner.id }),
-  );
-  await pay(db, orgId, planPayment.id);
+  await pay(db, orgId, planPaymentId);
+  const planInvoiceId = await db.withOrg(orgId, async (tx) => {
+    const payment = await tx.billingPayment.findUniqueOrThrow({ where: { id: planPaymentId } });
+    return payment.invoiceId!;
+  });
 
   const topup = await db.withOrg(orgId, (tx) =>
     requestTopup(tx, {

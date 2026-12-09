@@ -40,7 +40,17 @@ export const sessionPlugin = fp<{ ctx: AppContext }>(async (app, { ctx }) => {
         membership,
         organization,
       }));
-      const active = list.find((m) => m.organization.id === session.activeOrganizationId) ?? null;
+      const current = list.find((m) => m.organization.id === session.activeOrganizationId);
+      // Has the active company paid for a plan yet? (narrow yes/no function, ADR 0075)
+      const active = current
+        ? {
+            ...current,
+            awaitingPayment: (
+              await tx.$queryRaw<Array<{ waiting: boolean }>>`
+                SELECT billing_awaiting_payment(${current.organization.id}::uuid) AS waiting`
+            )[0]!.waiting,
+          }
+        : null;
       const org = active?.organization;
       const idleHours = Math.min(ctx.env.SESSION_IDLE_HOURS, org?.sessionIdleHours ?? Infinity);
       const maxDays = Math.min(ctx.env.SESSION_MAX_DAYS, org?.sessionMaxDays ?? Infinity);

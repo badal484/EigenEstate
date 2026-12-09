@@ -41,4 +41,15 @@ const result = spawnSync("prisma", ["migrate", "deploy"], {
   env: { ...process.env, DATABASE_URL: url, PRISMA_HIDE_UPDATE_MESSAGE: "1" },
   shell: process.platform === "win32",
 });
-process.exit(result.status ?? 1);
+if (result.status !== 0 || !useTest) process.exit(result.status ?? 1);
+
+// The test database starts new companies on the free trial, so the thousands of tests that make a
+// company can use every feature at once. Paying first (the real default, ADR 0075) has its own
+// tests, which switch the trial off only around creating their company (tests run one at a time).
+const after = new pg.Client({ connectionString: url });
+await after.connect();
+try {
+  await after.query("UPDATE platform_billing_config SET new_company_trial = true WHERE id = 1");
+} finally {
+  await after.end();
+}

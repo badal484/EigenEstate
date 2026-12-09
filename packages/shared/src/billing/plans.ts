@@ -21,6 +21,7 @@ export type PlanFeature = (typeof PLAN_FEATURES)[number];
 
 export const BILLING_STATUSES = [
   "TRIALING",
+  "AWAITING_PAYMENT",
   "ACTIVE",
   "PAST_DUE",
   "RESTRICTED",

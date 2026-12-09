@@ -36,31 +36,31 @@ event below is in the company's audit log even when no worker handler listens to
 
 ## Company, team and support (Prompt 2)
 
-| Event                         | Payload                                             | Worker handlers                                                                                  |
-| ----------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Event                         | Payload                                             | Worker handlers                                                                                                                                                             |
+| ----------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `organization.created`        | `organizationId`, `name`, `slug`, `createdByUserId` | `audit.organization-created`; `notify.install-templates`: installs the starter message templates; `notify.shared-email`: adds Eigen Estate's shared email sender (ADR 0074) |
-| `organization.updated`        | `organizationId`, `changedFields`                   | no listener yet                                                                                  |
-| `organization.suspended`      | `organizationId`, `reason`                          | no listener yet                                                                                  |
-| `organization.reactivated`    | `organizationId`                                    | no listener yet                                                                                  |
-| `member.invited`              | `invitationId`, `role`                              | email: invitation                                                                                |
-| `member.invite_resent`        | `invitationId`                                      | no listener yet                                                                                  |
-| `member.invite_revoked`       | `invitationId`                                      | no listener yet                                                                                  |
-| `member.joined`               | `membershipId`, `userId`, `role`, `invitationId`    | no listener yet                                                                                  |
-| `member.role_changed`         | `membershipId`, `userId`, `fromRole`, `toRole`      | no listener yet                                                                                  |
-| `member.deactivated`          | `membershipId`, `userId`                            | no listener yet                                                                                  |
-| `member.reactivated`          | `membershipId`, `userId`                            | no listener yet                                                                                  |
-| `member.removed`              | `membershipId`, `userId`                            | no listener yet                                                                                  |
-| `ownership.transferred`       | `fromUserId`, `toUserId`                            | email: ownership                                                                                 |
-| `support_access.granted`      | `grantId`, `expiresAt`                              | email: support access                                                                            |
-| `support_access.revoked`      | `grantId`                                           | no listener yet                                                                                  |
-| `privacy.request_created`     | `requestId`, `type`                                 | `privacy.process` (builds encrypted ZIP export or schedules 30-day deletion)                     |
-| `privacy.deletion_cancelled`  | `requestId`                                         | no listener yet                                                                                  |
-| `privacy.export_ready`        | `requestId`, `expiresAt`                            | email: short-lived export download link                                                          |
-| `privacy.export_downloaded`   | `requestId`                                         | no listener yet                                                                                  |
-| `privacy.deletion_completed`  | `requestId`                                         | no listener yet                                                                                  |
-| `privacy.principal_exported`  | `requestId`, `contactId`                            | no listener yet                                                                                  |
-| `privacy.principal_corrected` | `requestId`, `contactId`, `changedFields`           | no listener yet                                                                                  |
-| `privacy.principal_erased`    | `requestId`, `contactId`, `status`                  | no listener yet                                                                                  |
+| `organization.updated`        | `organizationId`, `changedFields`                   | no listener yet                                                                                                                                                             |
+| `organization.suspended`      | `organizationId`, `reason`                          | no listener yet                                                                                                                                                             |
+| `organization.reactivated`    | `organizationId`                                    | no listener yet                                                                                                                                                             |
+| `member.invited`              | `invitationId`, `role`                              | email: invitation                                                                                                                                                           |
+| `member.invite_resent`        | `invitationId`                                      | no listener yet                                                                                                                                                             |
+| `member.invite_revoked`       | `invitationId`                                      | no listener yet                                                                                                                                                             |
+| `member.joined`               | `membershipId`, `userId`, `role`, `invitationId`    | no listener yet                                                                                                                                                             |
+| `member.role_changed`         | `membershipId`, `userId`, `fromRole`, `toRole`      | no listener yet                                                                                                                                                             |
+| `member.deactivated`          | `membershipId`, `userId`                            | no listener yet                                                                                                                                                             |
+| `member.reactivated`          | `membershipId`, `userId`                            | no listener yet                                                                                                                                                             |
+| `member.removed`              | `membershipId`, `userId`                            | no listener yet                                                                                                                                                             |
+| `ownership.transferred`       | `fromUserId`, `toUserId`                            | email: ownership                                                                                                                                                            |
+| `support_access.granted`      | `grantId`, `expiresAt`                              | email: support access                                                                                                                                                       |
+| `support_access.revoked`      | `grantId`                                           | no listener yet                                                                                                                                                             |
+| `privacy.request_created`     | `requestId`, `type`                                 | `privacy.process` (builds encrypted ZIP export or schedules 30-day deletion)                                                                                                |
+| `privacy.deletion_cancelled`  | `requestId`                                         | no listener yet                                                                                                                                                             |
+| `privacy.export_ready`        | `requestId`, `expiresAt`                            | email: short-lived export download link                                                                                                                                     |
+| `privacy.export_downloaded`   | `requestId`                                         | no listener yet                                                                                                                                                             |
+| `privacy.deletion_completed`  | `requestId`                                         | no listener yet                                                                                                                                                             |
+| `privacy.principal_exported`  | `requestId`, `contactId`                            | no listener yet                                                                                                                                                             |
+| `privacy.principal_corrected` | `requestId`, `contactId`, `changedFields`           | no listener yet                                                                                                                                                             |
+| `privacy.principal_erased`    | `requestId`, `contactId`, `status`                  | no listener yet                                                                                                                                                             |
 
 ## CRM settings, teams and scope
 
@@ -313,22 +313,22 @@ Billing events are written in the same transaction as the change (plan, payment,
 invoice). The worker records usage from the existing usage events and sends the alerts through
 the hub (purpose ACCOUNT) to the OWNER and everyone with `billing.view`, each once per event.
 
-| Event                  | Payload                                            | Listeners                                                                                |
-| ---------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `subscription.started` | `planId`, `interval`, `invoiceId`                  | no listener yet (the invoice and its payment request are made with it)                   |
-| `subscription.changed` | `planId`, `interval`, `effective`                  | no listener yet (NOW for an upgrade with its invoice, ADR 0067; else the next invoice)   |
-| `payment.requested`    | `paymentId`, `purpose`                             | worker billing tick: creates the provider's payment link (outside any transaction, once) |
-| `payment.succeeded`    | `paymentId`, `invoiceId`, `purpose`, `amountMinor` | worker: "payment received" alert, entitlement cache cleared                              |
-| `payment.failed`       | `paymentId`, `invoiceId`, `reason`                 | worker: "payment did not go through" alert with a retry link                             |
-| `wallet.credited`      | `entryId`, `amountMinor`, `reason`                 | no listener yet (the ledger row is the record)                                           |
-| `wallet.debited`       | `entryId`, `amountMinor`, `reason`                 | no listener yet (the ledger row is the record)                                           |
-| `wallet.low`           | `balanceMinor`, `empty`                            | worker: "wallet low" or "wallet empty" alert                                             |
-| `entitlement.blocked`  | `action`, `reason`                                 | worker: "paused by billing" alert (at most once an hour per action and reason)           |
-| `invoice.issued`       | `invoiceId`, `purpose`                             | worker billing tick: encrypted PDF stored, invoice email sent once                       |
-| `credit_note.issued`   | `invoiceId`, `forInvoiceId`                        | worker billing tick: encrypted PDF stored                                                |
-| `account.restricted`   | `status`, `reason`                                 | worker: "account restricted" alert (not for staff suspension), cache cleared             |
-| `account.restored`     | `status`, `reason`                                 | worker: "everything is running again" alert, cache cleared                               |
-| `usage.limit_reached`  | `meter`, `level`, `period`                         | worker: 80% or 100% usage alert (once per meter, level and month)                        |
+| Event                  | Payload                                             | Listeners                                                                                        |
+| ---------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `subscription.started` | `planId`, `interval`, `invoiceId`                   | no listener yet (sent when the first plan payment is confirmed, with its paid invoice, ADR 0075) |
+| `subscription.changed` | `planId`, `interval`, `effective`                   | no listener yet (NOW for an upgrade with its invoice, ADR 0067; else the next invoice)           |
+| `payment.requested`    | `paymentId`, `purpose` (INVOICE, TOPUP, PLAN_START) | worker billing tick: creates the provider's payment link (outside any transaction, once)         |
+| `payment.succeeded`    | `paymentId`, `invoiceId`, `purpose`, `amountMinor`  | worker: "payment received" alert, entitlement cache cleared                                      |
+| `payment.failed`       | `paymentId`, `invoiceId`, `reason`                  | worker: "payment did not go through" alert with a retry link                                     |
+| `wallet.credited`      | `entryId`, `amountMinor`, `reason`                  | no listener yet (the ledger row is the record)                                                   |
+| `wallet.debited`       | `entryId`, `amountMinor`, `reason`                  | no listener yet (the ledger row is the record)                                                   |
+| `wallet.low`           | `balanceMinor`, `empty`                             | worker: "wallet low" or "wallet empty" alert                                                     |
+| `entitlement.blocked`  | `action`, `reason`                                  | worker: "paused by billing" alert (at most once an hour per action and reason)                   |
+| `invoice.issued`       | `invoiceId`, `purpose`                              | worker billing tick: encrypted PDF stored, invoice email sent once                               |
+| `credit_note.issued`   | `invoiceId`, `forInvoiceId`                         | worker billing tick: encrypted PDF stored                                                        |
+| `account.restricted`   | `status`, `reason`                                  | worker: "account restricted" alert (not for staff suspension), cache cleared                     |
+| `account.restored`     | `status`, `reason`                                  | worker: "everything is running again" alert, cache cleared                                       |
+| `usage.limit_reached`  | `meter`, `level`, `period`                          | worker: 80% or 100% usage alert (once per meter, level and month)                                |
 
 Existing events billing listens to: `usage.ai_turn` (AI replies, playground excluded) and
 `usage.recorded` (AI call minutes, document pages, campaign sends; journey steps are not metered).

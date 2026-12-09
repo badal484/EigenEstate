@@ -1,7 +1,8 @@
 /**
  * Billing API (Prompt 9): the owner sees and manages billing, other roles cannot (billing.view and
- * billing.manage are OWNER-only by default), another company gets "not found", choosing a plan
- * makes an invoice and a payment request, the FAKE payment page pays it through the same signed
+ * billing.manage are OWNER-only by default), another company gets "not found", a company without
+ * the trial can only choose a plan and pay (ADR 0075), choosing a first plan makes a payment
+ * request and the plan with its invoice starts once paid, the FAKE payment page pays it through the same signed
  * webhook path, the Razorpay webhook route refuses unsigned bodies, and staff actions are audited.
  */
 import { createPaymentLinkFor, processBillingWebhooks, signWebhook } from "@eigen/billing";
@@ -60,6 +61,64 @@ describe("company billing", () => {
     );
   });
 
+  it("without the trial, a new company can only choose a plan and pay; everything opens once paid (ADR 0075)", async () => {
+    await ownerQuery("UPDATE platform_billing_config SET new_company_trial = false WHERE id = 1");
+    let fresh: Awaited<ReturnType<typeof companyWithOwner>>;
+    try {
+      fresh = await companyWithOwner(t, "Unpaid Realty");
+    } finally {
+      await ownerQuery("UPDATE platform_billing_config SET new_company_trial = true WHERE id = 1");
+    }
+    const session = async () =>
+      expectStatus(await fresh.ownerBrowser.get(api("/auth/session")), 200);
+    expect((await session()).activeOrganization).toMatchObject({ awaitingPayment: true });
+    expect(errorCode(await fresh.ownerBrowser.get(api("/crm/contacts")))).toBe("PAYMENT_REQUIRED");
+    expect((await fresh.ownerBrowser.get(api("/crm/contacts"))).statusCode).toBe(402);
+    expect(errorCode(await fresh.ownerBrowser.get(api("/team/members")))).toBe("PAYMENT_REQUIRED");
+    // Open: billing, the company's own setup and the account.
+    expect(expectStatus(await fresh.ownerBrowser.get(api("/billing/status")), 200)).toMatchObject({
+      status: "AWAITING_PAYMENT",
+      walletMinor: "0",
+    });
+    expectStatus(await fresh.ownerBrowser.get(api("/organization")), 200);
+    const plans = expectStatus(await fresh.ownerBrowser.get(api("/billing/plans")), 200);
+    const growth = plans.items.find((p: Plan) => p.code === "GROWTH");
+    const chosen = expectStatus(
+      await fresh.ownerBrowser.post(api("/billing/plan"), {
+        planId: growth.id,
+        interval: "YEARLY",
+      }),
+      200,
+    );
+    expect(chosen.effective).toBe("AFTER_PAYMENT");
+    await createPaymentLinkFor(t.db, { orgId: fresh.orgId, paymentId: chosen.paymentId, env });
+    const link = expectStatus(
+      await fresh.ownerBrowser.get(api(`/billing/payments/${chosen.paymentId}`)),
+      200,
+    )
+      .linkUrl.split("/")
+      .pop();
+    // Still closed after a failed attempt.
+    expectStatus(
+      await fresh.ownerBrowser.post(api(`/billing/fake-pay/${link}`), { outcome: "FAILED" }),
+      200,
+    );
+    await processBillingWebhooks(t.db);
+    expect(errorCode(await fresh.ownerBrowser.get(api("/crm/contacts")))).toBe("PAYMENT_REQUIRED");
+    // Paid: the plan starts and every page opens.
+    expectStatus(
+      await fresh.ownerBrowser.post(api(`/billing/fake-pay/${link}`), { outcome: "PAID" }),
+      200,
+    );
+    await processBillingWebhooks(t.db);
+    expect((await session()).activeOrganization).toMatchObject({ awaitingPayment: false });
+    expectStatus(await fresh.ownerBrowser.get(api("/crm/contacts")), 200);
+    expect(expectStatus(await fresh.ownerBrowser.get(api("/billing/status")), 200)).toMatchObject({
+      status: "ACTIVE",
+      planCode: "GROWTH",
+    });
+  });
+
   it("other roles cannot see or change billing (OWNER only by default)", async () => {
     for (const role of ["ADMIN", "MANAGER", "AGENT", "VIEWER"] as const) {
       const m = await member(t, co.orgId, role);
@@ -97,29 +156,20 @@ describe("company billing", () => {
     );
   });
 
-  it("choosing a plan issues a GST invoice and a payment request; the FAKE page pays it through the signed webhook", async () => {
+  it("choosing a plan asks for a payment; the FAKE page pays it through the signed webhook and only then the plan starts with its GST invoice", async () => {
     const plans = expectStatus(await co.ownerBrowser.get(api("/billing/plans")), 200);
     const starter = plans.items.find((p: Plan) => p.code === "STARTER");
     const chosen = expectStatus(
       await co.ownerBrowser.post(api("/billing/plan"), { planId: starter.id, interval: "MONTHLY" }),
       200,
     );
-    expect(chosen.effective).toBe("NOW");
-    const invoice = expectStatus(
-      await co.ownerBrowser.get(api(`/billing/invoices/${chosen.invoiceId}`)),
-      200,
+    // ADR 0075: nothing starts and no invoice exists before the payment.
+    expect(chosen).toMatchObject({ effective: "AFTER_PAYMENT", invoiceId: null });
+    expect(expectStatus(await co.ownerBrowser.get(api("/billing/invoices")), 200).items).toEqual(
+      [],
     );
-    // Bengaluru supplier, Maharashtra customer: IGST, place of supply 27.
-    expect(invoice).toMatchObject({
-      placeOfSupply: "27",
-      cgstMinor: "0",
-      sgstMinor: "0",
-      status: "ISSUED",
-    });
-    expect(invoice.number).toMatch(/^EE\/26-27\/\d{6}$|^EE\/\d{2}-\d{2}\/\d{6}$/);
-    expect(BigInt(invoice.igstMinor)).toBeGreaterThan(0n);
-    expect(errorCode(await co.ownerBrowser.get(api(`/billing/invoices/${invoice.id}/pdf`)))).toBe(
-      "DOCUMENT_NOT_READY",
+    expect(expectStatus(await co.ownerBrowser.get(api("/billing/status")), 200).status).toBe(
+      "TRIALING",
     );
 
     // The worker creates the link; the payment screen then shows it.
@@ -136,14 +186,8 @@ describe("company billing", () => {
       (await other.ownerBrowser.post(api(`/billing/fake-pay/${linkId}`), { outcome: "PAID" }))
         .statusCode,
     ).toBe(404);
-    expect((await other.ownerBrowser.get(api(`/billing/invoices/${invoice.id}`))).statusCode).toBe(
-      404,
-    );
     expect(
       (await other.ownerBrowser.get(api(`/billing/payments/${chosen.paymentId}`))).statusCode,
-    ).toBe(404);
-    expect(
-      (await other.ownerBrowser.post(api(`/billing/invoices/${invoice.id}/pay`))).statusCode,
     ).toBe(404);
 
     expectStatus(
@@ -160,11 +204,33 @@ describe("company billing", () => {
       expectStatus(await co.ownerBrowser.get(api(`/billing/payments/${chosen.paymentId}`)), 200)
         .status,
     ).toBe("PAID");
-    const paid = expectStatus(
-      await co.ownerBrowser.get(api(`/billing/invoices/${invoice.id}`)),
+    expect(expectStatus(await co.ownerBrowser.get(api("/billing/status")), 200)).toMatchObject({
+      status: "ACTIVE",
+      planCode: "STARTER",
+    });
+    const paidPayment = expectStatus(
+      await co.ownerBrowser.get(api(`/billing/payments/${chosen.paymentId}`)),
       200,
     );
-    expect(paid).toMatchObject({ status: "PAID", dueMinor: "0" });
+    const invoice = expectStatus(
+      await co.ownerBrowser.get(api(`/billing/invoices/${paidPayment.invoiceId}`)),
+      200,
+    );
+    // Bengaluru supplier, Maharashtra customer: IGST, place of supply 27.
+    expect(invoice).toMatchObject({
+      purpose: "PLAN",
+      placeOfSupply: "27",
+      cgstMinor: "0",
+      sgstMinor: "0",
+      status: "PAID",
+      dueMinor: "0",
+      totalMinor: paidPayment.amountMinor,
+    });
+    expect(invoice.number).toMatch(/^EE\/\d{2}-\d{2}\/\d{6}$/);
+    expect(BigInt(invoice.igstMinor)).toBeGreaterThan(0n);
+    expect((await other.ownerBrowser.get(api(`/billing/invoices/${invoice.id}`))).statusCode).toBe(
+      404,
+    );
     expect(errorCode(await co.ownerBrowser.post(api(`/billing/invoices/${invoice.id}/pay`)))).toBe(
       "INVOICE_NOT_OPEN",
     );

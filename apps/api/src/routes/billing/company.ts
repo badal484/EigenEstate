@@ -158,7 +158,8 @@ export const billingRoutes =
       {
         schema: {
           tags,
-          summary: "Choose a plan (starts now from the trial; otherwise at the next invoice)",
+          summary:
+            "Choose a plan (a first plan starts when its payment is made; otherwise an upgrade starts now and other changes at the next invoice)",
           body: choosePlanBodySchema,
           response: { 200: choosePlanResultSchema },
         },
@@ -174,14 +175,16 @@ export const billingRoutes =
               actor: actorOf(m.auth),
               userId: m.userId,
             });
-            const payment = result.invoiceId
-              ? await requestInvoicePayment(tx, {
-                  orgId: m.orgId,
-                  invoiceId: result.invoiceId,
-                  actor: actorOf(m.auth),
-                  userId: m.userId,
-                })
-              : null;
+            const payment = result.paymentId
+              ? { id: result.paymentId }
+              : result.invoiceId
+                ? await requestInvoicePayment(tx, {
+                    orgId: m.orgId,
+                    invoiceId: result.invoiceId,
+                    actor: actorOf(m.auth),
+                    userId: m.userId,
+                  })
+                : null;
             return { ...result, paymentId: payment?.id ?? null };
           })
           .catch(billingErrorToApp);

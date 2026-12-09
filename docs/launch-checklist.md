@@ -261,8 +261,17 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       [Razorpay webhooks](https://razorpay.com/docs/webhooks/)
 - [ ] **Set your real prices**: the Starter and Growth plans are placeholders; saving a plan
       makes a new version (current customers keep theirs). → [ADR 0051](adr/0051-billing-design.md)
-- [ ] **Decide the trial**: length and the ₹500 trial credit. →
-      [ADR 0052](adr/0052-trial-credit-and-grace.md)
+- [x] **Decide the trial**: decided 9 Dec 2026, no free trial for now; companies choose a plan
+      and pay before they can use the product. → [ADR 0075](adr/0075-pay-before-access.md)
+- [ ] **If you ever want a trial again**: Platform → Billing → settings, tick "Give new companies
+      a free trial" (14 days, ₹500 credit). Update the website's pricing text at the same time. →
+      [ADR 0075](adr/0075-pay-before-access.md)
+- [ ] **Fill in your real company details for invoices** (Platform → Billing → settings): legal
+      name, address and GSTIN are placeholders today, so the first real invoice would be wrong.
+      Ask your CA which GST registration to use. → [ADR 0051](adr/0051-billing-design.md)
+- [ ] **Try a real ₹1 test before going live**: with Razorpay live keys, sign up a new company
+      and pay for a plan; check the plan starts and the invoice arrives. →
+      [Razorpay payment links](https://razorpay.com/docs/payments/payment-links/)
 - [ ] **Check the Sarvam agreement** covers reselling speech minutes inside your plans. →
       [Sarvam setup](setup/sarvam.md)
 

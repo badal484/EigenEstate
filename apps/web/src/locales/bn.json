@@ -286,7 +286,7 @@
         },
         "choose_plan": {
           "title": "Choose a plan",
-          "body": "Pick a plan so everything keeps running after the free trial."
+          "body": "Pick a plan to keep everything running."
         }
       },
       "done": "Done",
@@ -1653,7 +1653,8 @@
         "BILLING_FEATURE_NOT_IN_PLAN": "AI calls are not part of the company's plan",
         "BILLING_ALLOWANCE_USED_UP": "This month's AI call allowance is used up",
         "BILLING_WALLET_EMPTY": "The prepaid balance is empty",
-        "VOICE_OFF": "The AI advisor is off for voice calls (Settings → AI advisor)"
+        "VOICE_OFF": "The AI advisor is off for voice calls (Settings → AI advisor)",
+        "BILLING_PAYMENT_REQUIRED": "The company has not paid for a plan yet"
       },
       "costLine": {
         "BASIC": "Basic price",
@@ -3683,7 +3684,8 @@
       "ACTIVE": "Active",
       "PAST_DUE": "Payment overdue",
       "RESTRICTED": "Restricted",
-      "SUSPENDED": "Suspended"
+      "SUSPENDED": "Suspended",
+      "AWAITING_PAYMENT": "Waiting for first payment"
     },
     "interval": {
       "MONTHLY": "Monthly",
@@ -3716,14 +3718,16 @@
     },
     "plans": {
       "title": "Choose a plan",
-      "intro": "Prices are placeholders until launch. Changing from the trial, or moving up to a bigger plan, starts today: for an upgrade you pay only the difference for the days left in this period. Moving down starts at your next invoice.",
+      "intro": "Prices are placeholders until launch. A first plan starts as soon as its payment is confirmed. Moving up to a bigger plan starts today: you pay only the difference for the days left in this period. Moving down starts at your next invoice.",
       "plusGst": "+ 18% GST, {{per}}",
       "seats": "{{count}} seats included (extra seat {{extra}})",
       "current": "Your current plan",
       "choose": "Choose {{plan}}",
       "chosen": "Plan saved",
       "upgraded": "Upgraded. Pay the invoice for the days left in this period.",
-      "note": "Card and UPI details are entered only on the payment provider's page; Eigen Estate never sees them."
+      "note": "Card and UPI details are entered only on the payment provider's page; Eigen Estate never sees them.",
+      "startIntro": "Choose a plan to start. You pay on the payment provider's secure page, and your account opens as soon as the payment is confirmed. Prices are shown before 18% GST.",
+      "payToStart": "Plan chosen. Pay to start."
     },
     "pay": {
       "title": "Payment",
@@ -3735,7 +3739,9 @@
       "open": "Open the payment page",
       "safe": "Card numbers and UPI PINs are entered only on the provider's page, never here.",
       "preparing": "Preparing the payment link…",
-      "back": "Back to billing"
+      "back": "Back to billing",
+      "started": "Paid. Your plan has started and everything is open.",
+      "continue": "Continue setting up"
     },
     "paymentStatus": {
       "CREATED": "Waiting for payment",
@@ -3843,7 +3849,9 @@
       "choosePlan": "Choose a plan",
       "restricted": "Paid features are paused because an invoice is more than 7 days overdue. Replies to customers still work.",
       "pastDue": "{{amount}} is overdue. Paid features pause on {{date}} if it is not paid.",
-      "walletLow": "Your wallet is low ({{balance}}). Marketing messages and campaigns stop when it is empty."
+      "walletLow": "Your wallet is low ({{balance}}). Marketing messages and campaigns stop when it is empty.",
+      "awaitingPayment": "Choose a plan and pay to start using Eigen Estate. Everything opens as soon as the payment is confirmed.",
+      "awaitingPaymentMember": "{{company}} has not started a plan yet. Ask the company owner to choose a plan and pay."
     }
   },
   "platformBilling": {
@@ -3904,7 +3912,8 @@
     "graceDays": "Days of grace before restriction",
     "trialCredit": "Trial wallet credit (₹)",
     "saveConfig": "Save settings",
-    "configSaved": "Billing settings saved"
+    "configSaved": "Billing settings saved",
+    "newCompanyTrial": "Give new companies a free trial (off: they choose a plan and pay first)"
   },
   "support": {
     "help": {

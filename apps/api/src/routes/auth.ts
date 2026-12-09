@@ -97,6 +97,7 @@ export async function sessionView(ctx: AppContext, auth: Auth): Promise<SessionR
           defaultLocale: active.organization.defaultLocale as SessionResponse["user"]["locale"],
           hasLogo: !!active.organization.logoKey,
           supportAccessUntil,
+          awaitingPayment: !!active.awaitingPayment,
         }
       : null,
   };

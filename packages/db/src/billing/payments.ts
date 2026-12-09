@@ -5,7 +5,12 @@ import { emitEvent, type EventActor, SYSTEM_ACTOR } from "../outbox.ts";
 import { clearEntitlementCache } from "./cache.ts";
 import { platformBillingConfig } from "./config.ts";
 import { amountDue, invoiceParties, issueInvoice } from "./invoices.ts";
-import { BillingError, restoreIfSettled } from "./subscription.ts";
+import {
+  BillingError,
+  planStartQuote,
+  restoreIfSettled,
+  startPlanFromPayment,
+} from "./subscription.ts";
 import { creditWallet } from "./wallet.ts";
 
 /** Smallest and largest wallet top-up (paise, before GST). */
@@ -149,8 +154,9 @@ export type PaymentEventResult =
 /**
  * Applies one verified provider event. Paid is final: a late "failed" or "expired" never undoes
  * it, and an older event never overrides a newer one. An invoice payment settles the invoice and
- * restores a restricted account at once; a top-up credits the wallet (the ONLY way money enters
- * it from a payment) and issues its tax invoice.
+ * restores a restricted account at once; a first plan payment starts the plan and issues its
+ * paid invoice (ADR 0075); a top-up credits the wallet (the ONLY way money enters it from a
+ * payment) and issues its tax invoice.
  */
 export async function applyPaymentEvent(
   tx: TenantTx,
@@ -243,6 +249,34 @@ export async function applyPaymentEvent(
       data: { paidMinor: paid, ...(settled ? { status: "PAID", paidAt: event.occurredAt } : {}) },
     });
     await restoreIfSettled(tx, orgId, { now, actor: options.actor });
+  } else if (current.purpose === "PLAN_START") {
+    // The paid period starts on the day the customer paid.
+    const invoiceId = await startPlanFromPayment(tx, orgId, current, {
+      now: event.occurredAt,
+      actor: options.actor,
+    });
+    if (invoiceId) {
+      await tx.billingPayment.update({ where: { id: current.id }, data: { invoiceId } });
+    } else {
+      // A second first-plan link was paid after the plan had already started: the money is
+      // kept as wallet credit (amount before GST) with its tax invoice, never lost.
+      const plan = current.planId
+        ? await tx.billingPlan.findUnique({ where: { id: current.planId } })
+        : null;
+      const credit =
+        plan && current.planInterval
+          ? (
+              await planStartQuote(tx, {
+                orgId,
+                plan,
+                interval: current.planInterval,
+                seats: current.planSeats ?? 0,
+                now,
+              })
+            ).subtotalMinor
+          : 0n;
+      if (credit > 0n) await keepAsWalletCredit(tx, orgId, current.id, credit, now);
+    }
   } else if (current.purpose === "TOPUP") {
     await creditWallet(tx, {
       orgId,
@@ -271,4 +305,37 @@ export async function applyPaymentEvent(
   }
   clearEntitlementCache(orgId);
   return "PAID";
+}
+
+/** Credits the wallet from a paid payment and issues the paid tax invoice for it. */
+async function keepAsWalletCredit(
+  tx: TenantTx,
+  orgId: string,
+  paymentId: string,
+  creditMinor: bigint,
+  now: Date,
+) {
+  await creditWallet(tx, {
+    orgId,
+    amountMinor: creditMinor,
+    reason: "TOPUP",
+    sourceType: "PAYMENT",
+    sourceId: paymentId,
+  });
+  const today = todayIn("Asia/Kolkata", now);
+  const invoice = await issueInvoice(tx, {
+    orgId,
+    purpose: "WALLET_TOPUP",
+    lines: [
+      {
+        description: "Wallet credit (message and call costs)",
+        quantity: 1,
+        unitMinor: creditMinor,
+      },
+    ],
+    issueDate: today,
+    dueDate: today,
+    paid: true,
+  });
+  await tx.billingPayment.update({ where: { id: paymentId }, data: { invoiceId: invoice.id } });
 }

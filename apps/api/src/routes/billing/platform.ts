@@ -50,6 +50,7 @@ const configView = (c: PlatformBillingConfig) => ({
   graceCreditMinor: c.graceCreditMinor.toString(),
   graceDays: c.graceDays,
   trialCreditMinor: c.trialCreditMinor.toString(),
+  newCompanyTrial: c.newCompanyTrial,
 });
 
 /**
@@ -318,6 +319,7 @@ export const platformBillingRoutes =
               graceCreditMinor: BigInt(b.graceCreditMinor),
               graceDays: b.graceDays,
               trialCreditMinor: BigInt(b.trialCreditMinor),
+              ...(b.newCompanyTrial === undefined ? {} : { newCompanyTrial: b.newCompanyTrial }),
               updatedByUserId: auth.user.id,
             },
           });
