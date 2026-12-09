@@ -19,6 +19,10 @@ a Gmail account works:
 2. In `.env` (never in chat or git) set `EMAIL_TRANSPORT=smtp`, `SMTP_HOST=smtp.gmail.com`,
    `SMTP_PORT=465`, `SMTP_SECURE=true`, `SMTP_USER=` your Gmail address, `SMTP_PASS=` the app
    password, and `MAIL_FROM="Eigen Estate <your Gmail address>"` (Gmail sends only as you).
+   For an address on your own domain use that domain's mail server instead, for example Zoho
+   Mail India: `SMTP_HOST=smtp.zoho.in`, `SMTP_PORT=465`, `SMTP_SECURE=true`, a Zoho app
+   password, and `MAIL_FROM="Eigen Estate <you@yourdomain>"` (a paid Zoho plan may be needed
+   for SMTP).
 3. Restart the API and worker. Gmail allows about 500 emails a day; before launch switch to a
    proper email service (Amazon SES, Brevo, Resend) with your own domain.
 

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import nodemailer from "nodemailer";
@@ -25,6 +26,28 @@ export interface EmailSender {
   send(message: EmailMessage): Promise<void>;
 }
 
+/** The Eigen Estate lockup, sent inside the email (cid), so it shows without loading a web image. */
+export const PLATFORM_LOGO_CID = "eigen-estate-logo";
+const LOGO_FILE = "brand/logos/eigen-estate-lockup-black.png";
+const CARD_OPEN = /(<div style="max-width:560px[^"]*">)/;
+const CARD_OPEN_WITH_OUR_NAME = /(<div style="max-width:560px[^"]*">)\n<p [^>]*>Eigen Estate<\/p>/;
+
+/**
+ * Puts the Eigen Estate logo at the top of the standard email card (emailFromText). Other HTML
+ * is left as it is. Only Eigen Estate's own emails use this sender; a company's emails to its
+ * customers go through that company's connection and never carry our logo.
+ */
+export function withPlatformLogo(html: string): string {
+  if (!CARD_OPEN.test(html)) return html;
+  // The logo replaces a plain "Eigen Estate" heading; a company name (team alerts) stays below it.
+  return html
+    .replace(CARD_OPEN_WITH_OUR_NAME, "$1")
+    .replace(
+      CARD_OPEN,
+      `$1\n<img src="cid:${PLATFORM_LOGO_CID}" alt="Eigen Estate" width="160" height="30" style="display:block;margin:0 0 24px;border:0;height:auto">`,
+    );
+}
+
 /**
  * SMTP through Nodemailer: Mailpit locally (http://localhost:8025 shows every email), or a real
  * mail server such as Gmail (smtp.gmail.com, port 465, SMTP_SECURE=true, an app password).
@@ -46,13 +69,19 @@ export function createSmtpSender(
     auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS ?? "" } : undefined,
     connectionTimeout: 10_000,
   });
+  const logoPath = resolveFromRepo(LOGO_FILE);
+  const hasLogo = existsSync(logoPath);
   return {
     async send(message) {
+      const html = hasLogo ? withPlatformLogo(message.html) : message.html;
       await transport.sendMail({
         from: env.MAIL_FROM,
         to: message.to,
         subject: message.subject,
-        html: message.html,
+        html,
+        attachments: html.includes(`cid:${PLATFORM_LOGO_CID}`)
+          ? [{ filename: "eigen-estate.png", path: logoPath, cid: PLATFORM_LOGO_CID }]
+          : undefined,
         text: message.text,
         headers: { ...message.headers, "X-Eigen-Template": message.template },
       });

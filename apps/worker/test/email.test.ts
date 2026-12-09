@@ -58,3 +58,22 @@ describe("email templates", () => {
     expect(fill("Hi {name} {missing}", { name: "A" })).toBe("Hi A {missing}");
   });
 });
+
+describe("platform email logo", () => {
+  it("puts the logo at the top of the card and drops the plain Eigen Estate heading", async () => {
+    const { withPlatformLogo, PLATFORM_LOGO_CID } =
+      await import("../src/notify/adapters/platform-email.ts");
+    const html = `<body>\n<div style="max-width:560px;margin:0 auto">\n<p style="margin:0">Eigen Estate</p>\n<p>Hello</p></div>`;
+    const out = withPlatformLogo(html);
+    expect(out).toContain(`<img src="cid:${PLATFORM_LOGO_CID}"`);
+    expect(out).not.toContain(">Eigen Estate</p>");
+    expect(out.indexOf("cid:")).toBeLessThan(out.indexOf("Hello"));
+  });
+
+  it("keeps a company name under the logo and leaves other HTML alone", async () => {
+    const { withPlatformLogo } = await import("../src/notify/adapters/platform-email.ts");
+    const card = `<div style="max-width:560px;margin:0 auto">\n<p style="margin:0">Asha Realty</p>`;
+    expect(withPlatformLogo(card)).toContain("Asha Realty");
+    expect(withPlatformLogo("<p>plain</p>")).toBe("<p>plain</p>");
+  });
+});
