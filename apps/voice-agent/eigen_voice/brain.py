@@ -117,7 +117,9 @@ class CallBrain:
         self.fillers = FillerPicker(start.fillers, rand)
         self.model_timeout_s = model_timeout_s
         self.filler_after_s = filler_after_s
-        self._closing = False
+        self._closing: str | None = None
+        #: The advisor said goodbye on its own and waits a few seconds for the caller.
+        self.closing_wait = False
         # Ask for a speak-only answer next to the first one of each turn (see _first_round).
         self._speculate = bool(getattr(model, "can_answer_without_tools", False)) and bool(
             start.tools
@@ -207,7 +209,7 @@ class CallBrain:
         self._usage.outputTokens += f.output_tokens
 
     async def _spoken_line(self, text: str, **kw: Any) -> None:
-        self._closing = False  # only a checked goodbye as the last line ends the call
+        self._closing = None  # only a checked goodbye as the last line ends the call
         # Model usage rides on the next line (the API adds its cost to the call).
         if self._usage is not None:
             kw.setdefault("usage", self._usage)
@@ -259,14 +261,19 @@ class CallBrain:
         self._eos_ms = end_of_speech_ms
         self._turn_decision_ms = turn_decision_ms
         self._stt_ms = stt_final_ms
-        self._closing = False
+        self._closing = None
+        self.closing_wait = False  # the caller spoke: the conversation goes on
         try:
             async for say in self._turn(text, stt_final_ms, stt_locale):
                 yield say
-            if self._closing and self.pending is None:
-                # The advisor said goodbye as its last line: hang up once it is spoken
-                # (9 Dec: "Goodbye!" and then "Hello? Are you still there?").
+            if self._closing == "NOW" and self.pending is None:
+                # The caller said they were done and the advisor said goodbye: hang up once
+                # it is spoken (9 Dec: "Goodbye!" and then "Hello? Are you still there?").
                 self.pending = Pending("end", "COMPLETED", "GOODBYE")
+            elif self._closing == "WAIT" and self.pending is None:
+                # A goodbye on the advisor's own: the buyer may still want to ask something.
+                # Keep listening; a few quiet seconds end the call (close_after_goodbye).
+                self.closing_wait = True
         finally:
             self._sensitive_warned = False
             await self.end_turn()
@@ -624,7 +631,7 @@ class CallBrain:
             groundingMs=int(round(report.ms)),
         )
         await self._spoken_line(clean, grounding=grounding, metrics=metrics)
-        self._closing = report.closesCall
+        self._closing = report.closing
         return Say(clean, "speech")
 
     async def _waiting_line(self) -> Say | None:
@@ -699,6 +706,11 @@ class CallBrain:
             await self.end_turn()
 
     # ------------------------------------------------------------------ timers and guards
+
+    async def close_after_goodbye(self) -> None:
+        """The caller stayed quiet after the advisor's goodbye: hang up without another word."""
+        self.closing_wait = False
+        self.pending = Pending("end", "COMPLETED", "GOODBYE")
 
     async def silence_prompt(self) -> Say:
         await self.gateway.event("SILENCE_PROMPT")

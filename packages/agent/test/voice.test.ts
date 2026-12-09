@@ -2,6 +2,7 @@ import { addSpeakable } from "@eigen/shared";
 import { describe, expect, it } from "vitest";
 import {
   closesCall,
+  closingOf,
   declinesCallback,
   checkSpokenSentence,
   detectDontCall,
@@ -344,5 +345,19 @@ describe("closesCall", () => {
       "",
     ])
       expect(closesCall(t), t).toBe(false);
+  });
+});
+
+describe("closingOf", () => {
+  it("ends at once only when the caller said they were done", () => {
+    expect(closingOf("Have a good day, Badal.", "No, that's all, thanks.")).toBe("NOW");
+    expect(closingOf("Sure, goodbye!", "Hang up the call.")).toBe("NOW");
+    expect(closingOf("आपका दिन शुभ हो।", "नहीं, बस इतना ही।")).toBe("NOW");
+  });
+  it("waits when the advisor says goodbye on its own", () => {
+    expect(closingOf("Have a good day!", "Just send me the details then I will tell you.")).toBe(
+      "WAIT",
+    );
+    expect(closingOf("What budget are you thinking of?", "bye")).toBe(null);
   });
 });

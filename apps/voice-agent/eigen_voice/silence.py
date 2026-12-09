@@ -36,6 +36,10 @@ class SilenceTracker:
         self.prompts = 0
         self._listening_since = None
 
+    def quiet_for(self, now: float) -> float:
+        """Seconds the caller has been quiet while the agent listens (0 if not listening)."""
+        return 0.0 if self._listening_since is None else now - self._listening_since
+
     def poll(self, now: float) -> SilenceAction:
         if self._listening_since is None:
             return SilenceAction.NONE

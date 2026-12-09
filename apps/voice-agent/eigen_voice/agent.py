@@ -40,6 +40,9 @@ log = logging.getLogger("eigen_voice.agent")
 
 #: Speak what is waiting when the next sentence is slower than this (a lookup mid-reply).
 FLUSH_IF_WAITING_S = 0.4
+#: After a goodbye the advisor said on its own, this many quiet seconds end the call (a person
+#: waits a moment for "one more thing"; anything said keeps the call going).
+CLOSE_AFTER_GOODBYE_S = 4.0
 
 
 async def flow_to_speech(
@@ -244,6 +247,13 @@ class CallRuntime:
                 continue
             if self.text_mode:
                 continue  # typing takes longer than speaking: no silence prompts
+            if self.brain.closing_wait:
+                # After the advisor's goodbye: no "are you still there?". A few quiet seconds
+                # end the call; if the caller speaks, the conversation simply goes on.
+                if self.silence.quiet_for(now) >= CLOSE_AFTER_GOODBYE_S:
+                    await self.brain.close_after_goodbye()
+                    await self.on_agent_listening()
+                continue
             action = self.silence.poll(now)
             if action is SilenceAction.PROMPT:
                 await self.speak([await self.brain.silence_prompt()])

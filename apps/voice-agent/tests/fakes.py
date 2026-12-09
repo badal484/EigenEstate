@@ -238,13 +238,16 @@ class FakeGateway:
             ]
             if not any(v in low for v in spoken):
                 misses.append(CheckMiss(kind="AMOUNT", text=re.sub(r"\s+", " ", low)[:80]))
-        # The API decides (closesCall in @eigen/agent); enough of it for the agent's tests.
-        closing = bool(
-            re.search(r"\b(good ?bye|have a good day)\b", low)
-        ) and not low.rstrip().endswith("?")
-        return CheckResult(
-            ok=not misses, checked=1, misses=misses, closesCall=not misses and closing, ms=3.0
-        )
+        # The API decides (closingOf in @eigen/agent); enough of it for the agent's tests.
+        closing = None
+        if (
+            not misses
+            and re.search(r"\b(good ?bye|have a good day)\b", low)
+            and not low.rstrip().endswith("?")
+        ):
+            last = (self.caller_lines[-1] if self.caller_lines else "").lower()
+            closing = "NOW" if re.search(r"\b(bye|thanks|thank you|hang up|no)\b", last) else "WAIT"
+        return CheckResult(ok=not misses, checked=1, misses=misses, closing=closing, ms=3.0)
 
     async def agent_line(
         self,

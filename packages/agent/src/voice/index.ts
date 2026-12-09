@@ -640,6 +640,27 @@ export function closesCall(sentence: string): boolean {
   return CLOSING.some((p) => p.test(t));
 }
 
+const CALLER_DONE: RegExp[] = [
+  /\b(bye|good ?bye|hang up|cut the call|disconnect|that'?s (all|it)|nothing (else|more)|no more questions|i'?m (done|good)|all good|thanks?|thank you|no)\b/i,
+  /बाय|धन्यवाद|शुक्रिया|थैंक|बस इतना|बस यही|और कुछ नहीं|कुछ नहीं|नहीं|फ़ोन रख|फोन रख|रखता हूँ|रखती हूँ|काट दो|ठीक है बस/,
+];
+
+/** The caller's last line says they are done ("Thanks, bye", "No, that's all", "Hang up").
+ * Only then does the advisor's goodbye end the call at once; a goodbye the advisor says on its
+ * own waits for the caller (owner, 9 Dec: "if the buyer has to ask something, how can he?"). */
+export function callerIsDone(text: string | null | undefined): boolean {
+  const t = (text ?? "").trim();
+  return Boolean(t) && CALLER_DONE.some((p) => p.test(t));
+}
+
+/** How a checked sentence closes the call: NOW (a goodbye after the caller said they were
+ * done), WAIT (a goodbye on the advisor's own: listen a few seconds, then hang up quietly
+ * unless the caller speaks), or null (not a goodbye). */
+export function closingOf(sentence: string, lastCallerLine: string | null): "NOW" | "WAIT" | null {
+  if (!closesCall(sentence)) return null;
+  return callerIsDone(lastCallerLine) ? "NOW" : "WAIT";
+}
+
 /** Words that mention a time: "no, call me tomorrow" still asks for a call back. */
 const CALL_TIME =
   /\b(after|later|tomorrow|tonight|evening|morning|afternoon|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday|weekend|baje|kal|shaam|subah)\b|\d|बजे|कल|शाम|सुबह|दोपहर|बाद में|घंटे/i;

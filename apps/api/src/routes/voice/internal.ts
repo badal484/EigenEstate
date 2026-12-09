@@ -28,7 +28,7 @@ import {
   verifyToken,
   voicePhrase,
   leadOpening,
-  closesCall,
+  closingOf,
   declinesCallback,
   leadWhoLine,
   forSpeaker,
@@ -1012,8 +1012,9 @@ export const voiceInternalRoutes =
               ok: z.boolean(),
               checked: z.number().int(),
               misses: z.array(z.object({ kind: z.string(), text: z.string() })),
-              /** The sentence ends the call once spoken (a goodbye as the turn's last line). */
-              closesCall: z.boolean(),
+              /** A goodbye as the turn's last line: NOW ends the call once it is spoken (the
+               * caller said they were done); WAIT listens a few seconds first. */
+              closing: z.enum(["NOW", "WAIT"]).nullable(),
               ms: z.number(),
             }),
           },
@@ -1022,6 +1023,7 @@ export const voiceInternalRoutes =
       async (req) => {
         const started = performance.now();
         const c = callAuth(req, req.params.callId);
+        let lastCaller: string | null = null;
         const report = await db.withContext(sys(c.orgId), async (tx) => {
           await liveCall(tx, c.callId); // the token's company must own the call
           const [tools, callerLines, settings] = await Promise.all([
@@ -1036,6 +1038,7 @@ export const voiceInternalRoutes =
             }),
             loadSettings(tx, c.orgId),
           ]);
+          lastCaller = callerLines.at(-1)?.text ?? null;
           return checkSpokenSentence(req.body.text, {
             toolResults: tools.map((t) => t.output),
             callerText: callerLines.map((l) => l.text).join("\n"),
@@ -1048,7 +1051,7 @@ export const voiceInternalRoutes =
         });
         return {
           ...report,
-          closesCall: report.ok && closesCall(req.body.text),
+          closing: report.ok ? closingOf(req.body.text, lastCaller) : null,
           ms: Math.round((performance.now() - started) * 10) / 10,
         };
       },

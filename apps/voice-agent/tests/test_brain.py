@@ -487,13 +487,37 @@ async def test_a_declined_call_back_is_not_promised() -> None:
     assert pending and pending.reason == "DECLINED"
 
 
-async def test_a_goodbye_as_the_last_line_ends_the_call() -> None:
+async def test_a_goodbye_after_the_caller_is_done_ends_the_call() -> None:
     # 9 Dec: "Hang up the call." - "Sure, goodbye!" - and the line stayed open.
     script = [{"content": [{"type": "text", "text": "Sure, no problem. Goodbye!"}]}]
     brain, _ = make(FakeGateway(model_script=script))
     await said(brain, "Hang up the call.")
     pending = brain.take_pending()
     assert pending and (pending.kind, pending.reason) == ("end", "GOODBYE")
+    assert not brain.closing_wait
+
+
+async def test_a_goodbye_on_the_advisors_own_waits_for_the_buyer() -> None:
+    # 9 Dec: "Just send me the details" - "...Have a good day!" and the call was cut at once.
+    script = [
+        {
+            "content": [
+                {"type": "text", "text": "Sure, I'll have the team send it. Have a good day!"}
+            ]
+        },
+        {"content": [{"type": "text", "text": "Of course. The visit takes about an hour."}]},
+    ]
+    brain, _ = make(FakeGateway(model_script=script))
+    await said(brain, "Just send me the details then.")
+    assert brain.take_pending() is None and brain.closing_wait
+    # The buyer has one more question: the conversation simply goes on.
+    out = await said(brain, "Wait, how long is the visit?")
+    assert brain.closing_wait is False and out[0].text == "Of course."
+    # Quiet after a goodbye: the call ends without another word.
+    brain.closing_wait = True
+    await brain.close_after_goodbye()
+    pending = brain.take_pending()
+    assert pending and pending.reason == "GOODBYE"
 
 
 async def test_a_goodbye_followed_by_a_question_keeps_the_call() -> None:

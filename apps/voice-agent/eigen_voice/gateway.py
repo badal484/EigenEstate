@@ -116,8 +116,9 @@ class CheckResult(BaseModel):
     ok: bool
     checked: int
     misses: list[CheckMiss] = Field(default_factory=list)
-    #: A goodbye: if it is the turn's last sentence, the call ends once it is spoken.
-    closesCall: bool = False
+    #: A goodbye as the turn's last sentence: NOW ends the call once it is spoken (the caller
+    #: said they were done); WAIT listens a few seconds first and hangs up only on silence.
+    closing: Literal["NOW", "WAIT"] | None = None
     ms: float
 
 
