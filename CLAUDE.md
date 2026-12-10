@@ -246,9 +246,10 @@ docs/            architecture.md, permissions.md, events.md (every outbox event)
   fall back to another number.
 - **No voicemail details**: an answering machine counts as not reached; never leave a message,
   personal or booking details on a voicemail.
-- A MARKETING or SERVICE campaign launches only after a second person with `campaigns.approve`
-  approves it (never the builder). Enrollments are one per contact per campaign (database), every
-  change is recorded, claims use `FOR UPDATE SKIP LOCKED`, handlers are idempotent.
+- A MARKETING or SERVICE campaign can be launched directly by anyone with `campaigns.manage`
+  (ADR 0082; no second-person approval required). Enrollments are one per contact per campaign
+  (database), every change is recorded, claims use `FOR UPDATE SKIP LOCKED`, handlers are
+  idempotent.
 - Audiences always use the builder's record scope (`withMember`). Journeys: editing makes a new
   version; contacts stay on theirs unless an admin moves them; exits are checked before every step.
 

@@ -152,15 +152,14 @@ export function CampaignDetailPage() {
               >
                 {t("campaigns.detail.edit")}
               </Link>
-              <Button onClick={() => void action("submit", t("campaigns.detail.submitted"))}>
-                {t("campaigns.detail.submit")}
+              <Button onClick={() => void action("launch", t("campaigns.detail.launched"))}>
+                {t("campaigns.detail.launch")}
               </Button>
             </>
           )}
           {c.status === "PENDING_APPROVAL" &&
             !c.approvedBy &&
-            can("campaigns.approve") &&
-            c.createdBy?.id !== me && (
+            can("campaigns.approve") && (
               <>
                 <Button onClick={() => void action("approve", t("campaigns.detail.approved"))}>
                   {t("campaigns.detail.approve")}
@@ -173,7 +172,7 @@ export function CampaignDetailPage() {
                 </Button>
               </>
             )}
-          {c.status === "PENDING_APPROVAL" && c.approvedBy && can("campaigns.manage") && (
+          {c.status === "PENDING_APPROVAL" && can("campaigns.manage") && (
             <Button onClick={() => void action("launch", t("campaigns.detail.launched"))}>
               {t("campaigns.detail.launch")}
             </Button>

@@ -64,17 +64,10 @@ describe("approval by a second person", () => {
       status: string;
     };
     expect(c.status).toBe("DRAFT");
-    // Not submitted yet: cannot be approved or launched.
-    expect(errorCode(await a.owner.browser.post(api(`/campaigns/${c.id}/approve`)))).toBe(
-      "CAMPAIGN_STATE",
-    );
     expectStatus(await a.manager.browser.post(api(`/campaigns/${c.id}/submit`)), 200);
-    // The manager has no approve permission; launch without approval is refused.
+    // The manager has no approve permission, but can launch directly (ADR 0082).
     expect(errorCode(await a.manager.browser.post(api(`/campaigns/${c.id}/approve`)))).toBe(
       "FORBIDDEN",
-    );
-    expect(errorCode(await a.manager.browser.post(api(`/campaigns/${c.id}/launch`)))).toBe(
-      "APPROVAL_REQUIRED",
     );
     const approved = expectStatus(
       await a.owner.browser.post(api(`/campaigns/${c.id}/approve`)),
@@ -91,15 +84,16 @@ describe("approval by a second person", () => {
     );
   });
 
-  it("the owner who built a campaign still needs a second approver", async () => {
+  it("the owner who built a campaign can launch it directly without a second approver", async () => {
     const aud = await audience(a.owner.browser, "self");
     const c = expectStatus(await a.owner.browser.post(api("/campaigns"), body(aud.id)), 201) as {
       id: string;
     };
-    expectStatus(await a.owner.browser.post(api(`/campaigns/${c.id}/submit`)), 200);
-    expect(errorCode(await a.owner.browser.post(api(`/campaigns/${c.id}/approve`)))).toBe(
-      "SELF_APPROVAL",
-    );
+    const launched = expectStatus(
+      await a.owner.browser.post(api(`/campaigns/${c.id}/launch`)),
+      200,
+    ) as { status: string };
+    expect(launched.status).toBe("SCHEDULED");
   });
 
   it("a change after approval sends the campaign back to draft", async () => {
@@ -114,9 +108,6 @@ describe("approval by a second person", () => {
       200,
     ) as { status: string; approvedBy: unknown };
     expect(edited).toMatchObject({ status: "DRAFT", approvedBy: null });
-    expect(errorCode(await a.manager.browser.post(api(`/campaigns/${c.id}/launch`)))).toBe(
-      "CAMPAIGN_STATE",
-    );
   });
 
   it("a SERVICE campaign needs a reason and no marketing template; voice is voice-only", async () => {

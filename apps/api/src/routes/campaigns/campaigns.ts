@@ -377,7 +377,7 @@ export const campaignRoutes =
         schema: {
           tags,
           summary:
-            "Approve (never your own campaign). For SERVICE campaigns this confirms the service reason.",
+            "Approve a submitted campaign. For SERVICE campaigns this confirms the service reason.",
           params: idParamsSchema,
           response: { 200: campaignSchema },
         },
@@ -387,7 +387,6 @@ export const campaignRoutes =
         return db.withMember(m, async (tx) => {
           const c = await load(tx, req.params.id);
           if (c.status !== "PENDING_APPROVAL") throw new AppError(ErrorCode.CAMPAIGN_STATE);
-          if (c.createdByUserId === m.userId) throw new AppError(ErrorCode.SELF_APPROVAL);
           const now = new Date();
           await tx.campaign.update({
             where: { id: c.id },
@@ -446,7 +445,7 @@ export const campaignRoutes =
         schema: {
           tags,
           summary:
-            "Launch an approved campaign: it starts at its start time, inside the calling window",
+            "Launch a campaign from draft or pending approval: it starts at its start time, inside the calling window",
           params: idParamsSchema,
           response: { 200: campaignSchema },
         },
@@ -455,13 +454,14 @@ export const campaignRoutes =
         const m = requireMember(req, "campaigns.manage");
         return db.withMember(m, async (tx) => {
           const c = await load(tx, req.params.id);
-          if (c.status !== "PENDING_APPROVAL") throw new AppError(ErrorCode.CAMPAIGN_STATE);
-          // The approved snapshot must still match: nothing was changed after approval.
-          if (
-            !c.approvedByUserId ||
-            c.approvedByUserId === c.createdByUserId ||
-            !sameJson(c.approvalSnapshot, approvalSnapshot(c))
-          ) {
+          if (c.status !== "DRAFT" && c.status !== "PENDING_APPROVAL") {
+            throw new AppError(ErrorCode.CAMPAIGN_STATE);
+          }
+          const problems = await campaignProblems(tx, bodyOf(c));
+          if (problems.length) {
+            throw new AppError(ErrorCode.CAMPAIGN_INVALID, { details: problems });
+          }
+          if (c.approvedByUserId && !sameJson(c.approvalSnapshot, approvalSnapshot(c))) {
             throw new AppError(ErrorCode.APPROVAL_REQUIRED);
           }
           const settings = await outboundSettings(tx, m.orgId);
@@ -469,7 +469,7 @@ export const campaignRoutes =
             throw new AppError(ErrorCode.OUTBOUND_STOPPED);
           }
           const done = await tx.campaign.updateMany({
-            where: { id: c.id, status: "PENDING_APPROVAL" },
+            where: { id: c.id, status: { in: ["DRAFT", "PENDING_APPROVAL"] } },
             data: { status: "SCHEDULED", launchedAt: new Date() },
           });
           if (!done.count) throw new AppError(ErrorCode.VERSION_CONFLICT);
