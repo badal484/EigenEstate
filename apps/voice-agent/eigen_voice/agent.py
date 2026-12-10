@@ -104,6 +104,7 @@ class CallRuntime:
         transferer: Transferer | None,
         hang_up: Any,
         recorder: CallRecorder | None,
+        screen_hold_s: float = 60.0,
     ) -> None:
         self.brain = brain
         self.gateway = gateway
@@ -124,7 +125,9 @@ class CallRuntime:
             [Pronunciation(p["term"], p["say"]) for p in start.pronunciations if "term" in p]
         )
         self.silence = SilenceTracker(
-            start.limits.silencePromptSeconds, start.limits.silenceMaxPrompts
+            start.limits.silencePromptSeconds,
+            start.limits.silenceMaxPrompts,
+            hold_s=screen_hold_s,
         )
         self.clock = CallClock(time.monotonic(), start.limits.maxCallMinutes)
         self.session: AgentSession | None = None
@@ -269,6 +272,9 @@ class CallRuntime:
                 await self.speak([await self.brain.silence_prompt()])
             elif action is SilenceAction.END:
                 await self.speak([await self.brain.silence_end()], interruptible=False)
+            elif action is SilenceAction.HOLD_END:
+                await self.brain.hold_expired()
+                await self.on_agent_listening()
 
     # -------------------------------------------------------------- session events
 
@@ -565,6 +571,15 @@ class AdvisorAgent(Agent):
         async for chunk in flow_to_speech(says, rt.stop_recording_if_objected):
             yield chunk
         rt.stop_recording_if_objected()
+        if rt.brain.holding_for_person and not rt.silence.holding:
+            rt.silence.start_hold(time.monotonic())
+        elif not rt.brain.holding_for_person and rt.silence.holding:
+            rt.silence.end_hold()
+        if rt.brain.pending is not None and rt.brain.pending.reason in (
+            "VOICEMAIL",
+            "CALL_SCREENER",
+        ):
+            rt.spawn(rt.on_agent_listening())
 
     def tts_node(
         self, text: AsyncIterable[str], model_settings: ModelSettings

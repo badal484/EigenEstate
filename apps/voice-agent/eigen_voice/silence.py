@@ -14,14 +14,33 @@ class SilenceAction(Enum):
     NONE = "NONE"
     PROMPT = "PROMPT"
     END = "END"
+    HOLD_END = "HOLD_END"
 
 
 class SilenceTracker:
-    def __init__(self, prompt_after_s: float, max_prompts: int) -> None:
+    def __init__(self, prompt_after_s: float, max_prompts: int, hold_s: float = 60.0) -> None:
         self.prompt_after_s = prompt_after_s
         self.max_prompts = max_prompts
+        self.hold_s = hold_s
         self.prompts = 0
         self._listening_since: float | None = None
+        self._hold_started_at: float | None = None
+
+    @property
+    def holding(self) -> bool:
+        return self._hold_started_at is not None
+
+    def start_hold(self, now: float) -> None:
+        """Enter call-screener hold mode: suppress silence prompts until a person speaks."""
+        self._hold_started_at = now
+        self.prompts = 0
+        self._listening_since = None
+
+    def end_hold(self) -> None:
+        """Leave call-screener hold mode (a real person answered)."""
+        self._hold_started_at = None
+        self.prompts = 0
+        self._listening_since = None
 
     def agent_listening(self, now: float) -> None:
         """The agent finished speaking and waits for the caller."""
@@ -41,6 +60,11 @@ class SilenceTracker:
         return 0.0 if self._listening_since is None else now - self._listening_since
 
     def poll(self, now: float) -> SilenceAction:
+        if self._hold_started_at is not None:
+            if now - self._hold_started_at >= self.hold_s:
+                self._hold_started_at = None
+                return SilenceAction.HOLD_END
+            return SilenceAction.NONE
         if self._listening_since is None:
             return SilenceAction.NONE
         if now - self._listening_since < self.prompt_after_s:

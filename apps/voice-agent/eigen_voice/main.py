@@ -265,6 +265,7 @@ async def entrypoint(ctx: JobContext) -> None:
         transferer=transferer,
         hang_up=hang_up,
         recorder=recorder,
+        screen_hold_s=settings.screen_hold_s,
     )
     rt.started = answered_at
     rt.wait_for_hello = (

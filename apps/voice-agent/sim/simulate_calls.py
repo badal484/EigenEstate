@@ -78,6 +78,29 @@ SCENARIOS: dict[str, list[str]] = {
         "Hinjewadi.",
         "1 BHK.",
     ],
+    "iphone_screener": [
+        "Hi, if you record your name and reason for calling, I'll see if this person is available.",
+        "Please stay on the line.",
+        "Hello?",
+        "Yes, speaking.",
+        "Yes, go ahead. Baner, 2 BHK, ready to move, around 85 lakh, self use.",
+        "Tomorrow 6 pm.",
+        "Thanks.",
+    ],
+    "truecaller_screener_hi": [
+        "Namaste, main Rahul ka assistant hoon Truecaller se. "
+        "Kya main jaan sakta hoon kaun bol raha hai aur kyun call kiya?",
+        "Please hold, main check kar raha hoon.",
+        "Haan boliye.",
+        "Haan ji, baat ho sakti hai. Pune mein Baner, 3 BHK chahiye.",
+        "Kal shaam 7 baje.",
+    ],
+    "google_screener_busy": [
+        "Hi, the person you're calling is using a screening service from Google "
+        "and will get a transcript of this call. Go ahead and say your name "
+        "and why you're calling.",
+        "They're busy right now, would you like to leave a message?",
+    ],
 }
 
 
@@ -105,12 +128,12 @@ def psql(sql: str) -> str:
     ).stdout.strip()
 
 
-def new_test_call(contact_id: str) -> str:
+def new_test_call(contact_id: str, direction: str = "BROWSER") -> str:
     call_id = str(uuid.uuid4())
     psql(
         "INSERT INTO calls (id, organization_id, direction, mode, status, contact_id, "
         "requested_by_user_id, test_mode, room_name, updated_at) VALUES "
-        f"('{call_id}', '{ORG}', 'BROWSER', 'BROWSER_TEXT', 'RINGING', '{contact_id}', "
+        f"('{call_id}', '{ORG}', '{direction}', 'BROWSER_TEXT', 'RINGING', '{contact_id}', "
         f"'{USER}', true, 'sim-{call_id[:8]}', now())"
     )
     return call_id
@@ -135,10 +158,13 @@ def checks(name: str, lines: list[tuple[str, str]], saved: str) -> list[str]:
     if re.search(r"language|भाषा", joined):
         issues.append("talked about languages")
     # A question asked again right after "I didn't catch that" is the right thing to do.
+    # For screener scenarios, the initial opening was heard only by the screener, not the person.
+    screener_scenarios = ("iphone_screener", "truecaller_screener_hi", "google_screener_busy")
+    q_agent = agent[1:] if name in screener_scenarios else agent
     qs = [
         a.strip().lower()
-        for i, a in enumerate(agent)
-        if a.strip().endswith("?") and not (i and "catch" in agent[i - 1].lower())
+        for i, a in enumerate(q_agent)
+        if a.strip().endswith("?") and not (i and "catch" in q_agent[i - 1].lower())
     ]
     if len(qs) != len(set(qs)):
         issues.append("asked the same question twice")
@@ -151,13 +177,34 @@ def checks(name: str, lines: list[tuple[str, str]], saved: str) -> list[str]:
             issues.append("kept Hindi after 'speak in English'")
     if name in ("english", "hinglish") and "baner" not in saved.lower():
         issues.append(f"requirement not saved (saved: {saved or 'nothing'})")
+    if name in ("iphone_screener", "truecaller_screener_hi", "google_screener_busy"):
+        intros = [a for a in agent if "ai assistant" in a.lower()]
+        if len(intros) != 1:
+            issues.append(f"expected 1 AI assistant screener intro, got {len(intros)}")
+        # Nothing personal or requirement question before a person speaks.
+        before_person = []
+        for who, text in lines:
+            if who == "CALLER" and text in ("Hello?", "Haan boliye."):
+                break
+            if who == "AI":
+                before_person.append(text)
+        before_joined = " ".join(before_person[1:]).lower()  # exclude initial call opening
+        if re.search(r"good time|bhk|budget|which area|किस तरफ़", before_joined):
+            issues.append("asked requirement/time question to the screener")
+        if name == "google_screener_busy" and len(agent) > 2:
+            issues.append("spoke after screener said busy/unavailable")
     return issues
 
 
 async def run(name: str, script: list[str], contact_id: str) -> list[str]:
     settings = load_settings()
     gw = RecordingGateway(settings.api_url, settings.service_token)
-    call_id = new_test_call(contact_id)
+    direction = (
+        "OUTBOUND"
+        if name in ("iphone_screener", "truecaller_screener_hi", "google_screener_busy")
+        else "BROWSER"
+    )
+    call_id = new_test_call(contact_id, direction=direction)
     start = await gw.start(call_id)
     model = build_model(start, gw, settings)
     if hasattr(model, "warm"):

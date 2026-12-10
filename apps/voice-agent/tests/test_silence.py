@@ -40,3 +40,35 @@ def test_call_length_warning_one_minute_before_and_end_at_the_limit() -> None:
     assert c.poll(14 * 60 + 30) is LengthAction.NONE
     assert c.poll(15 * 60) is LengthAction.END
     assert c.poll(16 * 60) is LengthAction.NONE
+
+
+def test_hold_mode_suppresses_still_there_and_ends_at_hold_limit() -> None:
+    t = SilenceTracker(prompt_after_s=6, max_prompts=2, hold_s=60)
+    t.start_hold(10.0)
+    assert t.holding
+    t.agent_listening(12.0)
+    # No "still there?" prompts at 18s, 30s, or 69s
+    assert t.poll(18.0) is SilenceAction.NONE
+    assert t.poll(30.0) is SilenceAction.NONE
+    t.caller_spoke()
+    assert t.poll(69.9) is SilenceAction.NONE
+    assert t.poll(70.0) is SilenceAction.HOLD_END
+    assert not t.holding
+
+
+def test_leaving_hold_mode_restores_normal_silence_prompts() -> None:
+    t = SilenceTracker(prompt_after_s=6, max_prompts=2, hold_s=60)
+    t.start_hold(0.0)
+    assert t.poll(25.0) is SilenceAction.NONE
+    t.end_hold()
+    assert not t.holding
+    t.agent_listening(30.0)
+    assert t.poll(36.0) is SilenceAction.PROMPT
+
+
+def test_call_clock_still_counts_during_hold() -> None:
+    clock = CallClock(started_at=0.0, max_minutes=1)
+    t = SilenceTracker(prompt_after_s=6, max_prompts=2, hold_s=120)
+    t.start_hold(5.0)
+    assert t.poll(60.0) is SilenceAction.NONE
+    assert clock.poll(60.0) is LengthAction.END

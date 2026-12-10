@@ -127,6 +127,8 @@ class CallBrain:
         self._closing: str | None = None
         #: The advisor said goodbye on its own and waits a few seconds for the caller.
         self.closing_wait = False
+        #: True while waiting quietly after introducing to a call-screening assistant.
+        self.holding_for_person = False
         # Ask for a speak-only answer next to the first one of each turn (see _first_round).
         self._speculate = bool(getattr(model, "can_answer_without_tools", False)) and bool(
             start.tools
@@ -291,10 +293,22 @@ class CallBrain:
     ) -> AsyncIterator[Say]:
         res = await self.gateway.caller(text, stt_final_ms, stt_locale)
         if res.action == "END_VOICEMAIL":
-            # An answering machine picked up: hang up and say nothing (never leave a message).
-            self.pending = Pending("end", "NO_ANSWER", "VOICEMAIL")
+            # An answering machine picked up (or screener said unavailable): hang up, say nothing.
+            self.holding_for_person = False
+            self.pending = Pending("end", "NO_ANSWER", res.reason or "VOICEMAIL")
             self.awaiting_callback = None
             return
+        if res.action == "HOLD":
+            self.holding_for_person = True
+            return
+        if res.action == "SCREENED":
+            self.holding_for_person = True
+            self._set_locale(res.locale)
+            for line in res.sayFirst:
+                await self._spoken_line(line)
+                yield Say(line, "phrase")
+            return
+        self.holding_for_person = False
         self._set_locale(res.locale)
         sensitive_phrase = self.start.phrase("sensitiveStop", self.locale)
         for line in res.sayFirst:
@@ -741,6 +755,11 @@ class CallBrain:
         """The caller stayed quiet after the advisor's goodbye: hang up without another word."""
         self.closing_wait = False
         self.pending = Pending("end", "COMPLETED", "GOODBYE")
+
+    async def hold_expired(self) -> None:
+        """Call-screener hold limit reached without a person speaking: hang up, no message."""
+        self.holding_for_person = False
+        self.pending = Pending("end", "NO_ANSWER", "CALL_SCREENER")
 
     async def silence_prompt(self) -> Say:
         await self.gateway.event("SILENCE_PROMPT")

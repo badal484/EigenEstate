@@ -32,6 +32,8 @@ class Settings:
     #: default: on 10 Dec the caller's "hello" never reached the agent and the wait only added
     #: 5 s of silence (docs/voice/experiments.md #28).
     wait_for_hello: bool = False
+    #: Seconds to wait quietly for a real person after introducing to a call-screening assistant.
+    screen_hold_s: float = 60.0
 
     @property
     def livekit_http_url(self) -> str:
@@ -57,4 +59,5 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         voice_gemini_model=e.get("VOICE_GEMINI_MODEL", "gemini-3.5-flash-lite").strip(),
         noise_filter=e.get("VOICE_NOISE_FILTER", "off").strip(),
         wait_for_hello=e.get("VOICE_WAIT_FOR_HELLO", "").strip().lower() in ("1", "true", "yes"),
+        screen_hold_s=max(20.0, min(120.0, float(e.get("VOICE_SCREEN_HOLD_S", "60")))),
     )
