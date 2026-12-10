@@ -25,6 +25,8 @@ ROOT = Path(__file__).resolve().parents[3]
 SAMPLES = ROOT / "apps" / "site" / "src" / "content" / "voice-samples.json"
 OUT = ROOT / "apps" / "site" / "public" / "voices"
 RATE = 24000
+#: The male voice offered next to each language's default (a Sarvam bulbul:v3 voice).
+MALE_VOICE = "shubh"
 
 
 def encode(pcm: bytes, target: Path) -> None:
@@ -53,18 +55,25 @@ async def main() -> None:
     # Outside a LiveKit job the plugin needs its own web session.
     async with aiohttp.ClientSession() as http:
         for sample in json.loads(SAMPLES.read_text("utf-8"))["samples"]:
-            manifest[sample["id"]] = await make(sarvam, http, sample)
+            manifest[sample["id"]] = await make(sarvam, http, sample, DEFAULT_VOICES, "")
+            # The same line in a male voice (Shubh speaks every language), for the voice switch.
+            male = {sample["locale"]: MALE_VOICE}
+            his = {**sample, "text": sample.get("textMale", sample["text"])}
+            male_entry = await make(sarvam, http, his, male, f"-{MALE_VOICE}")
+            manifest[sample["id"]]["male"] = male_entry
     (OUT / "manifest.json").write_text(json.dumps({"samples": manifest}, indent=2) + "\n", "utf-8")
 
 
-async def make(sarvam: Any, http: Any, sample: dict[str, str]) -> dict[str, object]:
+async def make(
+    sarvam: Any, http: Any, sample: dict[str, str], voices: dict[str, str], suffix: str
+) -> dict[str, object]:
     locale = sample["locale"]
-    opts = tts_options(locale, DEFAULT_VOICES, koyal=False)
+    opts = tts_options(locale, voices, koyal=False)
     tts = sarvam.TTS(**opts, speech_sample_rate=RATE, http_session=http)
     pcm = bytearray()
     async for audio in tts.synthesize(sample["text"]):
         pcm += bytes(audio.frame.data)
-    file = f"{sample['id']}.m4a"
+    file = f"{sample['id']}{suffix}.m4a"
     await asyncio.to_thread(encode, bytes(pcm), OUT / file)
     seconds = len(pcm) / 2 / RATE
     print(f"made {file} ({seconds:.1f} s, voice {opts['speaker']})")

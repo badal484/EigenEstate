@@ -89,6 +89,9 @@ export const homeEn: HomeContent = {
     title: "Hear the advisor",
     body: "The same advisor, the same facts, in all 11 languages your buyers speak.",
     comingSoon: "Sample coming soon",
+    voiceLabel: "Voice",
+    female: "Female",
+    male: "Male (Shubh)",
     play: "Play",
     pause: "Pause",
     samples: [

@@ -13,21 +13,33 @@ export interface Props {
 }
 const { hear } = Astro.props;
 
+interface Entry {
+  file: string;
+  seconds: number;
+}
 interface Manifest {
-  samples: Record<string, { file: string; seconds: number }>;
+  samples: Record<string, Entry & { male?: Entry }>;
 }
 const manifestPath = resolve(process.cwd(), "public/voices/manifest.json");
 const manifest: Manifest | null = existsSync(manifestPath)
   ? (JSON.parse(readFileSync(manifestPath, "utf8")) as Manifest)
   : null;
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+const present = (e: Entry | undefined): e is Entry =>
+  !!e && existsSync(resolve(process.cwd(), "public/voices", e.file));
 const samples = hear.samples.map((s) => {
   const entry = manifest?.samples[s.id];
-  if (!entry || !existsSync(resolve(process.cwd(), "public/voices", entry.file))) {
-    return { ...s, src: null, len: null };
-  }
-  return { ...s, src: `/voices/${entry.file}`, len: fmt(entry.seconds) };
+  if (!present(entry)) return { ...s, src: null, len: null, srcMale: null, lenMale: null };
+  const male = present(entry.male) ? entry.male : null;
+  return {
+    ...s,
+    src: `/voices/${entry.file}`,
+    len: fmt(entry.seconds),
+    srcMale: male ? `/voices/${male.file}` : null,
+    lenMale: male ? fmt(male.seconds) : null,
+  };
 });
+const hasMale = samples.some((s) => s.srcMale);
 ---
 
 <section id="hear" class="hear">
@@ -35,6 +47,18 @@ const samples = hear.samples.map((s) => {
     <div class="hear-copy">
       <h2 class="disp hear-title">{hear.title}</h2>
       <div class="hear-body">{hear.body}</div>
+      {
+        hasMale ? (
+          <div class="hear-voices" role="group" aria-label={hear.voiceLabel}>
+            <button type="button" class="hear-voice" data-voice="female" aria-pressed="true">
+              {hear.female}
+            </button>
+            <button type="button" class="hear-voice" data-voice="male" aria-pressed="false">
+              {hear.male}
+            </button>
+          </div>
+        ) : null
+      }
     </div>
     <div class="hear-grid">
       {
@@ -46,6 +70,10 @@ const samples = hear.samples.map((s) => {
             aria-pressed={s.src ? "false" : undefined}
             disabled={!s.src}
             data-src={s.src ?? undefined}
+            data-src-female={s.src ?? undefined}
+            data-src-male={s.srcMale ?? s.src ?? undefined}
+            data-len-female={s.len ?? undefined}
+            data-len-male={s.lenMale ?? s.len ?? undefined}
             data-voice-sample={s.id}
           >
             <span class="sample-play">
@@ -59,7 +87,7 @@ const samples = hear.samples.map((s) => {
             <span class="sample-text">
               <span class="disp sample-native">{s.native}</span>
               <span class="sample-meta">
-                {s.name} · {s.len ?? hear.comingSoon}
+                {s.name} · <span class="sample-len">{s.len ?? hear.comingSoon}</span>
               </span>
             </span>
             <span class="sample-progress" aria-hidden="true" />
@@ -84,8 +112,29 @@ const samples = hear.samples.map((s) => {
     current.button.setAttribute("aria-pressed", "false");
     current = null;
   };
+  const audios = new Map<HTMLButtonElement, HTMLAudioElement>();
+  // The voice switch: stop what plays, then point every sample at the chosen voice.
+  const switches = [...document.querySelectorAll<HTMLButtonElement>("[data-voice]")];
+  for (const sw of switches) {
+    sw.addEventListener("click", () => {
+      const voice = sw.dataset.voice === "male" ? "male" : "female";
+      for (const other of switches) other.setAttribute("aria-pressed", String(other === sw));
+      stop();
+      for (const button of buttons) {
+        const audio = audios.get(button);
+        const src = voice === "male" ? button.dataset.srcMale : button.dataset.srcFemale;
+        if (audio && src) audio.src = src;
+        const p = bar(button);
+        if (p) p.style.width = "0";
+        const len = button.querySelector(".sample-len");
+        const value = voice === "male" ? button.dataset.lenMale : button.dataset.lenFemale;
+        if (len && value) len.textContent = value;
+      }
+    });
+  }
   for (const button of buttons) {
     const audio = new Audio(button.dataset.src);
+    audios.set(button, audio);
     audio.preload = "none";
     audio.addEventListener("timeupdate", () => {
       const p = bar(button);

@@ -2,47 +2,91 @@
   "samples": {
     "hi": {
       "file": "hi.m4a",
-      "seconds": 16.6
+      "seconds": 16.3,
+      "male": {
+        "file": "hi-shubh.m4a",
+        "seconds": 15.5
+      }
     },
     "en": {
       "file": "en.m4a",
-      "seconds": 16.8
+      "seconds": 16.8,
+      "male": {
+        "file": "en-shubh.m4a",
+        "seconds": 15.8
+      }
     },
     "mr": {
       "file": "mr.m4a",
-      "seconds": 17.5
+      "seconds": 17.6,
+      "male": {
+        "file": "mr-shubh.m4a",
+        "seconds": 17.3
+      }
     },
     "gu": {
       "file": "gu.m4a",
-      "seconds": 18.8
+      "seconds": 19.2,
+      "male": {
+        "file": "gu-shubh.m4a",
+        "seconds": 16.7
+      }
     },
     "ta": {
       "file": "ta.m4a",
-      "seconds": 18.6
+      "seconds": 18.0,
+      "male": {
+        "file": "ta-shubh.m4a",
+        "seconds": 14.0
+      }
     },
     "te": {
       "file": "te.m4a",
-      "seconds": 19.8
+      "seconds": 21.0,
+      "male": {
+        "file": "te-shubh.m4a",
+        "seconds": 17.7
+      }
     },
     "kn": {
       "file": "kn.m4a",
-      "seconds": 19.4
+      "seconds": 19.6,
+      "male": {
+        "file": "kn-shubh.m4a",
+        "seconds": 18.7
+      }
     },
     "bn": {
       "file": "bn.m4a",
-      "seconds": 19.6
+      "seconds": 19.2,
+      "male": {
+        "file": "bn-shubh.m4a",
+        "seconds": 17.2
+      }
     },
     "ml": {
       "file": "ml.m4a",
-      "seconds": 28.6
+      "seconds": 24.0,
+      "male": {
+        "file": "ml-shubh.m4a",
+        "seconds": 16.7
+      }
     },
     "pa": {
       "file": "pa.m4a",
-      "seconds": 18.6
+      "seconds": 19.2,
+      "male": {
+        "file": "pa-shubh.m4a",
+        "seconds": 17.3
+      }
     },
     "or": {
       "file": "or.m4a",
-      "seconds": 17.7
+      "seconds": 20.6,
+      "male": {
+        "file": "or-shubh.m4a",
+        "seconds": 16.2
+      }
     }
   }
 }

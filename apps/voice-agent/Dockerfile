@@ -11,6 +11,10 @@ COPY --from=build /app/.venv /app/.venv
 COPY apps/voice-agent/eigen_voice ./eigen_voice
 COPY apps/voice-agent/assets ./assets
 USER eigen
-HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD pgrep -f "eigen_voice.main" || exit 1
+# The turn detector and noise models, baked into the image (without them pauses alone decide when
+# the caller has finished, and every start logs "Could not find model_q8.onnx").
+RUN python -m eigen_voice.main download-files
+# The slim image has no pgrep: ask the agent's own health server instead.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/', timeout=4)" || exit 1
 CMD ["python", "-m", "eigen_voice.main", "start"]

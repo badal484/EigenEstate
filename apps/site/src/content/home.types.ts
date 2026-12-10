@@ -45,6 +45,10 @@ export interface HomeContent {
     title: string;
     body: string;
     comingSoon: string;
+    /** The voice switch: the label and its two choices. */
+    voiceLabel: string;
+    female: string;
+    male: string;
     play: string;
     pause: string;
     samples: Array<{ id: string; native: string; name: string; len: string; aria: string }>;
