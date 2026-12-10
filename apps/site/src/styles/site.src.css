@@ -360,12 +360,12 @@
   flex: 1 1 460px;
   min-width: 0;
   position: relative;
-  min-height: 540px;
+  display: flex;
+  flex-direction: column;
 }
 .chat {
-  position: absolute;
-  left: 0;
-  top: 0;
+  position: relative;
+  z-index: 1;
   width: 78%;
   background: var(--surface-100);
   border: 1px solid var(--border);
@@ -411,7 +411,7 @@
 }
 .chat-body {
   font-family: var(--font-site-chat);
-  padding: 18px;
+  padding: 18px 18px 28px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -451,14 +451,15 @@
   padding: 4px 12px;
 }
 .call {
-  position: absolute;
-  right: 0;
-  top: 236px;
-  width: 62%;
+  position: relative;
+  z-index: 2;
+  align-self: flex-end;
+  width: 64%;
+  margin-top: -16px;
   background: var(--surface-0);
   color: var(--ink);
   border-radius: 20px;
-  padding: 18px 20px;
+  padding: 18px 20px 32px;
   box-shadow: var(--shadow-hero-dark);
 }
 .call-top {
@@ -510,10 +511,11 @@
   color: var(--ink-muted);
 }
 .deal {
-  position: absolute;
-  left: 6%;
-  bottom: 0;
+  position: relative;
+  z-index: 3;
   width: 58%;
+  margin-left: 6%;
+  margin-top: -16px;
   background: var(--surface-100);
   border: 1px solid var(--border);
   border-radius: 20px;
@@ -1952,5 +1954,12 @@ textarea.field {
   .deal {
     position: static;
     width: auto;
+    margin: 0;
+  }
+  .chat-body {
+    padding: 18px;
+  }
+  .call {
+    padding: 18px 20px;
   }
 }
