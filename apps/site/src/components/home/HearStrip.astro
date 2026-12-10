@@ -52,10 +52,10 @@ const rows = [samples.slice(0, mid), samples.slice(mid)];
       {
         hasMale ? (
           <div class="hear-voices" role="group" aria-label={hear.voiceLabel}>
-            <button type="button" class="hear-voice" data-voice="female" aria-pressed="true">
+            <button type="button" class="hear-voice" data-voice="female" aria-pressed="false">
               {hear.female}
             </button>
-            <button type="button" class="hear-voice" data-voice="male" aria-pressed="false">
+            <button type="button" class="hear-voice" data-voice="male" aria-pressed="true">
               {hear.male}
             </button>
           </div>
@@ -83,7 +83,7 @@ const rows = [samples.slice(0, mid), samples.slice(mid)];
                     }
                     aria-pressed={s.src ? "false" : undefined}
                     disabled={!s.src}
-                    data-src={s.src ?? undefined}
+                    data-src={s.srcMale ?? s.src ?? undefined}
                     data-src-female={s.src ?? undefined}
                     data-src-male={s.srcMale ?? s.src ?? undefined}
                     data-len-female={s.len ?? undefined}
@@ -113,7 +113,8 @@ const rows = [samples.slice(0, mid), samples.slice(mid)];
                     <span class="sample-text">
                       <span class="disp sample-native">{s.native}</span>
                       <span class="sample-meta">
-                        {s.name} · <span class="sample-len">{s.len ?? hear.comingSoon}</span>
+                        {s.name} ·{" "}
+                        <span class="sample-len">{s.lenMale ?? s.len ?? hear.comingSoon}</span>
                       </span>
                     </span>
                     <span class="sample-progress" aria-hidden="true" />
