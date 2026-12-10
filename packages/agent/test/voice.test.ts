@@ -719,8 +719,8 @@ describe("cutOffNote (11 Dec call: the advisor acted as if a cut-off reply was h
 });
 
 describe("v14 calls (an abusive caller hears a polite goodbye, 11 Dec call)", () => {
-  const p = loadVoicePrompts();
-  it("is current, keeps screenerIntro and has abuseGoodbye in all 11 languages", () => {
+  const p = loadVoicePrompts("v14");
+  it("keeps screenerIntro and has abuseGoodbye in all 11 languages", () => {
     expect(p.id).toMatch(/^v14@[0-9a-f]{8}$/);
     for (const loc of ["en", "hi", "mr", "gu", "ta", "te", "kn", "bn", "ml", "pa", "or"]) {
       expect(p.phrases[loc]?.abuseGoodbye, loc).toBeTruthy();
@@ -737,5 +737,25 @@ describe("recordingTruthNote (ADR 0083: the opening may not mention recording)",
     expect(recordingTruthNote("क्या ये कॉल रिकॉर्ड हो रही है?", true)).toContain("IS being recorded");
     expect(recordingTruthNote("Is this call recorded?", false)).toContain("NOT being recorded");
     expect(recordingTruthNote("I want a 3 BHK", true)).toBeNull();
+  });
+});
+
+describe("v15 calls (the caller spoke but no words came through, 10 Dec call)", () => {
+  const p = loadVoicePrompts();
+  const v14 = loadVoicePrompts("v14");
+  it("is current, keeps every v14 phrase and has notHeard and notHeardAgain in all 11 languages", () => {
+    expect(p.id).toMatch(/^v15@[0-9a-f]{8}$/);
+    for (const loc of ["en", "hi", "mr", "gu", "ta", "te", "kn", "bn", "ml", "pa", "or"]) {
+      expect(p.phrases[loc]?.notHeard, loc).toBeTruthy();
+      expect(p.phrases[loc]?.notHeardAgain, loc).toBeTruthy();
+      // v14 lists the new keys too, empty (VOICE_PHRASE_KEYS): compare what it really had.
+      for (const [k, v] of Object.entries(v14.phrases[loc] ?? {}).filter(([, v]) => v)) {
+        expect(p.phrases[loc]?.[k as keyof (typeof p.phrases)[string]], `${loc}.${k}`).toBe(v);
+      }
+    }
+  });
+  it("only says it is there and asks again: no question of its own, never a claim to be human", () => {
+    expect(p.phrases.en?.notHeard).toBe("Yes, I'm here.");
+    expect(p.phrases.en?.notHeardAgain).toMatch(/again/);
   });
 });

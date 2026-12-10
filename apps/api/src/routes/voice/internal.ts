@@ -1542,6 +1542,7 @@ export const voiceInternalRoutes =
               "MAX_LENGTH_END",
               "KEYPAD_0",
               "SENSITIVE_INTERRUPTED",
+              "NOT_HEARD",
             ]),
           }),
           response: { 200: okSchema },
@@ -1795,6 +1796,8 @@ const EVENT_TEXT: Record<string, string> = {
   KEYPAD_0: "The caller pressed 0 for a person.",
   SENSITIVE_INTERRUPTED:
     "The caller started saying a sensitive number and was asked not to share it.",
+  NOT_HEARD:
+    "The caller spoke but no words came through; the advisor said it was there and asked again.",
 };
 
 /** The company name as it is said on a call: without a "(Demo)" marker. */

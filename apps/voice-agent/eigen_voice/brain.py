@@ -799,6 +799,19 @@ class CallBrain:
         await self.gateway.event("SILENCE_PROMPT")
         return await self._phrase("silencePrompt")
 
+    async def not_heard(self, streak: int, repeat: str = "") -> Say:
+        """The caller spoke but no words came through (see NotHeardTracker): first "Yes, I'm
+        here" with the last question again (already checked when first said), then "not clear,
+        please say it again"."""
+        await self.gateway.event("NOT_HEARD")
+        if streak == 1:
+            text = " ".join(t for t in (self.start.phrase("notHeard", self.locale), repeat) if t)
+        else:
+            text = self.start.phrase("notHeardAgain", self.locale)
+        if text:  # prompt versions before v15 have no such phrases
+            await self._spoken_line(text)
+        return Say(text, "phrase")
+
     async def silence_end(self) -> Say:
         await self.gateway.event("SILENCE_END")
         self.pending = Pending("end", "COMPLETED", "SILENCE")

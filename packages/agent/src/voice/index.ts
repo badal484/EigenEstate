@@ -44,6 +44,10 @@ export const VOICE_PHRASE_KEYS = [
   "screenerIntro",
   // v14+: a short polite goodbye when the caller is abusive; the call then ends.
   "abuseGoodbye",
+  // v15+: the caller spoke but no words came through: "Yes, I'm here" (and the last question
+  // again), then "not clear, please say it again".
+  "notHeard",
+  "notHeardAgain",
 ] as const;
 export type VoicePhraseKey = (typeof VOICE_PHRASE_KEYS)[number];
 /** Pieces of the outgoing lead-call opening (v4+, English and Hindi; others use "opening"). */

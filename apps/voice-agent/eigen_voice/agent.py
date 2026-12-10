@@ -25,7 +25,14 @@ from .koyal import SpeechRouter
 from .overlap import current_speech_handle, unheard_part
 from .recorder import CallRecorder
 from .redaction import looks_like_sensitive_number, redact_live
-from .silence import CallClock, LengthAction, SilenceAction, SilenceTracker
+from .silence import (
+    CallClock,
+    LengthAction,
+    NotHeardTracker,
+    SilenceAction,
+    SilenceTracker,
+    last_sentence,
+)
 from .speech import (
     Pronouncer,
     Pronunciation,
@@ -134,6 +141,7 @@ class CallRuntime:
             start.limits.silenceMaxPrompts,
             hold_s=screen_hold_s,
         )
+        self.not_heard = NotHeardTracker()
         self.clock = CallClock(time.monotonic(), start.limits.maxCallMinutes)
         self.session: AgentSession | None = None
         self.voice_locale: str | None = None
@@ -323,6 +331,12 @@ class CallRuntime:
                     await self.brain.close_after_goodbye()
                     await self.on_agent_listening()
                 continue
+            streak = self.not_heard.poll(now, self.can_answer_not_heard())
+            if streak:
+                log.info("caller spoke but no words came through (%d)", streak)
+                repeat = last_sentence(self._last_said) if streak == 1 else ""
+                await self.speak([await self.brain.not_heard(streak, repeat)])
+                continue
             action = self.silence.poll(now)
             if action is SilenceAction.PROMPT:
                 await self.speak([await self.brain.silence_prompt()])
@@ -331,6 +345,23 @@ class CallRuntime:
             elif action is SilenceAction.HOLD_END:
                 await self.brain.hold_expired()
                 await self.on_agent_listening()
+
+    def can_answer_not_heard(self) -> bool:
+        """Only while the advisor waits for the caller after its opening, in a normal call."""
+        session = self.session
+        brain = self.brain
+        return (
+            session is not None
+            and self.greeted_at is not None
+            and not self.closing
+            and not self.transferred
+            and not self.silence.holding
+            and not brain.holding_for_person
+            and not brain.closing_wait
+            and brain.pending is None
+            and getattr(session, "agent_state", None) == "listening"
+            and getattr(session, "user_state", None) != "speaking"
+        )
 
     # -------------------------------------------------------------- session events
 
@@ -361,10 +392,16 @@ class CallRuntime:
             if ev.new_state == "speaking":
                 self.hello.set()
                 self.silence.caller_spoke()
+                self.not_heard.speech_started(now)
                 self._user_speaking_since = now
             elif self._user_speaking_since is not None:
                 self.stt_seconds += now - self._user_speaking_since
                 self._user_speaking_since = None
+                # Only sounds made while the advisor waits count: over its own speech they may
+                # be the line's echo or a cough (and listening words are handled elsewhere).
+                self.not_heard.speech_ended(
+                    now, counts=getattr(session, "agent_state", None) == "listening"
+                )
 
         @session.on("user_input_transcribed")
         def _transcribed(ev: Any) -> None:
@@ -378,6 +415,7 @@ class CallRuntime:
             # (quiet phone audio): never ask "are you still there?" while they are answering.
             if (ev.transcript or "").strip():
                 self.silence.caller_spoke()
+                self.not_heard.words_heard()
             # The caller is still talking and has started saying an Aadhaar or card number.
             if ev.is_final:
                 self.last_stt_language = from_stt_language(getattr(ev, "language", None))
@@ -520,6 +558,7 @@ class AdvisorAgent(Agent):
             self.session.clear_user_turn()
         log.info("opening: speaking after %d ms", (time.monotonic() - t0) * 1000)
         # The AI disclosure (and recording notice) always comes first and cannot be cut off.
+        self.rt._last_said = opening.text  # what "Yes, I'm here" repeats if no words come
         self.session.say(opening.text, allow_interruptions=False)
 
     def stt_node(

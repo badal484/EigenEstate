@@ -1,0 +1,13 @@
+{
+  "status": "complete",
+  "objections": {
+    "price_high": "I understand budget is important. We also have options in other phases or nearby localities that fit closer to your range—would you like to hear one?",
+    "too_far": "Got it, commute matters a lot. Let me check if we have something closer to your preferred area.",
+    "just_browsing": "No problem at all. Would it be alright if I send the key details on WhatsApp so you can look at your own pace?",
+    "call_later": "Of course, I won't take more of your time right now. What day and time works best for a quick callback?",
+    "already_bought": "Congratulations on your new home! I'll close this enquiry so we don't trouble you further. Have a wonderful day.",
+    "number_source": "You had shared your number with us earlier through our enquiry form with permission to reach out. If you'd prefer we don't call again, just say so and I'll update it right away.",
+    "is_robot": "Yes, I am an AI assistant helping our property advisory team. If you'd prefer to speak with a human advisor, I can connect you right away.",
+    "send_whatsapp": "Sure, I can send that on WhatsApp right away—do I have your permission to message you there?"
+  }
+}

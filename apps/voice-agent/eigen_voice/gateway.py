@@ -36,6 +36,7 @@ EventKind = Literal[
     "MAX_LENGTH_END",
     "KEYPAD_0",
     "SENSITIVE_INTERRUPTED",
+    "NOT_HEARD",
 ]
 EndStatus = Literal["COMPLETED", "NO_ANSWER", "BUSY", "FAILED", "TRANSFERRED"]
 

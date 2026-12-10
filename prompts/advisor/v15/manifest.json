@@ -1,0 +1,17 @@
+{
+  "version": "v15",
+  "description": "AI property advisor, fifteenth version: as v14, plus notHeard and notHeardAgain: when the caller speaks but no words come through, the advisor says it is here and repeats its last question, then asks them to say it again (10 Dec call). Chat is unchanged from v6.",
+  "files": {
+    "system": "system.md",
+    "persona": "persona.md",
+    "context": "context.md",
+    "correction": "correction.md",
+    "voice": "voice.md",
+    "afterCall": "after-call.md",
+    "voiceSystem": "voice-system.md",
+    "voiceProperties": "voice-properties.md",
+    "voiceQualify": "voice-qualify.md"
+  },
+  "voiceDir": "voice",
+  "campaignGoalsDir": "campaign-goals"
+}

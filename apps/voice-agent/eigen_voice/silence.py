@@ -77,6 +77,55 @@ class SilenceTracker:
         return SilenceAction.PROMPT
 
 
+class NotHeardTracker:
+    """The caller spoke but no words came through (10 Dec call 9b83c0c9: four short "Hello?"s
+    that the live speech-to-text never returned, so the advisor waited in silence and the
+    caller hung up). After the caller stops, if no words arrived within `wait_s`, `poll`
+    returns 1 for the first time ("Yes, I'm here" and the last question again), 2 for the
+    second ("not clear, please say it again"), and then 0: the silence prompts take over.
+    Any real words reset the count.
+    """
+
+    def __init__(self, wait_s: float = 1.5, min_speech_s: float = 0.3, max_prompts: int = 2):
+        self.wait_s = wait_s
+        self.min_speech_s = min_speech_s
+        self.max_prompts = max_prompts
+        self.streak = 0
+        self._started: float | None = None
+        self._words = False
+        self._ended_at: float | None = None
+
+    def speech_started(self, now: float) -> None:
+        self._started = now
+        self._words = False
+        self._ended_at = None
+
+    def speech_ended(self, now: float, counts: bool = True) -> None:
+        if counts and self._started is not None and now - self._started >= self.min_speech_s:
+            self._ended_at = now
+        self._started = None
+
+    def words_heard(self) -> None:
+        self._words = True
+        self._ended_at = None
+        self.streak = 0
+
+    def poll(self, now: float, agent_listening: bool) -> int:
+        if self._ended_at is None or now - self._ended_at < self.wait_s:
+            return 0
+        self._ended_at = None
+        if self._words or not agent_listening:
+            return 0
+        self.streak += 1
+        return self.streak if self.streak <= self.max_prompts else 0
+
+
+def last_sentence(text: str) -> str:
+    """The last sentence of a line ("... Is this a good time to talk?" -> that question)."""
+    parts = [p.strip() for p in re.split(r"(?<=[.!?।])\s+", text.strip()) if p.strip()]
+    return parts[-1] if parts else ""
+
+
 class LengthAction(Enum):
     NONE = "NONE"
     WARN = "WARN"

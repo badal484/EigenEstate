@@ -524,6 +524,9 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
 - [ ] **Have a native speaker check the polite goodbye for abusive callers** in each language
       (`abuseGoodbye` in `prompts/advisor/v14/voice/phrases/`), and tell us any abusive word
       callers use that the advisor did not catch. → [Experiment 35](voice/experiments.md)
+- [ ] **Have a native speaker check the two "can't hear you" lines** in each language
+      (`notHeard` "Yes, I'm here." and `notHeardAgain` in `prompts/advisor/v15/voice/phrases/`):
+      said when a caller speaks but no words come through. → [Experiment 38](voice/experiments.md)
 - [ ] ⚖️ **Ask a lawyer about recording calls without saying so on the call**: PinClick records
       calls with the opening's "this call may be recorded" turned off (your decision, 10 Dec: the
       people you call have already consented). Ask whether that consent (the enquiry form, the
