@@ -1,5 +1,13 @@
 export { cn } from "./cn";
 export {
+  BrandLoader,
+  HeaderLogoIntro,
+  type BrandLoaderProps,
+  type BrandLoaderSize,
+  type BrandLoaderVariant,
+  type HeaderLogoIntroProps,
+} from "./BrandLoader";
+export {
   Button,
   IconButton,
   type ButtonProps,

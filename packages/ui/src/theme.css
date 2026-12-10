@@ -1,4 +1,5 @@
 @import "./tokens.css";
+@import "./loaders.css";
 
 @theme {
   /* Colors mapped 1:1 to tokens.css variables */
