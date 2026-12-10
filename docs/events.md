@@ -121,19 +121,20 @@ event below is in the company's audit log even when no worker handler listens to
 
 ## Deals, site visits, tasks and timeline
 
-| Event                     | Payload                              | Worker handlers                                                                                                                          |
-| ------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `deal.created`            | `dealId`, `stageId`                  | no listener yet                                                                                                                          |
-| `deal.updated`            | `dealId`, `changedFields`            | no listener yet                                                                                                                          |
-| `deal.stage_changed`      | `dealId`, `fromStageId`, `toStageId` | no listener yet                                                                                                                          |
-| `deal.assigned`           | `dealId`, `fromUserId`, `toUserId`   | no listener yet                                                                                                                          |
-| `site_visit.scheduled`    | `siteVisitId`, `scheduledAt`         | `notify.site-visit-customer.site_visit.scheduled`: confirmation to the customer and reminders 1 day and 2 hours before (through the hub) |
-| `site_visit.rescheduled`  | `siteVisitId`, `scheduledAt`         | `notify.site-visit-customer.site_visit.rescheduled`: cancels the old reminders, sends the new time and new reminders                     |
-| `site_visit.completed`    | `siteVisitId`, `status`              | no listener yet                                                                                                                          |
-| `site_visit.reminder_due` | `siteVisitId`                        | `notify.site-visit-staff`: reminds the host (bell and/or email, as they chose)                                                           |
-| `task.created`            | `taskId`                             | no listener yet                                                                                                                          |
-| `task.completed`          | `taskId`                             | no listener yet                                                                                                                          |
-| `activity.logged`         | `activityId`, `type`                 | no listener yet                                                                                                                          |
+| Event                     | Payload                                     | Worker handlers                                                                                                                                      |
+| ------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `deal.created`            | `dealId`, `stageId`                         | no listener yet                                                                                                                                      |
+| `deal.updated`            | `dealId`, `changedFields`                   | no listener yet                                                                                                                                      |
+| `deal.stage_changed`      | `dealId`, `fromStageId`, `toStageId`        | no listener yet                                                                                                                                      |
+| `deal.assigned`           | `dealId`, `fromUserId`, `toUserId`          | no listener yet                                                                                                                                      |
+| `site_visit.scheduled`    | `siteVisitId`, `scheduledAt`                | `notify.site-visit-customer.site_visit.scheduled`: confirmation to the customer and reminders 1 day and 2 hours before (through the hub)             |
+| `site_visit.rescheduled`  | `siteVisitId`, `scheduledAt`                | `notify.site-visit-customer.site_visit.rescheduled`: cancels the old reminders, sends the new time and new reminders                                 |
+| `site_visit.completed`    | `siteVisitId`, `status`                     | no listener yet                                                                                                                                      |
+| `site_visit.reminder_due` | `siteVisitId`                               | `notify.site-visit-staff`: reminds the host (bell and/or email, as they chose)                                                                       |
+| `task.created`            | `taskId`                                    | no listener yet                                                                                                                                      |
+| `callback.requested`      | `contactId`, `at`, `summary`, `callerWords` | `crm.callback-schedule`: books (or moves) the contact's timed callback task for their owner or the assignment rules' pick, and tells them (ADR 0078) |
+| `task.completed`          | `taskId`                                    | no listener yet                                                                                                                                      |
+| `activity.logged`         | `activityId`, `type`                        | no listener yet                                                                                                                                      |
 
 ## Holds and bookings
 

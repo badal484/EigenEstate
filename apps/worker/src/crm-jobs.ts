@@ -1,8 +1,8 @@
-import { type Db, emitEvent, expireHold } from "@eigen/db";
+import { type Db, emitEvent, expireHold, sendCallbackAlert } from "@eigen/db";
 import type { Logger } from "@eigen/shared/node";
 
 export const CRM_TICK_QUEUE = "crm-tick";
-/** Every minute: end holds whose time is up and queue site-visit reminders. */
+/** Every minute: end holds whose time is up, queue site-visit reminders, callback alerts. */
 export const CRM_TICK_CRON = "* * * * *";
 
 /**
@@ -62,9 +62,36 @@ export async function queueSiteVisitReminders(
   return queued;
 }
 
+/**
+ * Timed callbacks the buyer chose (ADR 0078): reminds the person 10 minutes before and tells
+ * the owners and admins when one is still open 30 minutes after. Safe to run twice.
+ */
+export async function sendCallbackAlerts(db: Db, logger: Logger, limit = 200): Promise<number> {
+  const due = await db.prisma.$queryRaw<
+    Array<{ organization_id: string; task_id: string; kind: "REMIND" | "MISSED" }>
+  >`SELECT * FROM crm_due_callback_alerts(${limit}::int)`;
+  let sent = 0;
+  for (const a of due) {
+    try {
+      if (
+        await db.withOrg(a.organization_id, (tx) =>
+          sendCallbackAlert(tx, a.organization_id, a.task_id, a.kind),
+        )
+      ) {
+        sent++;
+      }
+    } catch (err) {
+      logger.error({ err, taskId: a.task_id }, "callback alert failed");
+    }
+  }
+  if (sent) logger.info({ sent }, "callback alerts sent");
+  return sent;
+}
+
 export async function runCrmTick(db: Db, logger: Logger) {
   return {
     holdsExpired: await expireDueHolds(db, logger),
     remindersQueued: await queueSiteVisitReminders(db, logger),
+    callbackAlerts: await sendCallbackAlerts(db, logger),
   };
 }

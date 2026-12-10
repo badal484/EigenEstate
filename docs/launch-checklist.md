@@ -498,6 +498,20 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       this a good time?", then location, configuration, ready or under construction, budget and
       self use or investment, and that the contact page shows what it saved. →
       [ADR 0076](adr/0076-call-requirements-like-the-sales-team.md)
+- [ ] **Set up who gets callbacks** (CRM settings → Lead assignment): a callback goes to the
+      contact's owner, else to whoever your rules pick, else to the first owner or admin. →
+      [ADR 0078](adr/0078-qualify-then-callback-at-the-buyers-time.md)
+- [ ] **Ask your agents to watch their bell for "Call back ..." and call on time**: they get a
+      reminder 10 minutes before, and you (owners and admins) get "Missed callback" if it is still
+      open 30 minutes after. Mark the task done after calling. →
+      [ADR 0078](adr/0078-qualify-then-callback-at-the-buyers-time.md)
+- [ ] **Listen to a few real lead calls with prompt v6**: check the advisor asks "When are you
+      free?", repeats the time back, never suggests a time itself and does not push a site
+      visit. → [ADR 0078](adr/0078-qualify-then-callback-at-the-buyers-time.md)
+- [ ] ⚖️ **Ask a lawyer whether a "qualify and schedule a callback" call to someone who filled an
+      enquiry form counts as a TRAI service call**, how long that consent lasts, and whether AI
+      calling must be declared to your telecom operator (TRAI, September 2026). →
+      [ADR 0078](adr/0078-qualify-then-callback-at-the-buyers-time.md)
 - [ ] **Fix any 4.5 BHK homes saved as "5+ BHK"** before 9 Dec (units and enquiries): the app
       had no 4.5 BHK until then. → [ADR 0077](adr/0077-configurations-as-the-market-says-them.md)
 - [ ] **Set "Address as" (Sir / Ma'am) for your important existing contacts** on each contact

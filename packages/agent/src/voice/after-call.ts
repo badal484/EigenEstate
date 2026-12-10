@@ -1,4 +1,5 @@
 import {
+  CALLBACK_TITLE_PREFIX,
   changeRequirement,
   emitEvent,
   learnEnquiryPurpose,
@@ -294,7 +295,21 @@ async function writeCrm(
     summary: clean(record.summary) || "Call completed",
     nextStep: record.nextStep ? clean(record.nextStep) : null,
   });
-  if (record.nextStep && !["NOT_INTERESTED", "WRONG_NUMBER"].includes(record.outcome)) {
+  // A callback at the time the buyer chose (schedule_callback, ADR 0078) is already the next
+  // step: no second "tomorrow" task for the same contact.
+  const timedCallback = await tx.crmTask.findFirst({
+    where: {
+      contactId: contact.id,
+      status: "OPEN",
+      dueAt: { not: null },
+      title: { startsWith: CALLBACK_TITLE_PREFIX },
+    },
+  });
+  if (
+    record.nextStep &&
+    !timedCallback &&
+    !["NOT_INTERESTED", "WRONG_NUMBER"].includes(record.outcome)
+  ) {
     let owner = contact.ownerUserId;
     if (owner && !(await tx.membership.findFirst({ where: { userId: owner, status: "ACTIVE" } }))) {
       owner = null;

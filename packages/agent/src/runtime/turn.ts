@@ -43,6 +43,7 @@ import {
 import {
   istDate,
   istMonth,
+  istNowLabel,
   istMonthStart,
   isWorkingTime,
   minuteLabel,
@@ -427,7 +428,7 @@ export async function runTurn(engine: AdvisorEngine, request: TurnRequest): Prom
         : channel === "WHATSAPP"
           ? "WhatsApp"
           : channel.toLowerCase(),
-    today: istDate(now),
+    today: istNowLabel(now),
     isNew: isNew ? "yes" : "no",
     verified: session.verifiedAt ? "yes" : "no",
     languageStyle: describeStyle({ locale: locale as never, script, mixed: detected.mixed }),

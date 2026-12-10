@@ -1395,19 +1395,23 @@ model Activity {
 }
 
 model CrmTask {
-  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId  String       @map("organization_id") @db.Uuid
-  title           String
-  contactId       String?      @map("contact_id") @db.Uuid
-  dealId          String?      @map("deal_id") @db.Uuid
-  ownerUserId     String       @map("owner_user_id") @db.Uuid
-  dueDate         DateTime     @map("due_date") @db.Date
-  priority        TaskPriority @default(MEDIUM)
-  status          TaskStatus   @default(OPEN)
-  doneAt          DateTime?    @map("done_at") @db.Timestamptz(3)
-  createdByUserId String?      @map("created_by_user_id") @db.Uuid
-  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String       @map("organization_id") @db.Uuid
+  title             String
+  contactId         String?      @map("contact_id") @db.Uuid
+  dealId            String?      @map("deal_id") @db.Uuid
+  ownerUserId       String       @map("owner_user_id") @db.Uuid
+  dueDate           DateTime     @map("due_date") @db.Date
+  /// An exact time, for callbacks the buyer chose (ADR 0078); null for day-only tasks.
+  dueAt             DateTime?    @map("due_at") @db.Timestamptz(3)
+  reminderSentAt    DateTime?    @map("reminder_sent_at") @db.Timestamptz(3)
+  missedAlertSentAt DateTime?    @map("missed_alert_sent_at") @db.Timestamptz(3)
+  priority          TaskPriority @default(MEDIUM)
+  status            TaskStatus   @default(OPEN)
+  doneAt            DateTime?    @map("done_at") @db.Timestamptz(3)
+  createdByUserId   String?      @map("created_by_user_id") @db.Uuid
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@index([organizationId])
   @@index([organizationId, ownerUserId, status, dueDate])

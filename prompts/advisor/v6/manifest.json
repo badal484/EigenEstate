@@ -1,0 +1,14 @@
+{
+  "version": "v6",
+  "description": "AI property advisor, sixth version (ADR 0078): the goal with a new lead is a well-taken requirement and a call from the team at a time the buyer chooses. After the requirement, the advisor asks when they are free and books the call with schedule_callback (09:00 to 21:00, within 14 days); it no longer pushes site visits and books one only when the buyer asks. 'Call me back' books a callback instead of an immediate hand-over. Everything else as v5.",
+  "files": {
+    "system": "system.md",
+    "persona": "persona.md",
+    "context": "context.md",
+    "correction": "correction.md",
+    "voice": "voice.md",
+    "afterCall": "after-call.md"
+  },
+  "voiceDir": "voice",
+  "campaignGoalsDir": "campaign-goals"
+}

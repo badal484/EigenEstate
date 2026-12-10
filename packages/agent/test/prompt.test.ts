@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { estimateCostPaise } from "../src/model/pricing.ts";
 import { fill, loadPrompts, safeSetting } from "../src/prompt/prompts.ts";
 import { customerText } from "../src/prompt/texts.ts";
+import { loadVoicePrompts } from "../src/voice/index.ts";
 
 describe("prompts", () => {
   it("loads the versioned prompt set with a content id", () => {
@@ -14,24 +15,38 @@ describe("prompts", () => {
 
   const rules = (s: string) => s.slice(s.indexOf("# Safety rules"), s.indexOf("# How to work"));
 
-  it("v5 is current, keeps every v1 safety rule and the v2 chat files", () => {
+  it("v6 is current, keeps every v1 safety rule and the v2 chat files", () => {
     const v1 = loadPrompts("v1");
     const v2 = loadPrompts("v2");
     const v3 = loadPrompts("v3");
     const v4 = loadPrompts("v4");
-    const v5 = loadPrompts();
-    expect(v5.version).toBe("v5");
-    expect(v5.id).toMatch(/^v5@[0-9a-f]{8}$/);
+    const v5 = loadPrompts("v5");
+    const v6 = loadPrompts();
+    expect(v6.version).toBe("v6");
+    expect(v6.id).toMatch(/^v6@[0-9a-f]{8}$/);
+    // v6 (ADR 0078): rule 7 books a callback at the buyer's time instead of handing over;
+    // every other safety rule is v1's, word for word.
+    const rule7 = /\n7\. \*\*A person on request\.\*\*[\s\S]*?(?=\n8\. )/;
+    expect(rules(v6.system).replace(rule7, "")).toBe(rules(v1.system).replace(rule7, ""));
+    expect(rules(v6.system)).toContain("book it with\n   schedule_callback");
+    expect(rules(v6.system)).toContain(
+      "If the customer asks for a person, use the hand-over tool at once.",
+    );
+    expect(v6.system).toContain("never pick or suggest a time yourself");
+    expect(v6.system).toContain("do not offer or push a site visit");
+    expect(loadVoicePrompts().system).toContain("never suggest a time yourself");
+    expect(v6.context).toBe(v1.context);
+    expect(v6.correction).toBe(v1.correction);
+    expect(v6.system).not.toMatch(/\{\{/);
     expect(rules(v5.system)).toBe(rules(v1.system));
     expect(v5.correction).toBe(v1.correction);
     expect(v5.context).toBe(v1.context);
     // v5 (ADR 0076): the sales team's order, and never Sir or Ma'am by guessing.
-    expect(v5.system).toContain("ready to move or under");
-    expect(v5.system).toContain("Never guess from a name or a voice");
+    expect(v6.system).toContain("ready to move or under");
+    expect(v6.system).toContain("Never guess from a name or a voice");
     // ADR 0077: the configurations as this market says them.
-    expect(v5.system).toContain("2.5 BHK = 3\n  bedrooms, 2 toilets (BHK2_5)");
-    expect(v5.system).toContain("(BHK4_5)");
-    expect(v5.system).not.toMatch(/\{\{/);
+    expect(v6.system).toContain("2.5 BHK = 3\n  bedrooms, 2 toilets (BHK2_5)");
+    expect(v6.system).toContain("(BHK4_5)");
     expect(rules(v2.system)).toBe(rules(v1.system));
     expect(rules(v3.system)).toBe(rules(v1.system));
     expect(rules(v4.system)).toBe(rules(v1.system));

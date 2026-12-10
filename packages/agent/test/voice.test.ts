@@ -30,7 +30,7 @@ describe("voice prompts", () => {
     const p = loadVoicePrompts();
     expect(p.system).toContain("Facts only from tools");
     expect(p.system).toContain("This is a phone call");
-    expect(p.id).toMatch(/^v5@[0-9a-f]{8}$/);
+    expect(p.id).toMatch(/^v6@[0-9a-f]{8}$/);
   });
   it("v3 calls: Hindi in Devanagari, rounded prices, the price note once, help to decide", () => {
     const p = loadVoicePrompts();

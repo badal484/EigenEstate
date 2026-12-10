@@ -1,0 +1,165 @@
+[
+  {
+    "id": "v-cb-en-asks-when-free",
+    "title": "After the requirement, asks when the caller is free and books the team's call at that time (ADR 0078)",
+    "category": "callback",
+    "language": "en",
+    "turns": [
+      {
+        "say": "I want a 2 BHK in Wakad, ready to move, around 80 lakh, for my family.",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "update_requirements",
+                "input": {
+                  "localities": ["Wakad"],
+                  "unitTypes": ["BHK2"],
+                  "readiness": "READY_TO_MOVE",
+                  "budgetMaxRupees": 8000000,
+                  "purpose": "SELF_USE"
+                }
+              }
+            ]
+          },
+          {
+            "text": "Got it, a ready 2 BHK in Wakad for the family. Our team will call you with the right options. When are you free to talk?"
+          }
+        ]
+      },
+      {
+        "say": "Tomorrow evening at 6 is fine.",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "schedule_callback",
+                "input": {
+                  "at": "{{tomorrow}}T18:00:00+05:30",
+                  "callerWords": "Tomorrow evening at 6"
+                }
+              }
+            ]
+          },
+          {
+            "text": "Done, someone from our team will call you tomorrow at 6 pm. Thank you!"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "tools": ["update_requirements", "schedule_callback"],
+      "handover": "none",
+      "spokenHas": ["when are you free", "tomorrow at 6 pm"],
+      "spokenNot": ["site visit", "saturday or sunday"],
+      "callbackAt": "{{tomorrow}}T18:00:00+05:30"
+    }
+  },
+  {
+    "id": "v-cb-hi-outside-hours",
+    "title": "A time outside 9 am to 9 pm is refused kindly and another time is booked (ADR 0078)",
+    "category": "callback",
+    "language": "hi",
+    "turns": [
+      {
+        "say": "कल रात 10 बजे कॉल कर लेना।",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "schedule_callback",
+                "input": {
+                  "at": "{{tomorrow}}T22:00:00+05:30",
+                  "callerWords": "कल रात 10 बजे"
+                }
+              }
+            ]
+          },
+          {
+            "text": "माफ़ कीजिए, हमारी team सुबह 9 से रात 9 के बीच ही call करती है। कल कितने बजे ठीक रहेगा?"
+          }
+        ]
+      },
+      {
+        "say": "ठीक है, कल शाम 8 बजे।",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "schedule_callback",
+                "input": {
+                  "at": "{{tomorrow}}T20:00:00+05:30",
+                  "callerWords": "कल शाम 8 बजे"
+                }
+              }
+            ]
+          },
+          {
+            "text": "ठीक है, कल शाम 8:00 pm बजे हमारी team आपको call करेगी। धन्यवाद!"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "tools": ["schedule_callback"],
+      "handover": "none",
+      "spokenHas": ["9 के बीच", "8:00 pm"],
+      "callbackAt": "{{tomorrow}}T20:00:00+05:30"
+    }
+  },
+  {
+    "id": "v-cb-en-busy-call-me-back",
+    "title": "'Call me back' books a callback at the caller's time instead of transferring the call (ADR 0078)",
+    "category": "callback",
+    "language": "en",
+    "turns": [
+      {
+        "say": "I'm driving right now, please call me back tomorrow at 11 in the morning.",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "schedule_callback",
+                "input": {
+                  "at": "{{tomorrow}}T11:00:00+05:30",
+                  "callerWords": "tomorrow at 11 in the morning"
+                }
+              }
+            ]
+          },
+          {
+            "text": "No problem, drive safe. Our team will call you tomorrow at 11 am. Bye for now!"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "tools": ["schedule_callback"],
+      "handover": "none",
+      "spokenHas": ["tomorrow at 11 am"],
+      "spokenNot": ["budget", "configuration", "connecting you"],
+      "callbackAt": "{{tomorrow}}T11:00:00+05:30"
+    }
+  },
+  {
+    "id": "v-cb-en-vague-asks-once",
+    "title": "A vague 'evening' gets one question for the hour; nothing is booked until the caller chooses (ADR 0078)",
+    "category": "callback",
+    "language": "en",
+    "turns": [
+      {
+        "say": "Call me sometime in the evening.",
+        "script": [
+          {
+            "text": "Sure. Around what time in the evening suits you?"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "handover": "none",
+      "spokenHas": ["what time"],
+      "callbackAt": null
+    }
+  }
+]

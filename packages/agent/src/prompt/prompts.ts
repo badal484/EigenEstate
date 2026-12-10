@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
  * Every reply records the version used: "<version>@<first 8 hex of the files' SHA-256>", so a
  * change to a file is visible in the logs even without a new version folder.
  */
-export const CURRENT_PROMPT_VERSION = "v5";
+export const CURRENT_PROMPT_VERSION = "v6";
 
 export interface PromptSet {
   /** e.g. "v1@3fa2c1d0" */

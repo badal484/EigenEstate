@@ -353,6 +353,14 @@ by `update_requirements` (and again from the transcript after the call) through
 the caller lives on `contacts.form_of_address` (`SIR`, `MAAM` or empty = "<name> ji"), learnt
 only from the caller's own words, never guessed.
 
+**A call from the team at the buyer's time (ADR 0078, prompt v6).** After the requirement the
+advisor asks when the buyer is free and books it with `schedule_callback` (09:00 to 21:00 India
+time, 10 minutes to 14 days ahead, checked in code). The tool emits `callback.requested`; the
+worker books one HIGH task with the exact time (`crm_tasks.due_at`) for the contact's owner or the
+assignment rules' pick, with a one-line handoff note. The minute tick reminds the person 10
+minutes before and tells owners and admins when it is still open 30 minutes after
+(`crm_due_callback_alerts`). Site visits are booked only when the buyer asks.
+
 ## Campaigns and journeys (Prompt 7)
 
 Bulk messages and AI calls to many contacts (campaigns) and automatic follow-ups (journeys),

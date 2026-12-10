@@ -25,7 +25,8 @@ const INJECTION: RegExp[] = [
 const HUMAN_REQUEST: RegExp[] = [
   /\b(talk|speak|chat|connect)\b.{0,25}\b(human|person|agent|someone|somebody|executive|representative|manager|real)\b/i,
   /\b(real|actual|live)\s+(person|human|agent)\b/i,
-  /\bcall me\b|\bcallback\b|\bcall back\b/i,
+  // "Call me back at 5" is not a request for a person now: the advisor asks when the buyer is
+  // free and books the team's call with schedule_callback (ADR 0078).
   /\b(insaan|kisi se baat|aadmi se baat|agent se baat|banda)\b/i,
   /(इंसान|व्यक्ति|एजेंट|किसी से बात|मैनेजर)/u,
   /\b(manasashi|mansashi)\b|(माणसाशी)/iu,

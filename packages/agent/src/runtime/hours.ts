@@ -20,6 +20,15 @@ function istParts(at: Date) {
 export const istMonth = (at: Date) => istParts(at).month;
 export const istDate = (at: Date) => istParts(at).date;
 
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+/** "2026-12-10 (Thursday), 23:15": the date, weekday and time the model works from. */
+export function istNowLabel(at: Date): string {
+  const p = istParts(at);
+  const hh = String(Math.floor(p.minute / 60)).padStart(2, "0");
+  const mm = String(p.minute % 60).padStart(2, "0");
+  return `${p.date} (${WEEKDAYS[p.weekday]}), ${hh}:${mm}`;
+}
+
 /** Start of the India-time month of `at`, as an instant. */
 export function istMonthStart(at: Date): Date {
   return new Date(Date.parse(`${istParts(at).month}-01T00:00:00Z`) - IST_OFFSET_MS);

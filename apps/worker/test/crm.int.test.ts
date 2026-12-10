@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type Db, emitEvent } from "@eigen/db";
 import { createTestDb, createTestOrganization, fakePhone, seedCrmFixture } from "@eigen/db/testing";
 import type { EmailMessage, EmailSender } from "../src/email/sender.ts";
-import { expireDueHolds, queueSiteVisitReminders } from "../src/crm-jobs.ts";
+import { expireDueHolds, queueSiteVisitReminders, sendCallbackAlerts } from "../src/crm-jobs.ts";
 import { createHandlerRegistry } from "../src/handlers/index.ts";
 import { processOutboxEvent } from "../src/outbox/process-event.ts";
 import { runReconciliation } from "../src/reconcile.ts";
@@ -154,6 +154,99 @@ describe("import handler", () => {
     expect(await db.withOrg(orgId, (tx) => tx.contactPhone.count({ where: { e164: phone } }))).toBe(
       1,
     );
+  });
+});
+
+describe("timed callbacks (ADR 0078)", () => {
+  it("books the callback for the owner once, moves it, reminds before and escalates a miss", async () => {
+    const { orgId, ownerId, fx } = await company();
+    const tomorrow = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(
+      new Date(Date.now() + 86_400_000),
+    );
+    const ask = async (at: string, words: string) => {
+      const eventId = await db.withOrg(orgId, (tx) =>
+        emitEvent(tx, {
+          type: "callback.requested",
+          organizationId: orgId,
+          payload: {
+            contactId: fx.contact.id,
+            at,
+            summary: "Looking for 2.5 BHK, in Baner.",
+            callerWords: words,
+          },
+        }),
+      );
+      return { eventId: eventId!, organizationId: orgId };
+    };
+    const tasks = () =>
+      db.withOrg(orgId, (tx) => tx.crmTask.findMany({ where: { contactId: fx.contact.id } }));
+
+    const first = await ask(`${tomorrow}T18:00:00+05:30`, "kal shaam 6 baje");
+    expect(await processOutboxEvent(deps(), first)).toBe("processed");
+    expect(await processOutboxEvent(deps(), first)).toBe("skipped");
+    let list = await tasks();
+    expect(list).toHaveLength(1);
+    const task = list[0]!;
+    expect(task).toMatchObject({ ownerUserId: ownerId, priority: "HIGH", status: "OPEN" });
+    expect(task.dueAt).toEqual(new Date(`${tomorrow}T18:00:00+05:30`));
+    expect(task.title).toMatch(/^Call back .* at .*6:00 pm$/);
+    const told = await db.withOrg(orgId, (tx) =>
+      tx.inAppNotification.findMany({ where: { userId: ownerId, kind: "TASK_DUE" } }),
+    );
+    expect(told.some((n) => n.body?.includes('They said: "kal shaam 6 baje"'))).toBe(true);
+    expect(told.some((n) => n.body?.startsWith("Looking for 2.5 BHK, in Baner."))).toBe(true);
+
+    // A new time moves the same callback.
+    expect(
+      await processOutboxEvent(deps(), await ask(`${tomorrow}T11:00:00+05:30`, "11 baje")),
+    ).toBe("processed");
+    list = await tasks();
+    expect(list).toHaveLength(1);
+    expect(list[0]!.dueAt).toEqual(new Date(`${tomorrow}T11:00:00+05:30`));
+
+    // 10 minutes before: the person is reminded, once.
+    const { logger } = testLogger();
+    await db.withOrg(orgId, (tx) =>
+      tx.crmTask.update({
+        where: { id: task.id },
+        data: { dueAt: new Date(Date.now() + 5 * 60_000) },
+      }),
+    );
+    expect(await sendCallbackAlerts(db, logger)).toBeGreaterThanOrEqual(1);
+    await sendCallbackAlerts(db, logger);
+    const reminders = await db.withOrg(orgId, (tx) =>
+      tx.inAppNotification.findMany({
+        where: { dedupeKey: { startsWith: `callback-remind:${task.id}` } },
+      }),
+    );
+    expect(reminders).toHaveLength(1);
+    expect(reminders[0]!.title).toMatch(/^Soon: Call back/);
+
+    // Still open 30 minutes after: the owner and admins hear about it, once.
+    await db.withOrg(orgId, (tx) =>
+      tx.crmTask.update({
+        where: { id: task.id },
+        data: { dueAt: new Date(Date.now() - 40 * 60_000) },
+      }),
+    );
+    expect(await sendCallbackAlerts(db, logger)).toBeGreaterThanOrEqual(1);
+    await sendCallbackAlerts(db, logger);
+    const missed = await db.withOrg(orgId, (tx) =>
+      tx.inAppNotification.findMany({
+        where: { dedupeKey: { startsWith: `callback-missed:${task.id}` } },
+      }),
+    );
+    expect(missed).toHaveLength(1);
+    expect(missed[0]).toMatchObject({ userId: ownerId, kind: "SYSTEM_ALERT" });
+    expect(missed[0]!.title).toMatch(/^Missed callback: Call back/);
+
+    // Done: nothing more.
+    await db.withOrg(orgId, (tx) =>
+      tx.crmTask.update({ where: { id: task.id }, data: { status: "DONE", doneAt: new Date() } }),
+    );
+    const due = await db.prisma.$queryRaw<Array<{ task_id: string }>>`
+      SELECT task_id FROM crm_due_callback_alerts(1000)`;
+    expect(due.some((d) => d.task_id === task.id)).toBe(false);
   });
 });
 

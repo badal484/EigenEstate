@@ -309,6 +309,16 @@ export const EVENT_DEFINITIONS = {
   },
   "site_visit.reminder_due": { scope: "organization", payload: z.object({ siteVisitId: id }) },
   "task.created": { scope: "organization", payload: z.object({ taskId: id }) },
+  /** The advisor booked a call from the team at the buyer's time (ADR 0078). */
+  "callback.requested": {
+    scope: "organization",
+    payload: z.object({
+      contactId: id,
+      at: z.iso.datetime({ offset: true }),
+      summary: z.string().max(1000),
+      callerWords: z.string().max(200).nullable(),
+    }),
+  },
   "task.completed": { scope: "organization", payload: z.object({ taskId: id }) },
   "activity.logged": {
     scope: "organization",

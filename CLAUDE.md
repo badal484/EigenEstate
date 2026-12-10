@@ -212,6 +212,10 @@ docs/            architecture.md, permissions.md, events.md (every outbox event)
   configuration, ready or under construction, budget, self use or investment; save each answer
   with `update_requirements`. Sir or Ma'am only from `contacts.form_of_address` or the caller's
   own words, never guessed from a name or voice ("<name> ji" until known).
+- **The next step is the team's call at the buyer's time** (ADR 0078): ask "when are you free?",
+  never suggest a time, book it with `schedule_callback` (09:00 to 21:00, checked in code). Do
+  not push site visits; book one only when the buyer asks. "Call me back" books a callback; only
+  asking for a person hands over at once.
 - New voice behaviour gets cases in `evals/voice/` (fake model in CI) and, for speech timing,
   Python tests in `apps/voice-agent/tests`.
 - **Voice tuning rules**: measure caller-side latency (end of caller's last audible word to start of

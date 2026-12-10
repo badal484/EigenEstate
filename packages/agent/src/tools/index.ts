@@ -9,7 +9,13 @@ import {
   scheduleSiteVisit,
 } from "./visits.ts";
 import { getPriceQuote, getProjectDetails, searchProperties } from "./catalogue.ts";
-import { createEnquiryTool, handoffToHuman, recordConsentTool, updateRequirements } from "./crm.ts";
+import {
+  createEnquiryTool,
+  handoffToHuman,
+  recordConsentTool,
+  scheduleCallbackTool,
+  updateRequirements,
+} from "./crm.ts";
 import {
   getMyBookingSummary,
   getMyDocumentAnswer,
@@ -31,6 +37,7 @@ export * from "./types.ts";
 export { PRICE_NOTE } from "./catalogue.ts";
 export {
   type CallFactsInput,
+  callbackSummary,
   callFactsInput,
   HANDOVER_REASONS,
   requirementInput,
@@ -48,6 +55,7 @@ export const ADVISOR_TOOLS: readonly ToolDefinition<never, unknown>[] = [
   getPriceQuote,
   searchKnowledgeTool,
   updateRequirements,
+  scheduleCallbackTool,
   createEnquiryTool,
   getVisitSlots,
   scheduleSiteVisit,

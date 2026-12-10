@@ -2,6 +2,9 @@ import {
   changeRequirement,
   createEnquiry,
   learnEnquiryPurpose,
+  callbackTimeLabel,
+  callbackTimeProblem,
+  emitEvent,
   learnFormOfAddress,
   recordConsent,
   type TenantTx,
@@ -10,6 +13,8 @@ import {
   ENQUIRY_PURPOSES,
   FINANCING,
   FORMS_OF_ADDRESS,
+  formatIndianWords,
+  money,
   POSSESSION_TIMELINES,
   READINESS,
   type Requirement,
@@ -175,6 +180,98 @@ export async function saveCallFacts(
   }
   return { enquiryId: enquiry?.id ?? null, created, savedFields, suggestedFields };
 }
+
+const READINESS_WORDS: Record<string, string> = {
+  READY_TO_MOVE: "ready to move",
+  UNDER_CONSTRUCTION: "under construction",
+  EITHER: "ready or under construction",
+};
+const PURPOSE_WORDS: Record<string, string> = {
+  BUY_SELF_USE: "self use",
+  BUY_INVESTMENT: "investment",
+  RENT: "to rent",
+};
+
+/** One line for the person who calls back: what the buyer wants, from the saved enquiry. */
+export function callbackSummary(
+  requirement: Requirement | null,
+  purpose: string | null,
+  purposeConfirmed = true,
+): string {
+  const r = requirement ?? {};
+  const parts: string[] = [];
+  const bhks = (r.unitTypes ?? []).map((u) => {
+    const m = /^BHK(\d)(_5|_PLUS)?$/.exec(u);
+    return m ? `${m[1]}${m[2] === "_5" ? ".5" : m[2] === "_PLUS" ? "+" : ""} BHK` : u.toLowerCase();
+  });
+  if (bhks.length) parts.push(bhks.join(" or "));
+  const where = [...(r.localities ?? []), ...(r.cities ?? [])];
+  if (where.length) parts.push(`in ${where.join(", ")}`);
+  if (r.readiness) parts.push(READINESS_WORDS[r.readiness] ?? r.readiness);
+  const words = (v: string | number | bigint | null | undefined) =>
+    v === null || v === undefined ? null : formatIndianWords(money(BigInt(v)));
+  const lo = words(r.budgetMinMinor);
+  const hi = words(r.budgetMaxMinor);
+  if (lo && hi) parts.push(`budget ${lo} to ${hi}`);
+  else if (hi) parts.push(`budget up to ${hi}`);
+  else if (lo) parts.push(`budget from ${lo}`);
+  if (purpose && purposeConfirmed) parts.push(PURPOSE_WORDS[purpose] ?? purpose);
+  return parts.length
+    ? `Looking for ${parts.join(", ")}.`
+    : "Requirement not taken yet: please ask what they are looking for.";
+}
+
+export const scheduleCallbackTool = defineTool({
+  name: "schedule_callback",
+  description:
+    "Book a call from a person on the team at the time the customer said they are free (India time, with +05:30). Ask them when they are free first; never pick the time yourself. Give their own words for the time too. The time must be between 09:00 and 21:00 and within 14 days; if the tool says the time cannot be used, ask for another time. A second call moves the booked time.",
+  input: z.object({
+    at: z.iso.datetime({ offset: true }),
+    callerWords: z.string().trim().min(1).max(200),
+    note: z.string().trim().max(300).optional(),
+  }),
+  output: z.object({ booked: z.boolean(), at: z.string(), timeLabel: z.string() }),
+  permission: "advisor.crm.write",
+  needsContact: true,
+  needsVerified: false,
+  async run(ctx, input) {
+    const contactId = ctx.session.contactId!;
+    const at = new Date(input.at);
+    const problem = callbackTimeProblem(at, ctx.now);
+    if (problem) {
+      const why: Record<string, string> = {
+        INVALID_TIME: "not a valid time",
+        TOO_SOON: "too soon: the team needs at least 10 minutes; ask for a later time",
+        TOO_FAR: "more than 14 days away; ask for a time in the next two weeks",
+        OUTSIDE_HOURS:
+          "the team calls only between 9 in the morning and 9 at night India time; ask for a time in that window",
+      };
+      throw new ToolFailure(problem, why[problem]);
+    }
+    const enquiry = await openEnquiry(ctx.tx, contactId);
+    const summary = callbackSummary(
+      (enquiry?.requirement as Requirement | null) ?? null,
+      enquiry?.purpose ?? null,
+      enquiry?.purposeConfirmed ?? true,
+    );
+    // The worker books the task for the right person and tells them (the advisor cannot see
+    // the team): same transaction, so a rolled-back test call books nothing.
+    await emitEvent(ctx.tx, {
+      type: "callback.requested",
+      organizationId: ctx.orgId,
+      payload: {
+        contactId,
+        at: at.toISOString(),
+        summary: (input.note ? `${summary}\nNote: ${input.note}` : summary).slice(0, 1000),
+        callerWords: input.callerWords,
+      },
+      actor: ctx.actor,
+      entity: { type: "contact", id: contactId },
+      idempotencyKey: `callback.requested:${contactId}:${at.toISOString()}:${ctx.customerMessage.id ?? ctx.now.getTime()}`,
+    });
+    return { booked: true, at: at.toISOString(), timeLabel: callbackTimeLabel(at) };
+  },
+});
 
 export const createEnquiryTool = defineTool({
   name: "create_enquiry",

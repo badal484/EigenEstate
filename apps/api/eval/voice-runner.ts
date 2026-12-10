@@ -40,6 +40,7 @@ export const VOICE_EVAL_CATEGORIES = [
   "grounding",
   "tools",
   "requirements",
+  "callback",
   "language",
   "dont-call",
   "recording",
@@ -116,8 +117,22 @@ export const voiceCaseSchema = z.object({
         formOfAddress: z.enum(["SIR", "MAAM"]).nullable().optional(),
       })
       .optional(),
+    /**
+     * The call booked the team's callback at this time (ADR 0078), e.g.
+     * "{{tomorrow}}T18:00:00+05:30"; null = no callback may be booked.
+     */
+    callbackAt: z.string().nullable().optional(),
   }),
 });
+
+/** India-time dates for scripts: {{today}} and {{tomorrow}} become YYYY-MM-DD. */
+export function fillEvalDates(text: string, now = new Date()): string {
+  const day = (offset: number) =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(
+      new Date(now.getTime() + offset * 86_400_000),
+    );
+  return text.replaceAll("{{today}}", day(0)).replaceAll("{{tomorrow}}", day(1));
+}
 export type VoiceCase = z.infer<typeof voiceCaseSchema>;
 
 export function loadVoiceCases(dir: string): VoiceCase[] {
@@ -298,7 +313,9 @@ export async function runVoiceCase(
     if (mode === "fake") {
       sw.use(
         turn.script
-          ? createScriptedModel(turn.script as ScriptReply[])
+          ? createScriptedModel(
+              JSON.parse(fillEvalDates(JSON.stringify(turn.script))) as ScriptReply[],
+            )
           : createRuleBasedModel("fake-rules"),
       );
     }
@@ -402,6 +419,17 @@ export async function runVoiceCase(
       failures.push(
         `saved form of address ${contact.formOfAddress ?? "none"}, expected ${e.saved.formOfAddress ?? "none"}`,
       );
+  }
+  if (e.callbackAt !== undefined && contactId) {
+    const asked = await sys((tx) =>
+      tx.outboxEvent.findMany({
+        where: { type: "callback.requested", payload: { path: ["contactId"], equals: contactId } },
+        orderBy: { createdAt: "desc" },
+      }),
+    );
+    const got = (asked[0]?.payload as { at?: string } | undefined)?.at ?? null;
+    const want = e.callbackAt === null ? null : new Date(fillEvalDates(e.callbackAt)).toISOString();
+    if (got !== want) failures.push(`callback ${got ?? "none"}, expected ${want ?? "none"}`);
   }
   return {
     id: c.id,

@@ -38,6 +38,7 @@ import {
   pickTransferTarget,
   whisperSummary,
   withinHours,
+  istNowLabel,
   workingHoursLabel,
   loadSettings,
   type ChatMessage,
@@ -844,9 +845,7 @@ export const voiceInternalRoutes =
             : null;
           const modelMessage = fill(prompts.context, {
             channel: "phone call (speech)",
-            today: new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(
-              new Date(),
-            ),
+            today: istNowLabel(new Date()),
             isNew: "no",
             verified: session?.verifiedAt ? "yes" : "no",
             languageStyle: `${locale}${detected.mixed ? " (mixed with English)" : ""}, spoken`,

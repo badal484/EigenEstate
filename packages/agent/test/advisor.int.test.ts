@@ -237,6 +237,69 @@ describe("tool gateway", () => {
     expect((enquiry.requirement as { budgetMaxMinor: string }).budgetMaxMinor).toBe("700000000");
   });
 
+  it("books the team's call at the time the buyer chose, never outside the calling window (ADR 0078)", async () => {
+    const c = await newCustomer();
+    const s = await chat("WEB_CHAT", c.id);
+    const g = gateway(info(s, "WEB_CHAT"));
+    await executeTool(g, "update_requirements", {
+      localities: ["Baner"],
+      unitTypes: ["BHK2_5"],
+      readiness: "READY_TO_MOVE",
+      budgetMaxRupees: 12_000_000,
+      purpose: "SELF_USE",
+    });
+    const tomorrow = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(
+      new Date(Date.now() + 86_400_000),
+    );
+    const requested = () =>
+      sys((tx) =>
+        tx.outboxEvent.findMany({
+          where: { type: "callback.requested", payload: { path: ["contactId"], equals: c.id } },
+          orderBy: { createdAt: "asc" },
+        }),
+      );
+    // Outside the calling window, too soon or too far: refused, nothing asked of the team.
+    for (const [at, code] of [
+      [`${tomorrow}T22:00:00+05:30`, "OUTSIDE_HOURS"],
+      [`${tomorrow}T08:30:00+05:30`, "OUTSIDE_HOURS"],
+      [new Date(Date.now() + 60_000).toISOString(), "TOO_SOON"],
+      [new Date(Date.now() + 20 * 86_400_000).toISOString(), "TOO_FAR"],
+    ] as const) {
+      const r = await executeTool(g, "schedule_callback", { at, callerWords: "then" });
+      expect(r.errorCode).toBe(code);
+    }
+    expect(await requested()).toHaveLength(0);
+
+    const booked = await executeTool(g, "schedule_callback", {
+      at: `${tomorrow}T18:00:00+05:30`,
+      callerWords: "kal shaam 6 baje",
+    });
+    expect(booked.errorCode ?? null).toBeNull();
+    expect(booked.output).toMatchObject({ booked: true });
+    expect((booked.output as { timeLabel: string }).timeLabel).toMatch(/6:00 pm$/);
+    const events = await requested();
+    expect(events).toHaveLength(1);
+    // The handoff note: what the buyer wants in one line, and their own words.
+    expect(events[0]!.payload).toMatchObject({
+      contactId: c.id,
+      at: new Date(`${tomorrow}T18:00:00+05:30`).toISOString(),
+      summary: "Looking for 2.5 BHK, in Baner, ready to move, budget up to ₹1.2 crore, self use.",
+      callerWords: "kal shaam 6 baje",
+    });
+
+    // The playground is a dry run: nothing is asked of the team.
+    const dry = await executeTool(
+      gateway(info(s, "WEB_CHAT"), { dryRun: true }),
+      "schedule_callback",
+      {
+        at: `${tomorrow}T11:00:00+05:30`,
+        callerWords: "11 baje",
+      },
+    );
+    expect(dry.output).toMatchObject({ booked: true });
+    expect(await requested()).toHaveLength(1);
+  });
+
   it("saves the sales team's questions: readiness, purpose and Sir/Ma'am, never over a person (ADR 0076)", async () => {
     const c = await newCustomer();
     const s = await chat("WEB_CHAT", c.id);
