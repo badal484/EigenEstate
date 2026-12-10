@@ -344,27 +344,28 @@ The help articles are installed by `pnpm help:install` (part of `pnpm db:seed`).
 
 ## Everyday commands
 
-| Command                      | What it does                                              |
-| ---------------------------- | --------------------------------------------------------- |
-| `pnpm dev`                   | start API, worker, web app and the voice agent            |
-| `pnpm lint`                  | check code style and rules                                |
-| `pnpm typecheck`             | check TypeScript types                                    |
-| `pnpm test`                  | fast tests (no database needed)                           |
-| `pnpm test:integration`      | tests against the real test database (wipes `eigen_test`) |
-| `pnpm test:e2e`              | real-browser tests (Playwright); wipes `eigen_test`       |
-| `pnpm build`                 | production build of every app                             |
-| `pnpm i18n:check`            | check translation files; lists untranslated text          |
-| `pnpm eval:advisor`          | score the real AI model (needs `ANTHROPIC_API_KEY`)       |
-| `pnpm eval:voice`            | score the real model on scripted calls (needs a key)      |
-| `pnpm test:voice`            | Python voice agent checks and tests (needs uv)            |
-| `pnpm voice:livekit`         | start a local LiveKit server (microphone calls)           |
-| `pnpm voice:dev`             | start only the Python voice agent                         |
-| `pnpm db:migrate`            | apply database changes                                    |
-| `pnpm db:reset`              | empty the local dev database and re-apply changes         |
-| `pnpm db:seed`               | add the demo companies                                    |
-| `pnpm platform:create-admin` | create an Eigen Estate staff account (terminal only)      |
-| `pnpm backup:db`             | create a logical database backup in `.data/backups/`      |
-| `pnpm restore:check`         | restore the latest backup into a scratch DB and verify it |
+| Command                           | What it does                                                                                                               |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                        | start API, worker, web app and the voice agent                                                                             |
+| `pnpm lint`                       | check code style and rules                                                                                                 |
+| `pnpm typecheck`                  | check TypeScript types                                                                                                     |
+| `pnpm test`                       | fast tests (no database needed)                                                                                            |
+| `pnpm test:integration`           | tests against the real test database (wipes `eigen_test`)                                                                  |
+| `pnpm test:e2e`                   | real-browser tests (Playwright); wipes `eigen_test`                                                                        |
+| `pnpm build`                      | production build of every app                                                                                              |
+| `pnpm i18n:check`                 | check translation files; lists untranslated text                                                                           |
+| `pnpm eval:advisor`               | score the real AI model (needs `ANTHROPIC_API_KEY`)                                                                        |
+| `pnpm eval:voice`                 | score the real model on scripted calls (needs a key)                                                                       |
+| `pnpm test:voice`                 | Python voice agent checks and tests (needs uv)                                                                             |
+| `pnpm voice:livekit`              | start a local LiveKit server (microphone calls)                                                                            |
+| `pnpm voice:dev`                  | start only the Python voice agent                                                                                          |
+| `pnpm db:migrate`                 | apply database changes                                                                                                     |
+| `pnpm db:reset`                   | empty the local dev database and re-apply changes                                                                          |
+| `pnpm dev:delete-contact <phone>` | local testing: delete a contact and all its history, so one test number starts again as a new lead (refused in production) |
+| `pnpm db:seed`                    | add the demo companies                                                                                                     |
+| `pnpm platform:create-admin`      | create an Eigen Estate staff account (terminal only)                                                                       |
+| `pnpm backup:db`                  | create a logical database backup in `.data/backups/`                                                                       |
+| `pnpm restore:check`              | restore the latest backup into a scratch DB and verify it                                                                  |
 
 A piece of work counts as done only when `lint`, `typecheck`, `test` and `test:integration` all pass.
 While building, follow the speed rules in `CLAUDE.md`: `pnpm --filter @eigen/e2e exec playwright

@@ -35,6 +35,7 @@
     "db:setup": "pnpm --filter @eigen/db setup-roles",
     "db:migrate": "pnpm --filter @eigen/db migrate",
     "db:reset": "pnpm --filter @eigen/db reset",
+    "dev:delete-contact": "pnpm --silent --filter @eigen/db delete-contact",
     "demo:company": "pnpm --filter @eigen/db demo:company",
     "db:seed": "pnpm --filter @eigen/db seed && pnpm --filter @eigen/agent help:install && pnpm --filter @eigen/agent seed && pnpm --filter @eigen/documents seed",
     "keys:rotate": "pnpm --filter @eigen/db keys:rotate",
