@@ -2,6 +2,8 @@ import { addSpeakable } from "@eigen/shared";
 import { describe, expect, it } from "vitest";
 import {
   askedLanguage,
+  checkSpokenSentence,
+  mixedScriptWords,
   chooseCallLocale,
   detectLanguage,
   looksMisheard,
@@ -564,7 +566,7 @@ describe("v10 calls (10 Dec call 115fcde3)", () => {
 });
 
 describe("v11 calls (10 Dec call 26eaac10)", () => {
-  const p = loadVoicePrompts();
+  const p = loadVoicePrompts("v11");
   it("is current: one introduction, the team sends things, the team offered once, no language talk", () => {
     expect(p.id).toMatch(/^v11@[0-9a-f]{8}$/);
     expect(p.system).toContain("Never introduce\n  yourself a second time");
@@ -591,5 +593,32 @@ describe("the caller's own language request (10 Dec call 26eaac10)", () => {
   it("treats a short reply in another script as misheard", () => {
     expect(looksMisheard("ಹೌದು.", detectLanguage("ಹೌದು."), "hi")).toBe(true);
     expect(looksMisheard("हाँ जी", detectLanguage("हाँ जी"), "hi")).toBe(false);
+  });
+});
+
+describe("v12 calls (10 Dec call 9d794978 and simulated calls)", () => {
+  const p = loadVoicePrompts();
+  it("is current: asks the busy caller for a time, connects only with the tool, no connect offer on a miss", () => {
+    expect(p.id).toMatch(/^v12@[0-9a-f]{8}$/);
+    expect(p.system).toContain('"What time should\n  our team call you?"');
+    expect(p.system).toContain("only if you have handoff_to_human");
+    expect(p.phrases.en?.fallback).not.toMatch(/connect/i);
+    expect(p.phrases.hi?.fallback).not.toMatch(/connect/i);
+  });
+});
+
+describe("replays of 10 Dec calls", () => {
+  it("rewrites a sentence with a word in a second Indian script", () => {
+    expect(mixedScriptWords("Ready to move, ঠিক है।")).toEqual(["wrong script: ঠিক"]);
+    expect(mixedScriptWords("Ready to move, ठीक है।")).toEqual([]);
+    expect(mixedScriptWords("2 BHK in Baner.")).toEqual([]);
+    expect(
+      checkSpokenSentence("Ready to move, ঠিক है।", { toolResults: [], callerText: "", context: [] })
+        .ok,
+    ).toBe(false);
+  });
+  it("reads 'why are you talking in Hindi?' as a wish for English", () => {
+    expect(askedLanguage("Why are you talking in? हिंदी।")).toBe("en");
+    expect(askedLanguage("Hindi mein baat karo")).toBe("hi");
   });
 });

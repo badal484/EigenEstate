@@ -36,3 +36,6 @@ e2e/playwright-report/
 
 # App audit raw results (the reports in docs/qa are kept)
 docs/qa/.raw/
+
+# Replay cases built from real calls hold what customers said: never committed.
+apps/voice-agent/sim/from_calls/

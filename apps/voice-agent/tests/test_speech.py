@@ -143,3 +143,14 @@ def test_the_script_of_a_reply_picks_its_voice() -> None:
 
 def test_english_and_hindi_defaults_are_the_same_person() -> None:
     assert DEFAULT_VOICES["en"].split("_")[0] == DEFAULT_VOICES["hi"].split("_")[0]
+
+
+def test_speech_to_text_listens_in_one_language_never_unknown() -> None:
+    """10 Dec: "unknown" wrote "Baner." in Bengali script and the advisor guessed Chennai."""
+    from eigen_voice.speech import stt_language
+
+    assert stt_language("en") == "en-IN"
+    assert stt_language("hi") == "en-IN"  # Hindi arrives in Roman letters, read well
+    assert stt_language("mr") == "mr-IN"
+    assert stt_language("ta") == "ta-IN"
+    assert stt_language("xx") == "en-IN"

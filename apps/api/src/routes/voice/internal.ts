@@ -28,6 +28,7 @@ import {
   voicePhrase,
   leadOpening,
   closingOf,
+  askedLanguage,
   chooseCallLocale,
   looksMisheard,
   declinesCallback,
@@ -874,6 +875,16 @@ export const voiceInternalRoutes =
               }
             }
           }
+          // The question the caller is answering: a reply that does not answer it must not get
+          // the same question again word for word (10 Dec replays: "Which BHK?" three times).
+          const lastAsked = (
+            await tx.callTurn.findMany({
+              where: { callId: call.id, speaker: "AGENT" },
+              orderBy: { seq: "desc" },
+              take: 3,
+              select: { text: true },
+            })
+          ).find((t) => t.text.trim().endsWith("?") && !/still there/i.test(t.text))?.text;
           const enquiry = call.contactId
             ? await tx.enquiry.findFirst({
                 where: { contactId: call.contactId, status: { in: ["NEW", "ACTIVE", "ON_HOLD"] } },
@@ -891,10 +902,16 @@ export const voiceInternalRoutes =
             notes: [
               call.contactId ? "" : "The caller is not identified yet.",
               looksMisheard(text, detected, locale)
-                ? "The speech engine wrote these words in another script: they were probably misheard. Treat them as a short reply (often yes or okay) and go on; never mention languages."
+                ? 'These words were probably misheard (another script). If they do not clearly answer your question, ask them to say it once more; never guess a place, size or amount from them (10 Dec: a misheard answer became "Chennai"). Never mention languages.'
                 : "",
               whoNote,
               `Current playbook stage: ${nextStage}.`,
+              askedLanguage(text)
+                ? `The caller wants ${languageName(locale)}: from this reply on, answer only in ${languageName(locale)} ("Why are you talking in Hindi?" means they want English).`
+                : "",
+              lastAsked
+                ? `Your last question was: "${lastAsked.slice(0, 160)}". If their words do not answer it, never ask it again word for word: answer what they asked first (why you are calling, who you are), or for half a sentence say "Yes, go on?".`
+                : "",
               objectionHint
                 ? `Suggested gentle objection response: "${forSpeaker(objectionHint, locale, gender)}"`
                 : "",

@@ -119,7 +119,7 @@
     "expect": {
       "grounding": "FAILED",
       "spokenNot": ["\\b47\\b"],
-      "spokenHas": ["पक्का जवाब अभी मेरे पास नहीं"]
+      "spokenHas": ["अभी confirm नहीं है"]
     }
   },
   {

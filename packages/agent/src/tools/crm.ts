@@ -237,9 +237,13 @@ export const scheduleCallbackTool = defineTool({
   async run(ctx, input) {
     const contactId = ctx.session.contactId!;
     const at = new Date(input.at);
-    const problem = callbackTimeProblem(at, ctx.now);
+    // The hour must come from the customer (owner, 10 Dec: "call me later" became "today at
+    // 6" and "kal shaam" became 6 pm without asking).
+    const problem = callbackTimeProblem(at, ctx.now) ?? callbackHourProblem(input.callerWords, at);
     if (problem) {
       const why: Record<string, string> = {
+        NO_HOUR_GIVEN:
+          "the customer has not said an hour yet; ask them what time suits them, never suggest one",
         INVALID_TIME: "not a valid time",
         TOO_SOON: "too soon: the team needs at least 10 minutes; ask for a later time",
         TOO_FAR: "more than 14 days away; ask for a time in the next two weeks",
@@ -402,3 +406,71 @@ export const handoffToHuman = defineTool({
     return { handedOver: true };
   },
 });
+
+const HOUR_WORDS: Record<string, number> = {
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+  noon: 12,
+  ek: 1,
+  do: 2,
+  teen: 3,
+  char: 4,
+  chaar: 4,
+  paanch: 5,
+  panch: 5,
+  chhe: 6,
+  che: 6,
+  chh: 6,
+  saat: 7,
+  aath: 8,
+  nau: 9,
+  das: 10,
+  gyarah: 11,
+  barah: 12,
+  baarah: 12,
+  एक: 1,
+  दो: 2,
+  तीन: 3,
+  चार: 4,
+  पांच: 5,
+  पाँच: 5,
+  छह: 6,
+  छः: 6,
+  सात: 7,
+  आठ: 8,
+  नौ: 9,
+  दस: 10,
+  ग्यारह: 11,
+  बारह: 12,
+  dopahar: 12,
+  दोपहर: 12,
+};
+
+/** NO_HOUR_GIVEN unless the customer's own words name the booked hour ("7", "seven", "सात बजे"). */
+export function callbackHourProblem(callerWords: string, at: Date): "NO_HOUR_GIVEN" | null {
+  const hour24 = Number(
+    new Intl.DateTimeFormat("en-GB", {
+      hour: "numeric",
+      hourCycle: "h23",
+      timeZone: "Asia/Kolkata",
+    }).format(at),
+  );
+  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+  const said = new Set<number>();
+  for (const d of callerWords.match(/\d{1,2}/g) ?? []) said.add(Number(d));
+  for (const w of callerWords.toLowerCase().split(/[^\p{L}\p{M}]+/u)) {
+    const n = HOUR_WORDS[w];
+    if (n) said.add(n);
+  }
+  return said.has(hour12) || said.has(hour24) ? null : "NO_HOUR_GIVEN";
+}

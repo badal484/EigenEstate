@@ -39,7 +39,7 @@ from .model import (
 )
 from .noise import build_filter, load_plugin
 from .recorder import CallRecorder
-from .speech import STT_MODEL, is_koyal_voice, tts_options, uses_koyal
+from .speech import STT_MODEL, is_koyal_voice, stt_language, tts_options, uses_koyal
 from .transfer import LiveKitTransferer
 
 log = logging.getLogger("eigen_voice")
@@ -132,9 +132,9 @@ def build_speech(start: StartInfo, settings: Settings) -> tuple[Any, Any, bool]:
     from livekit.plugins import sarvam
 
     stt = sarvam.STT(
-        # "unknown" lets Saaras detect the language on every utterance, code-mixed included.
+        # One language per call, never "unknown" (stt_language explains the 10 Dec test).
         # Omit keyterms here: saaras:v4 with keyterms hallucinates them (e.g. "Baner.") on noise.
-        language="unknown",
+        language=stt_language(start.locale),
         model=STT_MODEL,
         mode="codemix",
         api_key=settings.sarvam_api_key,

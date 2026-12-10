@@ -55,6 +55,21 @@ def to_sarvam(locale: str) -> str:
     return SARVAM_LANGUAGE.get(locale, "en-IN")
 
 
+def stt_language(locale: str) -> str:
+    """The language speech-to-text listens in for a call opened in `locale`.
+
+    10 Dec (call 9d794978 and a test of each mode on phone-quality speech): with "unknown" the
+    engine guessed the language of every utterance and wrote a one-word answer in the wrong
+    script ("Baner." as বানের, "ஒரு வாய்"), so the advisor guessed "Chennai". Listening in
+    English (en-IN) wrote English answers right and Hindi in Roman letters ("Mujhe Baner mein 2
+    BHK flat chahiye"), which the model reads well. Calls a person set to another language
+    listen in that language.
+    """
+    if locale in ("en", "hi"):
+        return "en-IN"
+    return to_sarvam(locale) or "en-IN"
+
+
 def from_stt_language(code: str | None) -> str | None:
     """ "hi-IN" / "hi" / "od-IN" -> our locale code, or None when unknown."""
     if not code:

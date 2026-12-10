@@ -596,7 +596,7 @@ export function checkSpokenSentence(sentence: string, sources: VoiceFactSources)
   });
   const digitized = digitizeSpoken(sentence);
   const g = checkGrounding(digitized, facts);
-  const claims = forbiddenInReply(sentence);
+  const claims = [...forbiddenInReply(sentence), ...mixedScriptWords(sentence)];
   return claims.length
     ? {
         ok: false,
@@ -604,6 +604,43 @@ export function checkSpokenSentence(sentence: string, sources: VoiceFactSources)
         misses: [...g.misses, ...claims.map((c) => ({ kind: "CLAIM" as const, text: c }))],
       }
     : g;
+}
+
+/** Indian scripts by Unicode block (Devanagari, Bengali, Gurmukhi... Malayalam). */
+const INDIC_BLOCKS: Array<[number, number]> = [
+  [0x0900, 0x097f],
+  [0x0980, 0x09ff],
+  [0x0a00, 0x0a7f],
+  [0x0a80, 0x0aff],
+  [0x0b00, 0x0b7f],
+  [0x0b80, 0x0bff],
+  [0x0c00, 0x0c7f],
+  [0x0c80, 0x0cff],
+  [0x0d00, 0x0d7f],
+];
+const blockOf = (ch: string) => {
+  const c = ch.codePointAt(0)!;
+  return INDIC_BLOCKS.findIndex(([a, b]) => c >= a && c <= b);
+};
+
+/**
+ * Words in a second Indian script inside one sentence ("Ready to move, ঠিক है।": a Bengali word
+ * in Hindi, which the voice reads wrongly; 10 Dec replay of call 32649862). The sentence is
+ * written again. Returns the stray words.
+ */
+export function mixedScriptWords(sentence: string): string[] {
+  // Letters only: the full stop "।" is shared by Hindi, Bengali, Odia and Punjabi.
+  const letters = (w: string) => [...w].filter((ch) => /[\p{L}\p{M}]/u.test(ch));
+  const words = sentence.split(/\s+/).map((w) => ({ w, blocks: new Set(letters(w).map(blockOf)) }));
+  const count = new Map<number, number>();
+  for (const { blocks } of words)
+    for (const b of blocks) if (b >= 0) count.set(b, (count.get(b) ?? 0) + 1);
+  if (count.size < 2) return [];
+  // On a tie Devanagari (Hindi, Marathi) is the sentence's own script.
+  const main = [...count.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]![0];
+  return words
+    .filter(({ blocks }) => [...blocks].some((b) => b >= 0 && b !== main))
+    .map(({ w }) => `wrong script: ${w}`);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -861,7 +898,11 @@ const ASK_WORDS =
 export function askedLanguage(text: string): Locale | null {
   if (text.trim().split(/\s+/).length > 14 || !ASK_WORDS.test(text)) return null;
   const hits = LANGUAGE_WORDS.filter(([, re]) => re.test(text));
-  return hits.length === 1 ? hits[0]![0] : null;
+  if (hits.length !== 1) return null;
+  // "Why are you talking in Hindi?" is a complaint, not a request: answer in English (10 Dec
+  // replay of call 32649862 switched to Hindi on it).
+  if (/\bwhy\b|kyu|kyon|क्यों|क्यूँ/i.test(text) && hits[0]![0] !== "en") return "en";
+  return hits[0]![0];
 }
 
 /**

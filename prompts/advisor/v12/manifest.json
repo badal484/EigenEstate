@@ -1,0 +1,17 @@
+{
+  "version": "v12",
+  "description": "AI property advisor, twelfth version (10 Dec call 9d794978 and simulated calls): as v11, plus: a busy caller is asked what time to call, never offered one; \"now\" connects only when the handoff tool is there, otherwise the team calls back; no hour, no booking (the tool also refuses an hour the caller did not say); the English and Hindi fallback lines no longer offer to connect. Chat is unchanged from v6.",
+  "files": {
+    "system": "system.md",
+    "persona": "persona.md",
+    "context": "context.md",
+    "correction": "correction.md",
+    "voice": "voice.md",
+    "afterCall": "after-call.md",
+    "voiceSystem": "voice-system.md",
+    "voiceProperties": "voice-properties.md",
+    "voiceQualify": "voice-qualify.md"
+  },
+  "voiceDir": "voice",
+  "campaignGoalsDir": "campaign-goals"
+}
