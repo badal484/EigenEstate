@@ -150,6 +150,8 @@ class Usage(BaseModel):
     model: str
     inputTokens: int
     outputTokens: int
+    # Of inputTokens, read from the model's prompt cache (cheaper).
+    cachedInputTokens: int = 0
 
 
 class GatewayError(RuntimeError):

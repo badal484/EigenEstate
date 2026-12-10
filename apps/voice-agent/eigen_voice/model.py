@@ -39,6 +39,8 @@ class Finished:
     model: str
     input_tokens: int
     output_tokens: int
+    # Of input_tokens, how many Gemini read from its prompt cache (billed at a tenth).
+    cached_tokens: int = 0
 
 
 ModelEvent = TextDelta | ToolCall | Finished
@@ -248,10 +250,13 @@ class LiveKitAnthropicModel:
 #: fastest in the round 3 bench, but Google stopped offering it to new users (404 "no longer
 #: available"): on 10 Dec every turn first lost a round trip to it, and when the one model left
 #: was busy there was no backup, so the caller was handed to a person twice.
-FALLBACK_GEMINI_MODEL = "gemini-3.5-flash-lite"
+#: gemini-3.1-flash-lite costs less than 3.5 (input $0.25 against $0.30 per million tokens,
+#: output $1.50 against $2.50; aistudio.google.com/docs/pricing, checked 10 Dec), so it is the
+#: default (ADR 0079, docs/voice/experiments.md #23) and 3.5 is the backup.
+FALLBACK_GEMINI_MODEL = "gemini-3.1-flash-lite"
 #: Tried in order when the voice model fails before saying anything (busy, quota, refused).
 #: Each Gemini model has its own quota, so a different model is a real backup.
-BACKUP_GEMINI_MODELS = (FALLBACK_GEMINI_MODEL, "gemini-3.1-flash-lite")
+BACKUP_GEMINI_MODELS = (FALLBACK_GEMINI_MODEL, "gemini-3.5-flash-lite")
 
 
 def thinking_config(model: str) -> dict[str, Any]:
@@ -381,7 +386,7 @@ class GeminiModel:
             if speak_only:
                 body["toolConfig"] = {"functionCallingConfig": {"mode": "NONE"}}
 
-        input_tokens = output_tokens = 0
+        input_tokens = output_tokens = cached_tokens = 0
         call_seq = 0
         if self._client is None:
             self._client = httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=3.0))
@@ -442,6 +447,9 @@ class GeminiModel:
                     meta = chunk.get("usageMetadata") or {}
                     if meta:
                         input_tokens = max(input_tokens, int(meta.get("promptTokenCount") or 0))
+                        cached_tokens = max(
+                            cached_tokens, int(meta.get("cachedContentTokenCount") or 0)
+                        )
                         output_tokens = max(
                             output_tokens,
                             int(meta.get("candidatesTokenCount") or 0)
@@ -465,7 +473,12 @@ class GeminiModel:
                 break
             finally:
                 await opened.__aexit__(None, None, None)
-        yield Finished(model=used_model, input_tokens=input_tokens, output_tokens=output_tokens)
+        yield Finished(
+            model=used_model,
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+            cached_tokens=cached_tokens,
+        )
 
 
 def gateway_only_llm() -> Any:

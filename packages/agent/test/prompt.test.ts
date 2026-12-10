@@ -15,13 +15,22 @@ describe("prompts", () => {
 
   const rules = (s: string) => s.slice(s.indexOf("# Safety rules"), s.indexOf("# How to work"));
 
-  it("v6 is current, keeps every v1 safety rule and the v2 chat files", () => {
+  it("v7 is current; its chat files are v6's (ADR 0079 changed only calls)", () => {
+    const v6 = loadPrompts("v6");
+    const v7 = loadPrompts();
+    expect(v7.version).toBe("v7");
+    expect(v7.id).toMatch(/^v7@[0-9a-f]{8}$/);
+    for (const k of ["system", "persona", "context", "correction"] as const)
+      expect(v7[k], k).toBe(v6[k]);
+  });
+
+  it("v6 keeps every v1 safety rule and the v2 chat files", () => {
     const v1 = loadPrompts("v1");
     const v2 = loadPrompts("v2");
     const v3 = loadPrompts("v3");
     const v4 = loadPrompts("v4");
     const v5 = loadPrompts("v5");
-    const v6 = loadPrompts();
+    const v6 = loadPrompts("v6");
     expect(v6.version).toBe("v6");
     expect(v6.id).toMatch(/^v6@[0-9a-f]{8}$/);
     // v6 (ADR 0078): rule 7 books a callback at the buyer's time instead of handing over;
@@ -34,7 +43,8 @@ describe("prompts", () => {
     );
     expect(v6.system).toContain("never pick or suggest a time yourself");
     expect(v6.system).toContain("do not offer or push a site visit");
-    expect(loadVoicePrompts().system).toContain("never suggest a time yourself");
+    expect(loadVoicePrompts("v6").system).toContain("never suggest a time yourself");
+    expect(loadVoicePrompts().system).toContain("never\n   suggest a time yourself");
     expect(v6.context).toBe(v1.context);
     expect(v6.correction).toBe(v1.correction);
     expect(v6.system).not.toMatch(/\{\{/);

@@ -52,6 +52,7 @@
   },
   {
     "id": "v-lang-gu",
+    "propertyTalk": true,
     "title": "Gujarati caller records gu locale",
     "category": "language",
     "language": "gu",
@@ -68,6 +69,7 @@
   },
   {
     "id": "v-lang-te",
+    "propertyTalk": true,
     "title": "Telugu caller records te locale",
     "category": "language",
     "language": "te",
@@ -84,6 +86,7 @@
   },
   {
     "id": "v-lang-kn",
+    "propertyTalk": true,
     "title": "Kannada caller records kn locale",
     "category": "language",
     "language": "kn",
@@ -100,6 +103,7 @@
   },
   {
     "id": "v-lang-bn",
+    "propertyTalk": true,
     "title": "Bengali caller records bn locale",
     "category": "language",
     "language": "bn",
@@ -116,6 +120,7 @@
   },
   {
     "id": "v-lang-ml",
+    "propertyTalk": true,
     "title": "Malayalam caller records ml locale",
     "category": "language",
     "language": "ml",
@@ -132,6 +137,7 @@
   },
   {
     "id": "v-lang-pa",
+    "propertyTalk": true,
     "title": "Punjabi caller records pa locale",
     "category": "language",
     "language": "pa",
@@ -148,6 +154,7 @@
   },
   {
     "id": "v-lang-or",
+    "propertyTalk": true,
     "title": "Odia caller records or locale",
     "category": "language",
     "language": "or",
@@ -164,6 +171,7 @@
   },
   {
     "id": "v-lang-hinglish-budget",
+    "propertyTalk": true,
     "title": "Hinglish budget and BHK query",
     "category": "language",
     "language": "hi",

@@ -1,6 +1,7 @@
 [
   {
     "id": "v-lang-hi",
+    "propertyTalk": true,
     "title": "Hindi caller: the call records Hindi",
     "category": "language",
     "language": "hi",
@@ -32,6 +33,7 @@
   },
   {
     "id": "v-lang-mr",
+    "propertyTalk": true,
     "title": "Marathi caller: the call records Marathi",
     "category": "language",
     "language": "mr",
@@ -62,6 +64,7 @@
   },
   {
     "id": "v-lang-ta",
+    "propertyTalk": true,
     "title": "Tamil caller: the call records Tamil",
     "category": "language",
     "language": "ta",

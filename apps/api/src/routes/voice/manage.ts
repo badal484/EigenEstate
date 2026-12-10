@@ -113,6 +113,7 @@ export const voiceManageRoutes =
         speechWarmth: (v.speechWarmth as "calm" | "warm" | "energetic") ?? "warm",
         vadSensitivity: (v.vadSensitivity as "low" | "normal" | "high") ?? "normal",
         noiseProfile: (v.noiseProfile as "quiet" | "phone" | "noisy") ?? "phone",
+        propertyTalk: v.propertyTalk,
         fillers: loadVoicePrompts(ctx.advisor.promptVersion).fillers,
         usingFakeSpeech: usingFakeSpeech(),
         liveKitConfigured: ctx.voiceRooms.configured,
@@ -213,6 +214,7 @@ export const voiceManageRoutes =
               speechWarmth: b.speechWarmth,
               vadSensitivity: b.vadSensitivity,
               noiseProfile: b.noiseProfile,
+              propertyTalk: b.propertyTalk,
             },
           });
           await emitEvent(tx, {

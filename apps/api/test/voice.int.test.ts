@@ -321,6 +321,22 @@ describe("voice gateway", () => {
       await addNumber(a, { e164: fakePhone(), purpose: "INBOUND_ADVISOR", series: "MOBILE" }),
       200,
     );
+    // Off (the default, ADR 0079): a call takes the requirement and never searches homes.
+    const quiet = expectStatus(await inbound(number.e164), 200);
+    expect(quiet.tools.map((x: { name: string }) => x.name)).not.toContain("search_properties");
+    const refused = expectStatus(
+      await internal(
+        `/calls/${quiet.callId}/tools/search_properties`,
+        { input: {}, locale: "en" },
+        { "x-call-token": quiet.callToken },
+      ),
+      200,
+    );
+    expect(refused.ok).toBe(false);
+    expect(refused.errorCode).toBe("NOT_ALLOWED");
+    await t.db.withOrg(a.orgId, (tx) =>
+      tx.voiceSettings.update({ where: { organizationId: a.orgId }, data: { propertyTalk: true } }),
+    );
     const start = expectStatus(await inbound(number.e164), 200);
     const token = { "x-call-token": start.callToken };
     const said = expectStatus(

@@ -2601,7 +2601,10 @@
       "addTarget": "व्यक्ति जोड़ें",
       "outsideHoursNote": "काम के घंटों के बाहर किसी को कॉल नहीं किया जाता: सलाहकार कॉल बैक का अनुरोध लेता है।",
       "saved": "वॉइस सेटिंग्स सेव हो गईं।",
-      "save": "सेव करें"
+      "save": "सेव करें",
+      "callScope": "AI calls क्या करें",
+      "propertyTalk": "Calls पर AI projects, prices और homes के बारे में बात कर सकता है",
+      "propertyTalkHint": "बंद होने पर (default) AI सिर्फ buyer की requirement लेता है और team का call buyer के चुने समय पर book करता है; options आपकी team call पर बताती है।"
     },
     "numbers": {
       "title": "फ़ोन नंबर",

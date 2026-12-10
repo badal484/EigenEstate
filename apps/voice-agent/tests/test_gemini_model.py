@@ -165,7 +165,7 @@ async def test_an_exhausted_model_falls_back_to_a_different_one(
     model = GeminiModel("gemini-2.5-flash-lite", "test-key", 200)
     messages: list[Any] = [{"role": "user", "content": [{"type": "text", "text": "hello"}]}]
     events = [e async for e in model.stream("sys", messages, [], 200)]
-    assert isinstance(events[-1], Finished) and events[-1].model == "gemini-3.5-flash-lite"
+    assert isinstance(events[-1], Finished) and events[-1].model == "gemini-3.1-flash-lite"
     assert len(urls) == 2
 
 
@@ -205,7 +205,7 @@ async def test_a_model_out_of_quota_is_skipped_on_the_next_turns(
     assert len(urls) == 2
     events = [e async for e in model.stream("sys", messages, [], 200)]
     assert len(urls) == 3 and "gemini-2.5-flash-lite" not in urls[-1]
-    assert isinstance(events[-1], Finished) and events[-1].model == "gemini-3.5-flash-lite"
+    assert isinstance(events[-1], Finished) and events[-1].model == "gemini-3.1-flash-lite"
 
 
 async def test_speak_only_forbids_tool_calls_but_keeps_them_declared(
@@ -300,4 +300,37 @@ async def test_when_every_model_rests_the_busy_one_goes_before_the_retired_one(
 def test_the_default_voice_model_is_one_google_still_serves() -> None:
     from eigen_voice.config import load_settings
 
-    assert load_settings({}).voice_gemini_model == "gemini-3.5-flash-lite"
+    assert load_settings({}).voice_gemini_model == "gemini-3.1-flash-lite"
+
+
+async def test_cached_prompt_tokens_are_reported(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Gemini bills the cached part of the prompt at a tenth: the count reaches the cost."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            content=_sse(
+                {
+                    "candidates": [{"content": {"parts": [{"text": "Achha."}]}}],
+                    "usageMetadata": {
+                        "promptTokenCount": 5000,
+                        "cachedContentTokenCount": 4096,
+                        "candidatesTokenCount": 4,
+                    },
+                }
+            ),
+        )
+
+    real = httpx.AsyncClient
+
+    def client(*args: Any, **kwargs: Any) -> httpx.AsyncClient:
+        kwargs["transport"] = httpx.MockTransport(handler)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(httpx, "AsyncClient", client)
+    model = GeminiModel("gemini-3.1-flash-lite", "test-key", 200)
+    messages: list[Any] = [{"role": "user", "content": [{"type": "text", "text": "hello"}]}]
+    events = [e async for e in model.stream("sys", messages, [], 200)]
+    done = events[-1]
+    assert isinstance(done, Finished)
+    assert (done.input_tokens, done.cached_tokens, done.output_tokens) == (5000, 4096, 4)

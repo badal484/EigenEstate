@@ -176,6 +176,15 @@ export function VoiceSettingsPage() {
         </div>
       </Card>
 
+      <Card title={t("voice.settings.callScope")}>
+        <Checkbox
+          label={t("voice.settings.propertyTalk")}
+          checked={form.propertyTalk ?? false}
+          onChange={(e) => set("propertyTalk", e.target.checked)}
+        />
+        <p className="mt-2 text-xs text-ink-muted">{t("voice.settings.propertyTalkHint")}</p>
+      </Card>
+
       <Card title={t("voice.settings.recordingAndLimits")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Checkbox

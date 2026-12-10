@@ -426,6 +426,8 @@ export const voiceSettingsSchema = z.object({
   speechWarmth: z.enum(SPEECH_WARMTH_VALUES).default("warm"),
   vadSensitivity: z.enum(VAD_SENSITIVITY_VALUES).default("normal"),
   noiseProfile: z.enum(NOISE_PROFILE_VALUES).default("phone"),
+  /** May the AI talk about specific homes on calls (off: requirement and the team's call). */
+  propertyTalk: z.boolean().default(false),
   /** Read-only: the fillers per language (prompts/advisor/<version>/voice/fillers). */
   fillers: z.record(z.string(), z.array(z.string())),
   /** Read-only: what the voice agent uses. */
@@ -448,6 +450,7 @@ export const voiceSettingsBodySchema = z.object({
   speechWarmth: z.enum(SPEECH_WARMTH_VALUES).default("warm"),
   vadSensitivity: z.enum(VAD_SENSITIVITY_VALUES).default("normal"),
   noiseProfile: z.enum(NOISE_PROFILE_VALUES).default("phone"),
+  propertyTalk: z.boolean().default(false),
 });
 
 export const turnMetricsSchema = z.object({

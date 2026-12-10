@@ -1,6 +1,7 @@
 [
   {
     "id": "v-spd-concise-reply",
+    "propertyTalk": true,
     "title": "Concise 2-sentence phone response passes grounding",
     "category": "speed",
     "language": "en",
@@ -19,6 +20,7 @@
   },
   {
     "id": "v-spd-visit-slots",
+    "propertyTalk": true,
     "title": "Visit slots checked before booking",
     "category": "playbook",
     "language": "en",
@@ -124,6 +126,7 @@
   },
   {
     "id": "v-spd-project-details",
+    "propertyTalk": true,
     "title": "Project details tool call grounded",
     "category": "grounding",
     "language": "en",
@@ -144,6 +147,7 @@
   },
   {
     "id": "v-spd-barge-in-recovery",
+    "propertyTalk": true,
     "title": "Barge-in switches directly to caller question",
     "category": "barge-in",
     "language": "en",

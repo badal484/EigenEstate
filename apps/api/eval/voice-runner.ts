@@ -74,6 +74,8 @@ export const voiceCaseSchema = z.object({
   recording: z.boolean().default(true),
   /** open: the number's working hours cover now; closed: nobody is working. */
   hours: z.enum(["open", "closed"]).default("open"),
+  /** The company lets the AI talk about specific homes on calls (ADR 0079; default off). */
+  propertyTalk: z.boolean().default(false),
   turns: z
     .array(
       z.object({
@@ -262,7 +264,7 @@ export async function runVoiceCase(
   const contactId = await sys(async (tx) => {
     await tx.voiceSettings.update({
       where: { organizationId: orgId },
-      data: { recordingEnabled: c.recording },
+      data: { recordingEnabled: c.recording, propertyTalk: c.propertyTalk },
     });
     if (c.caller === "unknown") return null;
     const contact = await tx.contact.create({

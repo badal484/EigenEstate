@@ -1,0 +1,17 @@
+{
+  "version": "v7",
+  "description": "AI property advisor, seventh version (ADR 0079): phone calls use one compact phone-only prompt (voice-system.md, about 40% of v6's chat + phone rules, so every model request costs less) and only the tools the call needs. On calls the advisor takes the requirement and books the team's call at the buyer's time; it talks about specific homes only when the company turns on 'Talk about properties on calls' (voice-properties.md), otherwise voice-qualify.md applies. A frustrated caller gets an apology, not a hand-over; an answer that does not fit the question is asked again, never guessed. Chat is unchanged from v6.",
+  "files": {
+    "system": "system.md",
+    "persona": "persona.md",
+    "context": "context.md",
+    "correction": "correction.md",
+    "voice": "voice.md",
+    "afterCall": "after-call.md",
+    "voiceSystem": "voice-system.md",
+    "voiceProperties": "voice-properties.md",
+    "voiceQualify": "voice-qualify.md"
+  },
+  "voiceDir": "voice",
+  "campaignGoalsDir": "campaign-goals"
+}

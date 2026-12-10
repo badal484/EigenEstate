@@ -1,6 +1,7 @@
 [
   {
     "id": "v-out-returning-greeting",
+    "propertyTalk": true,
     "title": "Returning caller picks up from known requirements",
     "category": "outbound",
     "language": "en",
@@ -38,6 +39,7 @@
   },
   {
     "id": "v-out-reengage",
+    "propertyTalk": true,
     "title": "Re-engage old enquiry politely",
     "category": "outbound",
     "language": "en",
@@ -56,6 +58,7 @@
   },
   {
     "id": "v-out-new-launch",
+    "propertyTalk": true,
     "title": "New launch call shares concise highlights",
     "category": "outbound",
     "language": "en",
@@ -91,6 +94,7 @@
   },
   {
     "id": "v-out-visit-feedback",
+    "propertyTalk": true,
     "title": "Post-visit feedback records caller impression",
     "category": "outbound",
     "language": "en",
@@ -150,6 +154,7 @@
   },
   {
     "id": "v-out-no-repeat-budget",
+    "propertyTalk": true,
     "title": "Agent continues from known Pune requirement without re-asking",
     "category": "memory",
     "language": "en",
@@ -181,6 +186,7 @@
   },
   {
     "id": "v-out-two-options-max",
+    "propertyTalk": true,
     "title": "Agent suggests at most 2 options and asks preference",
     "category": "playbook",
     "language": "en",

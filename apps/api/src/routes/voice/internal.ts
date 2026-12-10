@@ -35,6 +35,7 @@ import {
   forSpeaker,
   classifyWhoReply,
   realFirstName,
+  voiceSystemFor,
   voiceToolSpecs,
   pickTransferTarget,
   whisperSummary,
@@ -212,6 +213,14 @@ export const voiceInternalRoutes =
         c.sealedVault ? await ctx.encryption.decrypt(tx, c.organizationId, c.sealedVault) : null,
       );
 
+    /** Calls about an existing booking: these get the buyer-service tools. */
+    const SERVICE_PLAYBOOKS = new Set<string>([
+      "buyer_service",
+      "payment_reminder",
+      "confirm_site_visit",
+      "visit_feedback",
+    ]);
+
     const speechProvider = (): "sarvam" | "fake" =>
       env.VOICE_SPEECH_PROVIDER === "sarvam" ||
       (env.VOICE_SPEECH_PROVIDER === "auto" && Boolean(env.SARVAM_API_KEY))
@@ -325,7 +334,17 @@ export const voiceInternalRoutes =
         : chosenVoices.some((v) => v.includes("_"))
           ? "sarvam-v4"
           : "sarvam-v3";
-      const providerConfig = `${speechProvider}/${ttsLabel}/${ctx.advisor.model.name}`;
+      const providerConfig = `${speechProvider()}/${ttsLabel}/${ctx.advisor.model.name}`;
+      // Only the tools this call can use: each description is sent with every model request.
+      const propertyTalk = Boolean(voice.propertyTalk);
+      const tools = voiceToolSpecs({
+        propertyTalk,
+        service:
+          SERVICE_PLAYBOOKS.has(briefing.playbookGoal) ||
+          briefing.bookings.length > 0 ||
+          briefing.upcomingVisits.length > 0 ||
+          briefing.openServiceRequests.length > 0,
+      });
       await tx.call.update({
         where: { id: call.id },
         data: {
@@ -334,13 +353,14 @@ export const voiceInternalRoutes =
           providerConfig,
           briefing: {
             ...briefing,
+            toolNames: tools.map((t) => t.name),
             ...(leadFollowUp ? { leadFollowUp } : {}),
             speaker: { name: names.name, gender },
           } as unknown as Prisma.InputJsonValue,
         },
       });
       const system = [
-        prompts.system.replaceAll(
+        voiceSystemFor(prompts, propertyTalk).replaceAll(
           "{{speakerGender}}",
           gender === "MALE"
             ? "a man: in Hindi always the male forms (रहा हूँ, करता हूँ, समझ गया, सकता हूँ)"
@@ -381,7 +401,7 @@ export const voiceInternalRoutes =
         system,
         correction: prompts.correction,
         opening,
-        tools: voiceToolSpecs(),
+        tools,
         model: {
           provider: usingFake
             ? "fake"
@@ -906,24 +926,50 @@ export const voiceInternalRoutes =
       },
       async (req) => {
         const c = callAuth(req, req.params.callId);
-        if (!voiceToolSpecs().some((t) => t.name === req.params.name)) {
-          return {
-            ok: false,
-            result: { error: "NOT_ALLOWED" },
-            errorCode: "NOT_ALLOWED",
-            handover: null,
-            ms: 0,
-          };
-        }
-        const { call, session, vault } = await db.withContext(sys(c.orgId), async (tx) => {
-          const call = await liveCall(tx, c.callId);
-          if (call.endedAt || !call.advisorSessionId)
-            throw new AppError(ErrorCode.ADVISOR_TOKEN_INVALID);
-          const session = await tx.advisorSession.findUniqueOrThrow({
-            where: { id: call.advisorSessionId },
-          });
-          return { call, session, vault: await vaultOf(tx, call) };
+        const refused = (error: string, note?: string) => ({
+          ok: false,
+          result: note ? { error, note } : { error },
+          errorCode: error,
+          handover: null,
+          ms: 0,
         });
+        if (!voiceToolSpecs().some((t) => t.name === req.params.name)) {
+          return refused("NOT_ALLOWED");
+        }
+        const { call, session, vault, lastCaller } = await db.withContext(
+          sys(c.orgId),
+          async (tx) => {
+            const call = await liveCall(tx, c.callId);
+            if (call.endedAt || !call.advisorSessionId)
+              throw new AppError(ErrorCode.ADVISOR_TOKEN_INVALID);
+            const session = await tx.advisorSession.findUniqueOrThrow({
+              where: { id: call.advisorSessionId },
+            });
+            const lastCaller = await tx.callTurn.findFirst({
+              where: { callId: call.id, speaker: "CALLER" },
+              orderBy: { seq: "desc" },
+              select: { text: true },
+            });
+            return { call, session, vault: await vaultOf(tx, call), lastCaller };
+          },
+        );
+        // The call offers only its own tools (ADR 0079): a lead call has no property tools.
+        const offered = (call.briefing as { toolNames?: unknown } | null)?.toolNames;
+        if (Array.isArray(offered) && !offered.includes(req.params.name)) {
+          return refused("NOT_ALLOWED");
+        }
+        // "Angry" is the caller's state, not the model's guess: a caller who only corrected a
+        // mistake ("Baner is not in Bangalore") was handed to a closed office on 10 Dec.
+        const input = req.body.input as { reason?: unknown } | null;
+        if (req.params.name === "handoff_to_human" && input?.reason === "ANGRY") {
+          const sig = inspectMessage(lastCaller?.text ?? "");
+          if (!sig.angry && !sig.abusive && !sig.humanRequested && !sig.complaint) {
+            return refused(
+              "NOT_NEEDED",
+              "The caller did not ask for a person. Apologise in a few words if something went wrong, put it right, and continue the call; or offer a call from the team at a time they choose.",
+            );
+          }
+        }
         const locale = isSupportedLocale(req.body.locale)
           ? req.body.locale
           : (session.locale ?? "en");
@@ -1087,6 +1133,8 @@ export const voiceInternalRoutes =
                 model: z.string().max(100),
                 inputTokens: z.number().int().min(0),
                 outputTokens: z.number().int().min(0),
+                /** Of inputTokens, read from the model's prompt cache (billed at a tenth). */
+                cachedInputTokens: z.number().int().min(0).default(0),
               })
               .nullable()
               .default(null),
@@ -1104,9 +1152,10 @@ export const voiceInternalRoutes =
             ? estimateCostPaise(
                 b.usage.model,
                 {
-                  inputTokens: b.usage.inputTokens,
+                  // Cached tokens are part of the prompt count but billed at the cache price.
+                  inputTokens: Math.max(0, b.usage.inputTokens - b.usage.cachedInputTokens),
                   outputTokens: b.usage.outputTokens,
-                  cacheReadTokens: 0,
+                  cacheReadTokens: Math.min(b.usage.cachedInputTokens, b.usage.inputTokens),
                   cacheWriteTokens: 0,
                 },
                 ctx.advisor.usdToInr,

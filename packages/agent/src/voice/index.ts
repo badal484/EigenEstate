@@ -61,8 +61,10 @@ export type VoicePhrases = Record<VoicePhraseKey, string>;
 export interface VoicePromptSet {
   /** e.g. "v1@3fa2c1d0" (chat files plus the voice files). */
   id: string;
-  /** Safety rules (system.md) followed by the speech rules (voice.md). */
+  /** v7+: voice-system.md; earlier: safety rules (system.md) then speech rules (voice.md). */
   system: string;
+  /** What fills {{propertyRule}}: talking about homes allowed (on) or not (off). */
+  propertyRule: { on: string; off: string };
   persona: string;
   context: string;
   correction: string;
@@ -86,7 +88,13 @@ export function loadVoicePrompts(version = CURRENT_PROMPT_VERSION): VoicePromptS
   const chat = loadPrompts(version);
   const dir = path.join(promptsRoot(), version);
   const manifest = JSON.parse(readFileSync(path.join(dir, "manifest.json"), "utf8")) as {
-    files: { voice: string; afterCall: string };
+    files: {
+      voice: string;
+      afterCall: string;
+      voiceSystem?: string;
+      voiceProperties?: string;
+      voiceQualify?: string;
+    };
     voiceDir: string;
     campaignGoalsDir?: string;
   };
@@ -131,10 +139,17 @@ export function loadVoicePrompts(version = CURRENT_PROMPT_VERSION): VoicePromptS
       else campaignGoals[f.slice(0, -3)] = text;
     }
   }
+  const voiceSystem = manifest.files.voiceSystem ? read(manifest.files.voiceSystem) : undefined;
+  const propertyRule = {
+    on: manifest.files.voiceProperties ? read(manifest.files.voiceProperties).trim() : "",
+    off: manifest.files.voiceQualify ? read(manifest.files.voiceQualify).trim() : "",
+  };
   const hash = createHash("sha256")
     .update(
       JSON.stringify([
         chat.id,
+        voiceSystem,
+        propertyRule,
         voice,
         afterCall,
         phrases,
@@ -148,7 +163,9 @@ export function loadVoicePrompts(version = CURRENT_PROMPT_VERSION): VoicePromptS
     .slice(0, 8);
   const set: VoicePromptSet = {
     id: `${chat.version}@${hash}`,
-    system: `${chat.system}\n\n${voice}`,
+    // v7+: one compact phone-only prompt; earlier versions: the chat rules plus the phone rules.
+    system: voiceSystem ?? `${chat.system}\n\n${voice}`,
+    propertyRule,
     persona: chat.persona,
     context: chat.context,
     correction: chat.correction,
@@ -162,6 +179,14 @@ export function loadVoicePrompts(version = CURRENT_PROMPT_VERSION): VoicePromptS
   };
   cache.set(version, set);
   return set;
+}
+
+/** The call's system prompt with the company's choice about talking of homes filled in. */
+export function voiceSystemFor(set: VoicePromptSet, propertyTalk: boolean): string {
+  return set.system.replaceAll(
+    "{{propertyRule}}",
+    propertyTalk ? set.propertyRule.on : set.propertyRule.off,
+  );
 }
 
 /** A call phrase in the caller's language (English when the language has none). */
@@ -258,8 +283,42 @@ export function campaignGoalBlock(
 }
 
 /** Tools offered on calls: everything except sending files into the chat. */
-export function voiceToolSpecs(): ToolSpec[] {
-  return toolSpecs("VOICE").filter((t) => t.name !== "send_media");
+/** Tools that talk about specific homes: on a call only when the company allows it. */
+export const PROPERTY_TOOLS = new Set([
+  "search_properties",
+  "get_project_details",
+  "get_price_quote",
+  "search_knowledge",
+  "get_visit_slots",
+  "schedule_site_visit",
+]);
+/** Tools for people who already bought (or have a visit booked). */
+export const SERVICE_TOOLS = new Set([
+  "verify_customer",
+  "get_my_booking_summary",
+  "get_my_document_answer",
+  "get_next_payment",
+  "create_service_request",
+  "get_service_request_status",
+  "reschedule_site_visit",
+  "cancel_site_visit",
+]);
+
+/**
+ * The tools a call offers the model. Every tool description is sent with every model request,
+ * so a lead call carries only what it can use (cost, ADR 0079): taking the requirement,
+ * booking the team's call, consent and a hand-over. Homes only when the company allows it;
+ * service tools only for an existing buyer or a service call. No options: every voice tool.
+ */
+export function voiceToolSpecs(opts?: { propertyTalk: boolean; service: boolean }): ToolSpec[] {
+  return toolSpecs("VOICE").filter(
+    (t) =>
+      t.name !== "send_media" &&
+      t.name !== "create_enquiry" &&
+      (!opts ||
+        ((opts.propertyTalk || !PROPERTY_TOOLS.has(t.name)) &&
+          (opts.service || !SERVICE_TOOLS.has(t.name)))),
+  );
 }
 
 // ---------------------------------------------------------------------------------------

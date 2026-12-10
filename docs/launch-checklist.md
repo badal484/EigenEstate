@@ -353,7 +353,7 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       caller was handed to a person twice). → [Gemini billing](https://ai.google.dev/gemini-api/docs/billing)
 - [ ] **Check the voice model setting on the server**: in `/opt/eigen/.env.prod`, remove
       `VOICE_GEMINI_MODEL=gemini-2.5-flash-lite` if it is there (Google no longer offers that model
-      to new keys); the default is now `gemini-3.5-flash-lite`. → [Gemini models](https://ai.google.dev/gemini-api/docs/models)
+      to new keys); the default is now `gemini-3.1-flash-lite` (cheaper, ADR 0079). → [Gemini models](https://ai.google.dev/gemini-api/docs/models)
 
 ## 11B. Public marketing website (`apps/site`)
 
@@ -465,6 +465,13 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       trial; listed at ₹0.65 per minute). → [ADR 0069](adr/0069-plivo-koyal-voices.md)
 - [ ] ⚖️ **Add Plivo text-to-speech to your list of data processors** (what the advisor says on
       calls is sent to Plivo to be spoken, as it is to Sarvam). → [ADR 0069](adr/0069-plivo-koyal-voices.md)
+- [ ] **Decide whether your AI calls may talk about projects and prices**: by default (ADR 0079)
+      the AI only takes the buyer's requirement and books your team's call; turn on "The AI may
+      talk about projects, prices and homes on calls" in Voice settings when you want it to
+      suggest homes (needs projects with correct cities and prices). → [Voice settings](../apps/web/src/pages/voice/VoiceSettingsPage.tsx)
+- [ ] **Check the real cost of a call once a week**: compare the Calls page cost with the Google
+      AI Studio and Sarvam bills; cut costs further by self-hosting LiveKit (Cloud adds about
+      ₹2.5 a call past the free minutes) and choosing Sarvam's Bulbul V4 Flash voice. → [Gemini pricing](https://aistudio.google.com/docs/pricing)
 - [ ] **Decide whether to pay for a larger AI model**: with only a Gemini key the advisor uses
       `gemini-3.5-flash-lite`, which is cheap but writes flatter replies. A larger model sounds
       more human and costs more per conversation (`ADVISOR_MODEL` and `ADVISOR_EFFORT` in `.env`). → [ADR 0065](adr/0065-advisor-prompt-v2-natural-style.md)

@@ -21,6 +21,7 @@ import {
   pickTransferTarget,
   redactForTranscript,
   voicePhrase,
+  voiceSystemFor,
   voiceToolSpecs,
   VOICE_PHRASE_KEYS,
 } from "../src/index.ts";
@@ -28,14 +29,14 @@ import {
 const now = new Date("2026-12-05T10:00:00Z");
 
 describe("voice prompts", () => {
-  it("adds the speech rules to the same safety rules as chat", () => {
-    const p = loadVoicePrompts();
+  it("v6 adds the speech rules to the same safety rules as chat", () => {
+    const p = loadVoicePrompts("v6");
     expect(p.system).toContain("Facts only from tools");
     expect(p.system).toContain("This is a phone call");
     expect(p.id).toMatch(/^v6@[0-9a-f]{8}$/);
   });
   it("v3 calls: Hindi in Devanagari, rounded prices, the price note once, help to decide", () => {
-    const p = loadVoicePrompts();
+    const p = loadVoicePrompts("v6");
     expect(p.system).toContain("write Hindi words in Devanagari");
     expect(p.system).toContain("nearest lakh");
     expect(p.system).toContain("The price note once per call");
@@ -215,8 +216,8 @@ describe("lead-call opening (v5)", () => {
       expect(voicePhrase(p, "opening", l, names), l).not.toMatch(/\bAI\b/);
       expect(voicePhrase(p, "openingNoRecording", l, names), l).not.toMatch(/\bAI\b/);
     }
-    expect(p.system).toContain("If they ask whether you're a person");
-    expect(p.system).toContain("Never say or hint");
+    expect(p.system).toContain("answer truthfully and kindly that you are the company's AI");
+    expect(p.system).toContain("Never claim or hint that you are human");
   });
 
   it("opens like the team would when the CRM knows the project and the portal", () => {
@@ -468,5 +469,38 @@ describe("a callback time is only words that name a time (10 Dec: 'Investment.' 
       expect(mentionsCallTime(t)).toBe(true);
     for (const t of ["Investment.", "ok", "self use", null])
       expect(mentionsCallTime(t)).toBe(false);
+  });
+});
+
+describe("v7 calls: requirement first, short prompt, only the tools the call needs (ADR 0079)", () => {
+  const p = loadVoicePrompts();
+  it("is one compact phone prompt with the safety rules, far smaller than v6", () => {
+    const v6 = loadVoicePrompts("v6");
+    expect(p.id).toMatch(/^v7@[0-9a-f]{8}$/);
+    expect(p.system).toContain("Facts only from tools");
+    expect(p.system).toContain("Frustrated or annoyed is not a hand-over");
+    expect(p.system.length).toBeLessThan(v6.system.length * 0.4);
+  });
+  it("talks about homes only when the company allows it", () => {
+    const off = voiceSystemFor(p, false);
+    const on = voiceSystemFor(p, true);
+    expect(off).toContain("Never talk about specific homes on this call");
+    expect(off).not.toContain("search_properties");
+    expect(on).toContain("search_properties");
+    expect(on).toContain("A project in another city is never an option");
+    expect(off).not.toMatch(/\{\{propertyRule\}\}/);
+  });
+  it("gives a lead call no property or service tools", () => {
+    const names = (o?: { propertyTalk: boolean; service: boolean }) =>
+      voiceToolSpecs(o).map((t) => t.name);
+    const lead = names({ propertyTalk: false, service: false });
+    expect(lead).toEqual(
+      expect.arrayContaining(["update_requirements", "schedule_callback", "handoff_to_human"]),
+    );
+    expect(lead).not.toContain("search_properties");
+    expect(lead).not.toContain("get_next_payment");
+    expect(lead.length).toBeLessThanOrEqual(5);
+    expect(names({ propertyTalk: true, service: false })).toContain("search_properties");
+    expect(names({ propertyTalk: false, service: true })).toContain("get_next_payment");
   });
 });

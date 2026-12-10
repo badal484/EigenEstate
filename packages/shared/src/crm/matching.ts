@@ -21,6 +21,29 @@ export interface MatchResult {
 
 const norm = (s: string | null | undefined) => (s ?? "").trim().toLowerCase();
 
+/** Old and new names of the same city ("Bangalore" asked, "Bengaluru" stored: 10 Dec call). */
+const CITY_ALIASES: Record<string, string> = {
+  bangalore: "bengaluru",
+  bombay: "mumbai",
+  poona: "pune",
+  gurgaon: "gurugram",
+  calcutta: "kolkata",
+  madras: "chennai",
+  baroda: "vadodara",
+  mysore: "mysuru",
+  mangalore: "mangaluru",
+  trivandrum: "thiruvananthapuram",
+  cochin: "kochi",
+  "new delhi": "delhi",
+  "navi mumbai": "navi mumbai",
+};
+
+/** One name per city, so either spelling matches. */
+export const cityKey = (s: string | null | undefined): string => {
+  const n = norm(s).replace(/\s+/g, " ");
+  return CITY_ALIASES[n] ?? n;
+};
+
 /**
  * Simple rules: a candidate is excluded if it is clearly outside the requirement
  * (over budget by more than 10%, wrong type, wrong city, area outside range by more than
@@ -61,7 +84,7 @@ export function scoreMatch(req: Requirement, c: MatchCandidate): MatchResult | n
 
   if (req.cities?.length) {
     weight += 10;
-    if (!req.cities.map(norm).includes(norm(c.city))) return null;
+    if (!req.cities.map(cityKey).includes(cityKey(c.city))) return null;
     score += 10;
     reasons.push("CITY");
   }

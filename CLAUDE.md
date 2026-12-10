@@ -219,6 +219,11 @@ docs/            architecture.md, permissions.md, events.md (every outbox event)
   never suggest a time, book it with `schedule_callback` (09:00 to 21:00, checked in code). Do
   not push site visits; book one only when the buyer asks. "Call me back" books a callback; only
   asking for a person hands over at once.
+- **Calls take the requirement only, unless the company allows more** (ADR 0079): a call offers
+  only the tools it needs (`voiceToolSpecs({ propertyTalk, service })`, stored on the call and
+  enforced by the gateway); property tools only with `voice_settings.property_talk`. Every tool
+  description and prompt line is sent with every model request: keep the phone prompt
+  (`voice-system.md`) short and never add a tool to every call.
 - New voice behaviour gets cases in `evals/voice/` (fake model in CI) and, for speech timing,
   Python tests in `apps/voice-agent/tests`.
 - **Voice tuning rules**: measure caller-side latency (end of caller's last audible word to start of

@@ -214,6 +214,7 @@ class CallBrain:
             self._usage = Usage(model=f.model, inputTokens=0, outputTokens=0)
         self._usage.inputTokens += f.input_tokens
         self._usage.outputTokens += f.output_tokens
+        self._usage.cachedInputTokens += f.cached_tokens
 
     async def _spoken_line(self, text: str, **kw: Any) -> None:
         self._closing = None  # only a checked goodbye as the last line ends the call

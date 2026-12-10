@@ -2586,6 +2586,9 @@ model VoiceSettings {
   speechWarmth           String   @default("warm") @map("speech_warmth")
   vadSensitivity         String   @default("normal") @map("vad_sensitivity")
   noiseProfile           String   @default("phone") @map("noise_profile")
+  /// May the AI talk about specific homes on calls? Off: it takes the requirement and books the
+  /// team's call (ADR 0079).
+  propertyTalk           Boolean  @default(false) @map("property_talk")
   createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt              DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 

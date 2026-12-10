@@ -2601,7 +2601,10 @@
       "addTarget": "Add a person",
       "outsideHoursNote": "Outside working hours nobody is called: the advisor takes a callback request instead.",
       "saved": "Voice settings saved.",
-      "save": "Save"
+      "save": "Save",
+      "callScope": "What the AI does on calls",
+      "propertyTalk": "The AI may talk about projects, prices and homes on calls",
+      "propertyTalkHint": "Off (the default): the AI only takes the buyer's requirement and books a call from your team at the time the buyer chooses; your team shares the options on that call."
     },
     "numbers": {
       "title": "Phone numbers",
