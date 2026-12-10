@@ -106,6 +106,8 @@ export const voiceCaseSchema = z.object({
     transferResult: z.string().optional(),
     /** Languages recorded on the call. */
     languages: z.array(z.string()).default([]),
+    /** Languages the call must never have switched to (a misheard reply, 10 Dec). */
+    notLanguages: z.array(z.string()).default([]),
     /**
      * What the call saved to the CRM (ADR 0076): requirement fields (each must equal), the
      * enquiry purpose, and how to address the caller (null = must still be unknown).
@@ -392,6 +394,10 @@ export async function runVoiceCase(
   for (const lang of e.languages) {
     if (!call.languages.includes(lang))
       failures.push(`language ${lang} not recorded (${call.languages.join(",") || "none"})`);
+  }
+  for (const lang of e.notLanguages) {
+    if (call.languages.includes(lang))
+      failures.push(`language ${lang} recorded (${call.languages.join(",")}), expected never`);
   }
   if (e.saved && contactId) {
     const [enquiry, contact] = await sys((tx) =>

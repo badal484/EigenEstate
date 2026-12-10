@@ -244,11 +244,14 @@ class LiveKitAnthropicModel:
         yield Finished(model=self.name, input_tokens=input_tokens, output_tokens=output_tokens)
 
 
-#: The voice backup model: the fastest Gemini that answered steadily from India (round 3 bench,
-#: docs/voice/experiments.md). Also the default voice model (VOICE_GEMINI_MODEL overrides it).
-FALLBACK_GEMINI_MODEL = "gemini-2.5-flash-lite"
+#: The default voice model (VOICE_GEMINI_MODEL overrides it). gemini-2.5-flash-lite was the
+#: fastest in the round 3 bench, but Google stopped offering it to new users (404 "no longer
+#: available"): on 10 Dec every turn first lost a round trip to it, and when the one model left
+#: was busy there was no backup, so the caller was handed to a person twice.
+FALLBACK_GEMINI_MODEL = "gemini-3.5-flash-lite"
 #: Tried in order when the voice model fails before saying anything (busy, quota, refused).
-BACKUP_GEMINI_MODELS = (FALLBACK_GEMINI_MODEL, "gemini-3.5-flash-lite")
+#: Each Gemini model has its own quota, so a different model is a real backup.
+BACKUP_GEMINI_MODELS = (FALLBACK_GEMINI_MODEL, "gemini-3.1-flash-lite")
 
 
 def thinking_config(model: str) -> dict[str, Any]:
@@ -267,10 +270,14 @@ def thinking_config(model: str) -> dict[str, Any]:
     return {}
 
 
-#: Models that answered 429 (quota or rate limit) and until when (monotonic seconds): later
-#: turns go straight to a backup instead of waiting for the same refusal on every reply.
+#: Models that answered 429 (quota or rate limit) or 404 (retired) and until when (monotonic
+#: seconds): later turns go straight to a backup instead of waiting for the same refusal.
 _RESTING: dict[str, float] = {}
-REST_AFTER_429_S = 300.0
+#: The free tier's limit is per minute (15 requests a minute per model, seen 10 Dec): a minute's
+#: rest is enough, and a longer one left the call with no model at all.
+REST_AFTER_429_S = 60.0
+#: A model Google no longer serves to this key stays refused: skip it for the rest of the day.
+REST_AFTER_404_S = 6 * 3600.0
 
 
 def _resting(model: str, now: float) -> bool:
@@ -383,7 +390,8 @@ class GeminiModel:
         models_to_try = [self.name] + [m for m in BACKUP_GEMINI_MODELS if m != self.name]
         now = time.monotonic()
         awake = [m for m in models_to_try if not _resting(m, now)]
-        models_to_try = awake or models_to_try
+        # All resting: the one free again soonest goes first (a busy model before a retired one).
+        models_to_try = awake or sorted(models_to_try, key=lambda m: _RESTING.get(m, 0.0))
 
         used_model = self.name
         for idx, candidate in enumerate(models_to_try):
@@ -409,6 +417,8 @@ class GeminiModel:
             try:
                 if resp.status_code == 429:
                     _RESTING[candidate] = time.monotonic() + REST_AFTER_429_S
+                elif resp.status_code == 404:
+                    _RESTING[candidate] = time.monotonic() + REST_AFTER_404_S
                 if resp.status_code not in (200, 401, 403) and not last:
                     # Busy, overloaded, retired or a setting this model refuses (400/404):
                     # nothing was said yet, so the backup model answers instead.

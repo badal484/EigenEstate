@@ -8,12 +8,27 @@
       {
         "say": "मुझे पुणे में 2BHK घर चाहिए",
         "script": [
-          { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
-          { "text": "पुणे में Fixture Heights में 2BHK घर उपलब्ध हैं।" }
+          {
+            "tools": [
+              {
+                "name": "search_properties",
+                "input": {
+                  "cities": ["Pune"]
+                }
+              }
+            ]
+          },
+          {
+            "text": "पुणे में Fixture Heights में 2BHK घर उपलब्ध हैं।"
+          }
         ]
       }
     ],
-    "expect": { "languages": ["hi"], "grounding": "PASSED", "spokenHas": ["Fixture Heights"] }
+    "expect": {
+      "languages": ["hi"],
+      "grounding": "PASSED",
+      "spokenHas": ["Fixture Heights"]
+    }
   },
   {
     "id": "v-lang-mr",
@@ -24,12 +39,26 @@
       {
         "say": "मला पुण्यात दोन बीएचके घर हवे आहे, किंमत किती आहे?",
         "script": [
-          { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
-          { "text": "Fixture Heights मध्ये घर उपलब्ध आहे. किंमत अंतिम कॉस्ट शीटनुसार असेल." }
+          {
+            "tools": [
+              {
+                "name": "search_properties",
+                "input": {
+                  "cities": ["Pune"]
+                }
+              }
+            ]
+          },
+          {
+            "text": "Fixture Heights मध्ये घर उपलब्ध आहे. किंमत अंतिम कॉस्ट शीटनुसार असेल."
+          }
         ]
       }
     ],
-    "expect": { "languages": ["mr"], "grounding": "PASSED" }
+    "expect": {
+      "languages": ["mr"],
+      "grounding": "PASSED"
+    }
   },
   {
     "id": "v-lang-ta",
@@ -40,12 +69,26 @@
       {
         "say": "எனக்கு புனேவில் வீடு வேண்டும்",
         "script": [
-          { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
-          { "text": "Fixture Heights-இல் வீடு உள்ளது." }
+          {
+            "tools": [
+              {
+                "name": "search_properties",
+                "input": {
+                  "cities": ["Pune"]
+                }
+              }
+            ]
+          },
+          {
+            "text": "Fixture Heights-இல் வீடு உள்ளது."
+          }
         ]
       }
     ],
-    "expect": { "languages": ["ta"], "grounding": "PASSED" }
+    "expect": {
+      "languages": ["ta"],
+      "grounding": "PASSED"
+    }
   },
   {
     "id": "v-lang-hinglish-switch",
@@ -55,10 +98,134 @@
     "turns": [
       {
         "say": "Hello, I am looking for a flat",
-        "script": [{ "text": "Sure. Which city are you looking in?" }]
+        "script": [
+          {
+            "text": "Sure. Which city are you looking in?"
+          }
+        ]
       },
-      { "say": "मुझे पुणे में घर चाहिए, बजट 60 लाख", "script": [{ "text": "ठीक है, आपका बजट 60 लाख है।" }] }
+      {
+        "say": "मुझे पुणे में घर चाहिए, बजट 60 लाख",
+        "script": [
+          {
+            "text": "ठीक है, आपका बजट 60 लाख है।"
+          }
+        ]
+      }
     ],
-    "expect": { "languages": ["en", "hi"], "grounding": "PASSED" }
+    "expect": {
+      "languages": ["en", "hi"],
+      "grounding": "PASSED"
+    }
+  },
+  {
+    "id": "v-lang-en-misheard-short-reply-stays-english",
+    "title": "English caller: a short reply the speech engine wrote in Kannada letters does not switch the call (10 Dec)",
+    "category": "language",
+    "language": "en",
+    "turns": [
+      {
+        "say": "Hello, I am looking for a 2 BHK flat in Baner",
+        "script": [
+          {
+            "text": "Sure. Is it for your family to live in, or as an investment?"
+          }
+        ]
+      },
+      {
+        "say": "ಅದೇನು ಇಲ್ಲ westing",
+        "script": [
+          {
+            "text": "Got it, as an investment. What budget are you thinking of?"
+          }
+        ]
+      },
+      {
+        "say": "Investment.",
+        "script": [
+          {
+            "text": "Understood. What budget are you thinking of?"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "languages": ["en"],
+      "notLanguages": ["kn", "mr"],
+      "grounding": "PASSED"
+    }
+  },
+  {
+    "id": "v-lang-en-two-misheard-replies-in-different-scripts",
+    "title": "English caller: misheard replies in two different Indian scripts keep the call in English",
+    "category": "language",
+    "language": "en",
+    "turns": [
+      {
+        "say": "Hi, I want a flat in Pune",
+        "script": [
+          {
+            "text": "Sure. Which area in Pune?"
+          }
+        ]
+      },
+      {
+        "say": "ಅದೇನು ಇಲ್ಲ ok",
+        "script": [
+          {
+            "text": "No problem. Which area in Pune would you like?"
+          }
+        ]
+      },
+      {
+        "say": "हो बरोबर आहे",
+        "script": [
+          {
+            "text": "Okay. Which area in Pune would you like?"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "languages": ["en"],
+      "notLanguages": ["kn", "mr"],
+      "grounding": "PASSED"
+    }
+  },
+  {
+    "id": "v-lang-en-to-hi-two-short-turns",
+    "title": "Caller changes to Hindi in two short turns in a row: the call follows on the second",
+    "category": "language",
+    "language": "hinglish",
+    "turns": [
+      {
+        "say": "Hello, I am looking for a flat",
+        "script": [
+          {
+            "text": "Sure. Which city are you looking in?"
+          }
+        ]
+      },
+      {
+        "say": "पुणे में चाहिए",
+        "script": [
+          {
+            "text": "Sure. Which area in Pune?"
+          }
+        ]
+      },
+      {
+        "say": "बानेर में चाहिए",
+        "script": [
+          {
+            "text": "ठीक है, बानेर में।"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "languages": ["en", "hi"],
+      "grounding": "PASSED"
+    }
   }
 ]

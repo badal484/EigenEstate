@@ -115,9 +115,9 @@ async def test_a_refused_model_falls_back_before_anything_is_said(
     events = [e async for e in model.stream("sys", messages, [], 200)]
     texts = [e.text for e in events if isinstance(e, TextDelta)]
     assert texts == ["Haan ji."]
-    assert isinstance(events[-1], Finished) and events[-1].model == "gemini-2.5-flash-lite"
+    assert isinstance(events[-1], Finished) and events[-1].model == "gemini-3.1-flash-lite"
     assert len(urls) == 2
-    assert configs[1]["thinkingConfig"] == {"thinkingBudget": 0}
+    assert configs[1]["thinkingConfig"] == {"thinkingLevel": "minimal"}
 
 
 async def test_a_bad_key_is_not_hidden_by_the_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -235,3 +235,69 @@ async def test_speak_only_forbids_tool_calls_but_keeps_them_declared(
     _ = [e async for e in model.stream("sys", messages, tools, 200)]
     assert bodies[0]["toolConfig"] == {"functionCallingConfig": {"mode": "NONE"}}
     assert bodies[0]["tools"] and "toolConfig" not in bodies[1]
+
+
+async def test_a_retired_default_model_is_skipped_and_the_backup_answers(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # 10 Dec: an old setting named gemini-2.5-flash-lite (404 "no longer available to new
+    # users"): every turn lost a round trip to it before the real model answered.
+    urls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        urls.append(str(request.url))
+        if "gemini-2.5-flash-lite" in str(request.url):
+            return httpx.Response(404, content=b'{"error":{"message":"no longer available"}}')
+        return httpx.Response(
+            200, content=_sse({"candidates": [{"content": {"parts": [{"text": "Ji."}]}}]})
+        )
+
+    real = httpx.AsyncClient
+
+    def client(*args: Any, **kwargs: Any) -> httpx.AsyncClient:
+        kwargs["transport"] = httpx.MockTransport(handler)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(httpx, "AsyncClient", client)
+    model = GeminiModel("gemini-2.5-flash-lite", "test-key", 200)
+    messages: list[Any] = [{"role": "user", "content": [{"type": "text", "text": "hello"}]}]
+    _ = [e async for e in model.stream("sys", messages, [], 200)]
+    assert len(urls) == 2
+    _ = [e async for e in model.stream("sys", messages, [], 200)]
+    assert len(urls) == 3 and "gemini-2.5-flash-lite" not in urls[-1]
+
+
+async def test_when_every_model_rests_the_busy_one_goes_before_the_retired_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from eigen_voice import model as m
+
+    urls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        urls.append(str(request.url))
+        return httpx.Response(
+            200, content=_sse({"candidates": [{"content": {"parts": [{"text": "Ji."}]}}]})
+        )
+
+    real = httpx.AsyncClient
+
+    def client(*args: Any, **kwargs: Any) -> httpx.AsyncClient:
+        kwargs["transport"] = httpx.MockTransport(handler)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(httpx, "AsyncClient", client)
+    now = m.time.monotonic()
+    m._RESTING["gemini-2.5-flash-lite"] = now + m.REST_AFTER_404_S
+    m._RESTING["gemini-3.5-flash-lite"] = now + m.REST_AFTER_429_S
+    m._RESTING["gemini-3.1-flash-lite"] = now + m.REST_AFTER_429_S + 5
+    model = GeminiModel("gemini-2.5-flash-lite", "test-key", 200)
+    messages: list[Any] = [{"role": "user", "content": [{"type": "text", "text": "hello"}]}]
+    _ = [e async for e in model.stream("sys", messages, [], 200)]
+    assert "gemini-3.5-flash-lite" in urls[0]
+
+
+def test_the_default_voice_model_is_one_google_still_serves() -> None:
+    from eigen_voice.config import load_settings
+
+    assert load_settings({}).voice_gemini_model == "gemini-3.5-flash-lite"

@@ -92,6 +92,13 @@ class _ModelTimeout(Exception):
     pass
 
 
+def _busy(exc: BaseException) -> bool:
+    """The model refused for now (rate limit, quota per minute, overloaded), not for good."""
+    response = getattr(exc, "response", None)
+    status = getattr(response, "status_code", None)
+    return isinstance(status, int) and (status == 429 or 500 <= status < 600)
+
+
 class _ModelFailed(Exception):
     """The model answered with an error (for example a retired model or a refused key)."""
 
@@ -604,6 +611,11 @@ class CallBrain:
             raise
         except Exception as exc:  # noqa: BLE001 - any model error ends the same safe way
             log.warning("model request failed: %s", str(exc)[:400])
+            if first and _busy(exc):
+                # Busy or over its per-minute quota (429/5xx) before saying anything: a short
+                # filler and one more try, as for a slow answer. On 10 Dec a busy model handed
+                # an English caller to a person twice, outside working hours.
+                raise _ModelTimeout() from exc
             raise _ModelFailed(str(exc)) from exc
 
     async def _checked(

@@ -348,8 +348,12 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       [Calling rules](setup/calling-rules-india.md)
 - [ ] **Delete the old "eigen-voice" agent in the LiveKit Cloud dashboard**: it used to pick up
       calls meant for this computer and crash. → [LiveKit dashboard](https://cloud.livekit.io/)
-- [ ] **Turn on billing for the Gemini API key**: the free tier allows about 20 requests a day per
-      model, far too few for calls. → [Gemini billing](https://ai.google.dev/gemini-api/docs/billing)
+- [ ] **Turn on billing for the Gemini API key**: the free tier allows about 20 requests a day and
+      15 a minute per model, far too few for calls (10 Dec: one call ran out mid-call and the
+      caller was handed to a person twice). → [Gemini billing](https://ai.google.dev/gemini-api/docs/billing)
+- [ ] **Check the voice model setting on the server**: in `/opt/eigen/.env.prod`, remove
+      `VOICE_GEMINI_MODEL=gemini-2.5-flash-lite` if it is there (Google no longer offers that model
+      to new keys); the default is now `gemini-3.5-flash-lite`. → [Gemini models](https://ai.google.dev/gemini-api/docs/models)
 
 ## 11B. Public marketing website (`apps/site`)
 

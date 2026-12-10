@@ -1,10 +1,16 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import type { TransferTarget, WorkingHours } from "@eigen/shared";
+import {
+  isSupportedLocale,
+  type Locale,
+  type TransferTarget,
+  type WorkingHours,
+} from "@eigen/shared";
 import { buildFacts, checkGrounding, type GroundingReport } from "../guardrails/grounding.ts";
 import { maskForModel, maskOutgoing, newVault, type SensitiveKind } from "../guardrails/mask.ts";
 import { forbiddenInReply } from "../guardrails/safety.ts";
+import { detectLanguage, type DetectedLanguage } from "../guardrails/language.ts";
 import { CURRENT_PROMPT_VERSION, loadPrompts, promptsRoot } from "../prompt/prompts.ts";
 import type { ToolSpec } from "../model/types.ts";
 import { toolSpecs } from "../tools/index.ts";
@@ -682,6 +688,15 @@ const CALL_TIME =
 const NO_THANKS =
   /^(no|nope|nah|nahi|nahin|नहीं|नही|ना|मत)(\b|\s|[,.!?।]|$)|\b(don'?t|do not) (need|want)|\bno need\b|\bnot (needed|interested|required)\b|ज़रूरत नहीं|जरूरत नहीं|नहीं चाहिए|मत करो|मत कीजिए/i;
 
+/** The caller's answer names a time or a day ("tomorrow 5", "शाम को", "after lunch"). After a
+ * failed transfer the next words were taken as the time, whatever they were: on 10 Dec the
+ * caller was still answering the last question and "Investment." became the preferred time. */
+export function mentionsCallTime(text: string | null): boolean {
+  return (
+    CALL_TIME.test((text ?? "").trim()) || /\b(lunch|anytime|any time|noon)\b/i.test(text ?? "")
+  );
+}
+
 /** Asked when to call back, the caller declined ("No, I don't need"): no call back is
  * promised and no task is made (9 Dec call: "No, I don't need" was saved as the time). */
 export function declinesCallback(text: string | null): boolean {
@@ -740,4 +755,72 @@ export function forSpeaker(text: string, locale: string, gender: "MALE" | "FEMAL
     .replace(/(\S+)ूँगी/g, "$1ूँगा")
     .replace(/समझ गई/g, "समझ गया")
     .replace(/की (एआई|AI) (असिस्टेंट|assistant)/g, "का $1 $2");
+}
+
+/** Words in the text written in a script other than Latin (Devanagari, Kannada...). */
+function nativeWords(text: string): number {
+  return text
+    .split(/\s+/)
+    .filter((w) => /\p{L}/u.test(w) && !/^[\p{Script=Latin}\p{N}\p{P}]+$/u.test(w)).length;
+}
+
+/** Words that count for a language seen in a turn: native-script words, or every word when the
+ * language was read from Latin letters ("mujhe flat chahiye"). */
+function wordsFor(text: string, detected: DetectedLanguage): number {
+  return detected.script === "native"
+    ? nativeWords(text)
+    : (text.toLowerCase().match(/[a-z]+/g) ?? []).length;
+}
+
+/** A turn long enough to change the call's language on its own. */
+export const SWITCH_ALONE_WORDS = 5;
+/** Two turns in a row, each with at least this many words, change it too. */
+export const SWITCH_TWO_TURNS_WORDS = 3;
+
+/**
+ * The language of a caller's turn, which the advisor answers in.
+ *
+ * The first turn sets it. After that the call keeps its language unless the caller plainly
+ * changed: one long turn in the new language (5 words or more), or two turns in a row of at
+ * least 3 words each. Speech-to-text guesses the language of every short reply on its own, and
+ * it guesses wrong: on 10 Dec an English caller's "nothing like that, investing" came back in
+ * Kannada letters and the call went on in Kannada, then Marathi.
+ */
+export function chooseCallLocale(input: {
+  text: string;
+  /** The caller's previous turn as stored (its text and the language it was given). */
+  previous: { text: string; locale: string | null } | null;
+  /** The speech engine's guess ("en-IN"), used only on a first turn we cannot read. */
+  sttLocale?: string | null;
+  fallback: Locale;
+}): { locale: Locale; detected: DetectedLanguage } {
+  const detected = detectLanguage(input.text);
+  const words = input.text.trim().split(/\s+/).filter(Boolean).length;
+  const confident = detected.confidence >= 0.6;
+  const stt = input.sttLocale?.split("-")[0];
+  const established =
+    input.previous?.locale && isSupportedLocale(input.previous.locale)
+      ? input.previous.locale
+      : null;
+  if (!established) {
+    const locale =
+      (confident && words >= 2 ? detected.locale : null) ??
+      (stt && isSupportedLocale(stt) ? stt : null) ??
+      input.fallback;
+    return { locale, detected };
+  }
+  if (!confident || detected.locale === established) return { locale: established, detected };
+  const own = wordsFor(input.text, detected);
+  if (own >= SWITCH_ALONE_WORDS) return { locale: detected.locale, detected };
+  if (own >= SWITCH_TWO_TURNS_WORDS && input.previous) {
+    const before = detectLanguage(input.previous.text);
+    if (
+      before.locale === detected.locale &&
+      before.confidence >= 0.6 &&
+      wordsFor(input.previous.text, before) >= SWITCH_TWO_TURNS_WORDS
+    ) {
+      return { locale: detected.locale, detected };
+    }
+  }
+  return { locale: established, detected };
 }

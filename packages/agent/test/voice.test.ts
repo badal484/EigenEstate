@@ -1,6 +1,8 @@
 import { addSpeakable } from "@eigen/shared";
 import { describe, expect, it } from "vitest";
 import {
+  chooseCallLocale,
+  mentionsCallTime,
   closesCall,
   closingOf,
   declinesCallback,
@@ -392,5 +394,79 @@ describe("closingOf", () => {
       "WAIT",
     );
     expect(closingOf("What budget are you thinking of?", "bye")).toBe(null);
+  });
+});
+
+describe("the call's language (10 Dec: an English call went Kannada, then Marathi)", () => {
+  const en = { text: "Hello, I am looking for a 2 BHK flat in Baner", locale: "en" };
+  it("keeps the call's language on a short reply written in another script", () => {
+    expect(
+      chooseCallLocale({ text: "ಅದೇನು ಇಲ್ಲ westing", previous: en, fallback: "en" }).locale,
+    ).toBe("en");
+    expect(chooseCallLocale({ text: "हो बरोबर आहे", previous: en, fallback: "en" }).locale).toBe(
+      "en",
+    );
+    expect(
+      chooseCallLocale({
+        text: "Investment.",
+        previous: { text: "ಅದೇನು ಇಲ್ಲ", locale: "en" },
+        fallback: "en",
+      }).locale,
+    ).toBe("en");
+  });
+  it("follows one long sentence in the new language", () => {
+    const r = chooseCallLocale({
+      text: "मुझे पुणे में घर चाहिए, बजट 60 लाख",
+      previous: en,
+      fallback: "en",
+    });
+    expect(r.locale).toBe("hi");
+  });
+  it("follows two short turns in a row in the same new language, not one", () => {
+    const first = chooseCallLocale({ text: "पुणे में चाहिए", previous: en, fallback: "en" });
+    expect(first.locale).toBe("en");
+    const second = chooseCallLocale({
+      text: "बानेर में चाहिए",
+      previous: { text: "पुणे में चाहिए", locale: first.locale },
+      fallback: "en",
+    });
+    expect(second.locale).toBe("hi");
+  });
+  it("does not switch on two short turns in two different languages", () => {
+    const r = chooseCallLocale({
+      text: "हो बरोबर आहे",
+      previous: { text: "ಅದೇನು ಇಲ್ಲ ok", locale: "en" },
+      fallback: "en",
+    });
+    expect(r.locale).toBe("en");
+  });
+  it("lets the first turn set the language, falling back to the speech engine's guess", () => {
+    expect(chooseCallLocale({ text: "हाँ बोलिए", previous: null, fallback: "en" }).locale).toBe(
+      "hi",
+    );
+    expect(
+      chooseCallLocale({ text: "ok", previous: null, sttLocale: "mr-IN", fallback: "en" }).locale,
+    ).toBe("mr");
+    expect(chooseCallLocale({ text: "ok", previous: null, fallback: "en" }).locale).toBe("en");
+  });
+  it("keeps a Hindi call Hindi when the caller answers in English words", () => {
+    const hi = { text: "मुझे बानेर में घर चाहिए", locale: "hi" };
+    expect(chooseCallLocale({ text: "Yes ok", previous: hi, fallback: "en" }).locale).toBe("hi");
+  });
+});
+
+describe("a callback time is only words that name a time (10 Dec: 'Investment.' became the time)", () => {
+  it("knows a time from an answer to the last question", () => {
+    for (const t of [
+      "tomorrow 5 pm",
+      "शाम को",
+      "after lunch",
+      "kal subah",
+      "Monday morning",
+      "anytime",
+    ])
+      expect(mentionsCallTime(t)).toBe(true);
+    for (const t of ["Investment.", "ok", "self use", null])
+      expect(mentionsCallTime(t)).toBe(false);
   });
 });

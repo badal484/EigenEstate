@@ -473,6 +473,41 @@ describe("voice gateway", () => {
     expect(consents.map((x) => x.status)).toEqual(["WITHDRAWN", "WITHDRAWN"]);
   });
 
+  it("a misheard short reply keeps the call's language; a callback 'time' must name a time (10 Dec)", async () => {
+    const number = expectStatus(
+      await addNumber(a, { e164: fakePhone(), purpose: "INBOUND_ADVISOR", series: "MOBILE" }),
+      200,
+    );
+    const start = expectStatus(await inbound(number.e164), 200);
+    const token = { "x-call-token": start.callToken };
+    const say = async (text: string) =>
+      expectStatus(await internal(`/calls/${start.callId}/caller`, { text }, token), 200);
+    expect((await say("Hello, I am looking for a 2 BHK flat in Baner")).locale).toBe("en");
+    expect((await say("ಅದೇನು ಇಲ್ಲ westing")).locale).toBe("en");
+    expect((await say("Investment.")).locale).toBe("en");
+    expectStatus(
+      await internal(
+        `/calls/${start.callId}/callback`,
+        { preferredTime: "Investment.", reason: "MODEL_FAILED" },
+        token,
+      ),
+      200,
+    );
+    const [call, turns] = await t.db.withOrg(a.orgId, (tx) =>
+      Promise.all([
+        tx.call.findUniqueOrThrow({ where: { id: start.callId } }),
+        tx.callTurn.findMany({ where: { callId: start.callId }, orderBy: { seq: "asc" } }),
+      ]),
+    );
+    expect(call.languages).toEqual(["en"]);
+    const note = turns.find((x) => x.text.startsWith("Callback requested"));
+    expect(note?.text).toBe("Callback requested (no time given).");
+    const tasks = await t.db.withOrg(a.orgId, (tx) =>
+      tx.crmTask.findMany({ where: { contactId: call.contactId! } }),
+    );
+    expect(tasks.some((x) => x.title.includes("Investment"))).toBe(false);
+  });
+
   it("stores a recording encrypted; the caller's objection stops it", async () => {
     const number = expectStatus(
       await addNumber(a, { e164: fakePhone(), purpose: "INBOUND_ADVISOR", series: "MOBILE" }),

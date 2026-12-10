@@ -6,7 +6,6 @@ import {
   detectDontCall,
   detectObjection,
   detectVoicemail,
-  detectLanguage,
   detectRecordingObjection,
   emptyEffects,
   estimateCostPaise,
@@ -29,7 +28,9 @@ import {
   voicePhrase,
   leadOpening,
   closingOf,
+  chooseCallLocale,
   declinesCallback,
+  mentionsCallTime,
   leadWhoLine,
   forSpeaker,
   classifyWhoReply,
@@ -69,6 +70,7 @@ import {
   normalizePhone,
   okSchema,
   transferTargetSchema,
+  type Locale,
   type WorkingHours,
 } from "@eigen/shared";
 import type { Call } from "@prisma/client";
@@ -639,29 +641,21 @@ export const voiceInternalRoutes =
           const text = req.body.text;
           const redacted = redactForTranscript(text);
 
-          // Language: follow the caller turn by turn.
-          const detected = detectLanguage(text);
-          const sttLocale = req.body.locale?.split("-")[0];
-          const words = text.trim().split(/\s+/).length;
-          const confident = detected.confidence >= 0.6 && words >= 2;
-          // A short reply ("yes", "जी", "हो", "ok") never switches the call's language: it is
-          // too short to tell (8 Dec test: "हो." turned an English call into Marathi).
-          const previous =
-            words < 3
-              ? (
-                  await tx.callTurn.findFirst({
-                    where: { callId: call.id, speaker: "CALLER", locale: { not: null } },
-                    orderBy: { seq: "desc" },
-                    select: { locale: true },
-                  })
-                )?.locale
-              : null;
-          const locale =
-            (previous && isSupportedLocale(previous) ? previous : null) ??
-            (confident ? detected.locale : null) ??
-            (sttLocale && isSupportedLocale(sttLocale) ? sttLocale : null) ??
-            session?.locale ??
-            org.defaultLocale;
+          // Language: set by the first turn, changed only when the caller plainly changes
+          // (chooseCallLocale): a misheard short reply never switches the call.
+          const previous = await tx.callTurn.findFirst({
+            where: { callId: call.id, speaker: "CALLER" },
+            orderBy: { seq: "desc" },
+            select: { text: true, locale: true },
+          });
+          const { locale, detected } = chooseCallLocale({
+            text,
+            previous,
+            sttLocale: req.body.locale,
+            fallback: (session?.locale && isSupportedLocale(session.locale)
+              ? session.locale
+              : org.defaultLocale) as Locale,
+          });
 
           const nextStage = advancePlaybookStage({
             currentStage: (call.playbookStage as PlaybookStage | null) ?? "opening",
@@ -810,6 +804,8 @@ export const voiceInternalRoutes =
             });
           }
           // Contact language: fill an empty (company default) one; otherwise suggest it.
+          // Only a turn the call's language agrees with counts (a misheard one never does).
+          const confident = detected.locale === locale && detected.confidence >= 0.6;
           if (call.contactId && confident && !call.testMode) {
             const contact = await tx.contact.findUnique({ where: { id: call.contactId } });
             if (contact && contact.preferredLocale !== locale) {
@@ -1301,6 +1297,11 @@ export const voiceInternalRoutes =
       async (req) => {
         const c = callAuth(req, req.params.callId);
         const declined = declinesCallback(req.body.preferredTime);
+        // Only words that name a time or a day are kept as the time; anything else (the caller
+        // still answering the last question) leaves it for the team to ask.
+        const preferredTime = mentionsCallTime(req.body.preferredTime)
+          ? req.body.preferredTime
+          : null;
         await db.withContext(sys(c.orgId), async (tx) => {
           const call = await liveCall(tx, c.callId);
           if (declined) {
@@ -1313,11 +1314,11 @@ export const voiceInternalRoutes =
           }
           await appendCallTurn(tx, call, {
             speaker: "SYSTEM",
-            text: `Callback requested${req.body.preferredTime ? ` (preferred time: ${redactForTranscript(req.body.preferredTime).text})` : ""}.`,
+            text: `Callback requested${preferredTime ? ` (preferred time: ${redactForTranscript(preferredTime).text})` : " (no time given)"}.`,
           });
           await tx.call.update({ where: { id: call.id }, data: { outcome: "CALLBACK_REQUESTED" } });
           if (call.testMode) return;
-          await createCallbackTask(tx, call, req.body.reason, req.body.preferredTime);
+          await createCallbackTask(tx, call, req.body.reason, preferredTime);
         });
         return { ok: true as const, declined };
       },

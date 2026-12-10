@@ -237,6 +237,36 @@ async def test_model_failing_twice_hands_over() -> None:
     assert ("transfer", "MODEL_FAILED") in gw.calls
 
 
+class _BusyOnceModel:
+    """Like Gemini on 10 Dec: over its per-minute quota (429) once, then it answers."""
+
+    def __init__(self) -> None:
+        self.rounds = 0
+
+    async def stream(self, system: object, messages: object, tools: object, max_tokens: int):  # type: ignore[no-untyped-def]
+        import httpx
+
+        from eigen_voice.model import Finished, TextDelta
+
+        self.rounds += 1
+        if self.rounds == 1:
+            request = httpx.Request("POST", "https://model.example.com")
+            raise httpx.HTTPStatusError(
+                "answered 429", request=request, response=httpx.Response(429, request=request)
+            )
+        yield TextDelta("Hello!")
+        yield Finished(model="fake", input_tokens=1, output_tokens=1)
+
+
+async def test_a_busy_model_gets_a_filler_and_one_more_try_not_a_handover() -> None:
+    gw = FakeGateway()
+    brain = CallBrain(start_info(), gw, _BusyOnceModel(), model_timeout_s=0.3, filler_after_s=0.05)
+    out = await said(brain, "Hello there")
+    assert gw.events == ["MODEL_TIMEOUT"]
+    assert not [c for c in gw.calls if c[0] == "transfer"]
+    assert out[-1].text == "Hello!"
+
+
 async def test_model_error_hands_over_instead_of_going_silent() -> None:
     brain, gw = make(FakeGateway(model_errors=1))
     await said(brain, "Hello there")
