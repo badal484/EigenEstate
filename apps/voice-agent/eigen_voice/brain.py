@@ -99,6 +99,14 @@ def _busy(exc: BaseException) -> bool:
     return isinstance(status, int) and (status == 429 or 500 <= status < 600)
 
 
+def _slim_context(text: str) -> str:
+    """A past caller turn without its turn context: only the <customer_message> part."""
+    start = text.find("<customer_message>")
+    if start <= 0 or "<context>" not in text[:start]:
+        return text
+    return text[start:]
+
+
 class _ModelFailed(Exception):
     """The model answered with an error (for example a retired model or a refused key)."""
 
@@ -365,6 +373,14 @@ class CallBrain:
         """The caller's words as the next user message. After a turn that ended on a saved note
         the last message holds the tool results: the words join it (one user message, as every
         model expects after a tool call)."""
+        # Earlier turns keep only the caller's words: their context block (requirement, notes,
+        # stage) is out of date and was sent again with every request (11 Dec, cost).
+        for m in self.messages:
+            if m.get("role") != "user":
+                continue
+            for b in m.get("content", []):
+                if b.get("type") == "text":
+                    b["text"] = _slim_context(b.get("text", ""))
         block = {"type": "text", "text": text}
         last = self.messages[-1] if self.messages else None
         if (
@@ -441,7 +457,15 @@ class CallBrain:
             # docs/voice/experiments.md #14.
             buffer = SentenceBuffer()
             note_calls: list[ToolCall] = []
-            if rounds == 1 and not retried and self._speculate:
+            # The speak-only spare doubles the first request of every turn and cannot use the
+            # stored instructions (Google refuses cache + tool settings): with the cache on, a
+            # notes-only answer gets one cheap follow-up round instead (11 Dec, cost).
+            if (
+                rounds == 1
+                and not retried
+                and self._speculate
+                and not getattr(self.model, "cache_ready", False)
+            ):
                 stream, note_calls = await self._first_round()
             else:
                 stream = self.model.stream(

@@ -372,3 +372,101 @@ async def test_warm_opens_the_connection_and_never_raises() -> None:
         model._client = Client(fail)
         await model.warm()
         assert model._client.urls == ["https://generativelanguage.googleapis.com/"]
+
+
+# ------------------------------------------------------------------ stored instructions (cost)
+
+
+def _google(monkeypatch: pytest.MonkeyPatch, gen_status: list[int] | None = None) -> list[Any]:
+    """A fake Google: creates caches, answers requests, records what was sent."""
+    seen: list[Any] = []
+    statuses = list(gen_status or [])
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content) if request.content else None
+        seen.append((request.method, request.url.path, body))
+        if request.url.path.endswith("/cachedContents"):
+            return httpx.Response(200, json={"name": "cachedContents/abc"})
+        if request.method == "DELETE":
+            return httpx.Response(200, json={})
+        status = statuses.pop(0) if statuses else 200
+        if status != 200:
+            return httpx.Response(status, json={"error": {"message": "cache gone"}})
+        return httpx.Response(
+            200, content=_sse({"candidates": [{"content": {"parts": [{"text": "Achha."}]}}]})
+        )
+
+    real = httpx.AsyncClient
+
+    def client(*args: Any, **kwargs: Any) -> httpx.AsyncClient:
+        kwargs["transport"] = httpx.MockTransport(handler)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(httpx, "AsyncClient", client)
+    import eigen_voice.model as m
+
+    m._RESTING.clear()
+    return seen
+
+
+def _tools() -> list[Any]:
+    from eigen_voice.gateway import ToolSpec
+
+    return [ToolSpec(name="update_requirements", description="Save it.", inputSchema={})]
+
+
+MSGS: list[Any] = [{"role": "user", "content": [{"type": "text", "text": "hello"}]}]
+
+
+async def test_instructions_are_stored_once_and_requests_send_only_the_talk(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen = _google(monkeypatch)
+    model = GeminiModel("gemini-3.5-flash-lite", "test-key", 200)
+    assert await model.prepare_cache("long instructions", _tools(), 900)
+    assert model.cache_ready
+    _, path, created = seen[0]
+    assert path.endswith("/cachedContents") and created["ttl"] == "900s"
+    assert created["systemInstruction"]["parts"][0]["text"] == "long instructions"
+
+    _ = [e async for e in model.stream("long instructions", MSGS, _tools(), 200)]
+    sent = seen[-1][2]
+    assert sent["cachedContent"] == "cachedContents/abc"
+    assert "systemInstruction" not in sent and "tools" not in sent
+
+    # Other instructions (or a speak-only request) go in full, as before.
+    _ = [e async for e in model.stream("other", MSGS, _tools(), 200)]
+    assert "cachedContent" not in seen[-1][2]
+    _ = [e async for e in model.stream("long instructions", MSGS, _tools(), 200, speak_only=True)]
+    assert "cachedContent" not in seen[-1][2] and "toolConfig" in seen[-1][2]
+
+    await model.release()
+    assert seen[-1][0] == "DELETE" and not model.cache_ready
+
+
+async def test_an_expired_cache_falls_back_to_a_full_request(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen = _google(monkeypatch, gen_status=[404])
+    model = GeminiModel("gemini-3.5-flash-lite", "test-key", 200)
+    await model.prepare_cache("long instructions", _tools(), 900)
+    events = [e async for e in model.stream("long instructions", MSGS, _tools(), 200)]
+    assert any(isinstance(e, TextDelta) for e in events)
+    assert "cachedContent" in seen[-2][2] and "systemInstruction" in seen[-1][2]
+    assert not model.cache_ready  # later requests go in full
+
+
+async def test_a_refused_cache_leaves_the_call_unchanged(monkeypatch: pytest.MonkeyPatch) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(400, json={"error": {"message": "too few tokens"}})
+
+    real = httpx.AsyncClient
+
+    def client(*args: Any, **kwargs: Any) -> httpx.AsyncClient:
+        kwargs["transport"] = httpx.MockTransport(handler)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(httpx, "AsyncClient", client)
+    model = GeminiModel("gemini-3.5-flash-lite", "test-key", 200)
+    assert await model.prepare_cache("short", [], 900) is False
+    assert not model.cache_ready

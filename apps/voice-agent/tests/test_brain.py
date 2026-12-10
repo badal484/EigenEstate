@@ -577,3 +577,14 @@ async def test_a_goodbye_followed_by_a_question_keeps_the_call() -> None:
     brain, _ = make(FakeGateway(model_script=script))
     await said(brain, "Thanks")
     assert brain.take_pending() is None
+
+
+def test_past_turns_keep_only_the_callers_words() -> None:
+    from eigen_voice.brain import _slim_context
+
+    full = (
+        "<context>\nRequirement: 3 BHK\nNotes...\n</context>\n"
+        "<customer_message>\nYes\n</customer_message>"
+    )
+    assert _slim_context(full) == "<customer_message>\nYes\n</customer_message>"
+    assert _slim_context("plain words") == "plain words"

@@ -11,6 +11,7 @@ fake model and the conversation history stay identical across chat and voice.
 from __future__ import annotations
 
 import json
+import logging
 import re
 import time
 from collections.abc import AsyncIterator
@@ -18,6 +19,8 @@ from dataclasses import dataclass
 from typing import Any, Literal, Protocol
 
 from .gateway import Gateway, ToolSpec
+
+log = logging.getLogger("eigen_voice")
 
 
 @dataclass(frozen=True)
@@ -298,6 +301,31 @@ def rest_slow_model(name: str) -> None:
     _RESTING[name] = max(_RESTING.get(name, 0.0), time.monotonic() + REST_AFTER_SLOW_S)
 
 
+GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta"
+
+
+def _tool_declarations(tools: list[ToolSpec]) -> list[dict[str, Any]]:
+    return [
+        {
+            "functionDeclarations": [
+                {
+                    "name": t.name,
+                    "description": t.description,
+                    "parametersJsonSchema": t.inputSchema or {"type": "object", "properties": {}},
+                }
+                for t in tools
+            ]
+        }
+    ]
+
+
+def _cache_key(system: str, tools: list[ToolSpec]) -> str:
+    import hashlib
+
+    raw = json.dumps([system, _tool_declarations(tools) if tools else []], sort_keys=True)
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+
 class GeminiModel:
     """Gemini via the Generative Language SSE REST API."""
 
@@ -310,6 +338,58 @@ class GeminiModel:
         self._api_key = api_key
         self._max_tokens = max_tokens
         self._client: Any = None
+        #: The call's instructions and tools, stored once at Google (explicit context cache):
+        #: every request then sends only the conversation, and the stored part is billed at a
+        #: tenth of the price (11 Dec: about 5,000 of every request's tokens were the same).
+        self._cache_name: str | None = None
+        self._cache_key: str | None = None
+
+    @property
+    def cache_ready(self) -> bool:
+        return self._cache_name is not None
+
+    async def prepare_cache(self, system: str, tools: list[ToolSpec], ttl_s: float) -> bool:
+        """Stores the instructions and tools for this call. False (and plain requests) when
+        Google refuses (too short, model without caching, quota): the call is unchanged."""
+        import httpx
+
+        if self._client is None:
+            self._client = httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=3.0))
+        body: dict[str, Any] = {
+            "model": f"models/{self.name}",
+            "systemInstruction": {"parts": [{"text": system}]},
+            "ttl": f"{max(60, int(ttl_s))}s",
+        }
+        if tools:
+            body["tools"] = _tool_declarations(tools)
+        try:
+            resp = await self._client.post(
+                f"{GEMINI_BASE}/cachedContents",
+                headers={"Content-Type": "application/json", "x-goog-api-key": self._api_key},
+                json=body,
+                timeout=10.0,
+            )
+        except httpx.HTTPError as e:
+            log.info("model cache not created (%s); plain requests", type(e).__name__)
+            return False
+        if resp.status_code != 200:
+            log.info("model cache not created (%s); plain requests", resp.status_code)
+            return False
+        self._cache_name = str(resp.json().get("name") or "") or None
+        self._cache_key = _cache_key(system, tools)
+        return self._cache_name is not None
+
+    async def release(self) -> None:
+        """Deletes the call's cache (it also expires by itself)."""
+        name, self._cache_name = self._cache_name, None
+        if not name or self._client is None:
+            return
+        try:
+            await self._client.delete(
+                f"{GEMINI_BASE}/{name}", headers={"x-goog-api-key": self._api_key}, timeout=5.0
+            )
+        except Exception as e:  # noqa: BLE001 - it expires anyway
+            log.info("model cache not deleted (%s)", type(e).__name__)
 
     async def warm(self) -> None:
         """Opens the connection to Google while the phone rings (10 Dec: connecting and the
@@ -395,21 +475,14 @@ class GeminiModel:
             "generationConfig": gen_config,
         }
         if tools:
-            body["tools"] = [
-                {
-                    "functionDeclarations": [
-                        {
-                            "name": t.name,
-                            "description": t.description,
-                            "parametersJsonSchema": t.inputSchema
-                            or {"type": "object", "properties": {}},
-                        }
-                        for t in tools
-                    ]
-                }
-            ]
+            body["tools"] = _tool_declarations(tools)
             if speak_only:
                 body["toolConfig"] = {"functionCallingConfig": {"mode": "NONE"}}
+        # The stored instructions replace system and tools (only for the model they were stored
+        # for, and never with toolConfig: Google refuses both together).
+        cache_for: str | None = None
+        if self._cache_name and not speak_only and self._cache_key == _cache_key(system, tools):
+            cache_for = self.name
 
         input_tokens = output_tokens = cached_tokens = 0
         call_seq = 0
@@ -424,19 +497,31 @@ class GeminiModel:
         models_to_try = awake or sorted(models_to_try, key=lambda m: _RESTING.get(m, 0.0))
 
         used_model = self.name
-        for idx, candidate in enumerate(models_to_try):
-            cand_url = (
-                f"https://generativelanguage.googleapis.com/v1beta/models/"
-                f"{candidate}:streamGenerateContent?alt=sse"
-            )
+        attempts: list[tuple[str, bool]] = []
+        for candidate in models_to_try:
+            if candidate == cache_for:
+                attempts.append((candidate, True))
+            attempts.append((candidate, False))
+        for idx, (candidate, cached) in enumerate(attempts):
+            if cached and not self._cache_name:
+                continue  # the cache was found gone on an earlier attempt
+            cand_url = f"{GEMINI_BASE}/models/{candidate}:streamGenerateContent?alt=sse"
             body["generationConfig"] = {**gen_config, **thinking_config(candidate)}
-            last = idx + 1 == len(models_to_try)
+            if cached:
+                req_body: dict[str, Any] = {
+                    "cachedContent": self._cache_name,
+                    "contents": contents,
+                    "generationConfig": body["generationConfig"],
+                }
+            else:
+                req_body = body
+            last = idx + 1 == len(attempts)
             try:
                 opened = self._client.stream(
                     "POST",
                     cand_url,
                     headers={"Content-Type": "application/json", "x-goog-api-key": self._api_key},
-                    json=body,
+                    json=req_body,
                 )
                 resp = await opened.__aenter__()
             except httpx.TransportError:
@@ -445,6 +530,11 @@ class GeminiModel:
                     raise
                 continue
             try:
+                if cached and resp.status_code in (400, 403, 404):
+                    # Expired or refused cache: the same model answers without it.
+                    log.info("model cache unusable (%s); plain requests", resp.status_code)
+                    self._cache_name = None
+                    continue
                 if resp.status_code == 429:
                     _RESTING[candidate] = time.monotonic() + REST_AFTER_429_S
                 elif resp.status_code == 404:

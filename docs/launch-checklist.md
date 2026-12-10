@@ -521,6 +521,9 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       people you call have already consented). Ask whether that consent (the enquiry form, the
       privacy notice) covers call recording under the DPDP Act, and add a line about recording
       there if it does not. → [ADR 0083](adr/0083-recording-notice-company-setting.md)
+- [ ] **Make a second Gemini API key for testing**: your computer and the server use the same key,
+      so test calls, simulations and evaluations are on the same bill as real calls. Put the new
+      key in `.env` on your computer only, keep the current one on the server. → [Google AI Studio keys](https://aistudio.google.com/apikey)
 - [ ] **Check the Bulbul v4 Flash price** on Sarvam's pricing page against your plan (we only
       know the v3 price). → [Sarvam setup](setup/sarvam.md#cost-checked-5-december-2026)
 - [ ] **Make the apology recordings and website voice samples again** with the new voices

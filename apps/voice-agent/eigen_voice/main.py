@@ -236,9 +236,19 @@ async def entrypoint(ctx: JobContext) -> None:
 
     stt, tts, text_mode = build_speech(start, settings)
     model = build_model(start, gateway, settings)
-    warm = getattr(model, "warm", None)
-    if callable(warm):
-        warm_task = asyncio.create_task(warm())  # connect to the model before the first turn
+    warm: Any = getattr(model, "warm", None)
+    prepare: Any = getattr(model, "prepare_cache", None)
+
+    async def get_ready() -> None:
+        if warm is not None:
+            await warm()  # connect to the model before the first turn
+        if prepare is not None:
+            # Store the instructions once while the phone rings (cheaper requests all call).
+            ttl = (start.limits.maxCallMinutes + 3) * 60
+            await prepare(start.system, start.tools, ttl)
+
+    if warm is not None or prepare is not None:
+        warm_task = asyncio.create_task(get_ready())
         warm_task.add_done_callback(lambda _t: None)
     brain = CallBrain(
         start,
@@ -327,6 +337,9 @@ async def entrypoint(ctx: JobContext) -> None:
 
     lifecycle.watch(session)
     lifecycle.before_close(report_end(rt, brain))
+    release: Any = getattr(model, "release", None)
+    if release is not None:
+        lifecycle.before_close(release)  # the stored instructions go when the call does
 
     await session.start(
         agent=AdvisorAgent(rt),
