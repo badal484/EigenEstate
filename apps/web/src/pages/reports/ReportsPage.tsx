@@ -182,7 +182,7 @@ export function ReportsPage() {
               value={range.to}
               onChange={(e) => setRange({ ...range, to: e.target.value })}
             />
-            <Button type="submit" size="sm">
+            <Button type="submit" size="sm" loading={q.isFetching} brandLoader>
               {t("reports.apply")}
             </Button>
             {can("reports.export") && (

@@ -115,7 +115,7 @@ export function PrivacyPage() {
         <Card title={t("privacy.export.title")}>
           <p className="mb-3 text-sm text-ink-muted ">{t("privacy.export.body")}</p>
           {can("privacy.export.request") ? (
-            <Button loading={create.busy} onClick={() => void create.run("EXPORT")}>
+            <Button loading={create.busy} brandLoader onClick={() => void create.run("EXPORT")}>
               {t("privacy.export.submit")}
             </Button>
           ) : (
@@ -246,6 +246,7 @@ export function PrivacyPage() {
                 <Button
                   variant="secondary"
                   loading={exportPrincipal.busy}
+                  brandLoader
                   onClick={() => void exportPrincipal.run()}
                 >
                   {t("privacy.principals.export")}

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
+import { BrandLoader } from "@eigen/ui";
 import { API_PREFIX, INDIAN_STATES } from "@eigen/shared";
 import {
   Alert,
@@ -852,7 +853,11 @@ export function InvoiceDetailPage() {
           </div>
         }
       />
-      {!i.pdfReady && <Alert>{t("billing.invoices.pdfPreparing")}</Alert>}
+      {!i.pdfReady && (
+        <div className="flex items-center gap-3 rounded-lg border border-border bg-surface-100 px-4 py-3">
+          <BrandLoader variant="inline" size="md" label={t("billing.invoices.pdfPreparing")} showLabel />
+        </div>
+      )}
       <Card title={t("billing.invoices.summary")}>
         <Facts
           items={[

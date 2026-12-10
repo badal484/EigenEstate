@@ -326,7 +326,7 @@ function EvidencePackButton({ dealId }: { dealId: string }) {
     <div className="flex flex-col gap-2">
       <p className="text-sm text-ink-muted ">{t("documents.evidence.intro")}</p>
       <div>
-        <Button size="sm" variant="secondary" loading={busy} onClick={() => void download()}>
+        <Button size="sm" variant="secondary" loading={busy} brandLoader onClick={() => void download()}>
           {t("documents.evidence.download")}
         </Button>
       </div>

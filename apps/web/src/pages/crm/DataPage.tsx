@@ -176,6 +176,7 @@ function ImportWizard() {
           <Button
             type="submit"
             loading={upload.busy}
+            brandLoader
             disabled={!file || (kind === "UNITS" && !projectId)}
           >
             {t("crm.import.upload")}

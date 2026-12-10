@@ -18,14 +18,27 @@ const { homeHref, homeLabel, links, signIn, bookDemo, menuLabel, lang } = Astro.
 <header class="hdr cb">
   <div class="hdr-in">
     <a href={homeHref} aria-label={homeLabel} class="hdr-logo">
-      <img
-        src="/brand/eigen-estate-lockup-black.png"
-        alt="Eigen Estate"
-        width="159"
-        height="30"
-        decoding="async"
-      />
+      <span id="ee-hdr-logo" class="ee-header-intro" aria-hidden="true">
+        <span class="ee-mark">
+          <span class="ee-lay ee-low"></span>
+          <span class="ee-lay ee-top"></span>
+        </span>
+        <span class="ee-word"></span>
+      </span>
     </a>
+    <script is:inline>
+      (function () {
+        var el = document.getElementById("ee-hdr-logo");
+        if (!el) return;
+        try {
+          if (sessionStorage.getItem("eigen.hdrIntro")) return;
+          sessionStorage.setItem("eigen.hdrIntro", "1");
+        } catch (e) {
+          // If sessionStorage is blocked, play once and continue.
+        }
+        el.classList.add("ee-play");
+      })();
+    </script>
     <nav aria-label="Main" class="hdr-nav hidem">
       {
         links.map((l) => (

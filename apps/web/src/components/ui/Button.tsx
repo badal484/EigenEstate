@@ -1,4 +1,5 @@
 import { type ButtonHTMLAttributes, forwardRef } from "react";
+import { BrandLoader } from "@eigen/ui";
 import { cn } from "../../lib/cn.ts";
 
 export type ButtonVariant = "primary" | "secondary" | "brand" | "ghost" | "danger";
@@ -9,6 +10,8 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   size?: ButtonSize;
   /** Shows a spinner, disables the button and tells screen readers it is busy. */
   loading?: boolean;
+  /** Uses the Eigen Estate BrandLoader inline mark instead of a generic spinner (for slow >1s actions). */
+  brandLoader?: boolean;
 }
 
 const variants: Record<ButtonVariant, string> = {
@@ -30,6 +33,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     variant = "primary",
     size = "md",
     loading = false,
+    brandLoader = false,
     disabled,
     className,
     children,
@@ -54,12 +58,15 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       )}
       {...rest}
     >
-      {loading && (
-        <span
-          aria-hidden="true"
-          className="size-4 animate-spin rounded-pill border-2 border-current border-t-transparent"
-        />
-      )}
+      {loading &&
+        (brandLoader ? (
+          <BrandLoader variant="inline" size="sm" decorative />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="size-4 animate-spin rounded-pill border-2 border-current border-t-transparent"
+          />
+        ))}
       {children}
     </button>
   );

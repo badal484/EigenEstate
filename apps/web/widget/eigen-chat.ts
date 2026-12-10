@@ -105,7 +105,14 @@ header button { background: transparent; border: 0; color: #ffffff; font-size: 2
 .msg a { color: inherit; text-decoration: underline; }
 .quick { display: flex; flex-wrap: wrap; gap: 6px; }
 .quick button { border: 1px solid #8f8b83; color: #0b0b0c; background: #ffffff; border-radius: 9999px; padding: 5px 12px; cursor: pointer; font-size: 13px; }
-.typing { font-size: 12px; color: #5c5a55; font-style: italic; }
+.typing { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: #5c5a55; font-style: italic; margin: 0; }
+.ee-w-mark { position: relative; width: 22px; aspect-ratio: 364/252; display: inline-block; flex-shrink: 0; color: #0b0b0c; }
+.ee-w-lay { position: absolute; inset: 0; background-color: currentColor; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.ee-w-mark { --ee-low: url("data:image/webp;base64,UklGRlABAABXRUJQVlA4TEMBAAAvVwAPEEdAJm2Tt8y/3tkgk7bJW+Zf79S2bcPIW0n+f9eK2jZiyp/ezdc+HKcAbP//CBIGNXO4cgDObUurkxN/ZebFWuItDmW89t6A2qld/neSb2aooIvo/wRgHfEf+PKr/hhfogiirR8itz/B5bBmm7a4PRNrDJcFsb4zWMZintHdxmLeRV8U+6SuLY6ox+J4pyt6ZFWX4rhCHTtUc6oDcfxAHTusUR+K/RR90ax6hX4sgUfXN6HPWFYCqvjHASu/Qwk88iuHyNotDpKjZ5+xaI/7C+sc5EWkl7sd7XPMQVFkAjB2uwNEuuy88MpARyS7i7JPFcjLPfsLLndAqUrg2CULxMkQ2g5d4LZKeMEuBXTuFGOzKkA+q6BtldwaoS7aHEVbT7plbJJmO6djbLHGvqOb4DkuKKb43o7qtdquau+J/QA="); --ee-top: url("data:image/webp;base64,UklGRmoBAABXRUJQVlA4TF4BAAAvVwAPEH+gppEU6HCOSVTQHdWPDTWNpECHc0yigu6ofpQGQMLAZ/zfvcI2IyqKbYPyCfJGAmMvjYbKWXoBQO7smZd3j38HQABoEZYIl5wh68j6iKZ70iyoKgMUbbtVK//CnX9h3amQqA71ChZdsq4TcSfqLBgCQ2AIMAMGwfOsxcqEiP5PACIp6K/u7QQuh8hn5dhCRyP0fcuCawOITQteYYCcWnSf+jhm4TXiYtth2ATh1pKF14uLchR2/ePTkoW/KryUo7DrZnFpycKfCC/lKGwB4tKSRV/XKLxfUkTt1n7AracWvFxDcfG7+OVqddY5KBC49dHMbHmwBW4K3NTCzIYBqlvg1wez3R5QBX9PLcx6oEj5/WDWC0VKamEjaENOLdlKiyKpHFotkZST9kzJIvsrLYKkVKsjsn6cLFDStB3WKbJSF4g8a3WteWSRSEv2aqJxkTx4IzJLJuI/Qw=="); }
+.ee-w-low { -webkit-mask-image: var(--ee-low); mask-image: var(--ee-low); animation: ee-w-sweep 2.4s cubic-bezier(.22,.8,.24,1) infinite; }
+.ee-w-top { -webkit-mask-image: var(--ee-top); mask-image: var(--ee-top); animation: ee-w-sweep 2.4s cubic-bezier(.22,.8,.24,1) .16s infinite; }
+@keyframes ee-w-sweep { 0% { clip-path: inset(0 100% 0 0); transform: translateX(-10%); opacity: 0; } 8% { opacity: 1; } 30%, 72% { clip-path: inset(0 0 0 0); transform: translateX(0); opacity: 1; } 92%, 100% { clip-path: inset(0 0 0 100%); transform: translateX(8%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ee-w-low, .ee-w-top { animation: none; clip-path: none; opacity: 1; transform: none; } .ee-w-mark { animation: ee-w-breathe 2s ease-in-out infinite; } @keyframes ee-w-breathe { 50% { opacity: .55; } } }
 form.composer { display: flex; gap: 6px; padding: 8px; border-top: 1px solid #e4e2dd; background: #ffffff; align-items: flex-end; }
 form.composer textarea { flex: 1; resize: none; border: 1px solid #8f8b83; border-radius: 10px; padding: 8px; font-size: 14px; max-height: 96px; color: #0b0b0c; }
 .btn { border: 0; border-radius: 9999px; padding: 9px 14px; background: var(--c, #0b0b0c); color: #ffffff; cursor: pointer; font-size: 14px; font-weight: 600; }
@@ -552,7 +559,17 @@ export class EigenChatWidget {
       createdAt: new Date().toISOString(),
     });
     this.renderChat();
-    const typing = h("p", { class: "typing", text: this.t("typing") });
+    const typing = h(
+      "div",
+      { class: "typing", role: "status", "aria-live": "polite" },
+      h(
+        "span",
+        { class: "ee-w-mark", "aria-hidden": "true" },
+        h("span", { class: "ee-w-lay ee-w-low" }),
+        h("span", { class: "ee-w-lay ee-w-top" }),
+      ),
+      h("span", { text: this.t("typing") }),
+    );
     this.body()?.append(typing);
     try {
       const res = await this.fetchFn(this.url("/messages"), {

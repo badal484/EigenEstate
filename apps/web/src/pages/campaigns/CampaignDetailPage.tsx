@@ -100,8 +100,15 @@ export function CampaignDetailPage() {
   if (campaign.isError) return <ErrorState error={campaign.error} />;
   const c = campaign.data;
   const me = session?.user.id;
-  const action = (path: string, done: string, body?: unknown) =>
-    run(() => api.post(`/campaigns/${id}/${path}`, body), done, [CAMPAIGNS_KEY]);
+  const [busyAction, setBusyAction] = useState<string | null>(null);
+  const action = async (path: string, done: string, body?: unknown) => {
+    setBusyAction(path);
+    try {
+      await run(() => api.post(`/campaigns/${id}/${path}`, body), done, [CAMPAIGNS_KEY]);
+    } finally {
+      setBusyAction(null);
+    }
+  };
   const audience = audiences.data?.find((a) => a.id === c.audienceId);
   const voice = c.channels.includes("VOICE");
   const r = results.data;
@@ -152,7 +159,11 @@ export function CampaignDetailPage() {
               >
                 {t("campaigns.detail.edit")}
               </Link>
-              <Button onClick={() => void action("launch", t("campaigns.detail.launched"))}>
+              <Button
+                loading={busyAction === "launch"}
+                brandLoader
+                onClick={() => void action("launch", t("campaigns.detail.launched"))}
+              >
                 {t("campaigns.detail.launch")}
               </Button>
             </>
@@ -173,7 +184,11 @@ export function CampaignDetailPage() {
               </>
             )}
           {c.status === "PENDING_APPROVAL" && can("campaigns.manage") && (
-            <Button onClick={() => void action("launch", t("campaigns.detail.launched"))}>
+            <Button
+              loading={busyAction === "launch"}
+              brandLoader
+              onClick={() => void action("launch", t("campaigns.detail.launched"))}
+            >
               {t("campaigns.detail.launch")}
             </Button>
           )}

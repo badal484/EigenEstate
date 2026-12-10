@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { BrandLoader } from "@eigen/ui";
 import { LOCALE_CODES, type turnResultSchema } from "@eigen/shared";
 import type { z } from "zod";
 import { Alert, Button, Card, PageHeader, Select } from "../../components/ui/index.ts";
@@ -66,7 +67,7 @@ export function PlaygroundPage() {
             onChange={(e) => setLocale(e.target.value)}
             options={LOCALE_CODES.map((c) => ({ value: c, label: localeName(c) }))}
           />
-          <Button onClick={() => void start.run()} loading={start.busy}>
+          <Button onClick={() => void start.run()} loading={start.busy} brandLoader>
             {sessionId ? t("advisor.playground.restart") : t("advisor.playground.start")}
           </Button>
         </div>
@@ -136,6 +137,11 @@ export function PlaygroundPage() {
                 )}
               </li>
             ))}
+            {send.busy && (
+              <li className="self-start flex items-center gap-2 rounded-lg bg-surface-100 px-3 py-2 shadow-sm">
+                <BrandLoader variant="inline" size="sm" label={t("advisor.playground.advisor")} showLabel />
+              </li>
+            )}
           </ol>
           {send.error && <Alert tone="error">{send.error}</Alert>}
           <form
@@ -155,7 +161,7 @@ export function PlaygroundPage() {
               onChange={(e) => setText(e.target.value)}
             />
             <div>
-              <Button type="submit" loading={send.busy}>
+              <Button type="submit" loading={send.busy} brandLoader>
                 {t("advisor.playground.send")}
               </Button>
             </div>

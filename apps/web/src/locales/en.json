@@ -8,6 +8,7 @@
   },
   "common": {
     "loading": "Loading…",
+    "loadingWorkspace": "Loading your workspace…",
     "retry": "Try again",
     "save": "Save",
     "saved": "Saved.",

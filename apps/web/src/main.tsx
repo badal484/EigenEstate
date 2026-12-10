@@ -6,6 +6,8 @@ import "./index.css";
 
 await initI18n();
 
+document.getElementById("ee-boot-loader")?.remove();
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />

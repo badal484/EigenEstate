@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { type DragEvent, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { BrandLoader } from "@eigen/ui";
 import type { DeadlineView, DocumentSummary } from "@eigen/shared";
 import { Alert, Button, Input, useToast } from "../components/ui/index.ts";
 import { Badge, type Tone } from "../crm/ui.tsx";
@@ -45,7 +46,15 @@ const STATUS_TONE: Record<string, Tone> = {
 };
 export function DocumentStatusBadge({ status }: { status: string }) {
   const dt = useDocT();
-  return <Badge tone={STATUS_TONE[status] ?? "slate"}>{dt("status", status)}</Badge>;
+  const reading = status === "PENDING_SCAN" || status === "PROCESSING";
+  return (
+    <Badge tone={STATUS_TONE[status] ?? "slate"}>
+      <span className="inline-flex items-center gap-1.5">
+        {reading && <BrandLoader variant="inline" size="sm" decorative />}
+        {dt("status", status)}
+      </span>
+    </Badge>
+  );
 }
 
 const DEADLINE_TONE: Record<string, Tone> = {
@@ -133,7 +142,11 @@ export function UploadBox({
         onChange={(e) => void send(Array.from(e.target.files ?? []))}
         className="text-sm"
       />
-      {busy && <p className="text-sm">{t("documents.upload.sending")}</p>}
+      {busy && (
+        <div className="flex items-center gap-2">
+          <BrandLoader variant="inline" size="sm" label={t("documents.upload.sending")} showLabel />
+        </div>
+      )}
     </div>
   );
 }

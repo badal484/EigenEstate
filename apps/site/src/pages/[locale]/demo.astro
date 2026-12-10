@@ -190,9 +190,18 @@ const endpoint = `${API_URL}/api/v1/public/leads`;
         <button
           id="demo-submit"
           type="submit"
-          class="pill-dark btn btn-lg form-submit"
+          class="pill-dark btn btn-lg form-submit inline-flex items-center justify-center gap-2"
         >
-          {d.submit}
+          <span
+            id="demo-submit-loader"
+            class="ee-mark ee-loop ee-inline-sm"
+            aria-hidden="true"
+            style="display:none"
+          >
+            <span class="ee-lay ee-low"></span>
+            <span class="ee-lay ee-top"></span>
+          </span>
+          <span id="demo-submit-label">{d.submit}</span>
         </button>
       </form>
 
@@ -213,14 +222,28 @@ const endpoint = `${API_URL}/api/v1/public/leads`;
       var successBox = document.getElementById("demo-success");
       var errorBox = document.getElementById("demo-error");
       var submitBtn = document.getElementById("demo-submit");
+      var submitLoader = document.getElementById("demo-submit-loader");
+      var submitLabel = document.getElementById("demo-submit-label");
       if (!form) return;
+
+      var setBusy = function (busy) {
+        submitBtn.disabled = busy;
+        if (busy) {
+          submitBtn.setAttribute("aria-busy", "true");
+          if (submitLoader) submitLoader.style.display = "inline-block";
+          if (submitLabel) submitLabel.textContent = form.dataset.submitting || "Submitting...";
+        } else {
+          submitBtn.removeAttribute("aria-busy");
+          if (submitLoader) submitLoader.style.display = "none";
+          if (submitLabel) submitLabel.textContent = form.dataset.submitLabel || "Request Demo";
+        }
+      };
 
       form.addEventListener("submit", async function (e) {
         e.preventDefault();
         errorBox.classList.add("hidden");
         errorBox.textContent = "";
-        submitBtn.disabled = true;
-        submitBtn.textContent = form.dataset.submitting || "Submitting...";
+        setBusy(true);
 
         var data = new FormData(form);
         var payload = {
@@ -259,8 +282,7 @@ const endpoint = `${API_URL}/api/v1/public/leads`;
           errorBox.textContent = (err && err.message) || form.dataset.errorGeneric;
           errorBox.classList.remove("hidden");
         } finally {
-          submitBtn.disabled = false;
-          submitBtn.textContent = form.dataset.submitLabel || "Request Demo";
+          setBusy(false);
         }
       });
     })();

@@ -109,6 +109,10 @@ const rows = [samples.slice(0, mid), samples.slice(mid)];
                       >
                         <path d="M7 5h4v14H7zM13 5h4v14h-4z" />
                       </svg>
+                      <span class="ico-load ee-mark ee-loop ee-inline-sm" aria-hidden="true">
+                        <span class="ee-lay ee-low"></span>
+                        <span class="ee-lay ee-top"></span>
+                      </span>
                     </span>
                     <span class="sample-text">
                       <span class="disp sample-native">{s.native}</span>
@@ -140,6 +144,7 @@ const rows = [samples.slice(0, mid), samples.slice(mid)];
   const stop = () => {
     if (!current) return;
     current.audio.pause();
+    current.button.removeAttribute("data-loading");
     current.button.setAttribute("aria-pressed", "false");
     current = null;
   };
@@ -171,6 +176,16 @@ const rows = [samples.slice(0, mid), samples.slice(mid)];
       const p = bar(button);
       if (p && audio.duration) p.style.width = `${(audio.currentTime / audio.duration) * 100}%`;
     });
+    audio.addEventListener("playing", () => {
+      button.removeAttribute("data-loading");
+    });
+    audio.addEventListener("waiting", () => {
+      if (current?.button === button) button.setAttribute("data-loading", "true");
+    });
+    audio.addEventListener("error", () => {
+      button.removeAttribute("data-loading");
+      if (current?.button === button) stop();
+    });
     audio.addEventListener("ended", () => {
       const p = bar(button);
       if (p) p.style.width = "0";
@@ -181,7 +196,18 @@ const rows = [samples.slice(0, mid), samples.slice(mid)];
       stop();
       current = { button, audio };
       button.setAttribute("aria-pressed", "true");
+      button.setAttribute("data-loading", "true");
       audio.play().catch(stop);
     });
   }
 </script>
+
+<style>
+  .sample:not([data-loading="true"]) .ico-load {
+    display: none;
+  }
+  .sample[data-loading="true"] .ico-play,
+  .sample[data-loading="true"] .ico-pause {
+    display: none;
+  }
+</style>
