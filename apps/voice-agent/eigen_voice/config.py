@@ -26,8 +26,12 @@ class Settings:
     #: The Gemini model for voice turns. Phone turns need a first word in well under a second;
     #: the chat model (ADVISOR_MODEL) can be slower. Empty keeps the chat model.
     voice_gemini_model: str = "gemini-3.5-flash-lite"
-    #: Caller audio filter: voices (default), noise or off (eigen_voice/noise.py).
+    #: Caller audio filter: off (default), noise or voices (eigen_voice/noise.py).
     noise_filter: str = "off"
+    #: Outgoing calls: wait (at most 5 s) for the person's "hello" before greeting. Off by
+    #: default: on 10 Dec the caller's "hello" never reached the agent and the wait only added
+    #: 5 s of silence (docs/voice/experiments.md #28).
+    wait_for_hello: bool = False
 
     @property
     def livekit_http_url(self) -> str:
@@ -52,4 +56,5 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         model_timeout_s=float(e.get("VOICE_MODEL_TIMEOUT_S", "6")),
         voice_gemini_model=e.get("VOICE_GEMINI_MODEL", "gemini-3.1-flash-lite").strip(),
         noise_filter=e.get("VOICE_NOISE_FILTER", "off").strip(),
+        wait_for_hello=e.get("VOICE_WAIT_FOR_HELLO", "").strip().lower() in ("1", "true", "yes"),
     )

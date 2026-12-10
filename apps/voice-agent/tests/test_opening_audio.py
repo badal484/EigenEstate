@@ -103,3 +103,10 @@ async def test_other_calls_greet_at_once_and_only_once() -> None:
     await AdvisorAgent.on_enter(me)  # type: ignore[arg-type]
     assert len(me.session.said) == 1
     assert me.session.said[0][0] - started < 0.2
+
+
+def test_waiting_for_hello_is_off_unless_turned_on() -> None:
+    from eigen_voice.config import load_settings
+
+    assert load_settings({}).wait_for_hello is False
+    assert load_settings({"VOICE_WAIT_FOR_HELLO": "1"}).wait_for_hello is True
