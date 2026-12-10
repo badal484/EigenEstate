@@ -334,3 +334,20 @@ async def test_cached_prompt_tokens_are_reported(monkeypatch: pytest.MonkeyPatch
     done = events[-1]
     assert isinstance(done, Finished)
     assert (done.input_tokens, done.cached_tokens, done.output_tokens) == (5000, 4096, 4)
+
+
+def test_a_model_that_stalled_rests_so_the_retry_uses_the_backup() -> None:
+    """10 Dec call 115fcde3: the same model stalled twice and the caller was handed over."""
+    import time
+
+    from eigen_voice import model as m
+
+    m._RESTING.clear()
+    try:
+        GeminiModel("gemini-3.1-flash-lite", "test-key", 256).rest_slow()
+        now = time.monotonic()
+        assert m._resting("gemini-3.1-flash-lite", now)
+        assert not m._resting("gemini-3.5-flash-lite", now)
+        assert m._resting("gemini-3.1-flash-lite", now + m.REST_AFTER_SLOW_S + 1) is False
+    finally:
+        m._RESTING.clear()

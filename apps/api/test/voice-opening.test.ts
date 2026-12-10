@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { chooseCallLocale } from "@eigen/agent";
 import {
+  openingLocale,
   spokenCompanyName,
   spokenLookingFor,
   withoutLastQuestion,
@@ -33,5 +35,29 @@ describe("the spoken opening line", () => {
     // Nothing known, or a language without this line: the normal opening.
     expect(spokenLookingFor({}, "en")).toBeNull();
     expect(spokenLookingFor({ bhk: "2" }, "ta")).toBeNull();
+  });
+});
+
+describe("the call's language starts in English (owner, 10 Dec call 115fcde3)", () => {
+  it("opens in English unless a person set the contact's language", () => {
+    expect(openingLocale(null)).toBe("en");
+    expect(openingLocale({ preferredLocale: "hi", preferredLocaleSource: "DEFAULT" })).toBe("en");
+    expect(openingLocale({ preferredLocale: "hi", preferredLocaleSource: "AI_ADVISOR" })).toBe(
+      "en",
+    );
+    expect(openingLocale({ preferredLocale: "hi", preferredLocaleSource: "USER" })).toBe("hi");
+    expect(openingLocale({ preferredLocale: "xx", preferredLocaleSource: "USER" })).toBe("en");
+  });
+
+  it("a short first reply in Hindi keeps the call in English; a full Hindi sentence switches", () => {
+    const opened = { text: "", locale: "en" };
+    const short = chooseCallLocale({ text: "हाँ जी", previous: opened, fallback: "en" });
+    expect(short.locale).toBe("en");
+    const full = chooseCallLocale({
+      text: "हाँ जी बोलिए, मुझे बानेर में दो बीएचके फ्लैट देखना है अभी",
+      previous: opened,
+      fallback: "en",
+    });
+    expect(full.locale).toBe("hi");
   });
 });

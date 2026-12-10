@@ -238,7 +238,7 @@ export const voiceInternalRoutes =
       const number = call.phoneNumberId
         ? await tx.phoneNumber.findUnique({ where: { id: call.phoneNumberId } })
         : null;
-      const locale = contact?.preferredLocale ?? org.defaultLocale;
+      const locale = openingLocale(contact);
       const prompts = voicePrompts();
       // The voice decides who is speaking: a male voice speaks as a man (name and Hindi forms).
       const speakerVoice = resolveVoice(
@@ -668,13 +668,22 @@ export const voiceInternalRoutes =
             orderBy: { seq: "desc" },
             select: { text: true, locale: true },
           });
+          // The call opened in English (or the language a person set for the contact); the
+          // first reply switches it only by the same rule as later ones (owner, 10 Dec: a
+          // "yes" was answered in Hindi; only a caller who speaks another language switches).
+          const opened = openingLocale(
+            call.contactId
+              ? await tx.contact.findUnique({
+                  where: { id: call.contactId },
+                  select: { preferredLocale: true, preferredLocaleSource: true },
+                })
+              : null,
+          );
           const { locale, detected } = chooseCallLocale({
             text,
-            previous,
+            previous: previous ?? { text: "", locale: opened },
             sttLocale: req.body.locale,
-            fallback: (session?.locale && isSupportedLocale(session.locale)
-              ? session.locale
-              : org.defaultLocale) as Locale,
+            fallback: opened,
           });
 
           const nextStage = advancePlaybookStage({
@@ -1680,4 +1689,19 @@ export function spokenLookingFor(
   if (locale !== "en") return null;
   const what = size ? `a ${size}` : "a home";
   return place.length ? `${what} in ${place.join(" or ")}` : what;
+}
+
+/**
+ * The language a call opens in: English, unless a person set the contact's language in the CRM
+ * (owner, 10 Dec: calls opened in Hindi from the company default or a guessed language; the
+ * caller switches the call by speaking another language, chooseCallLocale).
+ */
+export function openingLocale(
+  contact: { preferredLocale: string | null; preferredLocaleSource: string } | null,
+): Locale {
+  return contact?.preferredLocaleSource === "USER" &&
+    contact.preferredLocale &&
+    isSupportedLocale(contact.preferredLocale)
+    ? contact.preferredLocale
+    : "en";
 }

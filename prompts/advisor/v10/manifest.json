@@ -1,0 +1,17 @@
+{
+  "version": "v10",
+  "description": "AI property advisor, tenth version (10 Dec call 115fcde3): as v9, plus: the call starts in English and changes language only when the caller speaks a full sentence in another one; the name is asked once and never again; a buyer with no money now is not asked the budget again but asked when to call back; the advisor never asks to confirm or verify the phone number it called. Chat is unchanged from v6.",
+  "files": {
+    "system": "system.md",
+    "persona": "persona.md",
+    "context": "context.md",
+    "correction": "correction.md",
+    "voice": "voice.md",
+    "afterCall": "after-call.md",
+    "voiceSystem": "voice-system.md",
+    "voiceProperties": "voice-properties.md",
+    "voiceQualify": "voice-qualify.md"
+  },
+  "voiceDir": "voice",
+  "campaignGoalsDir": "campaign-goals"
+}

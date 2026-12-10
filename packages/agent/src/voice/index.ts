@@ -874,7 +874,12 @@ export function chooseCallLocale(input: {
   }
   if (!confident || detected.locale === established) return { locale: established, detected };
   const own = wordsFor(input.text, detected);
-  if (own >= SWITCH_ALONE_WORDS) return { locale: detected.locale, detected };
+  // The caller's first reply to an English opening: a plain sentence (3 words or more) in their
+  // language switches the call; "हाँ जी" does not (owner, 10 Dec: start in English).
+  const firstReply = input.previous !== null && input.previous.text === "";
+  if (own >= (firstReply ? SWITCH_TWO_TURNS_WORDS : SWITCH_ALONE_WORDS)) {
+    return { locale: detected.locale, detected };
+  }
   if (own >= SWITCH_TWO_TURNS_WORDS && input.previous) {
     const before = detectLanguage(input.previous.text);
     if (

@@ -538,12 +538,24 @@ describe("v8 calls (10 Dec test call)", () => {
 });
 
 describe("v9 calls (10 Dec test call 2)", () => {
-  const p = loadVoicePrompts();
-  it("is current, connects at once when asked for a person, and waits on a half sentence", () => {
+  const p = loadVoicePrompts("v9");
+  it("connects at once when asked for a person, and waits on a half sentence", () => {
     expect(p.id).toMatch(/^v9@[0-9a-f]{8}$/);
     expect(p.system).toContain("connect them at once");
     expect(p.system).toContain("Never ask another question first");
     expect(p.system).toContain("A half sentence is not an answer");
     expect(p.system).toContain("**Never\n   suggest a time yourself**");
+  });
+});
+
+describe("v10 calls (10 Dec call 115fcde3)", () => {
+  const p = loadVoicePrompts();
+  it("is current, starts in English, asks the name once and drops the budget for a buyer with no money", () => {
+    expect(p.id).toMatch(/^v10@[0-9a-f]{8}$/);
+    expect(p.system).toContain("The call starts in English");
+    expect(p.system).toContain("**Never ask it a\n  second time**");
+    expect(p.system).toContain("never ask the budget again");
+    expect(p.system).toContain('Never ask for, confirm or "verify" their phone number');
+    expect(p.system).toContain("connect them at once");
   });
 });

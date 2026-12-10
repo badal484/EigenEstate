@@ -281,6 +281,9 @@ _RESTING: dict[str, float] = {}
 #: The free tier's limit is per minute (15 requests a minute per model, seen 10 Dec): a minute's
 #: rest is enough, and a longer one left the call with no model at all.
 REST_AFTER_429_S = 60.0
+#: A model that gave no first word in time rests briefly, so the retry goes to the backup
+#: (10 Dec call 115fcde3: the same model stalled twice and the caller was handed over).
+REST_AFTER_SLOW_S = 30.0
 #: A model Google no longer serves to this key stays refused: skip it for the rest of the day.
 REST_AFTER_404_S = 6 * 3600.0
 
@@ -288,6 +291,11 @@ REST_AFTER_404_S = 6 * 3600.0
 def _resting(model: str, now: float) -> bool:
     until = _RESTING.get(model)
     return until is not None and until > now
+
+
+def rest_slow_model(name: str) -> None:
+    """Sends the next request to the backup model for a while (the named one stalled)."""
+    _RESTING[name] = max(_RESTING.get(name, 0.0), time.monotonic() + REST_AFTER_SLOW_S)
 
 
 class GeminiModel:
@@ -302,6 +310,10 @@ class GeminiModel:
         self._api_key = api_key
         self._max_tokens = max_tokens
         self._client: Any = None
+
+    def rest_slow(self) -> None:
+        """The last request stalled: the retry and the next turns use the backup model."""
+        rest_slow_model(self.name)
 
     async def stream(
         self,

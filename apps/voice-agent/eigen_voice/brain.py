@@ -454,6 +454,9 @@ class CallBrain:
                         self._add_usage(ev)
             except _ModelTimeout:
                 timeouts += 1
+                rest = getattr(self.model, "rest_slow", None)
+                if callable(rest):
+                    rest()  # the retry goes to the backup model, not the one that stalled
                 await self.gateway.event("MODEL_TIMEOUT" if timeouts == 1 else "MODEL_FAILED")
                 if timeouts == 1:
                     filler = self.fillers.pick(self.locale)

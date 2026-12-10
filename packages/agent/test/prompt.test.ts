@@ -15,17 +15,19 @@ describe("prompts", () => {
 
   const rules = (s: string) => s.slice(s.indexOf("# Safety rules"), s.indexOf("# How to work"));
 
-  it("v9 is current; the chat files of v7 to v9 are v6's (ADR 0079 changed only calls)", () => {
+  it("v10 is current; the chat files of v7 to v10 are v6's (ADR 0079 changed only calls)", () => {
     const v6 = loadPrompts("v6");
     const v7 = loadPrompts("v7");
     const v8 = loadPrompts("v8");
-    const v9 = loadPrompts();
-    expect(v9.version).toBe("v9");
-    expect(v9.id).toMatch(/^v9@[0-9a-f]{8}$/);
+    const v9 = loadPrompts("v9");
+    const v10 = loadPrompts();
+    expect(v10.version).toBe("v10");
+    expect(v10.id).toMatch(/^v10@[0-9a-f]{8}$/);
     for (const k of ["system", "persona", "context", "correction"] as const) {
       expect(v7[k], k).toBe(v6[k]);
       expect(v8[k], k).toBe(v6[k]);
       expect(v9[k], k).toBe(v6[k]);
+      expect(v10[k], k).toBe(v6[k]);
     }
   });
 

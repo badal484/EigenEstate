@@ -11,8 +11,12 @@ import asyncio
 import contextlib
 import importlib
 import logging
+import os
+import sys
+import tempfile
 import time
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 from livekit import api, rtc
@@ -321,8 +325,41 @@ async def entrypoint(ctx: JobContext) -> None:
     rt.spawn(rt.watch_timers())
 
 
+def already_running(lock: Path, pid: int) -> int | None:
+    """The pid of another live agent that holds `lock`, else None (and `lock` now holds `pid`).
+
+    10 Dec: an agent whose terminal tab was closed kept running old code, and LiveKit shared the
+    calls between the old and the new agent, so some test calls behaved as before the fixes.
+    """
+    try:
+        other = int(lock.read_text().strip())
+    except (OSError, ValueError):
+        other = 0
+    if other and other != pid:
+        try:
+            os.kill(other, 0)
+            return other
+        except ProcessLookupError:
+            pass
+        except PermissionError:
+            return other
+    lock.write_text(str(pid))
+    return None
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO)
+    if "dev" in sys.argv[1:]:
+        lock = Path(tempfile.gettempdir()) / f"eigen-voice-{load_settings().agent_name}.pid"
+        other = already_running(lock, os.getpid())
+        if other:
+            log.error(
+                "another voice agent (pid %d) is already running on this machine; stop it first "
+                "(kill %d), or calls are shared between old and new code",
+                other,
+                other,
+            )
+            raise SystemExit(1)
     cli.run_app(server)
 
 
