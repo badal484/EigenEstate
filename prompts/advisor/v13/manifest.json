@@ -1,0 +1,17 @@
+{
+  "version": "v13",
+  "description": "AI property advisor, thirteenth version: as v12, plus screenerIntro phrase for call-screening assistants (iPhone Call Screening, Google Pixel Call Screen, Truecaller Assistant, Bixby Text Call). Chat is unchanged from v6.",
+  "files": {
+    "system": "system.md",
+    "persona": "persona.md",
+    "context": "context.md",
+    "correction": "correction.md",
+    "voice": "voice.md",
+    "afterCall": "after-call.md",
+    "voiceSystem": "voice-system.md",
+    "voiceProperties": "voice-properties.md",
+    "voiceQualify": "voice-qualify.md"
+  },
+  "voiceDir": "voice",
+  "campaignGoalsDir": "campaign-goals"
+}

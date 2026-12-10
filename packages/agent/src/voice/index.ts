@@ -40,6 +40,8 @@ export const VOICE_PHRASE_KEYS = [
   "goodbye",
   // v11+: nobody can take a call now, the team will call back (earlier versions lack it).
   "teamCallsBack",
+  // v13+: brief introduction to a call-screening assistant before holding quietly.
+  "screenerIntro",
 ] as const;
 export type VoicePhraseKey = (typeof VOICE_PHRASE_KEYS)[number];
 /** Pieces of the outgoing lead-call opening (v4+, English and Hindi; others use "opening"). */
@@ -368,6 +370,61 @@ const VOICEMAIL: RegExp[] = [
   /(स्विच\s+ऑफ|पहुँच\s+से\s+बाहर|कवरेज\s+क्षेत्र\s+से\s+बाहर)/,
 ];
 export const detectVoicemail = (text: string) => any(VOICEMAIL, text);
+
+/**
+ * Call-screening assistants on outgoing calls (iPhone Call Screening, Google Pixel Call Screen,
+ * Truecaller Assistant, Samsung Bixby Text Call). Narrow enough that a real person asking
+ * "who's calling?" or "why are you calling?" never matches.
+ *
+ * Exact wording sources:
+ * - iPhone Call Screening (iOS 26+): "Hi, if you record your name and reason for calling, I'll
+ *   see if this person is available." (vmhunter.com, retellai.com)
+ * - Google Pixel Call Screen: "Hi, the person you're calling is using a screening service from
+ *   Google and will get a transcript of this call. Go ahead and say your name and why you're
+ *   calling." (safina.ai)
+ * - Truecaller Assistant (EN/HI/Hinglish): "Hi, I'm <name>'s assistant from Truecaller. May I
+ *   know who's calling and why?", "नमस्ते, आपने Truecaller के असिस्टेंट को कॉल किया है।",
+ *   "मैं [नाम] का असिस्टेंट हूँ। मैं देखता हूँ कि [नाम] उपलब्ध है या नहीं।" (truecaller.com,
+ *   newsbytesapp.com)
+ * - Samsung Bixby Text Call: "I'm using Bixby text call to convert your voice into text and
+ *   respond to you. If you want to continue, say who you are and why you're calling." (samsung.com)
+ */
+const CALL_SCREENER: RegExp[] = [
+  /\btruecaller\b/i,
+  /\bbixby\s+text\s+call\b/i,
+  /\bscreening\s+service\s+(from\s+)?google\b/i,
+  /\bcall\s+screen(ing)?\b/i,
+  /\bassistant\s+(from|answering\s+calls?\s+for)\b/i,
+  /('s|\bka|\bki)\s+assistant\b/i,
+  /\brecord\s+your\s+name\s+and\s+(reason|why)\b/i,
+  /\b(say|state)\s+your\s+name\s+and\s+(why\s+you'?re\s+calling|reason)\b/i,
+  /\bsee\s+if\s+this\s+person\s+is\s+available\b/i,
+  /\bthe\s+person\s+you'?re\s+calling\b/i,
+  /\bget\s+a\s+(copy\s+of\s+this\s+conversation|transcript\s+of\s+this\s+call)\b/i,
+  /\bconvert\s+your\s+voice\s+into\s+text\b/i,
+  /\bplease\s+stay\s+on\s+the\s+line\b/i,
+  /\bplease\s+hold.{0,40}(checking|available|take\s+your\s+call|connect)/i,
+  /\bchecking\s+if\s+(they|he|she|the\s+person)\s+(are|is|can)\s+(available|take\s+your\s+call)\b/i,
+  /\bconnecting\s+you(\s+now)?\b/i,
+  /(ट्रूकॉलर|असिस्टेंट).{0,40}(कॉल|कौन|उपलब्ध|कारण|बोल\s+रहा|नाम|देख)/,
+  /का\s+असिस्टेंट\s+(हूँ|बोल)/,
+  /(कृपया\s+)?(होल्ड\s+करें|लाइन\s+पर\s+रहें).{0,30}(देख|उपलब्ध|कनेक्ट|चेक)/,
+  /देखता\s+हूँ\s+कि.{0,30}उपलब्ध/,
+  /\b(main|mai)\s+.{1,30}\s+ka\s+assistant\s+(hoon|hun|hu|bol)\b/i,
+  /\b(please\s+)?hold.{0,30}(check\s+kar|available|connect)\b/i,
+];
+export const detectCallScreener = (text: string) => any(CALL_SCREENER, text);
+
+/** Screener lines while holding that mean the person will not pick up (hang up, no message). */
+const SCREENER_UNAVAILABLE: RegExp[] = [
+  /\b(the\s+person|they|he|she)\s+(is|are|'s|'re)\s+(not\s+available|unavailable|busy(\s+right\s+now)?)\b/i,
+  /\bwould\s+you\s+like\s+to\s+leave\s+a\s+message\b/i,
+  /\b(leave|record)\s+(a|your)\s+message\b/i,
+  /\b(not\s+available|unavailable)\s+(right\s+now|at\s+the\s+moment)\b/i,
+  /(उपलब्ध\s+नहीं|व्यस्त\s+हैं|संदेश\s+छोड़ना|मैसेज\s+छोड़ना)/,
+  /\b(available\s+nahi|busy\s+hain|message\s+chhodna)\b/i,
+];
+export const detectScreenerUnavailable = (text: string) => any(SCREENER_UNAVAILABLE, text);
 
 /** The caller does not want the call recorded. */
 const NO_RECORDING: RegExp[] = [

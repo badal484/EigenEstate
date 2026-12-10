@@ -11,9 +11,11 @@ import {
   closesCall,
   closingOf,
   declinesCallback,
-  checkSpokenSentence,
+  detectCallScreener,
   detectDontCall,
   detectRecordingObjection,
+  detectScreenerUnavailable,
+  detectVoicemail,
   digitizeSpoken,
   bhkOf,
   leadOpening,
@@ -597,13 +599,81 @@ describe("the caller's own language request (10 Dec call 26eaac10)", () => {
 });
 
 describe("v12 calls (10 Dec call 9d794978 and simulated calls)", () => {
-  const p = loadVoicePrompts();
-  it("is current: asks the busy caller for a time, connects only with the tool, no connect offer on a miss", () => {
+  const p = loadVoicePrompts("v12");
+  it("keeps v12 pinned: asks the busy caller for a time, connects only with the tool, no connect offer on a miss", () => {
     expect(p.id).toMatch(/^v12@[0-9a-f]{8}$/);
     expect(p.system).toContain('"What time should\n  our team call you?"');
     expect(p.system).toContain("only if you have handoff_to_human");
     expect(p.phrases.en?.fallback).not.toMatch(/connect/i);
     expect(p.phrases.hi?.fallback).not.toMatch(/connect/i);
+  });
+});
+
+describe("v13 calls (call-screening assistants, ADR 0081)", () => {
+  const p = loadVoicePrompts();
+  it("is current and has screenerIntro in all 11 supported languages", () => {
+    expect(p.id).toMatch(/^v13@[0-9a-f]{8}$/);
+    for (const loc of ["en", "hi", "mr", "gu", "ta", "te", "kn", "bn", "ml", "pa", "or"]) {
+      expect(p.phrases[loc]?.screenerIntro, loc).toBeTruthy();
+      expect(p.phrases[loc]?.screenerIntro, loc).toContain("AI");
+    }
+  });
+});
+
+describe("detectCallScreener", () => {
+  it("recognises iPhone, Google Pixel, Truecaller (EN/HI/Hinglish), and Bixby screeners", () => {
+    expect(
+      detectCallScreener(
+        "Hi, if you record your name and reason for calling, I'll see if this person is available.",
+      ),
+    ).toBe(true);
+    expect(
+      detectCallScreener(
+        "Hi, the person you're calling is using a screening service from Google and will get a transcript of this call. Go ahead and say your name and why you're calling.",
+      ),
+    ).toBe(true);
+    expect(
+      detectCallScreener(
+        "Hi, I'm Rahul's assistant from Truecaller. May I know who's calling and why?",
+      ),
+    ).toBe(true);
+    expect(detectCallScreener("Please hold, I'm checking if they can take your call.")).toBe(true);
+    expect(detectCallScreener("Please stay on the line.")).toBe(true);
+    expect(detectCallScreener("नमस्ते, आपने Truecaller के असिस्टेंट को कॉल किया है।")).toBe(true);
+    expect(detectCallScreener("मैं राहुल का असिस्टेंट हूँ। मैं देखता हूँ कि राहुल उपलब्ध है या नहीं।")).toBe(true);
+    expect(
+      detectCallScreener("Namaste, main Rahul ka assistant hoon Truecaller se. Kyun call kiya?"),
+    ).toBe(true);
+    expect(
+      detectCallScreener(
+        "I'm using Bixby text call to convert your voice into text and respond to you. If you want to continue, say who you are and why you're calling.",
+      ),
+    ).toBe(true);
+  });
+
+  it("returns false for real-person look-alikes and voicemail greetings", () => {
+    for (const line of [
+      "Who's calling?",
+      "Kaun bol raha hai?",
+      "Why are you calling me?",
+      "Hello?",
+      "Haan boliye",
+      "I'm busy",
+      "Please leave a message after the beep.",
+      "The number you have dialled is not available.",
+    ]) {
+      expect(detectCallScreener(line), line).toBe(false);
+    }
+    expect(detectVoicemail("Please leave a message after the beep.")).toBe(true);
+  });
+
+  it("detects screener unavailable/busy messages", () => {
+    expect(detectScreenerUnavailable("The person is not available.")).toBe(true);
+    expect(
+      detectScreenerUnavailable("They're busy right now, would you like to leave a message?"),
+    ).toBe(true);
+    expect(detectScreenerUnavailable("अभी व्यस्त हैं, क्या आप संदेश छोड़ना चाहेंगे?")).toBe(true);
+    expect(detectScreenerUnavailable("I'm busy")).toBe(false);
   });
 });
 
