@@ -2559,7 +2559,7 @@
       "openingHint": "Leave empty to use the built-in line. Your own line must name the company, say that this is an AI assistant and, when recording, that the call may be recorded; otherwise the built-in line is used.",
       "openingPlaceholder": "Built-in opening line",
       "recordingAndLimits": "Recording and call limits",
-      "recording": "Record calls (callers are told; recording stops if they object)",
+      "recording": "Record calls (recording stops if the caller objects)",
       "retention": "Keep recordings for (days)",
       "retentionHint": "Recordings are deleted automatically after this.",
       "maxMinutes": "Maximum call length (minutes)",
@@ -2604,7 +2604,9 @@
       "save": "Save",
       "callScope": "What the AI does on calls",
       "propertyTalk": "The AI may talk about projects, prices and homes on calls",
-      "propertyTalkHint": "Off (the default): the AI only takes the buyer's requirement and books a call from your team at the time the buyer chooses; your team shares the options on that call."
+      "propertyTalkHint": "Off (the default): the AI only takes the buyer's requirement and books a call from your team at the time the buyer chooses; your team shares the options on that call.",
+      "recordingNotice": "Say \"this call may be recorded\" at the start of recorded calls",
+      "recordingNoticeHint": "Off: calls are still recorded but this is not said. Recording without telling the caller is a legal risk (DPDP Act): ask a lawyer before turning it off. If a caller asks, the AI tells the truth; if they object, recording stops."
     },
     "numbers": {
       "title": "Phone numbers",

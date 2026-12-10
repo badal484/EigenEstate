@@ -192,6 +192,15 @@ export function VoiceSettingsPage() {
             checked={form.recordingEnabled}
             onChange={(e) => set("recordingEnabled", e.target.checked)}
           />
+          <div>
+            <Checkbox
+              label={t("voice.settings.recordingNotice")}
+              checked={form.recordingNotice ?? true}
+              disabled={!form.recordingEnabled}
+              onChange={(e) => set("recordingNotice", e.target.checked)}
+            />
+            <p className="mt-2 text-xs text-ink-muted">{t("voice.settings.recordingNoticeHint")}</p>
+          </div>
           <Input
             type="number"
             min={1}

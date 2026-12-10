@@ -416,6 +416,8 @@ export const voiceSettingsSchema = z.object({
   /** Opening line per language; empty = the built-in one (company, AI, recording). */
   openingLine: z.partialRecord(z.enum(LOCALE_CODES), z.string()),
   recordingEnabled: z.boolean(),
+  /** Recorded calls say so in the opening (ADR 0083). */
+  recordingNotice: z.boolean().default(true),
   recordingRetentionDays: z.number().int(),
   maxCallMinutes: z.number().int(),
   silencePromptSeconds: z.number().int(),
@@ -440,6 +442,7 @@ export const voiceSettingsBodySchema = z.object({
   voices: z.partialRecord(z.enum(LOCALE_CODES), z.string().trim().min(1).max(60)),
   openingLine: z.partialRecord(z.enum(LOCALE_CODES), z.string().trim().max(300)),
   recordingEnabled: z.boolean(),
+  recordingNotice: z.boolean().default(true),
   recordingRetentionDays: z.number().int().min(1).max(3650),
   maxCallMinutes: z.number().int().min(2).max(60),
   silencePromptSeconds: z.number().int().min(3).max(30),

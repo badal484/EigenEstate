@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   askedLanguage,
   cutOffNote,
+  recordingTruthNote,
   checkSpokenSentence,
   mixedScriptWords,
   chooseCallLocale,
@@ -727,5 +728,14 @@ describe("v14 calls (an abusive caller hears a polite goodbye, 11 Dec call)", ()
         loadVoicePrompts("v13").phrases[loc]?.screenerIntro,
       );
     }
+  });
+});
+
+describe("recordingTruthNote (ADR 0083: the opening may not mention recording)", () => {
+  it("tells the model the truth only when the caller mentions recording", () => {
+    expect(recordingTruthNote("Is this call recorded?", true)).toContain("IS being recorded");
+    expect(recordingTruthNote("क्या ये कॉल रिकॉर्ड हो रही है?", true)).toContain("IS being recorded");
+    expect(recordingTruthNote("Is this call recorded?", false)).toContain("NOT being recorded");
+    expect(recordingTruthNote("I want a 3 BHK", true)).toBeNull();
   });
 });

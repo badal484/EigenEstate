@@ -438,6 +438,18 @@ const NO_RECORDING: RegExp[] = [
 ];
 export const detectRecordingObjection = (text: string) => any(NO_RECORDING, text);
 
+/** The caller mentions recording ("is this call recorded?"): the model is told the truth, so it
+ * never denies a recording even when the opening did not mention it (ADR 0083). */
+export const mentionsRecording = (text: string) => /record|रिकॉर्ड|रेकॉर्ड|रिकार्ड/i.test(text);
+
+/** What the model is told when the caller mentions recording (null when they did not). */
+export function recordingTruthNote(text: string, recording: boolean): string | null {
+  if (!mentionsRecording(text)) return null;
+  return recording
+    ? "The caller mentions recording: this call IS being recorded. If they ask, say so truthfully and kindly; if they do not want it, say you will stop recording."
+    : "The caller mentions recording: this call is NOT being recorded. If they ask, say so truthfully.";
+}
+
 /**
  * A caller line for the transcript: Aadhaar, card numbers, PAN, passwords and one-time codes
  * removed (phone numbers and emails stay; they are the contact's own details).

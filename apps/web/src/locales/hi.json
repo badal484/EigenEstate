@@ -2559,7 +2559,7 @@
       "openingHint": "बिल्ट-इन वाक्य के लिए खाली छोड़ें। आपके वाक्य में कंपनी का नाम, यह कि यह AI सहायक है और रिकॉर्डिंग चालू हो तो यह कि कॉल रिकॉर्ड हो सकती है, होना चाहिए; वरना बिल्ट-इन वाक्य इस्तेमाल होगा।",
       "openingPlaceholder": "बिल्ट-इन शुरुआती वाक्य",
       "recordingAndLimits": "रिकॉर्डिंग और कॉल सीमाएँ",
-      "recording": "कॉल रिकॉर्ड करें (कॉलर को बताया जाता है; आपत्ति करने पर रिकॉर्डिंग रुक जाती है)",
+      "recording": "कॉल रिकॉर्ड करें (कॉलर के मना करने पर रिकॉर्डिंग रुक जाती है)",
       "retention": "रिकॉर्डिंग कितने दिन रखें",
       "retentionHint": "इसके बाद रिकॉर्डिंग अपने-आप मिटा दी जाती है।",
       "maxMinutes": "कॉल की अधिकतम लंबाई (मिनट)",
@@ -2604,7 +2604,9 @@
       "save": "सेव करें",
       "callScope": "AI calls क्या करें",
       "propertyTalk": "Calls पर AI projects, prices और homes के बारे में बात कर सकता है",
-      "propertyTalkHint": "बंद होने पर (default) AI सिर्फ buyer की requirement लेता है और team का call buyer के चुने समय पर book करता है; options आपकी team call पर बताती है।"
+      "propertyTalkHint": "बंद होने पर (default) AI सिर्फ buyer की requirement लेता है और team का call buyer के चुने समय पर book करता है; options आपकी team call पर बताती है।",
+      "recordingNotice": "Call की शुरुआत में बताएं कि call record हो सकती है",
+      "recordingNoticeHint": "बंद करने पर calls फिर भी record होती हैं, पर कहा नहीं जाता। बिना बताए recording कानूनी जोखिम है (DPDP Act): बंद करने से पहले वकील से पूछें। Caller पूछे तो AI सच बताता है; मना करे तो recording रुक जाती है।"
     },
     "numbers": {
       "title": "फ़ोन नंबर",

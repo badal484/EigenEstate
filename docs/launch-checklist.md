@@ -516,6 +516,11 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
 - [ ] **Have a native speaker check the polite goodbye for abusive callers** in each language
       (`abuseGoodbye` in `prompts/advisor/v14/voice/phrases/`), and tell us any abusive word
       callers use that the advisor did not catch. → [Experiment 35](voice/experiments.md)
+- [ ] ⚖️ **Ask a lawyer about recording calls without saying so on the call**: PinClick records
+      calls with the opening's "this call may be recorded" turned off (your decision, 10 Dec: the
+      people you call have already consented). Ask whether that consent (the enquiry form, the
+      privacy notice) covers call recording under the DPDP Act, and add a line about recording
+      there if it does not. → [ADR 0083](adr/0083-recording-notice-company-setting.md)
 - [ ] **Check the Bulbul v4 Flash price** on Sarvam's pricing page against your plan (we only
       know the v3 price). → [Sarvam setup](setup/sarvam.md#cost-checked-5-december-2026)
 - [ ] **Make the apology recordings and website voice samples again** with the new voices

@@ -1,5 +1,6 @@
 import {
   cutOffNote,
+  recordingTruthNote,
   advancePlaybookStage,
   buildCallBriefing,
   checkSpokenSentence,
@@ -257,21 +258,23 @@ export const voiceInternalRoutes =
         company: spokenCompanyName(org.name),
       };
       const recording = voice.recordingEnabled && call.mode !== "BROWSER_TEXT";
-      // The opening always says the company and (when recording) that the call may be recorded;
-      // it does not announce the AI (owner decision, ADR 0079): the advisor says it is an AI
-      // whenever asked. A company's own line is used only if it says the same.
+      // The opening always says the company and, when recording and the company keeps the
+      // notice on (ADR 0083), that the call may be recorded; it does not announce the AI (owner
+      // decision, ADR 0079): the advisor says it is an AI whenever asked. A company's own line
+      // is used only if it says the same.
+      const notice = recording && voice.recordingNotice;
       const custom =
         ((number?.greeting ?? {}) as Record<string, string>)[locale] ||
         ((voice.openingLine ?? {}) as Record<string, string>)[locale] ||
         "";
       const builtIn = asSpeaker(
-        voicePhrase(prompts, recording ? "opening" : "openingNoRecording", locale, names),
+        voicePhrase(prompts, notice ? "opening" : "openingNoRecording", locale, names),
         locale,
       );
       const customOk =
         custom &&
         custom.toLowerCase().includes(org.name.toLowerCase()) &&
-        (!recording || /record|रिकॉर्ड|रेकॉर्ड/i.test(custom));
+        (!notice || /record|रिकॉर्ड|रेकॉर्ड/i.test(custom));
       const baseOpening = customOk ? safeSetting(custom, 300) : builtIn;
       const outBrief = await outboundCallBrief(tx, call.id);
       // "Talk to the advisor" as a chosen contact plays the outgoing lead call to that contact,
@@ -304,7 +307,7 @@ export const voiceInternalRoutes =
                 source: null,
                 formOfAddress: briefing.contact.formOfAddress,
               },
-              recording,
+              notice,
             )
           : null;
       // A known name: first only "Hello, am I speaking with Manan?", the way a person rings;
@@ -1008,6 +1011,10 @@ export const voiceInternalRoutes =
                 ? `The caller wants ${languageName(locale)}: from this reply on, answer only in ${languageName(locale)} ("Why are you talking in Hindi?" means they want English).`
                 : "",
               cutOff.note,
+              recordingTruthNote(
+                text,
+                call.recordingState === "RECORDING" && !stopRecording && !call.testMode,
+              ) ?? "",
               lastAsked
                 ? `Your last question was: "${lastAsked.slice(0, 160)}". If their words do not answer it, never ask it again word for word: answer what they asked first (why you are calling, who you are), or for half a sentence say "Yes, go on?".`
                 : "",

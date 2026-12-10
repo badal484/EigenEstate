@@ -2574,6 +2574,9 @@ model VoiceSettings {
   /// Opening line per language; empty = built in (company, AI assistant, recording notice).
   openingLine            Json     @default("{}") @map("opening_line")
   recordingEnabled       Boolean  @default(true) @map("recording_enabled")
+  /// Recorded calls say so in the opening ("this call may be recorded"). A company may turn it
+  /// off (ADR 0083); a caller who objects still stops the recording.
+  recordingNotice        Boolean  @default(true) @map("recording_notice")
   recordingRetentionDays Int      @default(90) @map("recording_retention_days")
   maxCallMinutes         Int      @default(15) @map("max_call_minutes")
   silencePromptSeconds   Int      @default(6) @map("silence_prompt_seconds")

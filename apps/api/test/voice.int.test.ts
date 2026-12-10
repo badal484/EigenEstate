@@ -291,6 +291,39 @@ describe("voice gateway", () => {
     expect(call.recordingState).toBe("RECORDING");
   });
 
+  it("records without saying so when the company turns the notice off, and never denies it (ADR 0083)", async () => {
+    const number = expectStatus(
+      await addNumber(a, { e164: fakePhone(), purpose: "INBOUND_ADVISOR", series: "MOBILE" }),
+      200,
+    );
+    const before = expectStatus(await a.owner.browser.get(api("/voice/settings")), 200);
+    expect(before.recordingNotice).toBe(true); // on by default
+    expectStatus(
+      await a.owner.browser.put(api("/voice/settings"), { ...before, recordingNotice: false }),
+      200,
+    );
+    try {
+      const start = expectStatus(await inbound(number.e164), 200);
+      expect(start.opening.toLowerCase()).not.toMatch(/record/);
+      expect(start.opening).toContain("CRM Test Realty");
+      const call = await t.db.withOrg(a.orgId, (tx) =>
+        tx.call.findUniqueOrThrow({ where: { id: start.callId } }),
+      );
+      expect(call.recordingState).toBe("RECORDING"); // still recorded
+      const asked = expectStatus(
+        await internal(
+          `/calls/${start.callId}/caller`,
+          { text: "Is this call being recorded?" },
+          { "x-call-token": start.callToken },
+        ),
+        200,
+      );
+      expect(asked.modelMessage).toContain("this call IS being recorded");
+    } finally {
+      expectStatus(await a.owner.browser.put(api("/voice/settings"), before), 200);
+    }
+  });
+
   it("keeps one person for the whole call: the opening voice also speaks Hindi", async () => {
     const before = expectStatus(await a.owner.browser.get(api("/voice/settings")), 200);
     expectStatus(
