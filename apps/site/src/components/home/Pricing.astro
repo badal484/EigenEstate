@@ -10,14 +10,19 @@ export interface Props {
 }
 const { pricing, signupHref, demoHref } = Astro.props;
 
+const hidePrices = PRICING_CONFIG.priceDisplay === "hidden";
+
 const plans = pricing.plans.map((plan) => {
   const config = PRICING_CONFIG.plans.find((p) => p.code === plan.code);
   const custom = !config || config.customPricing === true || config.monthlyInr === null;
+  if (hidePrices) {
+    return { ...plan, price: pricing.hiddenPriceLabel, per: "" };
+  }
   const price = custom
     ? pricing.customPrice
     : PRICING_CONFIG.isPlaceholder
       ? pricing.placeholderPrice
-      : `₹${config.monthlyInr.toLocaleString("en-IN")}`;
+      : `${pricing.fromPrefix}₹${config.monthlyInr.toLocaleString("en-IN")}`;
   return { ...plan, price, per: custom ? "" : pricing.perMonth };
 });
 ---
@@ -70,4 +75,8 @@ const plans = pricing.plans.map((plan) => {
       ))
     }
   </div>
+  <p class="pricing-secondary">
+    {pricing.secondaryPrompt}{" "}
+    <a href={signupHref} class="pricing-secondary-link">{pricing.secondaryCta}</a>
+  </p>
 </section>

@@ -11,7 +11,7 @@ export const homeEn: HomeContent = {
   meta: {
     title: "Eigen Estate — AI property advisor for Indian real estate",
     description:
-      "Eigen Estate is the AI property advisor for Indian brokerages, channel partners and developers. It picks up calls, replies on WhatsApp and chat, qualifies buyers, books site visits, and keeps every deal, document and deadline in one workspace.",
+      "Eigen Estate is the AI property advisor for Indian brokerages, channel partners and developers. It picks up calls, replies on WhatsApp and chat, qualifies buyers and books callbacks and visits for your team, and keeps every deal, document and deadline in one workspace.",
   },
   nav: {
     homeLabel: "Eigen Estate home",
@@ -45,13 +45,13 @@ export const homeEn: HomeContent = {
       "ଓଡ଼ିଆ",
     ],
     srWord: "now fluent in 11 Indian languages",
-    lead: "Eigen Estate is the AI property advisor for Indian brokerages, channel partners and developers. It picks up calls, replies on WhatsApp and chat, qualifies buyers, books site visits, and keeps every deal, document and deadline in one workspace.",
+    lead: "Eigen Estate is the AI property advisor for Indian brokerages, channel partners and developers. It picks up calls, replies on WhatsApp and chat, qualifies buyers and books callbacks and visits for your team, and keeps every deal, document and deadline in one workspace.",
     primaryCta: "Book a demo",
     secondaryCta: "Hear the advisor",
     checks: [
       "Consent and calling hours built in",
       "Data kept in India",
-      "Hands over to your team anytime",
+      "Books a callback with your team",
     ],
     sceneLabel:
       "Product preview: a WhatsApp conversation in Hindi, a live Tamil call and the deal it creates",
@@ -80,7 +80,7 @@ export const homeEn: HomeContent = {
     deal: {
       label: "DEAL UPDATED",
       when: "just now",
-      title: "Priya Sharma → Site visit scheduled",
+      title: "Priya Sharma → Callback & visit scheduled",
       tags: ["2BHK", "Wakad", "Up to ₹80 L", "Home loan"],
       hotTag: "Hot lead",
     },
@@ -299,11 +299,15 @@ export const homeEn: HomeContent = {
   },
   pricing: {
     overline: "PRICING",
-    title: "Simple plans. Grow when it works.",
-    body: "Choose a plan and pay online; your workspace opens as soon as the payment is confirmed. Prices exclude GST.",
+    title: "Plans for brokerages, channel partners and developers",
+    body: "Every plan starts with a demo and a pilot on your own leads. Prices exclude GST; AI call minutes and WhatsApp marketing messages are paid from a prepaid wallet.",
     placeholderPrice: "[YOUR PRICE]",
+    fromPrefix: "From ",
+    hiddenPriceLabel: "Talk to us",
     customPrice: "Custom",
     perMonth: "/ month",
+    secondaryPrompt: "Already spoke to our team?",
+    secondaryCta: "Create your workspace",
     plans: [
       {
         code: "STARTER",
@@ -311,13 +315,13 @@ export const homeEn: HomeContent = {
         badge: "",
         desc: "For small brokerages getting every lead answered.",
         items: [
-          "AI advisor on WhatsApp and web chat",
+          "AI advisor on WhatsApp and web chat (11 languages)",
+          "AI voice calls pay as you go (₹9/min from wallet)",
           "CRM, site visits and bookings",
           "Up to 3 team members",
-          "English and Hindi to start",
         ],
-        cta: "Get started",
-        ctaTarget: "signup",
+        cta: "Book a demo",
+        ctaTarget: "demo",
         featured: false,
       },
       {
@@ -327,12 +331,12 @@ export const homeEn: HomeContent = {
         desc: "For growing teams that want calls, campaigns and documents.",
         items: [
           "Everything in Starter",
-          "AI voice calls in 11 languages",
+          "500 AI voice call minutes/mo (11 languages)",
           "Campaigns and follow-up journeys",
           "Document Intelligence and deadlines",
         ],
-        cta: "Get started",
-        ctaTarget: "signup",
+        cta: "Book a demo",
+        ctaTarget: "demo",
         featured: true,
       },
       {
@@ -344,9 +348,9 @@ export const homeEn: HomeContent = {
           "Everything in Growth",
           "Service desk and snag lists",
           "Channel partner portal",
-          "Dedicated account manager",
+          "Onboarding and setup with our team",
         ],
-        cta: "Talk to us",
+        cta: "Book a demo",
         ctaTarget: "demo",
         featured: false,
       },
@@ -357,7 +361,7 @@ export const homeEn: HomeContent = {
     items: [
       {
         q: "Will buyers know they are talking to an AI?",
-        a: "Yes. The advisor introduces itself as your company's AI assistant in every new conversation and call, and hands over to a person whenever the buyer asks.",
+        a: "Yes, whenever asked. The advisor never claims to be human, always answers truthfully if asked whether it is an AI, and hands over or books a callback with your team when the buyer asks for a person.",
       },
       {
         q: "Which languages does it speak?",

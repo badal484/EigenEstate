@@ -380,6 +380,9 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
 
 ## 11B. Public marketing website (`apps/site`)
 
+- [ ] **Decide whether the website shows "from" prices or no prices** (`PRICING_CONFIG.priceDisplay`
+      in `apps/site/src/config/site.ts`: `"from"` shows starting monthly prices, `"hidden"` shows
+      "Talk to us" on every card). → [ADR 0081](adr/0081-demo-led-b2b-pricing-page.md)
 - [ ] **Set real pricing** in `apps/site/src/config/site.ts` (`PRICING_CONFIG`) to match the final
       `billing_plans` catalogue and remove the `isPlaceholder` banner.
 - [ ] **Final copy review** of all English pages in `apps/site/src/i18n/en.ts` and
@@ -551,6 +554,10 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
 - [ ] **Set "Address as" (Sir / Ma'am) for your important existing contacts** on each contact
       page, so the first AI call greets them right; otherwise it says "<name> ji" until it hears
       it. → [ADR 0076](adr/0076-call-requirements-like-the-sales-team.md)
+- [ ] **Test an AI call to an iPhone with Screen Unknown Callers on, a Pixel with Call Screen, and
+      an Android phone with Truecaller Assistant on, before going live**, to confirm the AI
+      introduces itself once, waits quietly, and starts the normal opening when a person answers. →
+      [ADR 0081](adr/0081-call-screening-assistants.md)
 - [ ] **Have a native speaker write lead-call openings for Marathi, Gujarati and other
       languages** (today only English and Hindi ask "is this a good time?"). →
       [Voice phrases](../prompts/advisor/v5/voice/phrases/)

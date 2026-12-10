@@ -20,6 +20,8 @@ export const CONSENT_TEXT: Record<"en" | "hi", string> = {
   hi: "मैं प्रोडक्ट डेमो और ऑनबोर्डिंग के बारे में Eigen Estate द्वारा फ़ोन, WhatsApp, SMS और ईमेल पर संपर्क किए जाने से सहमत हूँ।",
 };
 
+export type PriceDisplayMode = "from" | "hidden";
+
 export interface PricingPlan {
   code: "STARTER" | "GROWTH" | "ENTERPRISE";
   name: Record<"en" | "hi", string>;
@@ -48,6 +50,11 @@ export interface PricingPlan {
 export const PRICING_CONFIG = {
   /** Owner-approved prices (plan version 2, ADR 0080); they match billing_plans. */
   isPlaceholder: false,
+  /**
+   * "from": show starting monthly prices ("From ₹2,999 / month", "From ₹9,999 / month", "Custom").
+   * "hidden": hide all amounts and show "Talk to us" on every card (ADR 0081).
+   */
+  priceDisplay: "from" as PriceDisplayMode,
   gstRatePercent: 18,
   /** No free trial for now (ADR 0075): a company chooses a plan and pays before it starts. */
   freeTrial: false,
@@ -71,11 +78,11 @@ export const PRICING_CONFIG = {
       },
       features: {
         en: [
-          "AI Property Advisor (WhatsApp & Web Chat)",
+          "AI Property Advisor in 11 languages (WhatsApp & Web Chat)",
           "Real Estate CRM & Inventory",
           "Campaigns & Follow-up Journeys",
           "Document Intelligence (1,000 pages/mo)",
-          "AI voice calls pay as you go from your wallet",
+          "AI voice calls pay as you go (₹9/min from your wallet)",
           "18% GST extra as applicable",
         ],
         hi: [
@@ -145,8 +152,8 @@ export const PRICING_CONFIG = {
         en: [
           "Everything in Growth, plus Buyer Service Desk & Snag Lists",
           "30+ seats with custom volume allowances",
-          "Dedicated onboarding & support access controls",
-          "Custom integrations & SLA options",
+          "Onboarding and setup with our team",
+          "Support access controls & custom SLA options",
           "18% GST extra as applicable",
         ],
         hi: [

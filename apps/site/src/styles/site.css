@@ -1208,6 +1208,22 @@
   color: var(--on-peach);
   border-color: var(--brand-peach);
 }
+.pricing-secondary {
+  margin: var(--space-6) 0 0;
+  text-align: center;
+  font-size: var(--site-text-14);
+  line-height: var(--site-leading-22);
+  color: var(--ink-muted);
+}
+.pricing-secondary-link {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pricing-secondary-link:hover {
+  opacity: 0.8;
+}
 
 /* ---------- FAQ ---------- */
 .faq {

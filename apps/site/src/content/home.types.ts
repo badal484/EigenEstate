@@ -130,8 +130,12 @@ export interface HomeContent {
     title: string;
     body: string;
     placeholderPrice: string;
+    fromPrefix: string;
+    hiddenPriceLabel: string;
     customPrice: string;
     perMonth: string;
+    secondaryPrompt: string;
+    secondaryCta: string;
     plans: Array<{
       code: "STARTER" | "GROWTH" | "ENTERPRISE";
       name: string;

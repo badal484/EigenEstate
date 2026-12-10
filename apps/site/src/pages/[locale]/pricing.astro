@@ -1,5 +1,5 @@
 ---
-import { PRICING_CONFIG } from "../../config/site";
+import { APP_URL, PRICING_CONFIG } from "../../config/site";
 import { getCopy, localeStaticPaths, localizedPath, type SiteLocale } from "../../i18n";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import PageHero from "../../components/site/PageHero.astro";
@@ -10,6 +10,9 @@ const locale = Astro.params.locale as SiteLocale;
 const t = getCopy(locale);
 const p = t.pricing;
 const formatInr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+const hidePrices = PRICING_CONFIG.priceDisplay === "hidden";
+const demoHref = localizedPath(locale, "demo");
+const signupHref = `${APP_URL}/signup`;
 ---
 
 <BaseLayout
@@ -38,15 +41,18 @@ const formatInr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
             </div>
             <p class="card-body">{plan.tagline[locale]}</p>
 
-            {plan.customPricing || plan.monthlyInr === null ? (
+            {hidePrices ? (
+              <div class="disp price">{p.talkToUs}</div>
+            ) : plan.customPricing || plan.monthlyInr === null ? (
               <div class="disp price">{p.customLabel}</div>
             ) : (
               <div class="disp price">
+                {p.fromPrefix}
                 {formatInr(plan.monthlyInr)}
                 <span class="price-unit">{p.perMonth}</span>
               </div>
             )}
-            {!plan.customPricing && plan.yearlyInr !== null ? (
+            {!hidePrices && !plan.customPricing && plan.yearlyInr !== null ? (
               <div class="price-note">
                 {formatInr(plan.yearlyInr)}
                 {p.perYear}
@@ -78,7 +84,7 @@ const formatInr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
                   <span class="kv-value">{plan.includedSeats}</span>
                 </div>
               ) : null}
-              {plan.extraSeatInr !== null ? (
+              {!hidePrices && plan.extraSeatInr !== null ? (
                 <div class="kv">
                   <span>{p.extraSeat}</span>
                   <span class="kv-value">{formatInr(plan.extraSeatInr)}</span>
@@ -107,16 +113,20 @@ const formatInr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
             <div class="price-cta">
               <a
-                href={localizedPath(locale, "demo")}
+                href={demoHref}
                 class={`btn btn-lg ${plan.highlighted ? "pill-dark" : "pill-line"}`}
               >
-                {plan.customPricing ? p.talkToUs : p.startTrial}
+                {p.bookDemo}
               </a>
             </div>
           </div>
         ))
       }
     </div>
+    <p class="pricing-secondary">
+      {p.secondaryPrompt}{" "}
+      <a href={signupHref} class="pricing-secondary-link">{p.secondaryCta}</a>
+    </p>
   </section>
 
   <section class="page-band">

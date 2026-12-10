@@ -29,7 +29,7 @@ export const en = {
     grievance: "Grievance Officer (DRAFT)",
     cookies: "Cookie Notice (DRAFT)",
     draftNote:
-      "Legal pages are DRAFTS awaiting lawyer review. Built with DPDP Act 2023 principles in mind. Hosted in India (AWS Mumbai).",
+      "Legal pages are DRAFTS awaiting lawyer review. Built with DPDP Act 2023 principles in mind. Hosted in India.",
     copyright: "© 2026 Eigen Estate. All rights reserved.",
   },
   home: {
@@ -40,7 +40,7 @@ export const en = {
     heroHeadline:
       "An AI property advisor that talks to buyers in their language — with CRM and documents built in.",
     heroSubheadline:
-      "Answer every enquiry on voice calls, WhatsApp, and web chat in 11 Indian languages, qualify requirements, book site visits, and keep every deal, document, and deadline in one isolated workspace.",
+      "Answer every enquiry on voice calls, WhatsApp, and web chat in 11 Indian languages, qualify requirements, book callbacks and visits for your team, and keep every deal, document, and deadline in one isolated workspace.",
     heroCtaPrimary: "Book a Demo",
     heroCtaSecondary: "Explore Features",
     problemHeading: "Why real estate teams lose deals",
@@ -74,7 +74,7 @@ export const en = {
       {
         step: "02",
         title: "AI advisor qualifies & schedules",
-        body: "Our AI advisor responds on voice, WhatsApp, or web chat in the buyer's preferred language, shares verified project details, and books site visits.",
+        body: "Our AI advisor responds on voice, WhatsApp, or web chat in the buyer's preferred language, shares verified project details, and books callbacks and site visits.",
       },
       {
         step: "03",
@@ -92,7 +92,7 @@ export const en = {
     modules: [
       {
         title: "AI Voice & WhatsApp Advisor",
-        body: "Shared brain across phone calls (LiveKit + Sarvam AI), WhatsApp, and web chat. Grounded answers, PII masking, and instant human handover.",
+        body: "Shared brain across phone calls (LiveKit + Sarvam AI), WhatsApp, and web chat. Grounded answers, PII masking, and callback or live handover.",
       },
       {
         title: "Real Estate CRM",
@@ -251,14 +251,15 @@ export const en = {
   pricing: {
     title: "Pricing — Eigen Estate",
     description:
-      "Transparent plans for Indian brokerages, channel partners, and developers. Choose a plan, pay online and start the same day.",
+      "B2B plans for Indian brokerages, channel partners, and developers. Every plan starts with a demo and a pilot on your own leads.",
     badge: "Pricing",
-    headline: "Simple plans that scale with your team.",
+    headline: "Plans for brokerages, channel partners and developers",
     subheadline:
-      "Choose a plan and pay online on Razorpay's secure page. Your workspace opens as soon as the payment is confirmed.",
+      "Every plan starts with a demo and a pilot on your own leads. Prices exclude GST; AI call minutes and WhatsApp marketing messages are paid from a prepaid wallet.",
     placeholderBanner:
       "Placeholder pricing: These starting figures match our internal billing catalogue and are subject to final confirmation before commercial launch. All prices are exclusive of 18% GST.",
-    perMonth: "/month",
+    fromPrefix: "From ",
+    perMonth: " / month",
     perYear: "/year",
     includedSeats: "Included seats",
     extraSeat: "Extra seat",
@@ -267,15 +268,18 @@ export const en = {
     voiceMinutes: "AI voice minutes",
     documentPages: "Document pages",
     campaignSends: "Campaign sends",
-    customLabel: "Custom pricing",
+    customLabel: "Custom",
     talkToUs: "Talk to us",
-    startTrial: "Book a Demo",
+    bookDemo: "Book a demo",
+    startTrial: "Book a demo",
+    secondaryPrompt: "Already spoke to our team?",
+    secondaryCta: "Create your workspace",
     gstNote: "GST (18%) is charged extra as applicable.",
     faqHeading: "Pricing FAQs",
     faqs: [
       {
         q: "Is there a free trial?",
-        a: "Not at the moment. Book a demo and we'll show you the product working with your own projects and languages before you choose a plan.",
+        a: "No, there is no free trial. Every plan starts with a live demo on your own projects, followed by a pilot on your own leads agreed with our team before you commit to a plan.",
       },
       {
         q: "Are prices inclusive of GST?",
