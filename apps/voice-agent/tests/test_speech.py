@@ -67,7 +67,7 @@ def test_voice_name_decides_the_model() -> None:
         "model": "bulbul:v4-flash",
         "target_language_code": "hi-IN",
         "speaker": "roopa_hi_conversational",
-        "pace": 1.1,
+        "pace": 1.2,
     }
     # Tamil stays on v3 and speaks a little slower; pace stays inside Sarvam's limits.
     ta = tts_options("ta", {}, speed=2.0)
