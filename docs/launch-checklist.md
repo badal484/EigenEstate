@@ -268,6 +268,14 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
 - [ ] **Add the webhook in Razorpay** pointing at `/api/v1/public/billing/webhooks/razorpay`
       with the events `payment_link.paid`, `payment.failed` and `payment_link.expired`. →
       [Razorpay webhooks](https://razorpay.com/docs/webhooks/)
+- [ ] **Razorpay test keys are on the live server (10 Dec 2026)**: payments there are test-mode
+      only (no real money). In the Razorpay test dashboard add the webhook
+      `https://eigenestate.com/api/v1/public/billing/webhooks/razorpay` with the same webhook
+      secret, or paid test plans never start. Swap in live keys at go-live. →
+      [Razorpay test mode](https://razorpay.com/docs/payments/dashboard/test-live-modes/)
+- [ ] **Switch the live server to production mode** (`NODE_ENV=production` in `.env.prod`; it is
+      `development` today) once live Razorpay keys are in: production mode refuses test-only
+      parts such as the practice payment page. → [Security rules](../CLAUDE.md)
 - [ ] **Set your real prices**: the Starter and Growth plans are placeholders; saving a plan
       makes a new version (current customers keep theirs). → [ADR 0051](adr/0051-billing-design.md)
 - [x] **Decide the trial**: decided 9 Dec 2026, no free trial for now; companies choose a plan
