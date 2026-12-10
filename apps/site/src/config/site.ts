@@ -4,10 +4,10 @@ export const SITE_URL = (import.meta.env.PUBLIC_SITE_URL || "https://eigenestate
   /\/$/,
   "",
 );
-export const APP_URL = (import.meta.env.PUBLIC_APP_URL || "http://localhost:5173").replace(
-  /\/$/,
-  "",
-);
+export const APP_URL = (
+  import.meta.env.PUBLIC_APP_URL ||
+  (import.meta.env.DEV ? "http://localhost:5173" : "https://eigenestate.com")
+).replace(/\/$/, "");
 // Empty string in dev/E2E so requests go to same-origin /api (proxied to API_PROXY_TARGET).
 export const API_URL = (import.meta.env.PUBLIC_API_URL || "").replace(/\/$/, "");
 export const SITE_KEY = import.meta.env.PUBLIC_SITE_KEY || "sk_eigen_estate_site_localhost";
