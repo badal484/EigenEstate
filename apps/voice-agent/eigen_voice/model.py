@@ -343,14 +343,26 @@ class GeminiModel:
         #: tenth of the price (11 Dec: about 5,000 of every request's tokens were the same).
         self._cache_name: str | None = None
         self._cache_key: str | None = None
+        #: The same, stored with "words only" (tool calls off) for the speak-only spare answer:
+        #: Google refuses toolConfig next to a cache, so the setting is stored with it instead.
+        self._speak_cache_name: str | None = None
 
     @property
     def cache_ready(self) -> bool:
         return self._cache_name is not None
 
+    @property
+    def spare_affordable(self) -> bool:
+        """The speak-only spare answer costs about as little as the main one: no cache at all
+        (both pay full price, as before 11 Dec), or both have their stored instructions."""
+        return self._cache_name is None or self._speak_cache_name is not None
+
     async def prepare_cache(self, system: str, tools: list[ToolSpec], ttl_s: float) -> bool:
-        """Stores the instructions and tools for this call. False (and plain requests) when
-        Google refuses (too short, model without caching, quota): the call is unchanged."""
+        """Stores the instructions and tools for this call, twice: as they are, and with tool
+        calls off for the speak-only spare. False (and plain requests) when Google refuses (too
+        short, model without caching, quota): the call is unchanged."""
+        import asyncio
+
         import httpx
 
         if self._client is None:
@@ -362,6 +374,25 @@ class GeminiModel:
         }
         if tools:
             body["tools"] = _tool_declarations(tools)
+        speak_body = (
+            {**body, "toolConfig": {"functionCallingConfig": {"mode": "NONE"}}} if tools else None
+        )
+        main, speak = await asyncio.gather(
+            self._create_cache(body),
+            self._create_cache(speak_body) if speak_body else _none(),
+        )
+        if main is None:
+            if speak:
+                await self._delete_cache(speak)
+            return False
+        self._cache_name = main
+        self._speak_cache_name = speak
+        self._cache_key = _cache_key(system, tools)
+        return True
+
+    async def _create_cache(self, body: dict[str, Any]) -> str | None:
+        import httpx
+
         try:
             resp = await self._client.post(
                 f"{GEMINI_BASE}/cachedContents",
@@ -371,25 +402,29 @@ class GeminiModel:
             )
         except httpx.HTTPError as e:
             log.info("model cache not created (%s); plain requests", type(e).__name__)
-            return False
+            return None
         if resp.status_code != 200:
-            log.info("model cache not created (%s); plain requests", resp.status_code)
-            return False
-        self._cache_name = str(resp.json().get("name") or "") or None
-        self._cache_key = _cache_key(system, tools)
-        return self._cache_name is not None
+            kind = "speak-only " if "toolConfig" in body else ""
+            log.info("model %scache not created (%s); plain requests", kind, resp.status_code)
+            return None
+        return str(resp.json().get("name") or "") or None
 
-    async def release(self) -> None:
-        """Deletes the call's cache (it also expires by itself)."""
-        name, self._cache_name = self._cache_name, None
-        if not name or self._client is None:
-            return
+    async def _delete_cache(self, name: str) -> None:
         try:
             await self._client.delete(
                 f"{GEMINI_BASE}/{name}", headers={"x-goog-api-key": self._api_key}, timeout=5.0
             )
         except Exception as e:  # noqa: BLE001 - it expires anyway
             log.info("model cache not deleted (%s)", type(e).__name__)
+
+    async def release(self) -> None:
+        """Deletes the call's caches (they also expire by themselves)."""
+        names = [n for n in (self._cache_name, self._speak_cache_name) if n]
+        self._cache_name = self._speak_cache_name = None
+        if self._client is None:
+            return
+        for name in names:
+            await self._delete_cache(name)
 
     async def warm(self) -> None:
         """Opens the connection to Google while the phone rings (10 Dec: connecting and the
@@ -481,7 +516,8 @@ class GeminiModel:
         # The stored instructions replace system and tools (only for the model they were stored
         # for, and never with toolConfig: Google refuses both together).
         cache_for: str | None = None
-        if self._cache_name and not speak_only and self._cache_key == _cache_key(system, tools):
+        cache_name = self._speak_cache_name if speak_only else self._cache_name
+        if cache_name and self._cache_key == _cache_key(system, tools):
             cache_for = self.name
 
         input_tokens = output_tokens = cached_tokens = 0
@@ -503,13 +539,14 @@ class GeminiModel:
                 attempts.append((candidate, True))
             attempts.append((candidate, False))
         for idx, (candidate, cached) in enumerate(attempts):
-            if cached and not self._cache_name:
+            cache_name = self._speak_cache_name if speak_only else self._cache_name
+            if cached and not cache_name:
                 continue  # the cache was found gone on an earlier attempt
             cand_url = f"{GEMINI_BASE}/models/{candidate}:streamGenerateContent?alt=sse"
             body["generationConfig"] = {**gen_config, **thinking_config(candidate)}
             if cached:
                 req_body: dict[str, Any] = {
-                    "cachedContent": self._cache_name,
+                    "cachedContent": cache_name,
                     "contents": contents,
                     "generationConfig": body["generationConfig"],
                 }
@@ -533,7 +570,10 @@ class GeminiModel:
                 if cached and resp.status_code in (400, 403, 404):
                     # Expired or refused cache: the same model answers without it.
                     log.info("model cache unusable (%s); plain requests", resp.status_code)
-                    self._cache_name = None
+                    if speak_only:
+                        self._speak_cache_name = None
+                    else:
+                        self._cache_name = None
                     continue
                 if resp.status_code == 429:
                     _RESTING[candidate] = time.monotonic() + REST_AFTER_429_S
@@ -613,3 +653,7 @@ def gateway_only_llm() -> Any:
             raise RuntimeError("replies come from the voice gateway turn engine (llm_node)")
 
     return GatewayOnlyLLM()
+
+
+async def _none() -> None:
+    return None

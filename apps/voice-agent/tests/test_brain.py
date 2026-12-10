@@ -519,6 +519,19 @@ async def test_a_note_only_first_answer_speaks_the_parallel_answer_at_once() -> 
     assert brain.messages[-1]["content"][0]["type"] == "tool_result"
 
 
+async def test_the_parallel_answer_waits_for_its_own_cheap_cache() -> None:
+    # 11 Dec: with only the main cache, the spare would cost full price, so a notes-only answer
+    # gets a follow-up round; with the words-only cache too, the spare runs ("very late").
+    for affordable, want in ((False, [False, False]), (True, [False, True])):
+        model = _NoteFirstModel()
+        model.spare_affordable = affordable  # type: ignore[attr-defined]
+        brain = CallBrain(
+            start_info(), FakeGateway(), model, model_timeout_s=0.3, filler_after_s=0.05
+        )
+        await said(brain, "In Whitefield")
+        assert model.requests[:2] == want, affordable
+
+
 async def test_a_search_first_drops_the_parallel_answer() -> None:
     model = _NoteFirstModel(first_tool="search_properties")
     gw = FakeGateway()

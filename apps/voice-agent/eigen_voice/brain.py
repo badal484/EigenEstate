@@ -457,14 +457,15 @@ class CallBrain:
             # docs/voice/experiments.md #14.
             buffer = SentenceBuffer()
             note_calls: list[ToolCall] = []
-            # The speak-only spare doubles the first request of every turn and cannot use the
-            # stored instructions (Google refuses cache + tool settings): with the cache on, a
-            # notes-only answer gets one cheap follow-up round instead (11 Dec, cost).
+            # The speak-only spare doubles the first request of every turn: it runs when it is
+            # cheap too (its own stored instructions, with tool calls off). Without that, a
+            # notes-only answer gets a follow-up round instead, about a second slower (11 Dec:
+            # "it is responding very late" after the spare was switched off for cost).
             if (
                 rounds == 1
                 and not retried
                 and self._speculate
-                and not getattr(self.model, "cache_ready", False)
+                and getattr(self.model, "spare_affordable", True)
             ):
                 stream, note_calls = await self._first_round()
             else:

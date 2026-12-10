@@ -377,7 +377,11 @@ async def test_warm_opens_the_connection_and_never_raises() -> None:
 # ------------------------------------------------------------------ stored instructions (cost)
 
 
-def _google(monkeypatch: pytest.MonkeyPatch, gen_status: list[int] | None = None) -> list[Any]:
+def _google(
+    monkeypatch: pytest.MonkeyPatch,
+    gen_status: list[int] | None = None,
+    refuse_words_only: bool = False,
+) -> list[Any]:
     """A fake Google: creates caches, answers requests, records what was sent."""
     seen: list[Any] = []
     statuses = list(gen_status or [])
@@ -386,7 +390,12 @@ def _google(monkeypatch: pytest.MonkeyPatch, gen_status: list[int] | None = None
         body = json.loads(request.content) if request.content else None
         seen.append((request.method, request.url.path, body))
         if request.url.path.endswith("/cachedContents"):
-            return httpx.Response(200, json={"name": "cachedContents/abc"})
+            words_only = "toolConfig" in (body or {})
+            if words_only and refuse_words_only:
+                return httpx.Response(400, json={"error": {"message": "refused"}})
+            return httpx.Response(
+                200, json={"name": "cachedContents/words" if words_only else "cachedContents/abc"}
+            )
         if request.method == "DELETE":
             return httpx.Response(200, json={})
         status = statuses.pop(0) if statuses else 200
@@ -424,24 +433,45 @@ async def test_instructions_are_stored_once_and_requests_send_only_the_talk(
     seen = _google(monkeypatch)
     model = GeminiModel("gemini-3.5-flash-lite", "test-key", 200)
     assert await model.prepare_cache("long instructions", _tools(), 900)
-    assert model.cache_ready
-    _, path, created = seen[0]
-    assert path.endswith("/cachedContents") and created["ttl"] == "900s"
-    assert created["systemInstruction"]["parts"][0]["text"] == "long instructions"
+    assert model.cache_ready and model.spare_affordable
+    created = [b for _, path, b in seen if path.endswith("/cachedContents")]
+    assert len(created) == 2 and all(b["ttl"] == "900s" for b in created)
+    assert all(b["systemInstruction"]["parts"][0]["text"] == "long instructions" for b in created)
+    # The second is stored with tool calls off, for the speak-only spare answer.
+    assert [b.get("toolConfig") for b in created].count(
+        {"functionCallingConfig": {"mode": "NONE"}}
+    ) == 1
 
     _ = [e async for e in model.stream("long instructions", MSGS, _tools(), 200)]
     sent = seen[-1][2]
     assert sent["cachedContent"] == "cachedContents/abc"
     assert "systemInstruction" not in sent and "tools" not in sent
 
-    # Other instructions (or a speak-only request) go in full, as before.
+    # Other instructions go in full, as before.
     _ = [e async for e in model.stream("other", MSGS, _tools(), 200)]
     assert "cachedContent" not in seen[-1][2]
+    # The speak-only spare uses its own stored, words-only instructions.
     _ = [e async for e in model.stream("long instructions", MSGS, _tools(), 200, speak_only=True)]
-    assert "cachedContent" not in seen[-1][2] and "toolConfig" in seen[-1][2]
+    sent = seen[-1][2]
+    assert sent["cachedContent"] == "cachedContents/words"
+    assert "toolConfig" not in sent and "tools" not in sent
 
     await model.release()
-    assert seen[-1][0] == "DELETE" and not model.cache_ready
+    assert [m for m, _, _ in seen[-2:]] == ["DELETE", "DELETE"] and not model.cache_ready
+
+
+async def test_without_the_words_only_cache_the_spare_is_not_affordable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen = _google(monkeypatch, refuse_words_only=True)
+    model = GeminiModel("gemini-3.5-flash-lite", "test-key", 200)
+    assert await model.prepare_cache("long instructions", _tools(), 900)
+    assert model.cache_ready and not model.spare_affordable
+    # A speak-only request (if one is made) still goes in full, with tool calls off.
+    _ = [e async for e in model.stream("long instructions", MSGS, _tools(), 200, speak_only=True)]
+    assert "cachedContent" not in seen[-1][2] and "toolConfig" in seen[-1][2]
+    # No cache at all: the spare costs the same as the main request, as before 11 Dec.
+    assert GeminiModel("gemini-3.5-flash-lite", "test-key", 200).spare_affordable
 
 
 async def test_an_expired_cache_falls_back_to_a_full_request(
