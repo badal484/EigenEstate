@@ -1,3 +1,4 @@
+import pg from "pg";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import {
@@ -9,6 +10,8 @@ import {
   mergeContacts,
   recordConsent,
   type TenantTx,
+  assertLocalTestDatabase,
+  deleteContactsCompletely,
 } from "@eigen/db";
 import type { Prisma } from "@prisma/client";
 import {
@@ -503,6 +506,70 @@ export const contactRoutes =
           });
           return activityViews(tx, rows);
         });
+      },
+    );
+
+    // ------------------------------------------------- local testing: delete a contact
+
+    /** On only with ENABLE_TEST_CONTACT_DELETE=true outside production (refused at start). */
+    const testDeleteOn = () =>
+      ctx.env.ENABLE_TEST_CONTACT_DELETE &&
+      ctx.env.NODE_ENV !== "production" &&
+      Boolean(ctx.env.ADMIN_DATABASE_URL);
+
+    app.get(
+      "/crm/testing/contact-delete",
+      {
+        schema: {
+          tags,
+          summary: "Local testing: is deleting a contact with all its history switched on?",
+          response: { 200: z.object({ enabled: z.boolean() }) },
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "crm.contacts.view");
+        return { enabled: testDeleteOn() && hasPermission(m.role, "privacy.deletion.request") };
+      },
+    );
+
+    app.delete(
+      "/crm/contacts/:id/testing",
+      {
+        schema: {
+          tags,
+          summary:
+            "Local testing only: delete a contact and all its history so one test number starts " +
+            "again as a new lead (ENABLE_TEST_CONTACT_DELETE, never in production)",
+          params: idParamsSchema,
+          response: {
+            200: z.object({ ok: z.literal(true), rows: z.record(z.string(), z.number()) }),
+          },
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "privacy.deletion.request");
+        if (!testDeleteOn()) throw new AppError(ErrorCode.NOT_FOUND);
+        // The person must be one this owner can see in their own company.
+        await db.withMember(m, async (tx) =>
+          found(
+            await tx.contact.findUnique({ where: { id: req.params.id }, select: { id: true } }),
+          ),
+        );
+        assertLocalTestDatabase(ctx.env.DATABASE_URL, ctx.env.NODE_ENV);
+        const url = new URL(ctx.env.ADMIN_DATABASE_URL!);
+        url.pathname = new URL(ctx.env.DATABASE_URL).pathname;
+        const client = new pg.Client({ connectionString: url.toString() });
+        await client.connect();
+        try {
+          const result = await deleteContactsCompletely(client, [req.params.id], m.orgId);
+          req.log.warn(
+            { contactId: req.params.id, orgId: m.orgId, rows: result.rows },
+            "testing: contact deleted with all its history",
+          );
+          return { ok: true as const, rows: result.rows };
+        } finally {
+          await client.end();
+        }
       },
     );
 

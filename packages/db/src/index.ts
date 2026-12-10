@@ -28,3 +28,4 @@ export * from "./campaigns/index.ts";
 export * from "./billing/index.ts";
 export * from "./support/index.ts";
 export * from "./privacy/index.ts";
+export * from "./testing/delete-contact.ts";

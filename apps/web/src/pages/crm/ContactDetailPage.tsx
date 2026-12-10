@@ -1,6 +1,6 @@
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
-import { useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import {
   type ActivityDto,
@@ -614,6 +614,47 @@ function MergeForm({ contact }: { contact: ContactDto }) {
   );
 }
 
+/**
+ * Local testing only (ENABLE_TEST_CONTACT_DELETE, never in production): an owner deletes the
+ * person and all their history, so one test number starts again as a new lead.
+ */
+function TestDeleteCard({ contact }: { contact: ContactDto }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const on = useQuery({
+    queryKey: ["crm", "testing", "contact-delete"],
+    queryFn: () => api.get<{ enabled: boolean }>("/crm/testing/contact-delete"),
+    staleTime: 60_000,
+  });
+  const remove = useAction(async () => {
+    await api.delete(`/crm/contacts/${contact.id}/testing`);
+    // The person is gone: drop their page's data instead of asking for it again (404s).
+    queryClient.removeQueries({ queryKey: ["crm", "contact", contact.id] });
+    void navigate("/contacts");
+    await queryClient.invalidateQueries({ queryKey: ["crm"] });
+  });
+  if (!on.data?.enabled) return null;
+  return (
+    <Card title={t("crm.testDelete.title")}>
+      <p className="mb-4 text-sm">{t("crm.testDelete.intro")}</p>
+      {remove.error && (
+        <div className="mb-4">
+          <Alert tone="error">{remove.error}</Alert>
+        </div>
+      )}
+      <ConfirmButton
+        variant="danger"
+        loading={remove.busy}
+        question={t("crm.testDelete.confirm", { name: contact.name })}
+        onConfirm={() => remove.run()}
+      >
+        {t("crm.testDelete.button")}
+      </ConfirmButton>
+    </Card>
+  );
+}
+
 export function ContactDetailPage() {
   const { id = "" } = useParams();
   const { t } = useTranslation();
@@ -822,6 +863,7 @@ export function ContactDetailPage() {
               <MergeForm contact={c} />
             </Card>
           )}
+          <TestDeleteCard contact={c} />
         </div>
       </div>
     </div>

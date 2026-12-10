@@ -354,9 +354,32 @@ export const apiEnvSchema = z
     /** Meta app id and Embedded Signup configuration id (only with Embedded Signup). */
     META_APP_ID: z.string().optional(),
     META_SIGNUP_CONFIG_ID: z.string().optional(),
+    /**
+     * Local testing only: an owner can delete a contact and all its history from the contact
+     * page, so one test number starts again as a new lead. Needs ADMIN_DATABASE_URL (the app
+     * role may never delete people). Production refuses it.
+     */
+    ENABLE_TEST_CONTACT_DELETE: booleanFlag(false),
+    /** Local superuser login, used only by ENABLE_TEST_CONTACT_DELETE. */
+    ADMIN_DATABASE_URL: postgresUrl.optional(),
   })
   .superRefine((env, ctx) => {
     refineDemoLogin(env, ctx);
+    if (env.ENABLE_TEST_CONTACT_DELETE && env.NODE_ENV === "production") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["ENABLE_TEST_CONTACT_DELETE"],
+        message:
+          "Must be false when NODE_ENV=production. Deleting contacts is for local testing only.",
+      });
+    }
+    if (env.ENABLE_TEST_CONTACT_DELETE && !env.ADMIN_DATABASE_URL) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["ADMIN_DATABASE_URL"],
+        message: "ENABLE_TEST_CONTACT_DELETE needs ADMIN_DATABASE_URL (the local superuser login).",
+      });
+    }
     refineMasterKey(env, ctx);
     refineAdvisorModel(env, ctx);
     refineDocuments(env, ctx);

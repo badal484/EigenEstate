@@ -785,6 +785,12 @@
       "confirm": "Merge {{other}} into {{kept}}?",
       "done": "Contacts merged."
     },
+    "testDelete": {
+      "title": "Delete contact (testing)",
+      "intro": "Local testing only: deletes this person and all their history (calls, enquiries, consent, tasks, AI chats) so the same phone number starts again as a new lead. Deals and documents stay. This cannot be undone, and it is never available on the live site.",
+      "button": "Delete contact and history",
+      "confirm": "Delete {{name}} and all their history? This cannot be undone."
+    },
     "picker": {
       "contact": "Contact",
       "change": "Change",

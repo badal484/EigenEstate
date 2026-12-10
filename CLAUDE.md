@@ -23,6 +23,9 @@ The owner is non-technical: work independently, make sensible decisions, record 
   Telegram/WhatsApp/Plivo keys.
 - **Demo login is off by default.** `ENABLE_DEMO_LOGIN` defaults to `false`; the apps refuse to
   start if it is `true` while `NODE_ENV=production`.
+- **Deleting a test contact is local only.** `ENABLE_TEST_CONTACT_DELETE=true` (or
+  `pnpm dev:delete-contact <phone>`) removes a person and all their history for testing; it needs
+  `ADMIN_DATABASE_URL` and production refuses it. Real people are never deleted (privacy erasure).
 - **Security & production rules (Prompt 11).**
   - Every API route must declare an explicit permission check (`requireMember`, `requirePlatform`,
     etc.) or be listed as an explicit public route in `apps/api/test/permission-sweep.test.ts`.
