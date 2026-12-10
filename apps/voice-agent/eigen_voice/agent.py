@@ -110,6 +110,8 @@ class CallRuntime:
         self.text_mode = text_mode
         self.opened = False
         self.room: rtc.Room | None = None
+        self.started = time.monotonic()
+        self._first_voice_logged = False
         self.transferer = transferer
         self._hang_up = hang_up
         self.recorder = recorder
@@ -171,7 +173,9 @@ class CallRuntime:
         items = [s async for s in says] if not isinstance(says, list) else says
         text = " ".join(s.text for s in items if s.text).strip()
         if text:
-            self.session.say(text, allow_interruptions=interruptible)
+            # The caller may hang up while a line is being prepared: nothing to say then.
+            with contextlib.suppress(RuntimeError):
+                self.session.say(text, allow_interruptions=interruptible)
 
     # -------------------------------------------------------------- after speech
 
@@ -270,6 +274,12 @@ class CallRuntime:
 
         @session.on("agent_state_changed")
         def _agent_state(ev: Any) -> None:
+            if ev.new_state == "speaking" and not self._first_voice_logged:
+                self._first_voice_logged = True
+                log.info(
+                    "first agent audio out %d ms after the call was answered",
+                    (time.monotonic() - self.started) * 1000,
+                )
             if ev.new_state == "listening":
                 self.silence.agent_listening(time.monotonic())
                 if ev.old_state == "speaking":
@@ -371,8 +381,8 @@ class CallRuntime:
 
 #: Longest wait for the caller's audio before the opening is said anyway.
 AUDIO_READY_WAIT_S = 2.0
-#: After the caller's audio arrives, a moment for the phone line to settle.
-AUDIO_SETTLE_S = 0.3
+#: After the caller's audio arrives: no extra pause (owner, 10 Dec: speak at once).
+AUDIO_SETTLE_S = 0.0
 
 
 async def caller_audio_ready(

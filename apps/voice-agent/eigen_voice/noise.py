@@ -1,10 +1,13 @@
 """Clean the caller's audio before the agent hears it (docs/voice/experiments.md #19).
 
 VOICE_NOISE_FILTER chooses the filter (LiveKit Cloud's Krisp-based models):
-  voices (default): remove background noise AND other people talking (TV, family, a crowd);
-                    phone callers get the model made for phone audio.
-  noise:            remove background noise only (fan, traffic); other voices stay.
-  off:              the audio as it arrives.
+  off (default): the audio as it arrives. 10 Dec: with "voices" a phone caller was heard as
+                 pure silence for a whole call, and the filters turn the line's quiet into
+                 digital zeros, which hides whether the phone line carries sound at all.
+  noise:         remove background noise only (fan, traffic); other voices stay.
+  voices:        remove background noise AND other people talking (TV, family, a crowd);
+                 phone callers get the model made for phone audio.
+The speech engine's own voice detection (high_vad_sensitivity) already ignores most noise.
 
 If the plugin cannot load, the call goes on without a filter (and says so in the log).
 """
@@ -22,10 +25,10 @@ Model = Literal["BVCTelephony", "BVC", "NC"]
 
 def filter_model(setting: str, phone: bool) -> Model | None:
     """Which model cleans this caller's audio, or None for no filter."""
-    choice = setting.strip().lower() or "voices"
+    choice = setting.strip().lower() or "off"
     if choice not in NOISE_FILTERS:
-        log.warning("unknown VOICE_NOISE_FILTER %r; using 'voices'", setting)
-        choice = "voices"
+        log.warning("unknown VOICE_NOISE_FILTER %r; using 'off'", setting)
+        choice = "off"
     if choice == "off":
         return None
     if choice == "noise":

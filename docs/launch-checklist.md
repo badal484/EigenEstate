@@ -319,10 +319,15 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       [ADR 0061](adr/0061-voice-quality-and-briefing.md)
 - [ ] **Run `pnpm eval:voice` with real `ANTHROPIC_API_KEY` and `SARVAM_API_KEY`** before live voice
       traffic to measure real-provider latency against the 800 ms p50 target.
-- [ ] **Background voice removal on LiveKit**: calls clean the caller's audio with LiveKit
-      Cloud's background voice cancellation. Check that your LiveKit plan includes "enhanced noise
-      cancellation" and what it costs per minute; set `VOICE_NOISE_FILTER=off` to turn it off. →
+- [ ] **Background voice removal on LiveKit (off by default)**: on 10 Dec the "voices" filter
+      turned a phone caller into silence for a whole call, so calls now hear the caller as the line
+      carries them. Only try `VOICE_NOISE_FILTER=noise` after a few clean test calls, and check
+      that your LiveKit plan includes "enhanced noise cancellation" and its price per minute. →
       [LiveKit noise cancellation](https://docs.livekit.io/home/cloud/noise-cancellation/)
+- [ ] **If the first words of a call are lost again, ask Plivo**: on 10 Dec Plivo's own record
+      showed the same answer time as ours and the AI spoke 1.4 s later; if a caller still hears
+      the AI late, send Plivo support the call IDs from Plivo console > Zentrunk > Calls. →
+      [Plivo support](https://support.plivo.com/)
 - [ ] **Test a few real calls in noisy places** (TV on, people talking, street) and listen to the
       transcripts in Calls. → [Voice experiments #19](voice/experiments.md)
 - [ ] **Choose your company's main call voice** in Settings > Voice for the language most calls

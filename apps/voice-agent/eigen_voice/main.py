@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import importlib
 import logging
 import time
 from collections.abc import Callable
@@ -47,9 +48,21 @@ def prewarm(proc: JobProcess) -> None:
 
     proc.userdata["vad"] = silero.VAD.load()
     load_plugin()  # load the caller audio filter before a call, not during its first seconds
+    # Imports that otherwise happen in a call's first second and stop the audio loop for
+    # 0.2 to 0.8 s each (10 Dec logs): the speech plugin, the turn model's download helper
+    # and the HTTP client's async backend.
+    for module in (
+        "livekit.plugins.sarvam",
+        "livekit.agents.beta",
+        "huggingface_hub.file_download",
+        "anyio._backends._asyncio",
+    ):
+        with contextlib.suppress(Exception):
+            importlib.import_module(module)
 
 
-server = AgentServer(setup_fnc=prewarm)
+# One process stays warm so a call never waits for a new one to start (dev default is 0).
+server = AgentServer(setup_fnc=prewarm, num_idle_processes=1)
 
 
 async def _wait_answered(
@@ -165,6 +178,7 @@ async def entrypoint(ctx: JobContext) -> None:
         return
 
     participant = await ctx.wait_for_participant()
+    answered_at = time.monotonic()
     try:
         if call_id:
             if not await _wait_answered(
@@ -243,6 +257,7 @@ async def entrypoint(ctx: JobContext) -> None:
         hang_up=hang_up,
         recorder=recorder,
     )
+    rt.started = answered_at
 
     session_kwargs: dict[str, Any] = {
         "tts": tts,
