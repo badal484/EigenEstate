@@ -1,4 +1,5 @@
 import {
+  cutOffNote,
   advancePlaybookStage,
   buildCallBriefing,
   checkSpokenSentence,
@@ -644,6 +645,8 @@ export const voiceInternalRoutes =
             sttFinalMs: z.number().int().min(0).max(600_000).nullable().default(null),
             locale: z.string().max(10).nullable().default(null),
             bargeIn: z.boolean().default(false),
+            /** The end of the advisor's last reply that the caller talked over and never heard. */
+            unheard: z.string().max(2000).nullable().default(null),
           }),
           response: {
             200: z.object({
@@ -954,7 +957,7 @@ export const voiceInternalRoutes =
           }
           // The question the caller is answering: a reply that does not answer it must not get
           // the same question again word for word (10 Dec replays: "Which BHK?" three times).
-          const lastAsked = (
+          const asked = (
             await tx.callTurn.findMany({
               where: { callId: call.id, speaker: "AGENT" },
               orderBy: { seq: "desc" },
@@ -962,6 +965,9 @@ export const voiceInternalRoutes =
               select: { text: true },
             })
           ).find((t) => t.text.trim().endsWith("?") && !/still there/i.test(t.text))?.text;
+          // A question the caller talked over was never asked as far as they know.
+          const cutOff = cutOffNote(req.body.unheard, asked);
+          const lastAsked = cutOff.lastAsked;
           const enquiry = call.contactId
             ? await tx.enquiry.findFirst({
                 where: { contactId: call.contactId, status: { in: ["NEW", "ACTIVE", "ON_HOLD"] } },
@@ -986,6 +992,7 @@ export const voiceInternalRoutes =
               askedLanguage(text)
                 ? `The caller wants ${languageName(locale)}: from this reply on, answer only in ${languageName(locale)} ("Why are you talking in Hindi?" means they want English).`
                 : "",
+              cutOff.note,
               lastAsked
                 ? `Your last question was: "${lastAsked.slice(0, 160)}". If their words do not answer it, never ask it again word for word: answer what they asked first (why you are calling, who you are), or for half a sentence say "Yes, go on?".`
                 : "",

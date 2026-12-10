@@ -89,7 +89,9 @@ class _StubGateway:
     async def inbound(self, *a: Any) -> StartInfo:
         return _start_info()
 
-    async def caller(self, text: str, stt_ms: int | None, locale: str | None) -> CallerResult:
+    async def caller(
+        self, text: str, stt_ms: int | None, locale: str | None, unheard: str | None = None
+    ) -> CallerResult:
         return CallerResult(
             seq=1,
             locale=locale or "en",

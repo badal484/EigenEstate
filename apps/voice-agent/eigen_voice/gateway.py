@@ -176,7 +176,11 @@ class Gateway(Protocol):
     ) -> StartInfo: ...
     async def start(self, call_id: str) -> StartInfo: ...
     async def caller(
-        self, text: str, stt_final_ms: int | None, locale: str | None
+        self,
+        text: str,
+        stt_final_ms: int | None,
+        locale: str | None,
+        unheard: str | None = None,
     ) -> CallerResult: ...
     async def tool(self, name: str, tool_input: dict[str, Any], locale: str) -> ToolResult: ...
     async def check(self, text: str) -> CheckResult: ...
@@ -302,6 +306,7 @@ class HttpGateway:
         text: str,
         stt_final_ms: int | None,
         locale: str | None,
+        unheard: str | None = None,
         barge_in: bool = False,
     ) -> CallerResult:
         return CallerResult.model_validate(
@@ -312,6 +317,7 @@ class HttpGateway:
                     "sttFinalMs": stt_final_ms,
                     "locale": locale,
                     "bargeIn": barge_in,
+                    "unheard": unheard[:2000] if unheard else None,
                 },
             )
         )

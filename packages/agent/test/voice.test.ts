@@ -2,6 +2,7 @@ import { addSpeakable } from "@eigen/shared";
 import { describe, expect, it } from "vitest";
 import {
   askedLanguage,
+  cutOffNote,
   checkSpokenSentence,
   mixedScriptWords,
   chooseCallLocale,
@@ -690,5 +691,28 @@ describe("replays of 10 Dec calls", () => {
   it("reads 'why are you talking in Hindi?' as a wish for English", () => {
     expect(askedLanguage("Why are you talking in? हिंदी।")).toBe("en");
     expect(askedLanguage("Hindi mein baat karo")).toBe("hi");
+  });
+});
+
+describe("cutOffNote (11 Dec call: the advisor acted as if a cut-off reply was heard)", () => {
+  it("tells the model what the caller missed", () => {
+    const r = cutOffNote("When are you free?", "Is this a good time to talk?");
+    expect(r.note).toContain('"When are you free?"');
+    expect(r.note).toContain("never claim they were told it");
+  });
+
+  it("frees a question the caller never heard from the no-repeat rule", () => {
+    const r = cutOffNote("Our team will call you. When are you free?", "When are you free?");
+    expect(r.lastAsked).toBeUndefined();
+  });
+
+  it("keeps the no-repeat rule for a question the caller did hear", () => {
+    const r = cutOffNote("Our team will call you.", "When are you free?");
+    expect(r.lastAsked).toBe("When are you free?");
+  });
+
+  it("adds nothing when everything was heard", () => {
+    expect(cutOffNote(null, "Which area?")).toEqual({ note: "", lastAsked: "Which area?" });
+    expect(cutOffNote(" … ", undefined)).toEqual({ note: "", lastAsked: undefined });
   });
 });

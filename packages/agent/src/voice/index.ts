@@ -452,6 +452,31 @@ export function redactForTranscript(text: string): { text: string; found: Sensit
 /** An agent line for the transcript (never repeats such numbers either). */
 export const redactAgentLine = (text: string) => maskOutgoing(text);
 
+const plainWords = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")
+    .trim();
+
+/**
+ * The caller cut the advisor off: what they never heard, as a note for the model (11 Dec
+ * call: the advisor stopped, went on to the next question and acted as if the caller had
+ * heard the rest). A last question the caller never heard is not "the last question" for the
+ * no-repeat rule, so the advisor may ask it again.
+ */
+export function cutOffNote(
+  unheard: string | null | undefined,
+  lastAsked: string | undefined,
+): { note: string; lastAsked: string | undefined } {
+  const missed = unheard ? redactAgentLine(unheard).replace(/\s+/g, " ").trim().slice(0, 300) : "";
+  if (!plainWords(missed)) return { note: "", lastAsked };
+  const notHeard = Boolean(lastAsked && plainWords(missed).includes(plainWords(lastAsked)));
+  return {
+    note: `The caller spoke over you and did not hear the end of your last reply: "${missed}". Answer what they said first; then, if it still matters, say the part they missed again in short (never claim they were told it).`,
+    lastAsked: notHeard ? undefined : lastAsked,
+  };
+}
+
 /**
  * The caller has started saying an Aadhaar or card number (8+ digits in a row, said as
  * digits or as digit words): the agent interrupts and asks them not to share it.

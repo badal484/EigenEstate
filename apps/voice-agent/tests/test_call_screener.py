@@ -16,7 +16,11 @@ class _ScreenerGateway(FakeGateway):
         self.model_calls = 0
 
     async def caller(
-        self, text: str, stt_final_ms: int | None = None, locale: str | None = None
+        self,
+        text: str,
+        stt_final_ms: int | None = None,
+        locale: str | None = None,
+        unheard: str | None = None,
     ) -> CallerResult:
         self.caller_lines.append(text)
         return self._actions.pop(0)

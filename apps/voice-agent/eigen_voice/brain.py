@@ -156,6 +156,9 @@ class CallBrain:
         self._first_meta: dict[str, Any] | None = None
         self._post_lock = asyncio.Lock()
         self._sensitive_warned = False
+        #: The end of the last reply the caller talked over and never heard (eigen_voice.overlap);
+        #: sent with their next words so the gateway can tell the model.
+        self.unheard: str | None = None
 
     # ------------------------------------------------------------------ transcript lines
 
@@ -291,7 +294,8 @@ class CallBrain:
     async def _turn(
         self, text: str, stt_final_ms: int | None, stt_locale: str | None
     ) -> AsyncIterator[Say]:
-        res = await self.gateway.caller(text, stt_final_ms, stt_locale)
+        unheard, self.unheard = self.unheard, None
+        res = await self.gateway.caller(text, stt_final_ms, stt_locale, unheard=unheard)
         if res.action == "END_VOICEMAIL":
             # An answering machine picked up (or screener said unavailable): hang up, say nothing.
             self.holding_for_person = False

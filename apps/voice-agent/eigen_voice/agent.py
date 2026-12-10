@@ -22,6 +22,7 @@ from .audio_meter import AudioMeter
 from .brain import CallBrain, Say
 from .gateway import Gateway
 from .koyal import SpeechRouter
+from .overlap import current_speech_handle, unheard_part
 from .recorder import CallRecorder
 from .redaction import looks_like_sensitive_number, redact_live
 from .silence import CallClock, LengthAction, SilenceAction, SilenceTracker
@@ -92,6 +93,10 @@ async def flow_to_speech(
                 await closer()
 
 
+#: Listening words dropped this close to the end of a question answer it.
+DROPPED_ANSWER_S = 1.5
+
+
 class CallRuntime:
     """Everything one call needs at runtime, shared by the agent and the session hooks."""
 
@@ -140,6 +145,11 @@ class CallRuntime:
         self.transferred = False
         self.closing = False
         self._tasks: set[asyncio.Task[Any]] = set()
+        # What each reply said, by LiveKit speech handle id, to tell what a cut-off missed.
+        self._said: dict[str, list[str]] = {}
+        self._last_said = ""
+        # Listening words ("yes yes") dropped while the advisor spoke: (words, when).
+        self._dropped: tuple[str, float] | None = None
 
     # -------------------------------------------------------------- helpers
 
@@ -185,6 +195,52 @@ class CallRuntime:
                 self.session.say(text, allow_interruptions=interruptible)
 
     # -------------------------------------------------------------- after speech
+
+    # -------------------------------------------------------------- talking over the advisor
+
+    def track_reply(self, handle: Any, said: list[str]) -> None:
+        """`said` fills with the text of the reply `handle` speaks (see llm_node)."""
+        self._said[handle.id] = said
+
+    def reply_done(self, handle: Any) -> None:
+        """A reply finished or was cut off. If cut off, remember what the caller missed: it
+        goes with their next words to the gateway, which tells the model (11 Dec call)."""
+        said = "".join(self._said.pop(handle.id, []))
+        if said:
+            self._last_said = said
+        if not handle.interrupted:
+            return
+        heard = " ".join(
+            (getattr(item, "text_content", None) or "")
+            for item in handle.chat_items
+            if getattr(item, "role", None) == "assistant"
+        ).strip()
+        if not heard and not said:
+            return  # nothing was said: nothing to report
+        unheard = unheard_part(said, heard) if said else ""
+        if unheard:
+            self.brain.unheard = unheard
+            log.info("cut off: %d of %d characters not heard", len(unheard), len(said))
+        line = "The caller interrupted; the agent stopped speaking."
+        if unheard:
+            line += f' Not heard: "{unheard[:300]}"'
+        self.spawn(self.gateway.agent_line(line, locale=self.brain.locale, speaker="SYSTEM"))
+
+    def backchannel_dropped(self, words: str) -> None:
+        self._dropped = (words, time.monotonic())
+
+    def answer_with_dropped_words(self) -> None:
+        """A "yes yes" said over the last words of a question was the answer to it: once the
+        advisor finishes, it is taken as the caller's turn instead of being lost."""
+        dropped, self._dropped = self._dropped, None
+        if dropped is None or self.session is None or self.closing:
+            return
+        words, at = dropped
+        if time.monotonic() - at > DROPPED_ANSWER_S or not self._last_said.rstrip().endswith("?"):
+            return
+        log.info("listening words at the end of a question: taken as the answer")
+        with contextlib.suppress(Exception):
+            self.session.generate_reply(user_input=words)
 
     async def on_agent_listening(self) -> None:
         pending = self.brain.take_pending()
@@ -293,6 +349,7 @@ class CallRuntime:
             if ev.new_state == "listening":
                 self.silence.agent_listening(time.monotonic())
                 if ev.old_state == "speaking":
+                    self.answer_with_dropped_words()
                     self.spawn(self.on_agent_listening())
             else:
                 self.silence.busy()
@@ -327,17 +384,11 @@ class CallRuntime:
             elif looks_like_sensitive_number(ev.transcript):
                 self.spawn(self.sensitive_interrupt())
 
-        @session.on("conversation_item_added")
-        def _item(ev: Any) -> None:
-            item = ev.item
-            if getattr(item, "role", None) == "assistant" and getattr(item, "interrupted", False):
-                self.spawn(
-                    self.gateway.agent_line(
-                        "The caller interrupted; the agent stopped speaking.",
-                        locale=self.brain.locale,
-                        speaker="SYSTEM",
-                    )
-                )
+        @session.on("speech_created")
+        def _speech(ev: Any) -> None:
+            handle = getattr(ev, "speech_handle", None)
+            if handle is not None:
+                handle.add_done_callback(self.reply_done)
 
         @session.on("error")
         def _error(ev: Any) -> None:
@@ -567,8 +618,14 @@ class AdvisorAgent(Agent):
             stt_locale=locale,
             turn_started=turn_started,
         )
+        said: list[str] = []
+        handle = current_speech_handle()
+        if handle is not None:
+            rt.track_reply(handle, said)
         # Every sentence is checked by the gateway before it comes out of the brain.
         async for chunk in flow_to_speech(says, rt.stop_recording_if_objected):
+            if isinstance(chunk, str):
+                said.append(chunk)
             yield chunk
         rt.stop_recording_if_objected()
         if rt.brain.holding_for_person and not rt.silence.holding:

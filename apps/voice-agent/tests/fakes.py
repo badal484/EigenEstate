@@ -136,6 +136,7 @@ class FakeGateway:
         self.tool_calls: list[tuple[str, dict[str, Any], str]] = []
         self.tool_outputs: list[Any] = []
         self.caller_lines: list[str] = []
+        self.unheard: list[str | None] = []
         self.consent_withdrawn = False
         self.callbacks: list[tuple[str | None, str]] = []
         self.transfer_results: list[bool] = []
@@ -163,8 +164,15 @@ class FakeGateway:
         self.calls.append(("start", call_id))
         return start_info()
 
-    async def caller(self, text: str, stt_final_ms: int | None, locale: str | None) -> CallerResult:
+    async def caller(
+        self,
+        text: str,
+        stt_final_ms: int | None,
+        locale: str | None,
+        unheard: str | None = None,
+    ) -> CallerResult:
         self.calls.append(("caller", text))
+        self.unheard.append(unheard)
         if re.search(r"[ऀ-ॿ]", text):
             self.locale = "hi"
         elif re.search(r"[A-Za-z]{3,}", text) and not re.search(r"\b(hai|kya|mujhe)\b", text):

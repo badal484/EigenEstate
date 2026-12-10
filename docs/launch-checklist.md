@@ -507,6 +507,12 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
 - [ ] **Make a test call after the 10 Dec quicker-turns update** and say whether the advisor now
       answers quickly enough without cutting you off mid-sentence, and whether it still mishears
       background noise as words. → [Experiment 33](voice/experiments.md)
+- [ ] **Test talking over the advisor**: say "yes, yes" while it speaks (it should carry on),
+      then cut it off with a real question (it should answer you, then repeat what you missed if
+      it matters). → [Experiment 34](voice/experiments.md)
+- [ ] **Turn off `DEV_CALLS_ANY_HOUR` before running the tests on your computer**: with it on in
+      `.env`, the consent test fails because test calls ignore the 09:00 to 21:00 window
+      (production refuses it anyway). → [Calling rules](setup/calling-rules-india.md)
 - [ ] **Check the Bulbul v4 Flash price** on Sarvam's pricing page against your plan (we only
       know the v3 price). → [Sarvam setup](setup/sarvam.md#cost-checked-5-december-2026)
 - [ ] **Make the apology recordings and website voice samples again** with the new voices

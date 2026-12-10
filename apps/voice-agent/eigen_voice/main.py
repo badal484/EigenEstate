@@ -38,6 +38,7 @@ from .model import (
     gateway_only_llm,
 )
 from .noise import build_filter, load_plugin
+from .overlap import install_backchannel_guard
 from .recorder import CallRecorder
 from .speech import STT_MODEL, is_koyal_voice, stt_language, tts_options, uses_koyal
 from .transfer import LiveKitTransferer
@@ -346,6 +347,9 @@ async def entrypoint(ctx: JobContext) -> None:
             participant_identity=participant.identity,
         ),
     )
+    if not text_mode:
+        # "Yes yes" while the advisor speaks never stops it (eigen_voice.overlap).
+        install_backchannel_guard(session, rt.backchannel_dropped)
     rt.spawn(rt.watch_timers())
 
 

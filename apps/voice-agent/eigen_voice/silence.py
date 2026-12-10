@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import re
 from enum import Enum
 
 
@@ -141,6 +142,27 @@ def is_backchannel(text: str) -> bool:
     if not cleaned:
         return True
     return cleaned in _BACKCHANNELS
+
+
+#: Single words that only show the caller is listening (English, Hinglish, Hindi). Never "no",
+#: "nahi", "wait", "ruko", "hello" or a number: those must stop the advisor.
+_LISTENING_WORDS = {
+    "hmm", "hm", "hmmm", "mm", "mhm", "uh", "huh", "ok", "okay", "okey", "yes", "yeah",
+    "yep", "ya", "yah", "right", "sure", "haan", "han", "haa", "ha", "ji", "jee", "achha",
+    "accha", "acha", "acchha", "theek", "thik", "hai", "sahi", "हाँ", "हां", "हा", "जी",
+    "अच्छा", "ठीक", "है", "हम्म", "हूँ", "हूं", "ओके", "सही",
+}  # fmt: skip
+
+_SPLIT = re.compile(r"[\s,.!?।;:…\-]+")
+
+
+def only_backchannel(text: str) -> bool:
+    """True for a few listening words and nothing else ("Yes. Yes.", "haan ji", "Okay okay").
+
+    These must not stop the advisor mid-sentence (11 Dec call: every "yes yes" cut it off).
+    """
+    words = [w for w in _SPLIT.split(text.strip().lower()) if w]
+    return 0 < len(words) <= 6 and all(w in _LISTENING_WORDS for w in words)
 
 
 def vad_thresholds(
