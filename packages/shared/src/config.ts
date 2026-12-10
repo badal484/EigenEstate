@@ -180,6 +180,11 @@ const voice = {
    * too: on the real phone network, test (FAKE) numbers are never used as caller ID.
    */
   VOICE_SIMULATED_CALLS: booleanFlag(false),
+  /**
+   * Minutes between two AI calls to the same person (so nobody is rung again and again).
+   * Local testing with one phone can set 0; production refuses less than the default 10.
+   */
+  VOICE_CALL_COOLDOWN_MINUTES: z.coerce.number().int().min(0).max(1440).default(10),
   /** Platform Plivo account (numbers we assign to companies); companies may bring their own. */
   PLIVO_AUTH_ID: z.string().default(""),
   PLIVO_AUTH_TOKEN: z.string().default(""),
@@ -355,6 +360,14 @@ export const apiEnvSchema = z
     refineMasterKey(env, ctx);
     refineAdvisorModel(env, ctx);
     refineDocuments(env, ctx);
+    if (env.NODE_ENV === "production" && env.VOICE_CALL_COOLDOWN_MINUTES < 10) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["VOICE_CALL_COOLDOWN_MINUTES"],
+        message:
+          "Must be at least 10 when NODE_ENV=production (callers are not rung again and again).",
+      });
+    }
     if (env.GOOGLE_SIGNIN_PROVIDER === "fake" && env.NODE_ENV === "production") {
       ctx.addIssue({
         code: "custom",

@@ -84,6 +84,11 @@ describe("api config per environment", () => {
 
   it("test: silent logs", () => {
     expect(parseEnv(apiEnvSchema, { ...base, NODE_ENV: "test" }).LOG_LEVEL).toBe("silent");
+    // Local testing with one phone: no wait between AI calls.
+    expect(
+      parseEnv(apiEnvSchema, { ...base, VOICE_CALL_COOLDOWN_MINUTES: "0" })
+        .VOICE_CALL_COOLDOWN_MINUTES,
+    ).toBe(0);
   });
 
   it("production: docs forced off, CORS required, demo login refused", () => {
@@ -104,6 +109,10 @@ describe("api config per environment", () => {
     expect(() => parseEnv(apiEnvSchema, { ...prod, VOICE_SPEECH_PROVIDER: "fake" })).toThrow(
       /VOICE_SPEECH_PROVIDER/,
     );
+    expect(() => parseEnv(apiEnvSchema, { ...prod, VOICE_CALL_COOLDOWN_MINUTES: "0" })).toThrow(
+      /VOICE_CALL_COOLDOWN_MINUTES/,
+    );
+    expect(env.VOICE_CALL_COOLDOWN_MINUTES).toBe(10);
     expect(() => parseEnv(apiEnvSchema, { ...prod, CORS_ORIGINS: "" })).toThrow(/CORS_ORIGINS/);
     expect(() => parseEnv(apiEnvSchema, { ...prod, CORS_ORIGINS: "*" })).toThrow(/CORS_ORIGINS/);
     expect(() => parseEnv(apiEnvSchema, { ...prod, ENABLE_DEMO_LOGIN: "true" })).toThrow(

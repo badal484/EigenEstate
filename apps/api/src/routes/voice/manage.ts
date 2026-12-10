@@ -13,7 +13,6 @@ import {
   callListQuerySchema,
   callSummarySchema,
   canCallResultSchema,
-  CALL_COOLDOWN_MINUTES,
   resolveVoice,
   DEFAULT_ADVISOR_NAME,
   speakingName,
@@ -673,7 +672,11 @@ export const voiceManageRoutes =
         select: { id: true },
       });
       if (live) return { reason: "CALL_IN_PROGRESS", retryAt: null };
-      const since = new Date(Date.now() - CALL_COOLDOWN_MINUTES * 60_000);
+      // VOICE_CALL_COOLDOWN_MINUTES: 0 for local testing with one phone, never below 10 in
+      // production (checked at start).
+      const cooldown = env.VOICE_CALL_COOLDOWN_MINUTES;
+      if (cooldown === 0) return null;
+      const since = new Date(Date.now() - cooldown * 60_000);
       const last = await tx.call.findFirst({
         where: {
           contactId,
@@ -685,7 +688,7 @@ export const voiceManageRoutes =
         select: { createdAt: true },
       });
       if (!last) return null;
-      const retryAt = new Date(last.createdAt.getTime() + CALL_COOLDOWN_MINUTES * 60_000);
+      const retryAt = new Date(last.createdAt.getTime() + cooldown * 60_000);
       return { reason: "CALLED_RECENTLY", retryAt: retryAt.toISOString() };
     }
 
