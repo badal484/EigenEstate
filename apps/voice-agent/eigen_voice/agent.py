@@ -112,6 +112,10 @@ class CallRuntime:
         self.room: rtc.Room | None = None
         self.started = time.monotonic()
         self._first_voice_logged = False
+        # Outgoing phone calls: greet after the person's "hello" (see AdvisorAgent.on_enter).
+        self.wait_for_hello = False
+        self.hello = asyncio.Event()
+        self.greeted_at: float | None = None  # wall clock, like the turn metrics
         self.transferer = transferer
         self._hang_up = hang_up
         self.recorder = recorder
@@ -292,6 +296,7 @@ class CallRuntime:
             log.info("caller state: %s -> %s", ev.old_state, ev.new_state)
             now = time.monotonic()
             if ev.new_state == "speaking":
+                self.hello.set()
                 self.silence.caller_spoke()
                 self._user_speaking_since = now
             elif self._user_speaking_since is not None:
@@ -405,6 +410,14 @@ async def caller_audio_ready(
     return False
 
 
+#: Outgoing calls: longest wait for the person's "hello" before greeting anyway.
+HELLO_WAIT_S = 5.0
+#: After their "hello" starts: a moment so the greeting does not talk over it.
+HELLO_GAP_S = 0.4
+#: Words that ended within this long after the greeting started were said before it.
+HELLO_ANSWERED_S = 1.0
+
+
 class AdvisorAgent(Agent):
     """The advisor on a call. Its replies come only from the turn engine (see llm_node)."""
 
@@ -430,9 +443,26 @@ class AdvisorAgent(Agent):
                 "ready" if heard else "not ready",
                 (time.monotonic() - t0) * 1000,
             )
-        # The AI disclosure (and recording notice) always comes first and cannot be cut off.
         opening = await self.rt.brain.opening()
-        log.info("opening: text ready after %d ms; speaking", (time.monotonic() - t0) * 1000)
+        if self.rt.wait_for_hello:
+            # An outgoing call: Indian lines often carry no sound for the first seconds after
+            # "answered" (10 Dec: the caller's "hello" arrived 5.2 s after it and only the end
+            # of the greeting was heard). People say "hello" when they pick up, so greet once
+            # it arrives, or after HELLO_WAIT_S if they stay quiet.
+            with contextlib.suppress(asyncio.TimeoutError):
+                await asyncio.wait_for(self.rt.hello.wait(), HELLO_WAIT_S)
+            log.info(
+                "opening: %s after %d ms",
+                "caller said hello" if self.rt.hello.is_set() else "no hello",
+                (time.monotonic() - t0) * 1000,
+            )
+            await asyncio.sleep(HELLO_GAP_S if self.rt.hello.is_set() else 0)
+        # Their "hello" is not a question to answer: the greeting is the reply.
+        self.rt.greeted_at = time.time()
+        with contextlib.suppress(Exception):
+            self.session.clear_user_turn()
+        log.info("opening: speaking after %d ms", (time.monotonic() - t0) * 1000)
+        # The AI disclosure (and recording notice) always comes first and cannot be cut off.
         self.session.say(opening.text, allow_interruptions=False)
 
     def stt_node(
@@ -498,6 +528,12 @@ class AdvisorAgent(Agent):
         if not text or rt.closing:
             return
         metrics: dict[str, Any] = dict(getattr(last, "metrics", {}) or {})
+        # The "hello" said before the greeting was answered by the greeting itself.
+        if rt.greeted_at is None or float(metrics.get("stopped_speaking_at") or 1e18) < (
+            rt.greeted_at + HELLO_ANSWERED_S
+        ):
+            log.info("skipping the caller's words from before the greeting")
+            return
         stt_ms = (
             int(metrics["transcription_delay"] * 1000) if "transcription_delay" in metrics else None
         )

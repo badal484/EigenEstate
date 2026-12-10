@@ -258,6 +258,7 @@ async def entrypoint(ctx: JobContext) -> None:
         recorder=recorder,
     )
     rt.started = answered_at
+    rt.wait_for_hello = bool(call_id) and participant.kind == SIP_KIND and not text_mode
 
     session_kwargs: dict[str, Any] = {
         "tts": tts,
