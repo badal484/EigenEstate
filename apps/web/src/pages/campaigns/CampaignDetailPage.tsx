@@ -79,6 +79,7 @@ export function CampaignDetailPage() {
     refetchInterval: campaign.data?.status === "RUNNING" ? 15_000 : false,
   });
   const [status, setStatus] = useState("");
+  const [busyAction, setBusyAction] = useState<string | null>(null);
   const enrollments = useInfiniteQuery({
     queryKey: [...key, "enrollments", status],
     initialPageParam: "",
@@ -100,7 +101,6 @@ export function CampaignDetailPage() {
   if (campaign.isError) return <ErrorState error={campaign.error} />;
   const c = campaign.data;
   const me = session?.user.id;
-  const [busyAction, setBusyAction] = useState<string | null>(null);
   const action = async (path: string, done: string, body?: unknown) => {
     setBusyAction(path);
     try {
