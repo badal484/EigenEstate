@@ -57,6 +57,16 @@ async def test_grounding_check_blocks_a_made_up_price() -> None:
     assert "99" in correction
 
 
+async def test_a_blocked_sentence_after_a_heard_one_is_dropped_without_the_team_offer() -> None:
+    brain, gw = make()
+    out = await said(brain, "Please guess my budget")
+    texts = [s.text for s in out]
+    assert "Okay, understood." in texts
+    assert "99" not in " ".join(texts)
+    assert PHRASES["en"]["fallback"] not in texts
+    assert brain.report.grounding == "FAILED"
+
+
 async def test_a_retry_that_uses_a_tool_passes_on_retry() -> None:
     gw = FakeGateway(
         model_script=[
@@ -151,6 +161,18 @@ async def test_asking_for_a_person_hands_over_then_takes_a_callback_time() -> No
     assert out[0].text == PHRASES["en"]["callbackNoted"]
     pending = brain.take_pending()
     assert pending and pending.kind == "end"
+
+
+async def test_nobody_available_means_the_team_calls_back_never_connecting() -> None:
+    """Owner, 10 Dec: never say "I'm connecting you" when nobody can take the call."""
+    brain, gw = make(FakeGateway(transfer_target=False))
+    line = "Sure, I'll have someone from our team call you. What time suits you?"  # v11 phrase
+    brain.start.phrases["en"]["teamCallsBack"] = line
+    out = await said(brain, "connect me to a human")
+    assert [s.text for s in out] == [line]
+    assert PHRASES["en"]["transferring"] not in [s.text for s in out]
+    assert gw.transfer_results == []
+    assert brain.awaiting_callback == "CUSTOMER_ASKED"
 
 
 async def test_outside_working_hours_no_transfer_attempt() -> None:

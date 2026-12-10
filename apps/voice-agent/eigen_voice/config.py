@@ -54,7 +54,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         plivo_auth_id=e.get("PLIVO_AUTH_ID", ""),
         plivo_auth_token=e.get("PLIVO_AUTH_TOKEN", ""),
         model_timeout_s=float(e.get("VOICE_MODEL_TIMEOUT_S", "6")),
-        voice_gemini_model=e.get("VOICE_GEMINI_MODEL", "gemini-3.1-flash-lite").strip(),
+        voice_gemini_model=e.get("VOICE_GEMINI_MODEL", "gemini-3.5-flash-lite").strip(),
         noise_filter=e.get("VOICE_NOISE_FILTER", "off").strip(),
         wait_for_hello=e.get("VOICE_WAIT_FOR_HELLO", "").strip().lower() in ("1", "true", "yes"),
     )

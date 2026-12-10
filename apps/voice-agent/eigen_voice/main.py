@@ -221,10 +221,15 @@ async def entrypoint(ctx: JobContext) -> None:
         return
 
     stt, tts, text_mode = build_speech(start, settings)
+    model = build_model(start, gateway, settings)
+    warm = getattr(model, "warm", None)
+    if callable(warm):
+        warm_task = asyncio.create_task(warm())  # connect to the model before the first turn
+        warm_task.add_done_callback(lambda _t: None)
     brain = CallBrain(
         start,
         gateway,
-        build_model(start, gateway, settings),
+        model,
         model_timeout_s=settings.model_timeout_s,
         can_dial=bool(settings.sip_outbound_trunk_id),
     )

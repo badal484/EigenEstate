@@ -165,6 +165,7 @@ export async function buildCallBriefing(
       id: true,
       name: true,
       preferredLocale: true,
+      preferredLocaleSource: true,
       formOfAddress: true,
       relationshipSummary: true,
       optedOutAll: true,
@@ -338,7 +339,12 @@ export async function buildCallBriefing(
     }
   }
 
-  const locale = contact.preferredLocale || input.locale || "en";
+  // Only a language a person set counts; one guessed by an earlier call (often a misheard word)
+  // made the advisor answer an English caller in Hindi (10 Dec call 26eaac10).
+  const locale =
+    (contact.preferredLocaleSource === "USER" ? contact.preferredLocale : null) ||
+    input.locale ||
+    "en";
   const formOfAddress =
     contact.formOfAddress === "SIR" || contact.formOfAddress === "MAAM"
       ? contact.formOfAddress
@@ -455,7 +461,7 @@ export function formatBriefingForPrompt(briefing: CallBriefing): string {
   if (pb) lines.push(pb.slice(0, 800));
   if (briefing.contact) {
     lines.push(
-      `Caller: ${realFirstName(briefing.contact.name) ? briefing.contact.name : "(name not known yet: ask it naturally)"} | Preferred language: ${briefing.contact.preferredLocale} | Address them as: ${ADDRESS_WORDS[briefing.contact.formOfAddress ?? "UNKNOWN"]} | Returning: ${briefing.contact.isReturning ? "yes" : "no"}`,
+      `Caller: ${realFirstName(briefing.contact.name) ? briefing.contact.name : "(name not known yet: ask it naturally)"} | Language: the call opened in ${briefing.contact.preferredLocale}; answer in each turn's reply language | Address them as: ${ADDRESS_WORDS[briefing.contact.formOfAddress ?? "UNKNOWN"]} | Returning: ${briefing.contact.isReturning ? "yes" : "no"}`,
     );
   }
   if (briefing.relationshipSummary) {

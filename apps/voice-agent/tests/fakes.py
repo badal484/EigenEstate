@@ -364,6 +364,9 @@ def scripted_reply(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
             ]
         return [{"type": "text", "text": "I could not find a match. Could you tell me more?"}]
     text = " ".join(str(b.get("text", "")) for b in blocks if b.get("type") == "text").lower()
+    if "guess my budget" in text:
+        # A good sentence first, then a made-up figure (10 Dec call 26eaac10).
+        return [{"type": "text", "text": "Okay, understood. So your budget is 99 lakh rupees."}]
     if "made up" in text or "had facts not found" in text:
         return [{"type": "text", "text": "Sky Villa costs 99 lakh rupees. It is ready to move."}]
     if "price" in text or "keemat" in text or "कीमत" in text:

@@ -311,6 +311,19 @@ class GeminiModel:
         self._max_tokens = max_tokens
         self._client: Any = None
 
+    async def warm(self) -> None:
+        """Opens the connection to Google while the phone rings (10 Dec: connecting and the
+        secure handshake took over 4 s from the office line, and the caller's first sentence
+        paid for it)."""
+        import contextlib
+
+        import httpx
+
+        if self._client is None:
+            self._client = httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=3.0))
+        with contextlib.suppress(httpx.HTTPError):  # the first real request connects instead
+            await self._client.get("https://generativelanguage.googleapis.com/", timeout=8.0)
+
     def rest_slow(self) -> None:
         """The last request stalled: the retry and the next turns use the backup model."""
         rest_slow_model(self.name)

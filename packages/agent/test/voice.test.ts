@@ -1,7 +1,10 @@
 import { addSpeakable } from "@eigen/shared";
 import { describe, expect, it } from "vitest";
 import {
+  askedLanguage,
   chooseCallLocale,
+  detectLanguage,
+  looksMisheard,
   mentionsCallTime,
   closesCall,
   closingOf,
@@ -549,13 +552,44 @@ describe("v9 calls (10 Dec test call 2)", () => {
 });
 
 describe("v10 calls (10 Dec call 115fcde3)", () => {
-  const p = loadVoicePrompts();
-  it("is current, starts in English, asks the name once and drops the budget for a buyer with no money", () => {
+  const p = loadVoicePrompts("v10");
+  it("starts in English, asks the name once and drops the budget for a buyer with no money", () => {
     expect(p.id).toMatch(/^v10@[0-9a-f]{8}$/);
     expect(p.system).toContain("The call starts in English");
     expect(p.system).toContain("**Never ask it a\n  second time**");
     expect(p.system).toContain("never ask the budget again");
     expect(p.system).toContain('Never ask for, confirm or "verify" their phone number');
     expect(p.system).toContain("connect them at once");
+  });
+});
+
+describe("v11 calls (10 Dec call 26eaac10)", () => {
+  const p = loadVoicePrompts();
+  it("is current: one introduction, the team sends things, the team offered once, no language talk", () => {
+    expect(p.id).toMatch(/^v11@[0-9a-f]{8}$/);
+    expect(p.system).toContain("Never introduce\n  yourself a second time");
+    expect(p.system).toContain("say the team will send them");
+    expect(p.system).toContain("Offer the team at most once");
+    expect(p.system).toContain("Never talk about languages");
+    for (const l of ["en", "hi", "mr", "ta", "or"])
+      expect(p.phrases[l]?.teamCallsBack).toBeTruthy();
+    expect(p.phrases.en?.teamCallsBack).not.toMatch(/connect/i);
+  });
+});
+
+describe("the caller's own language request (10 Dec call 26eaac10)", () => {
+  const hi = { text: "हाँ जी बोलिए मुझे फ्लैट चाहिए", locale: "hi" };
+  it("switches at once when they ask for a language, and only then", () => {
+    expect(askedLanguage("पहले तो आप English में बात करें")).toBe("en");
+    expect(askedLanguage("Can you speak in Hindi please")).toBe("hi");
+    expect(askedLanguage("मराठीत बोला")).toBe("mr");
+    expect(askedLanguage("I want a 2 BHK in Baner")).toBe(null);
+    expect(
+      chooseCallLocale({ text: "पहले तो आप English में बात करें", previous: hi, fallback: "en" }).locale,
+    ).toBe("en");
+  });
+  it("treats a short reply in another script as misheard", () => {
+    expect(looksMisheard("ಹೌದು.", detectLanguage("ಹೌದು."), "hi")).toBe(true);
+    expect(looksMisheard("हाँ जी", detectLanguage("हाँ जी"), "hi")).toBe(false);
   });
 });

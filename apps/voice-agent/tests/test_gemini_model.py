@@ -300,7 +300,8 @@ async def test_when_every_model_rests_the_busy_one_goes_before_the_retired_one(
 def test_the_default_voice_model_is_one_google_still_serves() -> None:
     from eigen_voice.config import load_settings
 
-    assert load_settings({}).voice_gemini_model == "gemini-3.1-flash-lite"
+    # 10 Dec: 3.5 flash-lite gave first words in about 1 s, 3.1 flash-lite in 3 to 9 s.
+    assert load_settings({}).voice_gemini_model == "gemini-3.5-flash-lite"
 
 
 async def test_cached_prompt_tokens_are_reported(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -351,3 +352,23 @@ def test_a_model_that_stalled_rests_so_the_retry_uses_the_backup() -> None:
         assert m._resting("gemini-3.1-flash-lite", now + m.REST_AFTER_SLOW_S + 1) is False
     finally:
         m._RESTING.clear()
+
+
+async def test_warm_opens_the_connection_and_never_raises() -> None:
+    """10 Dec: connecting to Google took over 4 s; the call opens it while the phone rings."""
+
+    class Client:
+        def __init__(self, fail: bool) -> None:
+            self.fail = fail
+            self.urls: list[str] = []
+
+        async def get(self, url: str, **_kw: object) -> None:
+            self.urls.append(url)
+            if self.fail:
+                raise httpx.ConnectTimeout("slow line")
+
+    for fail in (False, True):
+        model = GeminiModel("gemini-3.5-flash-lite", "test-key", 256)
+        model._client = Client(fail)
+        await model.warm()
+        assert model._client.urls == ["https://generativelanguage.googleapis.com/"]

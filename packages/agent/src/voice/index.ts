@@ -38,6 +38,8 @@ export const VOICE_PHRASE_KEYS = [
   "fallback",
   "apology",
   "goodbye",
+  // v11+: nobody can take a call now, the team will call back (earlier versions lack it).
+  "teamCallsBack",
 ] as const;
 export type VoicePhraseKey = (typeof VOICE_PHRASE_KEYS)[number];
 /** Pieces of the outgoing lead-call opening (v4+, English and Hindi; others use "opening"). */
@@ -840,6 +842,38 @@ export const SWITCH_ALONE_WORDS = 5;
 /** Two turns in a row, each with at least this many words, change it too. */
 export const SWITCH_TWO_TURNS_WORDS = 3;
 
+/** Language names as callers say them (English and own script), for "speak in X". */
+const LANGUAGE_WORDS: Array<[Locale, RegExp]> = [
+  ["en", /english|इंग्लिश|अंग्रेज़ी|अंग्रेजी/i],
+  ["hi", /hindi|हिंदी|हिन्दी/i],
+  ["mr", /marathi|मराठी/i],
+  ["gu", /gujarati|ગુજરાતી|गुजराती/i],
+  ["ta", /tamil|தமிழ்/i],
+  ["te", /telugu|తెలుగు/i],
+  ["kn", /kannada|ಕನ್ನಡ/i],
+  ["bn", /bengali|bangla|বাংলা/i],
+];
+/** Words that make a language name a request ("speak", "बात करो", "में बोलिए"). */
+const ASK_WORDS =
+  /speak|talk|continue|please|बात|बोल|बोलो|बोलिए|बोलें|करें|करो|कीजिए|में|me\b|mein\b|madhe|मध्ये|मधे|मध्ये/i;
+
+/** The language the caller plainly asked for ("speak in English", "हिंदी में बात करो"), if any. */
+export function askedLanguage(text: string): Locale | null {
+  if (text.trim().split(/\s+/).length > 14 || !ASK_WORDS.test(text)) return null;
+  const hits = LANGUAGE_WORDS.filter(([, re]) => re.test(text));
+  return hits.length === 1 ? hits[0]![0] : null;
+}
+
+/**
+ * A short turn written in another script than the call's language is almost always misheard
+ * speech ("ಹೌದು" for "हाँ"): the advisor treats it as a short reply and never talks about
+ * languages (10 Dec call 26eaac10: "I could not understand your language, shall we continue in
+ * Hindi?").
+ */
+export function looksMisheard(text: string, detected: DetectedLanguage, locale: string): boolean {
+  return detected.locale !== locale && text.trim().split(/\s+/).length <= 3;
+}
+
 /**
  * The language of a caller's turn, which the advisor answers in.
  *
@@ -858,6 +892,10 @@ export function chooseCallLocale(input: {
   fallback: Locale;
 }): { locale: Locale; detected: DetectedLanguage } {
   const detected = detectLanguage(input.text);
+  // "Please speak in English" / "हिंदी में बात करो" wins over everything (10 Dec call
+  // 26eaac10: the caller asked for English twice and the call stayed in Hindi).
+  const asked = askedLanguage(input.text);
+  if (asked) return { locale: asked, detected };
   const words = input.text.trim().split(/\s+/).filter(Boolean).length;
   const confident = detected.confidence >= 0.6;
   const stt = input.sttLocale?.split("-")[0];

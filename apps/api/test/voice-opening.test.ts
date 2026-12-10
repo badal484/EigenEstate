@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { chooseCallLocale } from "@eigen/agent";
 import {
+  languageName,
   openingLocale,
+  realTargets,
+  teamAvailableNow,
   spokenCompanyName,
   spokenLookingFor,
   withoutLastQuestion,
@@ -59,5 +62,22 @@ describe("the call's language starts in English (owner, 10 Dec call 115fcde3)", 
       fallback: "en",
     });
     expect(full.locale).toBe("hi");
+  });
+});
+
+describe("no 'connecting you' when nobody can take the call (owner, 10 Dec)", () => {
+  const hours = { days: [0, 1, 2, 3, 4, 5, 6], startMinute: 0, endMinute: 1440 } as never;
+  const at = new Date("2026-12-10T08:00:00Z");
+  it("demo entries are never a person who can take the call", () => {
+    const demo = { name: "Sales desk (demo)", phone: "+910000000000", locales: [] } as never;
+    const ravi = { name: "Ravi", phone: "+910000000001", locales: [] } as never;
+    expect(realTargets([demo, ravi])).toEqual([ravi]);
+    expect(teamAvailableNow([demo], hours, at)).toBe(false);
+    expect(teamAvailableNow([demo, ravi], hours, at)).toBe(true);
+    expect(teamAvailableNow([], hours, at)).toBe(false);
+  });
+  it("names the reply language in full", () => {
+    expect(languageName("en")).toBe("English");
+    expect(languageName("hi")).toBe("Hindi");
   });
 });

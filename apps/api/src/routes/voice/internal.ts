@@ -29,6 +29,7 @@ import {
   leadOpening,
   closingOf,
   chooseCallLocale,
+  looksMisheard,
   declinesCallback,
   mentionsCallTime,
   leadWhoLine,
@@ -337,6 +338,14 @@ export const voiceInternalRoutes =
       const providerConfig = `${speechProvider()}/${ttsLabel}/${ctx.advisor.model.name}`;
       // Only the tools this call can use: each description is sent with every model request.
       const propertyTalk = Boolean(voice.propertyTalk);
+      // Owner, 10 Dec: never say "I'm connecting you" when nobody can take the call. Without a
+      // real person on the transfer list working now, the call has no handover tool and the
+      // advisor offers a call back from the team instead.
+      const teamOnLine = teamAvailableNow(
+        z.array(transferTargetSchema).catch([]).parse(voice.transferList),
+        (number?.workingHours as WorkingHours | null) ?? companyHours(advisor),
+        new Date(),
+      );
       const tools = voiceToolSpecs({
         propertyTalk,
         service:
@@ -344,7 +353,7 @@ export const voiceInternalRoutes =
           briefing.bookings.length > 0 ||
           briefing.upcomingVisits.length > 0 ||
           briefing.openServiceRequests.length > 0,
-      });
+      }).filter((t) => teamOnLine || t.name !== "handoff_to_human");
       await tx.call.update({
         where: { id: call.id },
         data: {
@@ -377,6 +386,9 @@ export const voiceInternalRoutes =
           greeting: "(already said at the start of the call)",
         }),
         formatBriefingForPrompt(briefing),
+        teamOnLine
+          ? ""
+          : "Nobody from the team can take a call right now. If they ask for a person, never say you are connecting or transferring them: say the team will call them back, ask when they are free and book it with schedule_callback.",
         // Campaign and journey calls: why we are calling (versioned goal block).
         outBrief ? (campaignGoalBlock(prompts, outBrief.goal, outBrief.context) ?? "") : "",
       ]
@@ -873,10 +885,14 @@ export const voiceInternalRoutes =
             today: istNowLabel(new Date()),
             isNew: "no",
             verified: session?.verifiedAt ? "yes" : "no",
-            languageStyle: `${locale}${detected.mixed ? " (mixed with English)" : ""}, spoken`,
+            // Named in full and said as a rule: "en" alone lost to a Hindi briefing (10 Dec).
+            languageStyle: `${languageName(locale)}${detected.mixed ? " (mixed with English)" : ""}, spoken. Answer only in ${languageName(locale)}`,
             requirement: enquiry ? JSON.stringify(enquiry.requirement ?? {}) : "nothing yet",
             notes: [
               call.contactId ? "" : "The caller is not identified yet.",
+              looksMisheard(text, detected, locale)
+                ? "The speech engine wrote these words in another script: they were probably misheard. Treat them as a short reply (often yes or okay) and go on; never mention languages."
+                : "",
               whoNote,
               `Current playbook stage: ${nextStage}.`,
               objectionHint
@@ -1249,7 +1265,9 @@ export const voiceInternalRoutes =
                 })
               ).map((t) => t.teamId)
             : [];
-          const list = z.array(transferTargetSchema).catch([]).parse(voice.transferList);
+          const list = realTargets(
+            z.array(transferTargetSchema).catch([]).parse(voice.transferList),
+          );
           const open = withinHours(hours, now);
           const target = open
             ? pickTransferTarget(list, {
@@ -1704,4 +1722,27 @@ export function openingLocale(
     isSupportedLocale(contact.preferredLocale)
     ? contact.preferredLocale
     : "en";
+}
+
+/** "English", "Hindi"... for the per-turn reply language line. */
+export function languageName(locale: string): string {
+  try {
+    return new Intl.DisplayNames(["en"], { type: "language" }).of(locale) ?? locale;
+  } catch {
+    return locale;
+  }
+}
+
+/** Transfer targets that are real people: seed entries marked "(demo)" never take a call. */
+export function realTargets<T extends { name: string }>(list: T[]): T[] {
+  return list.filter((t) => !/\(demo\)\s*$/i.test(t.name));
+}
+
+/** Whether a real person on the transfer list is working now (otherwise no "connecting you"). */
+export function teamAvailableNow(
+  list: z.infer<typeof transferTargetSchema>[],
+  hours: WorkingHours,
+  at: Date,
+): boolean {
+  return withinHours(hours, at) && realTargets(list).some((t) => withinHours(t.hours ?? hours, at));
 }

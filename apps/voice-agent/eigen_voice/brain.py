@@ -389,6 +389,7 @@ class CallBrain:
         rounds = 0
         # Something the caller heard in this turn (a sentence or a waiting line).
         spoke = False
+        heard: list[str] = []  # sentences the caller heard this turn
         # Sentences already said in this turn: after a lookup the model often starts its next
         # round with the sentence it said before the lookup ("Riverside Greens, achha!").
         said_before: set[str] = set()
@@ -444,6 +445,7 @@ class CallBrain:
                                 break
                             if said:
                                 spoke = spoke_now = True
+                                heard.append(said.text)
                                 said_before.add(key_of(sentence))
                                 yield said
                         if failed:
@@ -489,6 +491,7 @@ class CallBrain:
                         break
                     if said:
                         spoke = spoke_now = True
+                        heard.append(said.text)
                         said_before.add(key_of(sentence))
                         yield said
 
@@ -512,6 +515,12 @@ class CallBrain:
                     rounds -= 1
                     continue
                 self.report.grounding = "FAILED"
+                if heard:
+                    # The caller already heard a reply this turn; the blocked sentence is just
+                    # dropped. "I have no sure answer, shall I connect you?" after "so it's for
+                    # investment" made no sense (10 Dec call 26eaac10: a guessed budget).
+                    self.messages.append(assistant_message(" ".join(heard), []))
+                    return
                 fallback = self.start.phrase("fallback", self.locale)
                 await self._spoken_line(fallback, grounding="FAILED", misses=failed)
                 self.messages.append(assistant_message(fallback, []))
@@ -696,8 +705,13 @@ class CallBrain:
             yield await self._phrase("transferring")
             await self.gateway.transfer_result(False)
             yield await self._phrase("transferFailed")
+        elif plan.outsideHours:
+            yield await self._phrase("outsideHours")
         else:
-            yield await self._phrase("outsideHours" if plan.outsideHours else "transferFailed")
+            # Nobody on the team can take a call now: the team calls back, never "connecting"
+            # or "nobody picked up" (owner, 10 Dec). Prompt versions before v11 lack the line.
+            has_line = bool(self.start.phrases.get(self.locale, {}).get("teamCallsBack"))
+            yield await self._phrase("teamCallsBack" if has_line else "transferFailed")
         self.awaiting_callback = reason
 
     async def transfer_finished(self, answered: bool, reason: str) -> AsyncIterator[Say]:

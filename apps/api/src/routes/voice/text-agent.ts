@@ -379,7 +379,14 @@ export function createTextAgent(app: FastifyInstance, serviceToken: string, mode
       } else {
         await say(
           s,
-          phrase(s, t.outsideHours ? "outsideHours" : "transferFailed"),
+          phrase(
+            s,
+            t.outsideHours
+              ? "outsideHours"
+              : s.start.phrases[s.locale]?.teamCallsBack
+                ? "teamCallsBack"
+                : "transferFailed",
+          ),
           lines,
           "PHRASE",
         );

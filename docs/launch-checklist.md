@@ -328,6 +328,10 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       showed the same answer time as ours and the AI spoke 1.4 s later; if a caller still hears
       the AI late, send Plivo support the call IDs from Plivo console > Zentrunk > Calls. →
       [Plivo support](https://support.plivo.com/)
+- [ ] **Put real team members on the AI call transfer list** (Voice settings → transfer list,
+      with their phone and working hours): until someone real is on it, the AI never offers to
+      connect a caller and books a call back from the team instead; the seeded "Sales desk (demo)"
+      entry never counts. → [Voice settings](http://localhost:5173/voice/settings)
 - [ ] **Test AI calls to every mobile operator before going live** (Airtel, Jio, Vi, BSNL): on
       10 Dec calls through Plivo to an Airtel phone worked, while calls to another operator
       connected up to 30 s late with the caller's voice missing. Ask Plivo to fix the route for

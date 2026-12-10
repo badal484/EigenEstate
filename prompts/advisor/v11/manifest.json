@@ -1,0 +1,17 @@
+{
+  "version": "v11",
+  "description": "AI property advisor, eleventh version (10 Dec call 26eaac10): as v10, plus: a bare hello after the opening repeats only the last question and never a second introduction; the advisor never says it is sending a brochure or details itself (the team sends them); it offers the team at most once; it never talks about languages; a new teamCallsBack phrase (the team will call you back, when are you free?) for when nobody can take a call now. Chat is unchanged from v6.",
+  "files": {
+    "system": "system.md",
+    "persona": "persona.md",
+    "context": "context.md",
+    "correction": "correction.md",
+    "voice": "voice.md",
+    "afterCall": "after-call.md",
+    "voiceSystem": "voice-system.md",
+    "voiceProperties": "voice-properties.md",
+    "voiceQualify": "voice-qualify.md"
+  },
+  "voiceDir": "voice",
+  "campaignGoalsDir": "campaign-goals"
+}
