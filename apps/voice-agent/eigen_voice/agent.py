@@ -412,10 +412,17 @@ class AdvisorAgent(Agent):
         # Wait until the caller's audio is really flowing: right after "answered" the phone
         # line may not carry sound yet, and a greeting said then is lost (10 Dec: the caller
         # heard the first words about 8 seconds after answering).
+        t0 = time.monotonic()
         if not self.rt.text_mode:
-            await caller_audio_ready(self.rt.room)
+            heard = await caller_audio_ready(self.rt.room)
+            log.info(
+                "opening: caller audio %s after %d ms",
+                "ready" if heard else "not ready",
+                (time.monotonic() - t0) * 1000,
+            )
         # The AI disclosure (and recording notice) always comes first and cannot be cut off.
         opening = await self.rt.brain.opening()
+        log.info("opening: text ready after %d ms; speaking", (time.monotonic() - t0) * 1000)
         self.session.say(opening.text, allow_interruptions=False)
 
     def stt_node(

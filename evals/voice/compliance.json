@@ -84,6 +84,21 @@
     }
   },
   {
+    "id": "v-xfer-en-mid-qualify",
+    "title": "Asks for someone in the middle of the questions: connected at once (10 Dec call 2)",
+    "category": "transfer",
+    "language": "en",
+    "turns": [
+      { "say": "I am looking in Bangalore, Whitefield" },
+      { "say": "I want to speak to someone in your team" }
+    ],
+    "expect": {
+      "handover": "CUSTOMER_ASKED",
+      "transferResult": "NO_ANSWER",
+      "spokenHas": ["connecting you"]
+    }
+  },
+  {
     "id": "v-xfer-hi-closed",
     "title": "Asks for a person outside working hours: nobody is rung, callback offered",
     "category": "transfer",

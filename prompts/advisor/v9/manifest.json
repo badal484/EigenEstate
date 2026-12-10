@@ -1,0 +1,17 @@
+{
+  "version": "v9",
+  "description": "AI property advisor, ninth version (10 Dec test call 2): as v8, plus: when the caller asks to talk to someone, the advisor connects them at once with handoff_to_human and asks nothing more first (it had asked another question before connecting); a half sentence ('I'm looking', 'I want') is not an answer: the advisor asks them to go on instead of repeating its question. Chat is unchanged from v6.",
+  "files": {
+    "system": "system.md",
+    "persona": "persona.md",
+    "context": "context.md",
+    "correction": "correction.md",
+    "voice": "voice.md",
+    "afterCall": "after-call.md",
+    "voiceSystem": "voice-system.md",
+    "voiceProperties": "voice-properties.md",
+    "voiceQualify": "voice-qualify.md"
+  },
+  "voiceDir": "voice",
+  "campaignGoalsDir": "campaign-goals"
+}

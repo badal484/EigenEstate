@@ -521,7 +521,7 @@ describe("the advisor's goodbye ends the call (10 Dec: 'hello?' after 'नमस
 });
 
 describe("v8 calls (10 Dec test call)", () => {
-  const p = loadVoicePrompts();
+  const p = loadVoicePrompts("v8");
   it("is current, connects a caller who wants to talk now, never suggests a time", () => {
     expect(p.id).toMatch(/^v8@[0-9a-f]{8}$/);
     expect(p.system).toContain("handoff_to_human with reason\n   CUSTOMER_ASKED");
@@ -534,5 +534,16 @@ describe("v8 calls (10 Dec test call)", () => {
       expect(p.fillers[l]?.length, l).toBeGreaterThan(1);
       for (const f of p.fillers[l] ?? []) expect(f, l).not.toMatch(/check|देख|options|pull/i);
     }
+  });
+});
+
+describe("v9 calls (10 Dec test call 2)", () => {
+  const p = loadVoicePrompts();
+  it("is current, connects at once when asked for a person, and waits on a half sentence", () => {
+    expect(p.id).toMatch(/^v9@[0-9a-f]{8}$/);
+    expect(p.system).toContain("connect them at once");
+    expect(p.system).toContain("Never ask another question first");
+    expect(p.system).toContain("A half sentence is not an answer");
+    expect(p.system).toContain("**Never\n   suggest a time yourself**");
   });
 });

@@ -173,7 +173,11 @@ async def entrypoint(ctx: JobContext) -> None:
                 log.info("outgoing call was not answered")
                 ctx.shutdown("not answered")
                 return
+            # Timing of the first seconds (10 Dec: the greeting was heard ~9 s after pick-up).
+            answered_at = time.monotonic()
+            log.info("call answered (phone status active)")
             start = await gateway.start(call_id)
+            log.info("gateway start took %d ms", (time.monotonic() - answered_at) * 1000)
         else:
             attrs = participant.attributes
             start = await gateway.inbound(
