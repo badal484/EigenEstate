@@ -84,11 +84,15 @@ export function TalkPage() {
           audioBox.current.appendChild(track.attach());
         }
       });
+      r.on(RoomEvent.TrackUnsubscribed, (track) => {
+        track.detach().forEach((el) => el.remove());
+      });
       r.on(RoomEvent.Disconnected, () => {
         setMicState("idle");
         setEnded(true);
       });
       await r.connect(url, token);
+      await r.startAudio();
       await r.localParticipant.setMicrophoneEnabled(true);
       room.current = r as unknown as LiveRoom;
       setMicState("live");

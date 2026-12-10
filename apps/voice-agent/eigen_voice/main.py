@@ -50,7 +50,11 @@ ANSWER_WAIT_S = 70.0
 def prewarm(proc: JobProcess) -> None:
     from livekit.plugins import silero
 
-    proc.userdata["vad"] = silero.VAD.load()
+    proc.userdata["vad"] = silero.VAD.load(
+        activation_threshold=0.35,
+        min_speech_duration=0.08,
+        min_silence_duration=0.6,
+    )
     load_plugin()  # load the caller audio filter before a call, not during its first seconds
     # Imports that otherwise happen in a call's first second and stop the audio loop for
     # 0.2 to 0.8 s each (10 Dec logs): the speech plugin, the turn model's download helper
