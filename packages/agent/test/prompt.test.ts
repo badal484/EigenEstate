@@ -15,7 +15,7 @@ describe("prompts", () => {
 
   const rules = (s: string) => s.slice(s.indexOf("# Safety rules"), s.indexOf("# How to work"));
 
-  it("v13 is current; the chat files of v7 to v13 are v6's (ADR 0079/0081 changed only calls)", () => {
+  it("v14 is current; the chat files of v7 to v14 are v6's (ADR 0079/0081 changed only calls)", () => {
     const v6 = loadPrompts("v6");
     const v7 = loadPrompts("v7");
     const v8 = loadPrompts("v8");
@@ -23,11 +23,14 @@ describe("prompts", () => {
     const v10 = loadPrompts("v10");
     const v11 = loadPrompts("v11");
     const v12 = loadPrompts("v12");
-    const v13 = loadPrompts();
+    const v13 = loadPrompts("v13");
+    const v14 = loadPrompts();
     expect(v12.version).toBe("v12");
     expect(v12.id).toMatch(/^v12@[0-9a-f]{8}$/);
     expect(v13.version).toBe("v13");
     expect(v13.id).toMatch(/^v13@[0-9a-f]{8}$/);
+    expect(v14.version).toBe("v14");
+    expect(v14.id).toMatch(/^v14@[0-9a-f]{8}$/);
     for (const k of ["system", "persona", "context", "correction"] as const) {
       expect(v7[k], k).toBe(v6[k]);
       expect(v8[k], k).toBe(v6[k]);
@@ -36,6 +39,7 @@ describe("prompts", () => {
       expect(v11[k], k).toBe(v6[k]);
       expect(v12[k], k).toBe(v6[k]);
       expect(v13[k], k).toBe(v6[k]);
+      expect(v14[k], k).toBe(v6[k]);
     }
   });
 

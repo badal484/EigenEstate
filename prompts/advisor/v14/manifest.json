@@ -1,0 +1,17 @@
+{
+  "version": "v14",
+  "description": "AI property advisor, fourteenth version: as v13, plus abuseGoodbye: an abusive caller hears one short polite goodbye and the call ends (11 Dec call). Chat is unchanged from v6.",
+  "files": {
+    "system": "system.md",
+    "persona": "persona.md",
+    "context": "context.md",
+    "correction": "correction.md",
+    "voice": "voice.md",
+    "afterCall": "after-call.md",
+    "voiceSystem": "voice-system.md",
+    "voiceProperties": "voice-properties.md",
+    "voiceQualify": "voice-qualify.md"
+  },
+  "voiceDir": "voice",
+  "campaignGoalsDir": "campaign-goals"
+}

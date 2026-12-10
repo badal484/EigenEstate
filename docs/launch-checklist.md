@@ -513,6 +513,9 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
 - [ ] **Turn off `DEV_CALLS_ANY_HOUR` before running the tests on your computer**: with it on in
       `.env`, the consent test fails because test calls ignore the 09:00 to 21:00 window
       (production refuses it anyway). → [Calling rules](setup/calling-rules-india.md)
+- [ ] **Have a native speaker check the polite goodbye for abusive callers** in each language
+      (`abuseGoodbye` in `prompts/advisor/v14/voice/phrases/`), and tell us any abusive word
+      callers use that the advisor did not catch. → [Experiment 35](voice/experiments.md)
 - [ ] **Check the Bulbul v4 Flash price** on Sarvam's pricing page against your plan (we only
       know the v3 price). → [Sarvam setup](setup/sarvam.md#cost-checked-5-december-2026)
 - [ ] **Make the apology recordings and website voice samples again** with the new voices

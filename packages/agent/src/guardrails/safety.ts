@@ -47,8 +47,12 @@ const COMPLAINT: RegExp[] = [
 
 const ABUSE: RegExp[] = [
   /\b(idiot|stupid|useless|nonsense|shut up|bloody|damn you|f+u+c+k+|f\*+k|bastard|moron)\b/i,
+  /\b(\w*fuck\w*|bitch|asshole|motherf\w*|son of a bitch)\b/i,
   /\b(bakwas|bewakoof|bevkoof|pagal|chup|ullu|kamina|gadha)\b/i,
-  /(बकवास|बेवकूफ|पागल|चुप|कमीना|गधा)/u,
+  // Hindi gaalis as speech-to-text writes them in English letters (11 Dec call: "Chal rakh
+  // Madarchod." got "I understand" instead of a polite goodbye).
+  /\b(ma+d[ae]r ?cho+d\w*|maa? ?ki ?(chut|aankh)|b[ae]h?e?n ?cho+d\w*|bhen ?chod\w*|chu+t?iy[ae]\w*|chu+t\b|bho?sa?d[ie]?\w*|bhosdi\w*|ga+ndu|gaand|lau?d[ae]|lo+d[ae]|lavd[ae]|randi\w*|harami\w*|haramkhor|jhaa?tu|kutt?iya|suar ki|tere baap ki)\b/i,
+  /(बकवास|बेवकूफ|पागल|चुप|कमीना|गधा|मादरचोद|मादर चोद|बहनचोद|बहन चोद|भेनचोद|चूतिया|चुतिया|भोसड़ी|भोसडी|गांडू|गाँडू|हरामी|हरामखोर|रंडी|लौड़ा|लौडा|कुतिया)/u,
 ];
 
 const ANGRY: RegExp[] = [

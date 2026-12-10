@@ -22,6 +22,7 @@ Action = Literal[
     "HANDOVER",
     "END_DONT_CALL",
     "END_VOICEMAIL",
+    "END",  # say sayFirst, then hang up (an abusive caller)
 ]
 Grounding = Literal["NOT_NEEDED", "PASSED", "PASSED_ON_RETRY", "FAILED"]
 EventKind = Literal[

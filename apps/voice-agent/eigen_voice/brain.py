@@ -323,6 +323,12 @@ class CallBrain:
         if res.stopRecording:
             self.recording_allowed = False
 
+        if res.action == "END":
+            # The gateway's polite goodbye was said above (an abusive caller): hang up once
+            # it is spoken, nothing more.
+            self.pending = Pending("end", "COMPLETED", res.reason or "ENDED")
+            self.awaiting_callback = None
+            return
         if res.action == "END_DONT_CALL":
             yield await self._phrase("dontCallConfirm")
             self.pending = Pending("end", "COMPLETED", "DONT_CALL")

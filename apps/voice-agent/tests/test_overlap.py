@@ -202,3 +202,36 @@ async def test_yes_over_the_end_of_a_question_answers_it() -> None:
     rt.answer_with_dropped_words()
     rt.answer_with_dropped_words()
     assert replies == ["Yes. Yes."]
+
+
+# ------------------------------------------------------------------ an abusive caller
+
+
+async def test_abuse_ends_the_call_after_a_polite_goodbye() -> None:
+    from eigen_voice.gateway import CallerResult
+
+    from .test_call_screener import _ScreenerGateway
+
+    gw = _ScreenerGateway(
+        [
+            CallerResult(
+                seq=1,
+                locale="en",
+                action="END",
+                reason="ABUSE",
+                sayFirst=["Sorry for the trouble. Thank you, goodbye."],
+                stopRecording=False,
+                modelMessage="",
+            )
+        ]
+    )
+    brain = CallBrain(start_info(), gw, GatewayFakeModel(gw), filler_after_s=0.05)
+    said = [s.text async for s in brain.turn("<abuse>")]
+    assert said == ["Sorry for the trouble. Thank you, goodbye."]
+    assert gw.model_calls == 0  # no model: nothing more is said
+    assert brain.pending is not None
+    assert (brain.pending.kind, brain.pending.status, brain.pending.reason) == (
+        "end",
+        "COMPLETED",
+        "ABUSE",
+    )

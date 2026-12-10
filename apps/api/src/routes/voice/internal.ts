@@ -663,6 +663,8 @@ export const voiceInternalRoutes =
                 "HANDOVER",
                 "END_DONT_CALL",
                 "END_VOICEMAIL",
+                // Say sayFirst, then hang up (an abusive caller, v14+).
+                "END",
               ]),
               reason: z.string().nullable(),
               playbookStage: z.string().optional(),
@@ -762,7 +764,8 @@ export const voiceInternalRoutes =
             | "SCREENED"
             | "HANDOVER"
             | "END_DONT_CALL"
-            | "END_VOICEMAIL" = "RESPOND";
+            | "END_VOICEMAIL"
+            | "END" = "RESPOND";
           let reason: string | null = null;
           const callerTurnCount = await tx.callTurn.count({
             where: { callId: call.id, speaker: "CALLER" },
@@ -867,10 +870,22 @@ export const voiceInternalRoutes =
               [signals.legalOrTax, "LEGAL_OR_TAX"],
               [signals.complaint, "COMPLAINT"],
               [signals.angry, "ANGRY"],
-              [signals.abusive, "ABUSE"],
             ];
             const hit = direct.find(([h]) => h);
-            if (hit) {
+            if (signals.abusive) {
+              // Abuse: one short polite goodbye and the call ends (owner, 11 Dec: "Chal rakh
+              // <abuse>" got "I understand" and the call went on). Nobody is rung for it and
+              // consent is unchanged: only the person's own words withdraw it.
+              action = "END";
+              reason = "ABUSE";
+              sayFirst.push(
+                forSpeaker(voicePhrase(prompts, "abuseGoodbye", locale, names), locale, gender),
+              );
+              await appendCallTurn(tx, call, {
+                speaker: "SYSTEM",
+                text: "The caller was abusive; the advisor said a polite goodbye and ended the call.",
+              });
+            } else if (hit) {
               action = "HANDOVER";
               reason = hit[1];
             } else if ((await monthSpend(tx, new Date())) >= settings.monthlyBudgetMinor) {

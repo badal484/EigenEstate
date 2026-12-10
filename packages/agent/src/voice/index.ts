@@ -42,6 +42,8 @@ export const VOICE_PHRASE_KEYS = [
   "teamCallsBack",
   // v13+: brief introduction to a call-screening assistant before holding quietly.
   "screenerIntro",
+  // v14+: a short polite goodbye when the caller is abusive; the call then ends.
+  "abuseGoodbye",
 ] as const;
 export type VoicePhraseKey = (typeof VOICE_PHRASE_KEYS)[number];
 /** Pieces of the outgoing lead-call opening (v4+, English and Hindi; others use "opening"). */

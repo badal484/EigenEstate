@@ -611,8 +611,8 @@ describe("v12 calls (10 Dec call 9d794978 and simulated calls)", () => {
 });
 
 describe("v13 calls (call-screening assistants, ADR 0081)", () => {
-  const p = loadVoicePrompts();
-  it("is current and has screenerIntro in all 11 supported languages", () => {
+  const p = loadVoicePrompts("v13");
+  it("has screenerIntro in all 11 supported languages", () => {
     expect(p.id).toMatch(/^v13@[0-9a-f]{8}$/);
     for (const loc of ["en", "hi", "mr", "gu", "ta", "te", "kn", "bn", "ml", "pa", "or"]) {
       expect(p.phrases[loc]?.screenerIntro, loc).toBeTruthy();
@@ -714,5 +714,18 @@ describe("cutOffNote (11 Dec call: the advisor acted as if a cut-off reply was h
   it("adds nothing when everything was heard", () => {
     expect(cutOffNote(null, "Which area?")).toEqual({ note: "", lastAsked: "Which area?" });
     expect(cutOffNote(" … ", undefined)).toEqual({ note: "", lastAsked: undefined });
+  });
+});
+
+describe("v14 calls (an abusive caller hears a polite goodbye, 11 Dec call)", () => {
+  const p = loadVoicePrompts();
+  it("is current, keeps screenerIntro and has abuseGoodbye in all 11 languages", () => {
+    expect(p.id).toMatch(/^v14@[0-9a-f]{8}$/);
+    for (const loc of ["en", "hi", "mr", "gu", "ta", "te", "kn", "bn", "ml", "pa", "or"]) {
+      expect(p.phrases[loc]?.abuseGoodbye, loc).toBeTruthy();
+      expect(p.phrases[loc]?.screenerIntro, loc).toBe(
+        loadVoicePrompts("v13").phrases[loc]?.screenerIntro,
+      );
+    }
   });
 });

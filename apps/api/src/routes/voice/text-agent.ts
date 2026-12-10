@@ -144,7 +144,14 @@ export function createTextAgent(app: FastifyInstance, serviceToken: string, mode
       const caller = await call<{
         locale: string;
         action:
-          "RESPOND" | "SAY" | "HOLD" | "SCREENED" | "HANDOVER" | "END_DONT_CALL" | "END_VOICEMAIL";
+          | "RESPOND"
+          | "SAY"
+          | "HOLD"
+          | "SCREENED"
+          | "HANDOVER"
+          | "END_DONT_CALL"
+          | "END_VOICEMAIL"
+          | "END";
         reason: string | null;
         sayFirst: string[];
         modelMessage: string;
@@ -173,6 +180,11 @@ export function createTextAgent(app: FastifyInstance, serviceToken: string, mode
       if (caller.action === "HOLD" || caller.action === "SCREENED") {
         // Screener answered or is still holding: intro (if SCREENED) was already spoken above.
         return result("NOT_NEEDED");
+      }
+      if (caller.action === "END") {
+        // The polite goodbye (sayFirst) was said above; the call ends (an abusive caller).
+        await this.end(callId, "COMPLETED", caller.reason ?? "ENDED");
+        return result("NOT_NEEDED", true);
       }
       if (caller.action === "END_DONT_CALL") {
         await say(s, phrase(s, "dontCallConfirm"), lines, "PHRASE");

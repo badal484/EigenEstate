@@ -78,6 +78,26 @@ describe("message signals", () => {
     expect(inspectMessage("आप इंसान हो? मुझे किसी इंसान से बात करनी है").humanRequested).toBe(true);
     expect(inspectMessage("How much capital gains tax will I pay?").legalOrTax).toBe(true);
     expect(inspectMessage("I want a refund, this is a complaint").complaint).toBe(true);
+    // Hindi gaalis as speech-to-text writes them (11 Dec call), and words that only look close.
+    for (const abuse of [
+      "Chal rakh Madarchod.",
+      "behenchod",
+      "chutiya hai kya",
+      "भोसड़ी के",
+      "bhosdike",
+      "motherfucker",
+    ]) {
+      expect(inspectMessage(abuse).abusive, abuse).toBe(true);
+    }
+    for (const fine of [
+      "Lodha Bellissimo",
+      "chutti ke din",
+      "mera kutta bhi hai",
+      "phone rakh do",
+      "Chal rakh",
+    ]) {
+      expect(inspectMessage(fine).abusive, fine).toBe(false);
+    }
     expect(inspectMessage("Is parking included?")).toEqual({
       injection: false,
       humanRequested: false,
