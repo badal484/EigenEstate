@@ -108,6 +108,8 @@ class CallRuntime:
         self.brain = brain
         self.gateway = gateway
         self.text_mode = text_mode
+        self.opened = False
+        self.room: rtc.Room | None = None
         self.transferer = transferer
         self._hang_up = hang_up
         self.recorder = recorder
@@ -264,6 +266,7 @@ class CallRuntime:
 
     def attach(self, session: AgentSession, room: rtc.Room | None) -> None:
         self.session = session
+        self.room = room
 
         @session.on("agent_state_changed")
         def _agent_state(ev: Any) -> None:
@@ -366,6 +369,32 @@ class CallRuntime:
         await self.close(status="FAILED", reason=kind)
 
 
+#: Longest wait for the caller's audio before the opening is said anyway.
+AUDIO_READY_WAIT_S = 2.0
+#: After the caller's audio arrives, a moment for the phone line to settle.
+AUDIO_SETTLE_S = 0.3
+
+
+async def caller_audio_ready(
+    room: rtc.Room | None,
+    wait_s: float = AUDIO_READY_WAIT_S,
+    settle_s: float = AUDIO_SETTLE_S,
+) -> bool:
+    """True once a caller's audio track is subscribed (then a short settle); False after
+    `wait_s` without one. Text-mode and test rooms have no audio: they wait at most `wait_s`."""
+    if room is None:
+        return False
+    deadline = time.monotonic() + wait_s
+    while time.monotonic() < deadline:
+        for p in room.remote_participants.values():
+            for pub in p.track_publications.values():
+                if pub.kind == rtc.TrackKind.KIND_AUDIO and pub.subscribed:
+                    await asyncio.sleep(settle_s)
+                    return True
+        await asyncio.sleep(0.05)
+    return False
+
+
 class AdvisorAgent(Agent):
     """The advisor on a call. Its replies come only from the turn engine (see llm_node)."""
 
@@ -376,6 +405,15 @@ class AdvisorAgent(Agent):
         self.rt = rt
 
     async def on_enter(self) -> None:
+        # The opening is said once per call: on 10 Dec it was heard twice, six seconds apart.
+        if self.rt.opened:
+            return
+        self.rt.opened = True
+        # Wait until the caller's audio is really flowing: right after "answered" the phone
+        # line may not carry sound yet, and a greeting said then is lost (10 Dec: the caller
+        # heard the first words about 8 seconds after answering).
+        if not self.rt.text_mode:
+            await caller_audio_ready(self.rt.room)
         # The AI disclosure (and recording notice) always comes first and cannot be cut off.
         opening = await self.rt.brain.opening()
         self.session.say(opening.text, allow_interruptions=False)

@@ -473,7 +473,7 @@ describe("a callback time is only words that name a time (10 Dec: 'Investment.' 
 });
 
 describe("v7 calls: requirement first, short prompt, only the tools the call needs (ADR 0079)", () => {
-  const p = loadVoicePrompts();
+  const p = loadVoicePrompts("v7");
   it("is one compact phone prompt with the safety rules, far smaller than v6", () => {
     const v6 = loadVoicePrompts("v6");
     expect(p.id).toMatch(/^v7@[0-9a-f]{8}$/);
@@ -502,5 +502,37 @@ describe("v7 calls: requirement first, short prompt, only the tools the call nee
     expect(lead.length).toBeLessThanOrEqual(5);
     expect(names({ propertyTalk: true, service: false })).toContain("search_properties");
     expect(names({ propertyTalk: false, service: true })).toContain("get_next_payment");
+  });
+});
+
+describe("the advisor's goodbye ends the call (10 Dec: 'hello?' after 'नमस्ते।')", () => {
+  it("knows Hindi goodbyes, but not a namaste inside a sentence or a question", () => {
+    for (const line of [
+      "नमस्ते।",
+      "नमस्ते सर।",
+      "अपना ख्याल रखिये, और शाम को मिलते हैं।",
+      "Thanks for your time.",
+    ])
+      expect(closesCall(line), line).toBe(true);
+    for (const line of ["नमस्ते बादल जी, आप किस area में देख रहे हैं?", "नमस्ते बादल जी।", "Okay."])
+      expect(closesCall(line), line).toBe(false);
+    expect(closingOf("नमस्ते।", "No, service ভালো আছে।")).toBe("NOW");
+  });
+});
+
+describe("v8 calls (10 Dec test call)", () => {
+  const p = loadVoicePrompts();
+  it("is current, connects a caller who wants to talk now, never suggests a time", () => {
+    expect(p.id).toMatch(/^v8@[0-9a-f]{8}$/);
+    expect(p.system).toContain("handoff_to_human with reason\n   CUSTOMER_ASKED");
+    expect(p.system).toContain("**Never\n   suggest a time yourself**");
+    expect(p.system).toContain("Never praise or describe an area");
+    expect(p.system).toContain("budget (not बजट)");
+  });
+  it("waiting lines are short acknowledgements, never 'checking'", () => {
+    for (const l of ["en", "hi"]) {
+      expect(p.fillers[l]?.length, l).toBeGreaterThan(1);
+      for (const f of p.fillers[l] ?? []) expect(f, l).not.toMatch(/check|देख|options|pull/i);
+    }
   });
 });

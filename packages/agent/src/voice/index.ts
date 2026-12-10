@@ -707,7 +707,11 @@ const CLOSING: RegExp[] = [
   /\b(good ?bye|bye( bye)?|take care)\b/i,
   /\bhave a (good|great|nice|lovely|wonderful) (day|evening|night|weekend|one)\b/i,
   /\btalk (to you )?(soon|later|then|tomorrow)\b/i,
-  /अलविदा|बाय|आपका दिन (शुभ|अच्छा)|शुभ दिन|अपना ध्यान रखिए|फिर बात करते हैं|फिर मिलते हैं/,
+  /अलविदा|बाय|आपका दिन (शुभ|अच्छा)|शुभ दिन|(ध्यान|ख्याल) रखि(ए|ये|एगा|येगा)|(फिर|शाम को|कल) (बात करते|मिलते) हैं/,
+  // A last "नमस्ते।" or "नमस्कार।" on its own is the goodbye (10 Dec: the line stayed open and
+  // the advisor asked "हैलो? आप line पर हैं?" after it).
+  /^(जी[,\s]*)?(नमस्ते|नमस्कार)( (जी|सर|sir|ma'?am))?[।.!\s]*$/iu,
+  /\b(thanks? (you )?for your time|see you)\b/i,
 ];
 
 /** A sentence that closes the call ("Goodbye!", "Have a good day, Badal."). When the advisor's

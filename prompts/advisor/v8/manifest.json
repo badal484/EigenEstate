@@ -1,0 +1,17 @@
+{
+  "version": "v8",
+  "description": "AI property advisor, eighth version (10 Dec test call): as v7 on calls, plus: 'who are you?' gets one short sentence; every turn reacts to the caller's answer and leads into one question (understand, not a form); confident wording with no 'checking' lines (nothing needs checking on a requirement call: the Hindi and English waiting lines are now short acknowledgements); never praise an area; never suggest a callback time; 'now' connects them to the team with handoff_to_human; English words stay in English letters in Hindi. Chat is unchanged from v6.",
+  "files": {
+    "system": "system.md",
+    "persona": "persona.md",
+    "context": "context.md",
+    "correction": "correction.md",
+    "voice": "voice.md",
+    "afterCall": "after-call.md",
+    "voiceSystem": "voice-system.md",
+    "voiceProperties": "voice-properties.md",
+    "voiceQualify": "voice-qualify.md"
+  },
+  "voiceDir": "voice",
+  "campaignGoalsDir": "campaign-goals"
+}
