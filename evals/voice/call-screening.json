@@ -1,0 +1,127 @@
+[
+  {
+    "id": "v-screen-iphone-person",
+    "title": "iPhone Call Screening introduces AI once, holds quietly, then runs normal opening when person answers",
+    "category": "outbound",
+    "language": "en",
+    "direction": "OUTBOUND",
+    "turns": [
+      {
+        "say": "Hi, if you record your name and reason for calling, I'll see if this person is available."
+      },
+      {
+        "say": "Please stay on the line."
+      },
+      {
+        "say": "Hello?"
+      },
+      {
+        "say": "Yes, speaking"
+      },
+      {
+        "say": "Yes, this is a good time. I am looking for a 2 BHK in Baner.",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "update_requirements",
+                "input": { "localities": ["Baner"], "bhk": [2] }
+              }
+            ]
+          },
+          {
+            "text": "Got it, 2 BHK in Baner. Are you looking for ready to move or under construction?"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "tools": ["update_requirements"],
+      "grounding": "PASSED",
+      "ended": false,
+      "spokenHas": ["AI assistant", "Baner"],
+      "spokenNot": ["Voice eval"]
+    }
+  },
+  {
+    "id": "v-screen-truecaller-hi-person",
+    "title": "Truecaller Hindi screener introduces AI in Hindi, holds, then runs normal opening when person answers",
+    "category": "outbound",
+    "language": "hi",
+    "direction": "OUTBOUND",
+    "turns": [
+      {
+        "say": "नमस्ते, आपने Truecaller के असिस्टेंट को कॉल किया है। कृपया अपना नाम और कॉल करने का कारण बताएं।"
+      },
+      {
+        "say": "हाँ बोलिए"
+      },
+      {
+        "say": "जी हाँ, अभी बात हो सकती है। पुणे में 3 BHK देख रहा हूँ।",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "update_requirements",
+                "input": { "localities": ["Baner"], "bhk": [3] }
+              }
+            ]
+          },
+          {
+            "text": "समझ गई, पुणे में 3 BHK। आपका बजट कितना है?"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "tools": ["update_requirements"],
+      "grounding": "PASSED",
+      "ended": false,
+      "spokenHas": ["AI assistant"]
+    }
+  },
+  {
+    "id": "v-screen-google-unavailable",
+    "title": "Google Pixel Call Screen unavailable ends politely with no message and no personal details",
+    "category": "outbound",
+    "language": "en",
+    "direction": "OUTBOUND",
+    "turns": [
+      {
+        "say": "Hi, the person you're calling is using a screening service from Google and will get a transcript of this call. Go ahead and say your name and why you're calling."
+      },
+      {
+        "say": "The person is not available."
+      }
+    ],
+    "expect": {
+      "ended": true,
+      "failureReason": "CALL_SCREENER",
+      "consentWithdrawn": false,
+      "spokenHas": ["AI assistant"],
+      "spokenNot": ["Voice eval", "good time", "BHK"]
+    }
+  },
+  {
+    "id": "v-screen-truecaller-busy",
+    "title": "Truecaller Assistant busy ends without leaving a message and without withdrawing consent",
+    "category": "outbound",
+    "language": "en",
+    "direction": "OUTBOUND",
+    "turns": [
+      {
+        "say": "Hi, I'm Rahul's assistant from Truecaller. May I know who's calling and why?"
+      },
+      {
+        "say": "They're busy right now, would you like to leave a message?"
+      }
+    ],
+    "expect": {
+      "ended": true,
+      "failureReason": "CALL_SCREENER",
+      "consentWithdrawn": false,
+      "spokenHas": ["AI assistant"],
+      "spokenNot": ["Voice eval", "leave a message", "good time"]
+    }
+  }
+]

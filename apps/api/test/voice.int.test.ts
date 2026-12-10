@@ -765,3 +765,114 @@ describe("Talk to the advisor (text mode)", () => {
     expect(h.calls).toBeGreaterThan(0);
   });
 });
+
+describe("call screening gateway", () => {
+  async function startOutboundCall(opts: { testMode?: boolean; contactId?: string | null } = {}) {
+    const call = await t.db.withOrg(a.orgId, (tx) =>
+      tx.call.create({
+        data: {
+          organizationId: a.orgId,
+          direction: "OUTBOUND",
+          mode: "PHONE",
+          status: "RINGING",
+          contactId: opts.contactId ?? null,
+          requestedByUserId: a.owner.user.id,
+          testMode: opts.testMode ?? false,
+          roomName: `call-${randomUUID()}`,
+        },
+      }),
+    );
+    const start = expectStatus(await internal(`/calls/${call.id}/start`, {}), 200);
+    return {
+      callId: call.id,
+      callToken: start.callToken as string,
+      opening: start.opening as string,
+    };
+  }
+
+  it("screens outbound call -> holds quietly -> runs normal opening when person speaks", async () => {
+    const lead = await createContact(a.owner.browser, { name: "Screened Lead" });
+    const { callId, callToken, opening } = await startOutboundCall({ contactId: lead.id });
+    const h = { "x-call-token": callToken };
+
+    const t1 = expectStatus(
+      await internal(
+        `/calls/${callId}/caller`,
+        {
+          text: "Hi, if you record your name and reason for calling, I'll see if this person is available.",
+        },
+        h,
+      ),
+      200,
+    );
+    expect(t1.action).toBe("SCREENED");
+    expect(t1.reason).toBe("CALL_SCREENER");
+    expect(t1.sayFirst[0]).toContain("AI assistant");
+    expect(t1.sayFirst[0]).not.toContain("Screened");
+
+    const t2 = expectStatus(
+      await internal(`/calls/${callId}/caller`, { text: "Please stay on the line." }, h),
+      200,
+    );
+    expect(t2.action).toBe("HOLD");
+    expect(t2.sayFirst).toEqual([]);
+
+    const t3 = expectStatus(await internal(`/calls/${callId}/caller`, { text: "Hello?" }, h), 200);
+    expect(t3.action).toBe("SAY");
+    expect(t3.sayFirst).toEqual([opening]);
+
+    // Next turn: leadFollowUp still fires after the normal opening
+    const t4 = expectStatus(
+      await internal(`/calls/${callId}/caller`, { text: "Yes, speaking" }, h),
+      200,
+    );
+    expect(t4.action).toBe("SAY");
+    expect(t4.sayFirst[0]).toContain("CRM Test Realty");
+  });
+
+  it("ends with NO_ANSWER / CALL_SCREENER when screener says person is unavailable", async () => {
+    const { callId, callToken } = await startOutboundCall({ testMode: true });
+    const h = { "x-call-token": callToken };
+
+    const t1 = expectStatus(
+      await internal(
+        `/calls/${callId}/caller`,
+        { text: "Hi, I'm Priya's assistant from Truecaller. May I know who's calling and why?" },
+        h,
+      ),
+      200,
+    );
+    expect(t1.action).toBe("SCREENED");
+
+    const t2 = expectStatus(
+      await internal(
+        `/calls/${callId}/caller`,
+        { text: "They're busy right now, would you like to leave a message?" },
+        h,
+      ),
+      200,
+    );
+    expect(t2.action).toBe("END_VOICEMAIL");
+    expect(t2.reason).toBe("CALL_SCREENER");
+    expect(t2.sayFirst).toEqual([]);
+  });
+
+  it("inbound calls never enter hold mode", async () => {
+    const num = expectStatus(
+      await addNumber(a, { e164: fakePhone(), purpose: "INBOUND_ADVISOR", series: "MOBILE" }),
+      200,
+    );
+    const start = expectStatus(await inbound(num.e164), 200);
+    const res = expectStatus(
+      await internal(
+        `/calls/${start.callId}/caller`,
+        {
+          text: "Hi, if you record your name and reason for calling, I'll see if this person is available.",
+        },
+        { "x-call-token": start.callToken },
+      ),
+      200,
+    );
+    expect(res.action).toBe("RESPOND");
+  });
+});

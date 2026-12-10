@@ -143,7 +143,8 @@ export function createTextAgent(app: FastifyInstance, serviceToken: string, mode
       const checkMs: number[] = [];
       const caller = await call<{
         locale: string;
-        action: "RESPOND" | "SAY" | "HANDOVER" | "END_DONT_CALL" | "END_VOICEMAIL";
+        action:
+          "RESPOND" | "SAY" | "HOLD" | "SCREENED" | "HANDOVER" | "END_DONT_CALL" | "END_VOICEMAIL";
         reason: string | null;
         sayFirst: string[];
         modelMessage: string;
@@ -165,9 +166,13 @@ export function createTextAgent(app: FastifyInstance, serviceToken: string, mode
       });
 
       if (caller.action === "END_VOICEMAIL") {
-        // An answering machine: hang up without a word (never leave a message).
-        await this.end(callId, "NO_ANSWER", "VOICEMAIL");
+        // An answering machine or call screener unavailable: hang up without a word.
+        await this.end(callId, "NO_ANSWER", caller.reason ?? "VOICEMAIL");
         return result("NOT_NEEDED", true);
+      }
+      if (caller.action === "HOLD" || caller.action === "SCREENED") {
+        // Screener answered or is still holding: intro (if SCREENED) was already spoken above.
+        return result("NOT_NEEDED");
       }
       if (caller.action === "END_DONT_CALL") {
         await say(s, phrase(s, "dontCallConfirm"), lines, "PHRASE");

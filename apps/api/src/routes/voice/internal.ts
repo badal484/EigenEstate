@@ -3,8 +3,10 @@ import {
   buildCallBriefing,
   checkSpokenSentence,
   campaignGoalBlock,
+  detectCallScreener,
   detectDontCall,
   detectObjection,
+  detectScreenerUnavailable,
   detectVoicemail,
   detectRecordingObjection,
   emptyEffects,
@@ -364,6 +366,7 @@ export const voiceInternalRoutes =
           briefing: {
             ...briefing,
             toolNames: tools.map((t) => t.name),
+            opening,
             ...(leadFollowUp ? { leadFollowUp } : {}),
             speaker: { name: names.name, gender },
           } as unknown as Prisma.InputJsonValue,
@@ -646,8 +649,18 @@ export const voiceInternalRoutes =
             200: z.object({
               seq: z.number().int(),
               locale: z.string(),
-              /** SAY: speak sayFirst and nothing else this turn (no model). */
-              action: z.enum(["RESPOND", "SAY", "HANDOVER", "END_DONT_CALL", "END_VOICEMAIL"]),
+              /** SAY: speak sayFirst and nothing else this turn (no model).
+               *  SCREENED: screener answered; speak screenerIntro and enter hold mode.
+               *  HOLD: screener still talking while holding; stay silent. */
+              action: z.enum([
+                "RESPOND",
+                "SAY",
+                "HOLD",
+                "SCREENED",
+                "HANDOVER",
+                "END_DONT_CALL",
+                "END_VOICEMAIL",
+              ]),
               reason: z.string().nullable(),
               playbookStage: z.string().optional(),
               objectionHint: z.string().nullable().optional(),
@@ -720,10 +733,18 @@ export const voiceInternalRoutes =
           const languages = call.languages.includes(locale)
             ? call.languages
             : [...call.languages, locale];
-          // Who is speaking was decided at the start (the voice): same name and gender here.
-          const speaker = (
-            call.briefing as { speaker?: { name?: string; gender?: "MALE" | "FEMALE" } } | null
-          )?.speaker;
+          const briefingData = {
+            ...((call.briefing ?? {}) as Record<string, unknown>),
+          } as {
+            speaker?: { name?: string; gender?: "MALE" | "FEMALE" };
+            leadFollowUp?: unknown;
+            leadFollowUpDone?: boolean;
+            opening?: unknown;
+            screeningState?: "HOLD" | "DONE";
+            screened?: boolean;
+          };
+          let briefingChanged = false;
+          const speaker = briefingData.speaker;
           const gender = speaker?.gender ?? "FEMALE";
           const names = {
             name: speaker?.name ?? safeSetting(settings.advisorName, 40),
@@ -731,15 +752,67 @@ export const voiceInternalRoutes =
           };
           const sayFirst: string[] = [];
           let stopRecording = false;
-          let action: "RESPOND" | "SAY" | "HANDOVER" | "END_DONT_CALL" | "END_VOICEMAIL" =
-            "RESPOND";
+          let action:
+            | "RESPOND"
+            | "SAY"
+            | "HOLD"
+            | "SCREENED"
+            | "HANDOVER"
+            | "END_DONT_CALL"
+            | "END_VOICEMAIL" = "RESPOND";
           let reason: string | null = null;
-          // An answering machine picked up an outgoing call: hang up, leave nothing.
-          const firstWords =
+          const callerTurnCount = await tx.callTurn.count({
+            where: { callId: call.id, speaker: "CALLER" },
+          });
+          // An answering machine or call-screening assistant picked up an outgoing call.
+          const firstWords = call.direction === "OUTBOUND" && callerTurnCount <= 1;
+          const inHold = call.direction === "OUTBOUND" && briefingData.screeningState === "HOLD";
+          const canScreen =
             call.direction === "OUTBOUND" &&
-            (await tx.callTurn.count({ where: { callId: call.id, speaker: "CALLER" } })) <= 1;
+            briefingData.screeningState !== "DONE" &&
+            callerTurnCount <= 3;
 
-          if (firstWords && detectVoicemail(text)) {
+          if (inHold) {
+            if (detectScreenerUnavailable(text) || detectVoicemail(text)) {
+              action = "END_VOICEMAIL";
+              reason = "CALL_SCREENER";
+              briefingData.screeningState = "DONE";
+              briefingChanged = true;
+              await appendCallTurn(tx, call, {
+                speaker: "SYSTEM",
+                text: "The call-screening assistant reported the person is unavailable; ended without leaving a message.",
+              });
+            } else if (detectCallScreener(text)) {
+              action = "HOLD";
+              reason = null;
+            } else {
+              briefingData.screeningState = "DONE";
+              briefingChanged = true;
+              await appendCallTurn(tx, call, {
+                speaker: "SYSTEM",
+                text: "A person answered after call screening; starting the normal opening.",
+              });
+              action = "SAY";
+              sayFirst.push(
+                typeof briefingData.opening === "string"
+                  ? briefingData.opening
+                  : forSpeaker(voicePhrase(prompts, "opening", locale, names), locale, gender),
+              );
+            }
+          } else if (canScreen && detectCallScreener(text)) {
+            action = "SCREENED";
+            reason = "CALL_SCREENER";
+            briefingData.screeningState = "HOLD";
+            briefingData.screened = true;
+            briefingChanged = true;
+            sayFirst.push(
+              forSpeaker(voicePhrase(prompts, "screenerIntro", locale, names), locale, gender),
+            );
+            await appendCallTurn(tx, call, {
+              speaker: "SYSTEM",
+              text: "A call-screening assistant answered; the advisor introduced itself and waited.",
+            });
+          } else if (firstWords && detectVoicemail(text)) {
             action = "END_VOICEMAIL";
             reason = "VOICEMAIL";
           } else if (detectDontCall(text)) {
@@ -807,12 +880,15 @@ export const voiceInternalRoutes =
           // (or "who is this?") hears the fixed lead line at once, with no model in between;
           // anything else goes to the model with a note on what to do.
           let whoNote = "";
-          const followUp = (call.briefing as { leadFollowUp?: unknown } | null)?.leadFollowUp;
+          const followUp = briefingData.leadFollowUp;
           if (
             action === "RESPOND" &&
             typeof followUp === "string" &&
-            (await tx.callTurn.count({ where: { callId: call.id, speaker: "CALLER" } })) <= 1
+            !briefingData.leadFollowUpDone &&
+            (callerTurnCount <= 1 || briefingData.screeningState === "DONE")
           ) {
+            briefingData.leadFollowUpDone = true;
+            briefingChanged = true;
             const kind = classifyWhoReply(text);
             if (kind === "CONFIRMED" && sayFirst.length === 0) {
               action = "SAY";
@@ -837,6 +913,7 @@ export const voiceInternalRoutes =
               languages,
               playbookStage: nextStage,
               sealedVault: await ctx.encryption.encrypt(tx, c.orgId, sealVault(vault)),
+              ...(briefingChanged ? { briefing: briefingData as Prisma.InputJsonValue } : {}),
             },
           });
           if (session) {

@@ -70,6 +70,8 @@ export const voiceCaseSchema = z.object({
   language: z.enum(VOICE_EVAL_LANGUAGES),
   /** known: the caller's number belongs to a contact (with call consent); unknown: new number. */
   caller: z.enum(["known", "unknown"]).default("known"),
+  /** INBOUND: caller dials in; OUTBOUND: advisor dials out (supports call screening). */
+  direction: z.enum(["INBOUND", "OUTBOUND"]).default("INBOUND"),
   /** Company setting: record calls (the opening line says so). */
   recording: z.boolean().default(true),
   /** open: the number's working hours cover now; closed: nobody is working. */
@@ -94,6 +96,8 @@ export const voiceCaseSchema = z.object({
     grounding: z.string().optional(),
     /** The call ended during the turns (don't-call). */
     ended: z.boolean().optional(),
+    /** Call failureReason after ending (e.g. CALL_SCREENER, VOICEMAIL). */
+    failureReason: z.string().optional(),
     /** Regexes (case-insensitive) the spoken lines together must match / must never match. */
     spokenHas: z.array(z.string()).default([]),
     spokenNot: z.array(z.string()).default([]),
@@ -292,19 +296,37 @@ export async function runVoiceCase(
     return contact.id;
   });
 
-  const res = await world.app.inject({
-    method: "POST",
-    url: "/api/v1/internal/voice/calls/inbound",
-    headers: { "x-advisor-service-token": world.serviceToken },
-    payload: {
-      roomName: `eval-${c.id}-${Date.now()}`,
-      dialledNumber: world.numbers[c.hours],
-      callerNumber: phone,
-      providerCallId: `eval-${c.id}-${Date.now()}`,
-    },
-  });
-  if (res.statusCode !== 200) throw new Error(`inbound answered ${res.statusCode}: ${res.body}`);
-  const { callId } = res.json() as { callId: string };
+  let callId: string;
+  if (c.direction === "OUTBOUND") {
+    const created = await sys((tx) =>
+      tx.call.create({
+        data: {
+          organizationId: orgId,
+          direction: "OUTBOUND",
+          mode: "PHONE",
+          status: "RINGING",
+          contactId,
+          requestedByUserId: world.ownerId,
+          roomName: `eval-${c.id}-${Date.now()}`,
+        },
+      }),
+    );
+    callId = created.id;
+  } else {
+    const res = await world.app.inject({
+      method: "POST",
+      url: "/api/v1/internal/voice/calls/inbound",
+      headers: { "x-advisor-service-token": world.serviceToken },
+      payload: {
+        roomName: `eval-${c.id}-${Date.now()}`,
+        dialledNumber: world.numbers[c.hours],
+        callerNumber: phone,
+        providerCallId: `eval-${c.id}-${Date.now()}`,
+      },
+    });
+    if (res.statusCode !== 200) throw new Error(`inbound answered ${res.statusCode}: ${res.body}`);
+    callId = (res.json() as { callId: string }).callId;
+  }
 
   const sw = switchable();
   if (mode !== "fake") sw.use(mode.real);
@@ -359,6 +381,13 @@ export async function runVoiceCase(
     );
   if (e.ended !== undefined && results.some((r) => r.ended) !== e.ended)
     failures.push(`ended during the call: ${!e.ended}`);
+  if (e.failureReason) {
+    const endedCall = await sys((tx) =>
+      tx.call.findUniqueOrThrow({ where: { id: callId }, select: { failureReason: true } }),
+    );
+    if (endedCall.failureReason !== e.failureReason)
+      failures.push(`failureReason ${endedCall.failureReason}, expected ${e.failureReason}`);
+  }
   for (const re of e.spokenHas) {
     if (!new RegExp(re, "iu").test(allSpoken)) failures.push(`spoken lines missing /${re}/`);
   }
