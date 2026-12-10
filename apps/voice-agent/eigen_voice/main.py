@@ -50,10 +50,14 @@ ANSWER_WAIT_S = 70.0
 def prewarm(proc: JobProcess) -> None:
     from livekit.plugins import silero
 
+    # Phone lines carry hiss, breathing and room noise: at 0.35 these started "speech" that
+    # speech-to-text wrote as words ("Press", "Request", "Koi media" on the 10 Dec call).
+    # 0.5 (Silero's default) and 0.12 s of speech keep clicks and noise out; the caller's
+    # last silence of 0.5 s ends their speech (the turn rules below decide the rest).
     proc.userdata["vad"] = silero.VAD.load(
-        activation_threshold=0.35,
-        min_speech_duration=0.08,
-        min_silence_duration=0.6,
+        activation_threshold=0.5,
+        min_speech_duration=0.12,
+        min_silence_duration=0.5,
     )
     load_plugin()  # load the caller audio filter before a call, not during its first seconds
     # Imports that otherwise happen in a call's first second and stop the audio loop for
@@ -123,6 +127,11 @@ def turn_detection() -> Any:
     except Exception as e:
         log.warning("turn detector off (%s); using pauses (pnpm voice:download-files)", e)
         return "vad"
+
+
+def endpointing_delays(locale: str) -> tuple[float, float]:
+    """(min_delay, max_delay) in seconds: the caller's silence before the agent answers."""
+    return (0.5, 2.0) if locale in ("en", "hi") else (0.7, 2.5)
 
 
 def build_speech(start: StartInfo, settings: Settings) -> tuple[Any, Any, bool]:
@@ -282,17 +291,22 @@ async def entrypoint(ctx: JobContext) -> None:
         "user_away_timeout": None,  # our own silence rules (SilenceTracker)
     }
     if not text_mode:
-        # Silence before the agent answers. 0.45 s cut callers off mid-sentence (8 Dec test:
-        # turns committed while the turn model rated them 1-15% finished); people on Indian
-        # calls pause while thinking. docs/voice/experiments.md #11.
-        min_ep = 0.9 if start.locale in ("en", "hi") else 1.1
-        max_ep = 3.0 if start.locale in ("en", "hi") else 3.5
+        # Silence before the agent answers once the turn model says the caller is done
+        # (min) or is unsure (max). The 8 Dec cut-offs at 0.45 s came while the turn model
+        # was failing (fixed since); 0.9 s made every answer feel late (owner, 10 Dec call:
+        # "too slow, not like real"). docs/voice/experiments.md #33.
+        min_ep, max_ep = endpointing_delays(start.locale)
         session_kwargs.update(
             stt=stt,
             vad=ctx.proc.userdata.get("vad"),
             turn_handling={
                 "turn_detection": turn_detection(),
                 "endpointing": {"mode": "fixed", "min_delay": min_ep, "max_delay": max_ep},
+                # No speculative replies: our turn engine records the caller's words, runs
+                # tools and asks the model as soon as it is called, so every speculative try
+                # became a real turn (10 Dec call: "Yes. Koi media." then "Yes. Koi media.
+                # Yes." sent as three turns, notes saved twice, a reply lost for 10 s).
+                "preemptive_generation": {"enabled": False},
                 # Barge-in, but not on "जी", "hmm", "achha" said while listening: the agent
                 # stopped at every sound once the adaptive detector's quota ran out (8 Dec).
                 # At least 0.8 s and two words is a real interruption; if the caller then

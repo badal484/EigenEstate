@@ -504,6 +504,9 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
 - [ ] **Restart the voice agent after updating** (`pnpm voice:dev` locally, or redeploy it), then
       make a test call: an agent that is still running keeps the old voice and the old
       sentence-by-sentence speech. → [ADR 0066](adr/0066-sarvam-bulbul-v4-flash-voices.md#addendum-7-dec-2026-speech-that-flows)
+- [ ] **Make a test call after the 10 Dec quicker-turns update** and say whether the advisor now
+      answers quickly enough without cutting you off mid-sentence, and whether it still mishears
+      background noise as words. → [Experiment 33](voice/experiments.md)
 - [ ] **Check the Bulbul v4 Flash price** on Sarvam's pricing page against your plan (we only
       know the v3 price). → [Sarvam setup](setup/sarvam.md#cost-checked-5-december-2026)
 - [ ] **Make the apology recordings and website voice samples again** with the new voices

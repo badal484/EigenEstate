@@ -159,8 +159,9 @@ def locale_for_text(text: str, locale: str) -> str:
 
 
 def tts_tuning_for(locale: str, speed: float = 1.0, warmth: str = "warm") -> TtsTuning:
-    # Slightly slower pace for dense scripts / regional clarity, clamped to [0.75, 1.3].
-    base = 0.96 if locale in {"ta", "te", "kn", "ml"} else 1.0
+    # A brisk phone pace (owner, 10 Dec: "talking too slow"): 1.1 at the company's normal
+    # speed, a little slower for dense scripts, clamped to [0.75, 1.3].
+    base = 1.05 if locale in {"ta", "te", "kn", "ml"} else 1.1
     clamped = max(0.75, min(1.3, round(speed * base, 2)))
     pause_ms = 220 if warmth == "calm" else 140 if warmth == "energetic" else 180
     return TtsTuning(speed=clamped, warmth=warmth, pause_ms=pause_ms)
