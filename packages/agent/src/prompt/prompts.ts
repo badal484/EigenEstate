@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
  * Every reply records the version used: "<version>@<first 8 hex of the files' SHA-256>", so a
  * change to a file is visible in the logs even without a new version folder.
  */
-export const CURRENT_PROMPT_VERSION = "v15";
+export const CURRENT_PROMPT_VERSION = "v16";
 
 export interface PromptSet {
   /** e.g. "v1@3fa2c1d0" */
@@ -66,6 +66,16 @@ export function loadPrompts(version = CURRENT_PROMPT_VERSION): PromptSet {
 export function fill(template: string, values: Record<string, string>): string {
   return template.replace(/\{\{(\w+)\}\}/g, (_m, key: string) =>
     (values[key] ?? "").replace(/\{\{|\}\}/g, ""),
+  );
+}
+
+/** The company's cities for the prompt ("Bengaluru, Mysuru"), or "not set". */
+export function serviceCitiesLabel(cities: readonly string[] | null | undefined): string {
+  return (
+    (cities ?? [])
+      .map((c) => safeSetting(c, 40))
+      .filter(Boolean)
+      .join(", ") || "not set"
   );
 }
 

@@ -1,0 +1,17 @@
+{
+  "version": "v16",
+  "description": "AI property advisor, sixteenth version: as v15, plus the company's cities (a company setting): asked where the properties are, the advisor names only those cities and says politely that another city is not covered (10 Dec, owner). Chat and calls.",
+  "files": {
+    "system": "system.md",
+    "persona": "persona.md",
+    "context": "context.md",
+    "correction": "correction.md",
+    "voice": "voice.md",
+    "afterCall": "after-call.md",
+    "voiceSystem": "voice-system.md",
+    "voiceProperties": "voice-properties.md",
+    "voiceQualify": "voice-qualify.md"
+  },
+  "voiceDir": "voice",
+  "campaignGoalsDir": "campaign-goals"
+}

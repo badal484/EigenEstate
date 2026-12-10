@@ -741,9 +741,9 @@ describe("recordingTruthNote (ADR 0083: the opening may not mention recording)",
 });
 
 describe("v15 calls (the caller spoke but no words came through, 10 Dec call)", () => {
-  const p = loadVoicePrompts();
+  const p = loadVoicePrompts("v15");
   const v14 = loadVoicePrompts("v14");
-  it("is current, keeps every v14 phrase and has notHeard and notHeardAgain in all 11 languages", () => {
+  it("keeps every v14 phrase and has notHeard and notHeardAgain in all 11 languages", () => {
     expect(p.id).toMatch(/^v15@[0-9a-f]{8}$/);
     for (const loc of ["en", "hi", "mr", "gu", "ta", "te", "kn", "bn", "ml", "pa", "or"]) {
       expect(p.phrases[loc]?.notHeard, loc).toBeTruthy();
@@ -757,5 +757,13 @@ describe("v15 calls (the caller spoke but no words came through, 10 Dec call)", 
   it("only says it is there and asks again: no question of its own, never a claim to be human", () => {
     expect(p.phrases.en?.notHeard).toBe("Yes, I'm here.");
     expect(p.phrases.en?.notHeardAgain).toMatch(/again/);
+  });
+});
+
+describe("v16 calls (the company's cities, 10 Dec)", () => {
+  it("is current and keeps every v15 phrase", () => {
+    const p = loadVoicePrompts();
+    expect(p.id).toMatch(/^v16@[0-9a-f]{8}$/);
+    expect(p.phrases).toEqual(loadVoicePrompts("v15").phrases);
   });
 });

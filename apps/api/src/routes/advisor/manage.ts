@@ -54,6 +54,7 @@ export const advisorManageRoutes =
       maxTurnsPerHour: s.maxTurnsPerHour,
       maxCostPerConversationMinor: s.maxCostPerConversationMinor.toString(),
       topicsToAvoid: s.topicsToAvoid,
+      serviceCities: s.serviceCities,
       privacyUrl: s.privacyUrl,
       widgetColor: s.widgetColor,
       widgetLogoUrl: s.widgetLogoUrl,

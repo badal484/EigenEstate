@@ -28,7 +28,13 @@ import {
   textOf,
   type ToolResultBlock,
 } from "../model/types.ts";
-import { fill, loadPrompts, type PromptSet, safeSetting } from "../prompt/prompts.ts";
+import {
+  fill,
+  loadPrompts,
+  type PromptSet,
+  safeSetting,
+  serviceCitiesLabel,
+} from "../prompt/prompts.ts";
 import { customerText, type TextKey } from "../prompt/texts.ts";
 import {
   type AdvisorChannel,
@@ -129,6 +135,7 @@ export async function loadSettings(tx: TenantTx, orgId: string) {
       maxTurnsPerHour: 30,
       maxCostPerConversationMinor: 5000n,
       topicsToAvoid: [] as string[],
+      serviceCities: [] as string[],
       privacyUrl: null as string | null,
       budgetAlert80Month: null as string | null,
       budgetAlert100Month: null as string | null,
@@ -417,6 +424,7 @@ export async function runTurn(engine: AdvisorEngine, request: TurnRequest): Prom
       workingHours: workingHoursLabel(settings),
       humanReplyMinutes: String(settings.humanReplyMinutes),
       topicsToAvoid: settings.topicsToAvoid.map((t) => safeSetting(t, 60)).join("; ") || "none",
+      serviceCities: serviceCitiesLabel(settings.serviceCities),
       greeting: safeSetting(greeting[locale] ?? greeting.en ?? "", 200) || "(built-in)",
     }),
   ].join("\n\n");

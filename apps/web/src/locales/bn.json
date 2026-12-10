@@ -2325,6 +2325,8 @@
       "languages": "Languages it may answer in",
       "topics": "Topics to avoid",
       "topicsHint": "One per line. The advisor politely declines these topics.",
+      "cities": "আমরা যে শহরগুলিতে কাজ করি",
+      "citiesHint": "প্রতি লাইনে একটি, যেমন Bengaluru। প্রপার্টি কোথায় জানতে চাইলে পরামর্শদাতা শুধু এই শহরগুলির নাম বলবে এবং অন্য শহরে কাজ করি না বলে বিনয়ের সঙ্গে জানাবে।",
       "privacyUrl": "Privacy notice link",
       "safetyFixed": "Safety rules (no made-up facts, no legal or tax advice, no discounts, privacy) are fixed and cannot be changed here.",
       "channels": "Reply mode per channel",

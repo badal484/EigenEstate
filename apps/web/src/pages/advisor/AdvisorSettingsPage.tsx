@@ -76,6 +76,7 @@ function SettingsForm({ s }: { s: AdvisorSettings }) {
     perConversation: paiseToRupees(s.maxCostPerConversationMinor),
     handoverValue: paiseToRupees(s.handoverValueMinor),
     topics: s.topicsToAvoid.join("\n"),
+    cities: s.serviceCities.join("\n"),
   });
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -103,6 +104,10 @@ function SettingsForm({ s }: { s: AdvisorSettings }) {
           maxTurnsPerHour: form.maxTurnsPerHour,
           maxCostPerConversationMinor: rupeesToPaise(form.perConversation) ?? "0",
           topicsToAvoid: form.topics
+            .split("\n")
+            .map((x) => x.trim())
+            .filter(Boolean),
+          serviceCities: form.cities
             .split("\n")
             .map((x) => x.trim())
             .filter(Boolean),
@@ -173,6 +178,12 @@ function SettingsForm({ s }: { s: AdvisorSettings }) {
             hint={t("advisor.settings.topicsHint")}
             value={form.topics}
             onChange={(e) => set("topics", e.target.value)}
+          />
+          <TextArea
+            label={t("advisor.settings.cities")}
+            hint={t("advisor.settings.citiesHint")}
+            value={form.cities}
+            onChange={(e) => set("cities", e.target.value)}
           />
           <Input
             label={t("advisor.settings.privacyUrl")}

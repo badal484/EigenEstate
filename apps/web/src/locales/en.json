@@ -2325,6 +2325,8 @@
       "languages": "Languages it may answer in",
       "topics": "Topics to avoid",
       "topicsHint": "One per line. The advisor politely declines these topics.",
+      "cities": "Cities we work in",
+      "citiesHint": "One per line, e.g. Bengaluru. Asked where your properties are, the advisor names only these cities and politely says other cities are not covered.",
       "privacyUrl": "Privacy notice link",
       "safetyFixed": "Safety rules (no made-up facts, no legal or tax advice, no discounts, privacy) are fixed and cannot be changed here.",
       "channels": "Reply mode per channel",

@@ -70,10 +70,12 @@ describe("advisor settings and permissions", () => {
       await a.owner.browser.put(api("/advisor/settings"), {
         advisorName: "Meera",
         monthlyBudgetMinor: "300000",
+        serviceCities: [" Bengaluru "],
       }),
       200,
     );
     expect(updated.advisorName).toBe("Meera");
+    expect(updated.serviceCities).toEqual(["Bengaluru"]);
     expect(updated.monthlyBudgetMinor).toBe("300000");
     expect(
       errorCode(await a.agent1.browser.put(api("/advisor/settings"), { advisorName: "X" })),
@@ -90,9 +92,9 @@ describe("advisor settings and permissions", () => {
     expect(dash.budgetMinor).toBe("300000");
     expect(errorCode(await a.agent1.browser.get(api("/advisor/dashboard")))).toBe("FORBIDDEN");
     // Company B still has its own defaults.
-    expect(
-      expectStatus(await b.owner.browser.get(api("/advisor/settings")), 200).advisorName,
-    ).not.toBe("Meera");
+    const other = expectStatus(await b.owner.browser.get(api("/advisor/settings")), 200);
+    expect(other.advisorName).not.toBe("Meera");
+    expect(other.serviceCities).toEqual([]);
   });
 
   it("visit slots are set per project by admins", async () => {

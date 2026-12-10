@@ -2187,6 +2187,9 @@ model AdvisorSettings {
   maxTurnsPerHour             Int              @default(30) @map("max_turns_per_hour")
   maxCostPerConversationMinor BigInt           @default(5000) @map("max_cost_per_conversation_minor")
   topicsToAvoid               String[]         @default([]) @map("topics_to_avoid")
+  /// Cities the company deals in; the advisor names only these when asked where its properties
+  /// are, and says politely that another city is not covered. Empty = not set.
+  serviceCities               String[]         @default([]) @map("service_cities")
   privacyUrl                  String?          @map("privacy_url")
   /// Widget look.
   widgetColor                 String           @default("#4f46e5") @map("widget_color")

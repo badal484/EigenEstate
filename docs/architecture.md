@@ -285,7 +285,7 @@ flowchart LR
 
 | Area      | Tables (home of the fact)                                                            | Code                                                |
 | --------- | ------------------------------------------------------------------------------------ | --------------------------------------------------- |
-| Settings  | `advisor_settings` (safe fields, modes, budget), `project_visit_slots`               | `routes/advisor/manage.ts`                          |
+| Settings  | `advisor_settings` (safe fields incl. cities, modes, budget), `project_visit_slots`  | `routes/advisor/manage.ts`                          |
 | Chats     | `advisor_sessions`, `advisor_messages`, `advisor_turns` (model, prompt, cost, tools) | `packages/agent/src/runtime/`                       |
 | Knowledge | `knowledge_sources`, `knowledge_chunks` (pgvector, language, page)                   | `packages/agent/src/knowledge/`                     |
 | Customers | `customer_verifications`, `widget_sessions`, `contact_suggestions`                   | `packages/agent/src/tools/customer.ts`, `public.ts` |
