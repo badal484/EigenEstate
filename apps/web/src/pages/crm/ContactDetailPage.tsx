@@ -819,6 +819,7 @@ export function ContactDetailPage() {
           )}
         </div>
         <div className="flex flex-col gap-6">
+          <TestDeleteCard contact={c} />
           {can("crm.assign") && !c.mergedIntoId && (
             <Card title={t("crm.assign.title")}>
               <AssignForm path={`/crm/contacts/${c.id}`} invalidate={refresh} allowShare />
@@ -863,7 +864,6 @@ export function ContactDetailPage() {
               <MergeForm contact={c} />
             </Card>
           )}
-          <TestDeleteCard contact={c} />
         </div>
       </div>
     </div>
