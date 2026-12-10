@@ -565,6 +565,7 @@
 
 /* ---------- Hear the advisor ---------- */
 .hear {
+  scroll-margin-top: var(--space-24);
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
   background: var(--surface-100);
