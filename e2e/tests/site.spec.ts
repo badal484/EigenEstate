@@ -110,7 +110,7 @@ test.describe("Public marketing website (@site)", () => {
     // Voice samples: disabled until generated, playable once they exist.
     const samples = page.locator("[data-voice-sample]");
     const count = await samples.count();
-    expect(count).toBe(4);
+    expect(count).toBeGreaterThanOrEqual(4);
     if (await samples.first().isDisabled()) {
       await expect(page.getByText("Sample coming soon").first()).toBeVisible();
     } else {

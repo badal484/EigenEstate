@@ -54,7 +54,7 @@ describe("prompts", () => {
     expect(v16.id).toMatch(/^v16@[0-9a-f]{8}$/);
     for (const k of ["system", "context", "correction"] as const) expect(v16[k], k).toBe(v15[k]);
     const added = v16.persona.replace(v15.persona.trimEnd(), "");
-    expect(v16.persona.startsWith(v15.persona.split("- Greeting")[0])).toBe(true);
+    expect(v16.persona.startsWith(v15.persona.split("- Greeting")[0] ?? "")).toBe(true);
     expect(v16.persona).toContain("{{serviceCities}}");
     expect(v16.persona.replace(/- Cities the company deals in:[\s\S]*?any city\.\n/, "")).toBe(
       v15.persona,
