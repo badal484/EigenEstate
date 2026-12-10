@@ -494,6 +494,7 @@ export const callSummarySchema = z.object({
   mode: z.enum(CALL_MODES),
   status: z.enum(CALL_STATUSES),
   outcome: z.enum(CALL_OUTCOMES).nullable(),
+  failureReason: z.string().nullable().optional(),
   fromNumber: z.string().nullable(),
   toNumber: z.string().nullable(),
   contact: z.object({ id: z.uuid(), name: z.string() }).nullable(),

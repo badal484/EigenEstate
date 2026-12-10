@@ -943,6 +943,7 @@ export function callResultOf(call: {
   outcome: string | null;
 }): CallResult {
   if (call.failureReason === "VOICEMAIL") return "VOICEMAIL";
+  if (call.failureReason === "CALL_SCREENER") return "CALL_SCREENER";
   if (call.failureReason === "DONT_CALL") return "DONT_CALL";
   if (call.outcome === "WRONG_NUMBER") return "WRONG_NUMBER";
   if (call.status === "BUSY") return "BUSY";

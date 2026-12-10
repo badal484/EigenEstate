@@ -38,7 +38,14 @@ export function callSlotsForNumber(input: {
 }
 
 export type CallResult =
-  "ANSWERED" | "NO_ANSWER" | "BUSY" | "FAILED" | "VOICEMAIL" | "WRONG_NUMBER" | "DONT_CALL";
+  | "ANSWERED"
+  | "NO_ANSWER"
+  | "BUSY"
+  | "FAILED"
+  | "VOICEMAIL"
+  | "CALL_SCREENER"
+  | "WRONG_NUMBER"
+  | "DONT_CALL";
 
 /** What happens to an enrollment after a call attempt. */
 export function afterCallAttempt(input: {
@@ -62,6 +69,7 @@ export function afterCallAttempt(input: {
     case "NO_ANSWER":
     case "BUSY":
     case "VOICEMAIL":
+    case "CALL_SCREENER":
     case "FAILED":
       if (input.attempts >= input.maxAttempts) {
         return {

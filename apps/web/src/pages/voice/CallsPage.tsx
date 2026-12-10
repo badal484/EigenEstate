@@ -203,6 +203,9 @@ export function CallsPage() {
                     <span className="flex flex-wrap gap-1">
                       <CallStatusBadge status={c.status} />
                       <OutcomeBadge outcome={c.outcome} />
+                      {(c.failureReason === "CALL_SCREENER" || c.failureReason === "VOICEMAIL") && (
+                        <Badge tone="slate">{t(`campaigns.reason.${c.failureReason}`)}</Badge>
+                      )}
                     </span>
                   ),
                 },

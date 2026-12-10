@@ -380,9 +380,6 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
 
 ## 11B. Public marketing website (`apps/site`)
 
-- [ ] **Decide whether the website shows "from" prices or no prices** (`PRICING_CONFIG.priceDisplay`
-      in `apps/site/src/config/site.ts`: `"from"` shows starting monthly prices, `"hidden"` shows
-      "Talk to us" on every card). → [ADR 0081](adr/0081-demo-led-b2b-pricing-page.md)
 - [ ] **Set real pricing** in `apps/site/src/config/site.ts` (`PRICING_CONFIG`) to match the final
       `billing_plans` catalogue and remove the `isPlaceholder` banner.
 - [ ] **Final copy review** of all English pages in `apps/site/src/i18n/en.ts` and

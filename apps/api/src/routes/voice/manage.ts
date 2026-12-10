@@ -461,6 +461,7 @@ export const voiceManageRoutes =
       mode: c.mode,
       status: c.status,
       outcome: c.outcome,
+      failureReason: c.failureReason ?? null,
       fromNumber: c.fromNumber,
       toNumber: c.toNumber,
       contact: c.contact ? { id: c.contact.id, name: c.contact.name } : null,

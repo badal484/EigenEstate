@@ -111,7 +111,14 @@ export function CallDetailPage() {
                 [t("voice.calls.languages"), c.languages.join(", ") || "—"],
                 [t("voice.detail.ended"), fmt.dateTime(c.endedAt)],
                 ...(c.failureReason
-                  ? ([[t("voice.detail.failure"), c.failureReason]] as Array<[string, string]>)
+                  ? ([
+                      [
+                        t("voice.detail.failure"),
+                        c.failureReason === "CALL_SCREENER" || c.failureReason === "VOICEMAIL"
+                          ? t(`campaigns.reason.${c.failureReason}`)
+                          : c.failureReason,
+                      ],
+                    ] as Array<[string, string]>)
                   : []),
               ]}
             />

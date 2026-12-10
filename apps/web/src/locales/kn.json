@@ -2811,7 +2811,9 @@
       "SEND_ERROR": "Sending error",
       "NO_CALLER_ID": "No suitable calling number",
       "STOP_ALL": "Outbound stopped by the company",
-      "EMERGENCY_STOP": "Platform emergency stop"
+      "EMERGENCY_STOP": "Platform emergency stop",
+      "CALL_SCREENER": "ಕಾಲ್ ಸ್ಕ್ರೀನರ್",
+      "CALL_SCREENER_LIMIT": "ಕಾಲ್ ಸ್ಕ್ರೀನರ್ (ಗರಿಷ್ಠ ಪ್ರಯತ್ನಗಳು)"
     },
     "pause": {
       "MANUAL": "Paused by a person",
