@@ -490,10 +490,8 @@ describe("changing plan on a paid period", () => {
     const call = (now: Date) =>
       sys(O, (tx) => checkEntitlement(tx, O, "AI_OUTBOUND_CALL", { now, announce: false }));
     const TEN_DAYS_LATER = new Date("2026-12-17T05:30:00Z");
-    expect(await call(TEN_DAYS_LATER)).toMatchObject({
-      allowed: false,
-      reason: "FEATURE_NOT_IN_PLAN",
-    });
+    // Starter (version 2) has AI calls pay as you go from the wallet: no minutes included.
+    expect(await call(TEN_DAYS_LATER)).toMatchObject({ allowed: true });
 
     // Ten days into a 31-day period: Growth starts now, 21 of 31 days of the difference are due.
     const growth = await planId("GROWTH");

@@ -46,7 +46,8 @@ export interface PricingPlan {
  * Update these numbers before launch.
  */
 export const PRICING_CONFIG = {
-  isPlaceholder: true,
+  /** Owner-approved prices (plan version 2, ADR 0080); they match billing_plans. */
+  isPlaceholder: false,
   gstRatePercent: 18,
   /** No free trial for now (ADR 0075): a company chooses a plan and pays before it starts. */
   freeTrial: false,
@@ -64,7 +65,7 @@ export const PRICING_CONFIG = {
       extraSeatInr: 799,
       allowances: {
         aiTurns: "2,000",
-        voiceMinutes: "200",
+        voiceMinutes: "Pay as you go (₹9/min)",
         documentPages: "1,000",
         campaignSends: "5,000",
       },
@@ -74,6 +75,7 @@ export const PRICING_CONFIG = {
           "Real Estate CRM & Inventory",
           "Campaigns & Follow-up Journeys",
           "Document Intelligence (1,000 pages/mo)",
+          "AI voice calls pay as you go from your wallet",
           "18% GST extra as applicable",
         ],
         hi: [
@@ -81,6 +83,7 @@ export const PRICING_CONFIG = {
           "रियल एस्टेट CRM और इन्वेंटरी",
           "कैंपेन और फॉलो-अप जर्नी",
           "डॉक्यूमेंट इंटेलिजेंस (1,000 पेज/माह)",
+          "AI वॉइस कॉल वॉलेट से, जितना उपयोग उतना भुगतान",
           "नियमानुसार 18% GST अतिरिक्त",
         ],
       },
@@ -99,7 +102,7 @@ export const PRICING_CONFIG = {
       highlighted: true,
       allowances: {
         aiTurns: "10,000",
-        voiceMinutes: "1,500",
+        voiceMinutes: "500 (then ₹7/min)",
         documentPages: "5,000",
         campaignSends: "30,000",
       },
@@ -108,14 +111,14 @@ export const PRICING_CONFIG = {
           "Everything in Starter, plus AI Voice Calls (11 languages)",
           "Channel Partner Brokerage Tracker & Evidence Packs",
           "10 seats included (extra ₹699/seat)",
-          "Higher monthly AI, voice & document allowances",
+          "500 AI call minutes a month, then ₹7 a minute from your wallet",
           "18% GST extra as applicable",
         ],
         hi: [
           "स्टार्टर की सभी सुविधाएँ + AI वॉइस कॉल (11 भाषाएँ)",
           "चैनल पार्टनर ब्रोकरेज ट्रैकर और एविडेंस पैक",
           "10 सीटें शामिल (अतिरिक्त ₹699/सीट)",
-          "अधिक मासिक AI, वॉइस और डॉक्यूमेंट सीमा",
+          "हर महीने 500 AI कॉल मिनट, उसके बाद वॉलेट से ₹7 प्रति मिनट",
           "नियमानुसार 18% GST अतिरिक्त",
         ],
       },
@@ -134,7 +137,7 @@ export const PRICING_CONFIG = {
       customPricing: true,
       allowances: {
         aiTurns: "50,000+",
-        voiceMinutes: "8,000+",
+        voiceMinutes: "3,000+",
         documentPages: "25,000+",
         campaignSends: "1,50,000+",
       },

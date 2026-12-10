@@ -3,7 +3,8 @@
 Run from the repository root: pnpm site:voices
 Uses the same Sarvam voices as live calls (DEFAULT_VOICES). Reads the sample text from
 apps/site/src/content/voice-samples.json (fake demo data only), encodes each sample as a small
-Opus file with ffmpeg and writes apps/site/public/voices/<id>.ogg plus manifest.json (durations).
+AAC file with ffmpeg (plays in every browser, Safari included) and writes
+apps/site/public/voices/<id>.m4a plus manifest.json (durations).
 Never run in CI.
 """
 
@@ -16,6 +17,7 @@ import subprocess
 import tempfile
 import wave
 from pathlib import Path
+from typing import Any
 
 from .speech import DEFAULT_VOICES, tts_options
 
@@ -26,7 +28,7 @@ RATE = 24000
 
 
 def encode(pcm: bytes, target: Path) -> None:
-    """Raw 16-bit mono audio -> a small Opus file (32 kbit/s) with ffmpeg."""
+    """Raw 16-bit mono audio -> a small AAC file (48 kbit/s) with ffmpeg."""
     with tempfile.TemporaryDirectory() as tmp:
         wav = Path(tmp) / "sample.wav"
         with wave.open(str(wav), "wb") as w:
@@ -35,10 +37,11 @@ def encode(pcm: bytes, target: Path) -> None:
             w.setframerate(RATE)
             w.writeframes(pcm)
         cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(wav)]
-        subprocess.run([*cmd, "-c:a", "libopus", "-b:a", "32k", str(target)], check=True)
+        subprocess.run([*cmd, "-c:a", "aac", "-b:a", "48k", str(target)], check=True)
 
 
 async def main() -> None:
+    import aiohttp
     from livekit.plugins import sarvam
 
     if not os.environ.get("SARVAM_API_KEY"):
@@ -47,18 +50,25 @@ async def main() -> None:
         )
     OUT.mkdir(parents=True, exist_ok=True)
     manifest: dict[str, dict[str, object]] = {}
-    for sample in json.loads(SAMPLES.read_text("utf-8"))["samples"]:
-        locale = sample["locale"]
-        tts = sarvam.TTS(**tts_options(locale, DEFAULT_VOICES), speech_sample_rate=RATE)
-        pcm = bytearray()
-        async for audio in tts.synthesize(sample["text"]):
-            pcm += bytes(audio.frame.data)
-        file = f"{sample['id']}.ogg"
-        await asyncio.to_thread(encode, bytes(pcm), OUT / file)
-        seconds = len(pcm) / 2 / RATE
-        manifest[sample["id"]] = {"file": file, "seconds": round(seconds, 1)}
-        print(f"made {file} ({seconds:.1f} s)")
+    # Outside a LiveKit job the plugin needs its own web session.
+    async with aiohttp.ClientSession() as http:
+        for sample in json.loads(SAMPLES.read_text("utf-8"))["samples"]:
+            manifest[sample["id"]] = await make(sarvam, http, sample)
     (OUT / "manifest.json").write_text(json.dumps({"samples": manifest}, indent=2) + "\n", "utf-8")
+
+
+async def make(sarvam: Any, http: Any, sample: dict[str, str]) -> dict[str, object]:
+    locale = sample["locale"]
+    opts = tts_options(locale, DEFAULT_VOICES, koyal=False)
+    tts = sarvam.TTS(**opts, speech_sample_rate=RATE, http_session=http)
+    pcm = bytearray()
+    async for audio in tts.synthesize(sample["text"]):
+        pcm += bytes(audio.frame.data)
+    file = f"{sample['id']}.m4a"
+    await asyncio.to_thread(encode, bytes(pcm), OUT / file)
+    seconds = len(pcm) / 2 / RATE
+    print(f"made {file} ({seconds:.1f} s, voice {opts['speaker']})")
+    return {"file": file, "seconds": round(seconds, 1)}
 
 
 if __name__ == "__main__":

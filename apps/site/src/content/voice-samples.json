@@ -1,15 +1,25 @@
 {
-  "note": "Text of the four 'Hear the advisor' samples on the home page. Fake demo data only. The Hindi, Marathi and Tamil lines need a native speaker's review. Regenerate with: pnpm site:voices",
+  "note": "Text of the four 'Hear the advisor' samples on the home page. Fake demo data only; the lines follow how the advisor really talks (takes the requirement, the team calls back at the buyer's time, ADR 0078). Every line except English needs a native speaker's review. Regenerate with: pnpm site:voices",
   "samples": [
     {
       "id": "hi",
       "locale": "hi",
-      "text": "नमस्ते, मैं Riverside Greens की AI सहायक हूँ। वाकड में 2BHK घर अठहत्तर लाख रुपये से शुरू होते हैं, और कब्ज़ा दिसंबर दो हज़ार सत्ताईस में मिलेगा। क्या मैं शनिवार सुबह ग्यारह बजे आपकी साइट विज़िट बुक कर दूँ?"
+      "text": "नमस्ते, मैं Riverside Greens की AI सहायक हूँ। आपने वाकड में घर के बारे में पूछा था। आप 2 BHK देख रहे हैं या 3 BHK? और ready to move चाहिए या under construction? ठीक है, हमारी टीम आपको सही options के साथ call करेगी। आप किस समय free रहते हैं?"
+    },
+    {
+      "id": "en",
+      "locale": "en",
+      "text": "Hello, I'm the AI assistant for Riverside Greens. You'd enquired about a home in Wakad. Are you looking for a two BHK or a three BHK, and is it for your own use or as an investment? Great, our team will call you with the right options. What time suits you best?"
     },
     {
       "id": "mr",
       "locale": "mr",
-      "text": "नमस्कार, मी Riverside Greens ची AI सहाय्यक आहे. वाकडमध्ये 2BHK घरे अठ्ठ्याहत्तर लाख रुपयांपासून सुरू होतात, आणि ताबा डिसेंबर दोन हजार सत्तावीसमध्ये मिळेल. शनिवारी सकाळी अकरा वाजता तुमची साइट भेट बुक करू का?"
+      "text": "नमस्कार, मी Riverside Greens ची AI सहाय्यक आहे. तुम्ही वाकडमधील घराबद्दल चौकशी केली होती. तुम्हाला 2 BHK हवा आहे की 3 BHK? आणि घर स्वतः राहण्यासाठी आहे की गुंतवणुकीसाठी? छान, आमची टीम तुम्हाला योग्य पर्यायांसह कॉल करेल. तुम्ही कोणत्या वेळी मोकळे असता?"
+    },
+    {
+      "id": "gu",
+      "locale": "gu",
+      "text": "નમસ્તે, હું Riverside Greens ની AI સહાયક છું. તમે વાકડમાં ઘર વિશે પૂછપરછ કરી હતી. તમે 2 BHK જોઈ રહ્યા છો કે 3 BHK? અને ઘર પોતાના રહેવા માટે છે કે રોકાણ માટે? સરસ, અમારી ટીમ તમને યોગ્ય વિકલ્પો સાથે ફોન કરશે. તમને કયો સમય અનુકૂળ રહેશે?"
     },
     {
       "id": "ta",
@@ -17,9 +27,34 @@
       "text": "வணக்கம், நான் Riverside Greens இன் AI உதவியாளர். உங்கள் அடுத்த தவணை ஜனவரி பன்னிரண்டு அன்று, இரண்டு லட்சத்து ஐம்பதாயிரம் ரூபாய். இது உங்கள் ஒப்பந்தத்தின் பதினான்காம் பக்கத்தில் உள்ளது. ரசீது வந்தவுடன் நினைவூட்டல்கள் நின்றுவிடும்."
     },
     {
-      "id": "en",
-      "locale": "en",
-      "text": "Hello, I'm the AI assistant for Riverside Greens. Two-bedroom homes in Wakad start at seventy-eight lakh rupees, with possession in December twenty twenty-seven. Shall I book a site visit for Saturday at eleven in the morning?"
+      "id": "te",
+      "locale": "te",
+      "text": "నమస్కారం, నేను Riverside Greens AI సహాయకురాలిని. మీరు వాకడ్‌లో ఇంటి గురించి అడిగారు. మీరు 2 BHK చూస్తున్నారా లేక 3 BHK? ఇల్లు మీ సొంత నివాసానికా లేక పెట్టుబడికా? సరే, మా టీమ్ సరైన ఆప్షన్లతో మీకు కాల్ చేస్తుంది. మీకు ఏ సమయం అనుకూలం?"
+    },
+    {
+      "id": "kn",
+      "locale": "kn",
+      "text": "ನಮಸ್ಕಾರ, ನಾನು Riverside Greens ನ AI ಸಹಾಯಕಿ. ನೀವು ವಾಕಡ್‌ನಲ್ಲಿ ಮನೆಯ ಬಗ್ಗೆ ವಿಚಾರಿಸಿದ್ದಿರಿ. ನೀವು 2 BHK ನೋಡುತ್ತಿದ್ದೀರಾ ಅಥವಾ 3 BHK? ಮನೆ ನಿಮ್ಮ ಸ್ವಂತ ವಾಸಕ್ಕೋ ಅಥವಾ ಹೂಡಿಕೆಗೋ? ಸರಿ, ನಮ್ಮ ತಂಡ ಸರಿಯಾದ ಆಯ್ಕೆಗಳೊಂದಿಗೆ ನಿಮಗೆ ಕರೆ ಮಾಡುತ್ತದೆ. ನಿಮಗೆ ಯಾವ ಸಮಯ ಅನುಕೂಲ?"
+    },
+    {
+      "id": "bn",
+      "locale": "bn",
+      "text": "নমস্কার, আমি Riverside Greens-এর AI সহকারী। আপনি ওয়াকাডে একটি বাড়ির ব্যাপারে জানতে চেয়েছিলেন। আপনি 2 BHK খুঁজছেন, না 3 BHK? আর বাড়িটা নিজে থাকার জন্য, না বিনিয়োগের জন্য? ঠিক আছে, আমাদের টিম সঠিক বিকল্প নিয়ে আপনাকে ফোন করবে। আপনার কোন সময়টা সুবিধা হবে?"
+    },
+    {
+      "id": "ml",
+      "locale": "ml",
+      "text": "നമസ്കാരം, ഞാൻ Riverside Greens-ന്റെ AI സഹായിയാണ്. വാക്കഡിലെ ഒരു വീടിനെക്കുറിച്ച് നിങ്ങൾ അന്വേഷിച്ചിരുന്നു. നിങ്ങൾ 2 BHK ആണോ 3 BHK ആണോ നോക്കുന്നത്? വീട് സ്വന്തം താമസത്തിനാണോ നിക്ഷേപത്തിനാണോ? ശരി, ഞങ്ങളുടെ ടീം അനുയോജ്യമായ ഓപ്ഷനുകളുമായി നിങ്ങളെ വിളിക്കും. ഏത് സമയമാണ് നിങ്ങൾക്ക് സൗകര്യം?"
+    },
+    {
+      "id": "pa",
+      "locale": "pa",
+      "text": "ਸਤ ਸ੍ਰੀ ਅਕਾਲ, ਮੈਂ Riverside Greens ਦੀ AI ਸਹਾਇਕ ਹਾਂ। ਤੁਸੀਂ ਵਾਕਡ ਵਿੱਚ ਘਰ ਬਾਰੇ ਪੁੱਛਿਆ ਸੀ। ਤੁਸੀਂ 2 BHK ਦੇਖ ਰਹੇ ਹੋ ਜਾਂ 3 BHK? ਅਤੇ ਘਰ ਆਪਣੇ ਰਹਿਣ ਲਈ ਹੈ ਜਾਂ ਨਿਵੇਸ਼ ਲਈ? ਠੀਕ ਹੈ, ਸਾਡੀ ਟੀਮ ਸਹੀ ਵਿਕਲਪਾਂ ਨਾਲ ਤੁਹਾਨੂੰ ਫ਼ੋਨ ਕਰੇਗੀ। ਤੁਹਾਨੂੰ ਕਿਹੜਾ ਸਮਾਂ ਠੀਕ ਲੱਗੇਗਾ?"
+    },
+    {
+      "id": "or",
+      "locale": "or",
+      "text": "ନମସ୍କାର, ମୁଁ Riverside Greens ର AI ସହାୟିକା। ଆପଣ ୱାକଡରେ ଏକ ଘର ବିଷୟରେ ପଚାରିଥିଲେ। ଆପଣ 2 BHK ଖୋଜୁଛନ୍ତି ନା 3 BHK? ଆଉ ଘରଟି ନିଜେ ରହିବା ପାଇଁ ନା ନିବେଶ ପାଇଁ? ଠିକ ଅଛି, ଆମ ଟିମ୍ ଠିକ୍ ବିକଳ୍ପ ସହିତ ଆପଣଙ୍କୁ ଫୋନ୍ କରିବେ। ଆପଣଙ୍କୁ କେଉଁ ସମୟ ସୁବିଧା ହେବ?"
     }
   ]
 }

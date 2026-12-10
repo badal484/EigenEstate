@@ -136,6 +136,15 @@ repository. `.env.example` lists every setting with a safe placeholder.
 
 ## 5. Settings to decide
 
+- [ ] **Confirm call costs in writing**: ask Plivo and LiveKit for written per-minute rates and
+      check Sarvam and Google prices every quarter; the plan prices assume about ₹3.50 a minute.
+      → [ADR 0080](adr/0080-plan-prices-and-the-wallet.md)
+- [ ] **Onboarding fee and paid pilot**: decide whether to charge one-time onboarding (suggested
+      ₹14,999) and a ₹4,999 pilot credited to the first month; both need building first.
+      → [ADR 0080](adr/0080-plan-prices-and-the-wallet.md)
+- [ ] **Website voice samples**: have a native speaker check each of the 11 sample lines in
+      `apps/site/src/content/voice-samples.json`, then run `pnpm site:voices` again.
+      → [Sarvam setup](setup/sarvam.md#voices)
 - [ ] **Real prices**: replace the demo price lists with your real ones (versioned; every change
       is audited). → [README: try the CRM](../README.md#9-try-the-crm)
 - [ ] **Business hours**: working hours for handover to a person and for callbacks

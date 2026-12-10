@@ -7,8 +7,9 @@ describe("site configuration", () => {
     expect(LANGUAGE_LIST.filter((l) => l.siteAvailable).map((l) => l.code)).toEqual(["en", "hi"]);
   });
 
-  it("matches the billing plan catalogue and marks placeholder pricing", () => {
-    expect(PRICING_CONFIG.isPlaceholder).toBe(true);
+  it("shows the approved prices of billing plan version 2", () => {
+    expect(PRICING_CONFIG.isPlaceholder).toBe(false);
+    expect(PRICING_CONFIG.plans.map((p) => p.monthlyInr)).toEqual([2999, 9999, null]);
     expect(PRICING_CONFIG.gstRatePercent).toBe(18);
     expect(PRICING_CONFIG.plans.map((p) => p.code)).toEqual(["STARTER", "GROWTH", "ENTERPRISE"]);
   });

@@ -282,6 +282,10 @@ export const en = {
         a: "No. All plan prices and wallet top-ups are exclusive of GST (18%), which is calculated per line item on your tax invoice.",
       },
       {
+        q: "How are AI calls and WhatsApp messages charged?",
+        a: "Growth includes 500 AI call minutes a month and Enterprise 3,000; after that, and on Starter, each connected minute is taken from your prepaid wallet (₹9 on Starter, ₹7 on Growth, ₹6 on Enterprise). WhatsApp and SMS charges from Meta and the carriers are taken from the wallet at cost. You top up the wallet yourself, so there are no surprise bills.",
+      },
+      {
         q: "How do Enterprise plans work?",
         a: "Enterprise plans are tailored for developers and multi-city teams needing 30+ seats, Buyer Service Desk, or custom volume allowances. Contact us for a quote.",
       },

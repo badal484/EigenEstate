@@ -1,0 +1,48 @@
+{
+  "samples": {
+    "hi": {
+      "file": "hi.m4a",
+      "seconds": 16.6
+    },
+    "en": {
+      "file": "en.m4a",
+      "seconds": 16.8
+    },
+    "mr": {
+      "file": "mr.m4a",
+      "seconds": 17.5
+    },
+    "gu": {
+      "file": "gu.m4a",
+      "seconds": 18.8
+    },
+    "ta": {
+      "file": "ta.m4a",
+      "seconds": 18.6
+    },
+    "te": {
+      "file": "te.m4a",
+      "seconds": 19.8
+    },
+    "kn": {
+      "file": "kn.m4a",
+      "seconds": 19.4
+    },
+    "bn": {
+      "file": "bn.m4a",
+      "seconds": 19.6
+    },
+    "ml": {
+      "file": "ml.m4a",
+      "seconds": 28.6
+    },
+    "pa": {
+      "file": "pa.m4a",
+      "seconds": 18.6
+    },
+    "or": {
+      "file": "or.m4a",
+      "seconds": 17.7
+    }
+  }
+}
