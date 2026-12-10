@@ -40,6 +40,8 @@ const samples = hear.samples.map((s) => {
   };
 });
 const hasMale = samples.some((s) => s.srcMale);
+const mid = Math.ceil(samples.length / 2);
+const rows = [samples.slice(0, mid), samples.slice(mid)];
 ---
 
 <section id="hear" class="hear">
@@ -62,36 +64,64 @@ const hasMale = samples.some((s) => s.srcMale);
     </div>
     <div class="hear-grid">
       {
-        samples.map((s) => (
-          <button
-            type="button"
-            class="sample"
-            aria-label={s.src ? s.aria : `${s.name}: ${hear.comingSoon}`}
-            aria-pressed={s.src ? "false" : undefined}
-            disabled={!s.src}
-            data-src={s.src ?? undefined}
-            data-src-female={s.src ?? undefined}
-            data-src-male={s.srcMale ?? s.src ?? undefined}
-            data-len-female={s.len ?? undefined}
-            data-len-male={s.lenMale ?? s.len ?? undefined}
-            data-voice-sample={s.id}
-          >
-            <span class="sample-play">
-              <svg class="ico-play" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M8 5v14l11-7z" />
-              </svg>
-              <svg class="ico-pause" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M7 5h4v14H7zM13 5h4v14h-4z" />
-              </svg>
-            </span>
-            <span class="sample-text">
-              <span class="disp sample-native">{s.native}</span>
-              <span class="sample-meta">
-                {s.name} · <span class="sample-len">{s.len ?? hear.comingSoon}</span>
-              </span>
-            </span>
-            <span class="sample-progress" aria-hidden="true" />
-          </button>
+        rows.map((row, rowIdx) => (
+          <div class="hear-marquee">
+            <div class={`hear-track${rowIdx % 2 === 1 ? " hear-track-rev" : ""}`}>
+              {[0, 1].map((dup) =>
+                row.map((s) => (
+                  <button
+                    type="button"
+                    class="sample"
+                    aria-hidden={dup === 1 ? "true" : undefined}
+                    tabindex={dup === 1 ? -1 : undefined}
+                    aria-label={
+                      dup === 1
+                        ? undefined
+                        : s.src
+                          ? s.aria
+                          : `${s.name}: ${hear.comingSoon}`
+                    }
+                    aria-pressed={s.src ? "false" : undefined}
+                    disabled={!s.src}
+                    data-src={s.src ?? undefined}
+                    data-src-female={s.src ?? undefined}
+                    data-src-male={s.srcMale ?? s.src ?? undefined}
+                    data-len-female={s.len ?? undefined}
+                    data-len-male={s.lenMale ?? s.len ?? undefined}
+                    data-voice-sample={s.id}
+                  >
+                    <span class="sample-play">
+                      <svg
+                        class="ico-play"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
+                        <path d="M8 5v14l11-7z" />
+                      </svg>
+                      <svg
+                        class="ico-pause"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
+                        <path d="M7 5h4v14H7zM13 5h4v14h-4z" />
+                      </svg>
+                    </span>
+                    <span class="sample-text">
+                      <span class="disp sample-native">{s.native}</span>
+                      <span class="sample-meta">
+                        {s.name} · <span class="sample-len">{s.len ?? hear.comingSoon}</span>
+                      </span>
+                    </span>
+                    <span class="sample-progress" aria-hidden="true" />
+                  </button>
+                )),
+              )}
+            </div>
+          </div>
         ))
       }
     </div>
