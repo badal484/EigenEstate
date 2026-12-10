@@ -317,9 +317,10 @@ export function App({
   initialPath?: string;
   queryClient?: QueryClient;
 }) {
+  const basename = import.meta.env.BASE_URL.replace(/\/$/, "") || undefined;
   const router = initialPath
     ? createMemoryRouter(routes, { initialEntries: [initialPath] })
-    : createBrowserRouter(routes);
+    : createBrowserRouter(routes, { basename });
   const client = queryClient ?? createQueryClient();
   return (
     <QueryClientProvider client={client}>

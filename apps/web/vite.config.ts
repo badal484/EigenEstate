@@ -27,9 +27,11 @@ export const DEFAULT_WEBSITE_URL = "https://eigenestate.com";
 
 export default defineConfig(({ command }) => {
   const settings = devServerSettings();
+  const basePath = (process.env.VITE_BASE_PATH || "/").replace(/\/?$/, "/");
   const websiteUrl =
     settings.websiteUrl || (command === "serve" ? "http://localhost:4321" : DEFAULT_WEBSITE_URL);
   return {
+    base: basePath,
     plugins: [react(), tailwindcss(), eigenWidget()],
     define: { __WEBSITE_URL__: JSON.stringify(websiteUrl.replace(/\/+$/, "")) },
     server: {
