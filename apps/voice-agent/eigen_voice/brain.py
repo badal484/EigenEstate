@@ -187,8 +187,11 @@ class CallBrain:
                 self._queue.append(item)
 
     async def _post(self, item: dict[str, Any]) -> None:
-        text = item.pop("text")
-        await self.gateway.agent_line(text, locale=self.locale, **item)
+        # Never changes the item: a post cut off by the caller (the turn is cancelled) used to
+        # leave a line without its text in the queue, and every later turn of the call then
+        # failed on it (11 Dec call f3b2d77f, KeyError 'text').
+        rest = {k: v for k, v in item.items() if k != "text"}
+        await self.gateway.agent_line(item["text"], locale=self.locale, **rest)
 
     async def first_audio(self) -> None:
         """The caller hears the first audio of this reply: release the transcript lines."""
@@ -202,7 +205,8 @@ class CallBrain:
             if self._released:
                 return
             self._released = True
-            for i, item in enumerate(self._queue):
+            queue, self._queue = self._queue, []
+            for i, item in enumerate(queue):
                 if i == 0:
                     m: Metrics = item.get("metrics") or Metrics()
                     approved = (self._first_meta or {}).get("approved_at")
@@ -214,8 +218,10 @@ class CallBrain:
                         m.totalMs = int((approved - self._turn_started) * 1000)
                     item["metrics"] = m
                     self.report.total_ms = m.totalMs
-                await self._post(item)
-            self._queue.clear()
+                try:
+                    await self._post(item)
+                except Exception as e:  # one lost transcript line never stops the call
+                    log.warning("transcript line not saved: %s", type(e).__name__)
 
     async def _phrase(self, key: str) -> Say:
         text = self.start.phrase(key, self.locale)
@@ -810,6 +816,14 @@ class CallBrain:
         else:
             text = self.start.phrase("notHeardAgain", self.locale)
         if text:  # prompt versions before v15 have no such phrases
+            await self._spoken_line(text)
+        return Say(text, "phrase")
+
+    async def line_check(self, repeat: str) -> Say:
+        """The caller only asked "hello? can you hear me?" after talking over a reply: "Yes, I'm
+        here" and the question they missed, at once (fixed phrase plus a line already checked)."""
+        text = " ".join(t for t in (self.start.phrase("notHeard", self.locale), repeat) if t)
+        if text:
             await self._spoken_line(text)
         return Say(text, "phrase")
 

@@ -234,3 +234,27 @@ def vad_thresholds(
         "silence_hangover_ms": hang_ms,
         "energy_threshold": round(thresh, 2),
     }
+
+
+_HELLO_WORDS = {"hello", "hallo", "helo", "hullo", "hell", "हेलो", "हैलो", "हलो", "हेल्लो", "ಹಲೋ"}
+_POLITE = {"sir", "madam", "mam", "maam", "ji", "जी", "please", "yes", "haan", "ha", "हाँ", "हां"}
+_CHECKS = {
+    "are you there", "you there", "can you hear me", "can you hear", "do you hear me",
+    "are you hearing", "are you hearing me", "you hearing", "hearing me", "audible",
+    "am i audible", "is anyone there", "anybody there", "voice is not coming",
+    "sun rahe ho", "sun rahe hain", "sunai de raha hai", "awaaz aa rahi hai",
+    "आवाज़ आ रही है", "आवाज आ रही है", "सुन रहे हो", "सुन रहे हैं",
+}  # fmt: skip
+
+
+def is_are_you_there(text: str) -> bool:
+    """A turn that only checks the line: "Hello? Hello?", "Are you hearing?", "Can you hear me,
+    sir?" (11 Dec call f3b2d77f: each such turn cut off the advisor's late reply and started a
+    new one, so the caller heard nothing at all)."""
+    words = [w for w in re.split(r"[^\w\u0900-\u0DFF']+", text.lower()) if w]
+    rest = [w for w in words if w not in _HELLO_WORDS and w not in _POLITE]
+    if not words or len(words) > 8:
+        return False
+    if not rest:
+        return any(w in _HELLO_WORDS for w in words)
+    return " ".join(rest) in _CHECKS

@@ -32,6 +32,7 @@ from .silence import (
     NotHeardTracker,
     SilenceAction,
     SilenceTracker,
+    is_are_you_there,
     last_sentence,
 )
 from .speech import (
@@ -56,7 +57,7 @@ FLUSH_IF_WAITING_S = 0.4
 CLOSE_AFTER_GOODBYE_S = 4.0
 # How long a turn waits for its language check (started when the caller stopped, it is usually
 # back before the live words), and how sure it must be to change anything.
-LANGUAGE_WAIT_S = 0.8
+LANGUAGE_WAIT_S = 0.5
 LANGUAGE_SURE = 0.9
 
 
@@ -393,6 +394,24 @@ class CallRuntime:
             return await asyncio.wait_for(task, 2.5)
         except (TimeoutError, asyncio.CancelledError):
             return ""
+
+    def answers_line_check(self, text: str) -> bool:
+        """A bare "hello? can you hear me?" right after a reply they talked over: answered at
+        once with "Yes, I'm here" and the missed question, which cannot be cut off. Sending it
+        to the model took about 2 s, by which time the next "hello?" cut that reply off too
+        (11 Dec call f3b2d77f: six replies in a row cut after their first word, silence)."""
+        unheard = self.brain.unheard
+        if self.text_mode or not unheard or not is_are_you_there(text):
+            return False
+        self.brain.unheard = None
+        log.info("line check after a cut-off reply: answering at once")
+        self.spawn(self._answer_line_check(last_sentence(unheard)))
+        return True
+
+    async def _answer_line_check(self, repeat: str) -> None:
+        say = await self.brain.line_check(repeat)
+        if say.text:
+            await self.speak([say], interruptible=False)
 
     def start_language_check(self, now: float) -> None:
         if self.rescue is None or self._turn_start is None:
@@ -753,6 +772,8 @@ class AdvisorAgent(Agent):
             rt.greeted_at + HELLO_ANSWERED_S
         ):
             log.info("skipping the caller's words from before the greeting")
+            return
+        if rt.answers_line_check(text):
             return
         stt_ms = (
             int(metrics["transcription_delay"] * 1000) if "transcription_delay" in metrics else None

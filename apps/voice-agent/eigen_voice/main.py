@@ -133,7 +133,9 @@ def turn_detection() -> Any:
 
 def endpointing_delays(locale: str) -> tuple[float, float]:
     """(min_delay, max_delay) in seconds: the caller's silence before the agent answers."""
-    return (0.5, 2.0) if locale in ("en", "hi") else (0.7, 2.5)
+    # Unsure turns wait at most 1.2 s (was 2.0): 11 Dec call b75fd18c, "Bhavani is not here, I
+    # don't know who this is", a 1.4 s pause, more words, and the caller hung up unanswered.
+    return (0.5, 1.2) if locale in ("en", "hi") else (0.7, 1.6)
 
 
 def build_speech(start: StartInfo, settings: Settings) -> tuple[Any, Any, bool]:
