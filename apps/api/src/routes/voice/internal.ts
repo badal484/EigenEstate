@@ -1558,6 +1558,8 @@ export const voiceInternalRoutes =
               "KEYPAD_0",
               "SENSITIVE_INTERRUPTED",
               "NOT_HEARD",
+              "CALLER_HUNG_UP",
+              "ADVISOR_ENDED",
             ]),
           }),
           response: { 200: okSchema },
@@ -1813,6 +1815,9 @@ const EVENT_TEXT: Record<string, string> = {
     "The caller started saying a sensitive number and was asked not to share it.",
   NOT_HEARD:
     "The caller spoke but no words came through; the advisor said it was there and asked again.",
+  // Who ended the call (owner, 11 Dec): the agent ended it, or the caller's side did.
+  CALLER_HUNG_UP: "The caller hung up (or their line dropped).",
+  ADVISOR_ENDED: "The advisor ended the call.",
 };
 
 /** The company name as it is said on a call: without a "(Demo)" marker. */

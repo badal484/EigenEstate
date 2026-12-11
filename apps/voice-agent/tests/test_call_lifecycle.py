@@ -58,8 +58,10 @@ class FakeApi:
     def __init__(self, log: list[str]) -> None:
         self.log = log
         self.ends: list[dict[str, object]] = []
+        self.events: list[str] = []
         app = web.Application()
         app.router.add_post("/api/v1/internal/voice/calls/{id}/end", self._end)
+        app.router.add_post("/api/v1/internal/voice/calls/{id}/events", self._event)
         app.router.add_post("/api/v1/internal/voice/{tail:.*}", self._other)
         self.server = TestServer(app)
 
@@ -70,6 +72,10 @@ class FakeApi:
         await asyncio.sleep(END_DELAY_S)
         self.ends.append(body)
         self.log.append("api: end saved")
+        return web.json_response({"ok": True})
+
+    async def _event(self, req: web.Request) -> web.Response:
+        self.events.append((await req.json())["kind"])
         return web.json_response({"ok": True})
 
     async def _other(self, _req: web.Request) -> web.Response:
@@ -183,3 +189,31 @@ async def test_hanging_up_by_the_agent_still_reports_once(
     # The end was already reported by the agent: shutting down does not report it again.
     assert [e["reason"] for e in fake.ends] == ["DONT_CALL"]
     assert log[-1] == "agent: gateway closed"
+
+
+async def test_a_caller_who_hangs_up_is_noted_in_the_transcript(
+    api: tuple[FakeApi, list[str]],
+) -> None:
+    fake, log = api
+    call = await _started_call(fake, log)
+
+    call.caller_leaves()
+    await asyncio.wait_for(call.job.done.wait(), timeout=5)
+
+    # Owner, 11 Dec: "if the client hangs up by their own, how do we know?"
+    assert fake.events[-1] == "CALLER_HUNG_UP"
+    assert "ADVISOR_ENDED" not in fake.events
+
+
+async def test_the_advisor_ending_the_call_is_noted_not_as_a_hang_up(
+    api: tuple[FakeApi, list[str]],
+) -> None:
+    fake, log = api
+    call = await _started_call(fake, log)
+
+    await call.rt.close(status="COMPLETED", reason=None)
+    await asyncio.wait_for(call.job.done.wait(), timeout=5)
+
+    assert "ADVISOR_ENDED" in fake.events
+    assert "CALLER_HUNG_UP" not in fake.events
+    assert len(fake.ends) == 1

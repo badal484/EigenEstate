@@ -64,6 +64,11 @@ def report_end(rt: CallRuntime, brain: CallBrain) -> Callable[[], Awaitable[None
         if rt.transferred or brain.ended:
             return
         await rt.upload_recording()
+        # The agent did not end it, so the caller's side did (owner, 11 Dec: "if the client
+        # hangs up by their own, how do we know?"): a note in the transcript says so.
+        if not rt.closing:
+            with contextlib.suppress(Exception):
+                await brain.gateway.event("CALLER_HUNG_UP")
         with contextlib.suppress(Exception):
             await brain.finish(
                 "COMPLETED", None, stt_seconds=rt.stt_seconds, tts_characters=rt.tts_characters

@@ -961,6 +961,21 @@ describe("call screening gateway", () => {
     }
   });
 
+  it("notes in the transcript who ended the call (owner, 11 Dec)", async () => {
+    const lead = await createContact(a.owner.browser, { name: "Hangup Lead" });
+    const { callId, callToken } = await startOutboundCall({ contactId: lead.id });
+    const h = { "x-call-token": callToken };
+    expectStatus(await internal(`/calls/${callId}/events`, { kind: "CALLER_HUNG_UP" }, h), 200);
+    expectStatus(await internal(`/calls/${callId}/events`, { kind: "ADVISOR_ENDED" }, h), 200);
+    const notes = await t.db.withOrg(a.orgId, (tx) =>
+      tx.callTurn.findMany({ where: { callId, speaker: "SYSTEM" }, orderBy: { seq: "asc" } }),
+    );
+    expect(notes.map((n) => n.text)).toEqual([
+      "The caller hung up (or their line dropped).",
+      "The advisor ended the call.",
+    ]);
+  });
+
   it("ends with NO_ANSWER / CALL_SCREENER when screener says person is unavailable", async () => {
     const { callId, callToken } = await startOutboundCall({ testMode: true });
     const h = { "x-call-token": callToken };

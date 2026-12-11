@@ -306,6 +306,8 @@ class CallRuntime:
         await self.upload_recording()
         if not leave_only:
             with contextlib.suppress(Exception):
+                await self.brain.gateway.event("ADVISOR_ENDED")
+            with contextlib.suppress(Exception):
                 await self.brain.finish(
                     status,
                     reason,
