@@ -852,3 +852,19 @@ export function summarizeQuality(days: number, calls: readonly QualityCallInput[
       .slice(0, 5),
   };
 }
+
+/** A replay test (ADR 0089): a bad moment of a call, replayed against new advisor versions. */
+export const replayCaseSchema = z.object({
+  id: z.uuid(),
+  callId: z.uuid(),
+  callStartedAt: z.string(),
+  turnSeq: z.number().int(),
+  tag: z.string(),
+  expectation: z.string().nullable(),
+  lastVersion: z.string().nullable(),
+  lastPassed: z.boolean().nullable(),
+  lastWhy: z.string().nullable(),
+  lastRunAt: z.string().nullable(),
+  createdAt: z.string(),
+});
+export type ReplayCase = z.infer<typeof replayCaseSchema>;

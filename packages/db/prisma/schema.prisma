@@ -2666,6 +2666,7 @@ model Call {
   turns      CallTurn[]
   toolUses   CallToolUse[]
   reviewTags CallReviewTag[]
+  replayCases VoiceReplayCase[]
 
   @@index([organizationId])
   @@index([organizationId, startedAt])
@@ -4496,4 +4497,27 @@ model CallReviewTag {
   @@index([organizationId])
   @@index([callId])
   @@map("call_review_tags")
+}
+
+/// A moment of a real call replayed against a new advisor prompt version (ADR 0089).
+model VoiceReplayCase {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String    @map("organization_id") @db.Uuid
+  callId          String    @map("call_id") @db.Uuid
+  turnSeq         Int       @map("turn_seq")
+  tag             String
+  expectation     String?
+  createdByUserId String?   @map("created_by_user_id") @db.Uuid
+  lastVersion     String?   @map("last_version")
+  lastPassed      Boolean?  @map("last_passed")
+  lastWhy         String?   @map("last_why")
+  lastRunAt       DateTime? @map("last_run_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  call Call @relation(fields: [callId], references: [id], onDelete: Cascade)
+
+  @@unique([callId, turnSeq, tag], map: "voice_replay_cases_call_turn_tag_key")
+  @@index([organizationId])
+  @@map("voice_replay_cases")
 }

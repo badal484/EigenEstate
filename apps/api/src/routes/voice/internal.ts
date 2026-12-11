@@ -3,8 +3,9 @@ import {
   recordingTruthNote,
   advancePlaybookStage,
   buildCallBriefing,
+  buildVoiceSystem,
+  spokenCompanyName,
   checkSpokenSentence,
-  campaignGoalBlock,
   detectCallScreener,
   detectDontCall,
   detectObjection,
@@ -15,7 +16,6 @@ import {
   estimateCostPaise,
   executeTool,
   fill,
-  formatBriefingForPrompt,
   inspectMessage,
   loadObjections,
   loadVoicePrompts,
@@ -26,7 +26,6 @@ import {
   redactAgentLine,
   redactForTranscript,
   safeSetting,
-  serviceCitiesLabel,
   scoreCallQuality,
   VOICE_EVENT_TEXT,
   AUTO_FLAGS,
@@ -47,13 +46,11 @@ import {
   forSpeaker,
   classifyWhoReply,
   realFirstName,
-  voiceSystemFor,
   voiceToolSpecs,
   pickTransferTarget,
   whisperSummary,
   withinHours,
   istNowLabel,
-  workingHoursLabel,
   loadSettings,
   type ChatMessage,
   type PlaybookStage,
@@ -396,33 +393,16 @@ export const voiceInternalRoutes =
           } as unknown as Prisma.InputJsonValue,
         },
       });
-      const system = [
-        voiceSystemFor(prompts, propertyTalk).replaceAll(
-          "{{speakerGender}}",
-          gender === "MALE"
-            ? "a man: in Hindi always the male forms (रहा हूँ, करता हूँ, समझ गया, सकता हूँ)"
-            : "a woman: in Hindi always the female forms (रही हूँ, करती हूँ, समझ गई, सकती हूँ)",
-        ),
-        fill(prompts.persona, {
-          advisorName: names.name,
-          companyName: names.company,
-          tone: advisor.tone === "FORMAL" ? "formal and polite" : "warm and friendly",
-          languages: advisor.languages.filter(isSupportedLocale).join(", "),
-          workingHours: workingHoursLabel(advisor),
-          humanReplyMinutes: String(advisor.humanReplyMinutes),
-          topicsToAvoid: advisor.topicsToAvoid.map((t) => safeSetting(t, 60)).join("; ") || "none",
-          serviceCities: serviceCitiesLabel(advisor.serviceCities),
-          greeting: "(already said at the start of the call)",
-        }),
-        formatBriefingForPrompt(briefing),
-        teamOnLine
-          ? ""
-          : "Nobody from the team can take a call right now. If they ask for a person, never say you are connecting or transferring them: say the team will call them back, ask when they are free and book it with schedule_callback.",
-        // Campaign and journey calls: why we are calling (versioned goal block).
-        outBrief ? (campaignGoalBlock(prompts, outBrief.goal, outBrief.context) ?? "") : "",
-      ]
-        .filter(Boolean)
-        .join("\n\n");
+      const system = buildVoiceSystem({
+        prompts,
+        propertyTalk,
+        gender,
+        names,
+        advisor,
+        briefing,
+        teamOnLine,
+        outBrief: outBrief ? { goal: outBrief.goal, context: outBrief.context } : null,
+      });
       const usingFake = ctx.advisor.model.name.startsWith("fake");
       const session = call.advisorSessionId
         ? await tx.advisorSession.findUnique({ where: { id: call.advisorSessionId } })
@@ -1940,10 +1920,8 @@ export const voiceInternalRoutes =
 /** "Would you like to talk in X?" asked and not yet answered (prompt v20). */
 type LanguageOffer = { to: Locale; from: Locale };
 
-/** The company name as it is said on a call: without a "(Demo)" marker. */
-export function spokenCompanyName(name: string): string {
-  return safeSetting(name, 120).replace(/\s*\(demo\)\s*$/i, "");
-}
+/** Kept here for the opening tests; it lives next to the call instructions (ADR 0089). */
+export { spokenCompanyName };
 
 /** Drops a final question sentence ("How can I help you today?"). */
 export function withoutLastQuestion(text: string): string {

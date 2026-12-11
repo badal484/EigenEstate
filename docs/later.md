@@ -80,7 +80,10 @@ blocked buyer update never reaches a provider. Moved to the final testing prompt
   people's tags list stays separate. The "Heard right" figure (ADR 0086) shows on the same page. The AI review verdict and its tags (ADR 0087) show there too, and a
   person's own tags stay separate.
 - Browser test: the "Call quality" page (ADR 0088) lists the worst calls with their problems
-  and links to each call; changing the period and "Include test calls" updates every table. Written and run now: the flag rules (unit tests), flags saved
+  and links to each call; changing the period and "Include test calls" updates every table.
+- Browser test: "Make replay test" next to an AI review problem saves it (the button becomes
+  "Replay test saved"); the Call quality page lists it, and "Remove" asks first. Hidden for
+  people without `voice.manage`. Written and run now: the flag rules (unit tests), flags saved
   once at the end of a call and hidden from another company (voice integration test).
 
 ## Testing (speed rules)

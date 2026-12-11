@@ -154,7 +154,8 @@ reports.export           | yes             | yes             | yes             |
   the calls list and call details; the calls themselves follow record visibility (an agent sees
   calls with their own contacts). `voice.call` starts a single "Call with AI" to a contact
   (always checked against the contact's consent first). `voice.test` uses the "Talk to the
-  advisor" test page.
+  advisor" test page. The Call quality page and replay test results open with
+  `voice.calls.view`; saving or removing a replay test needs `voice.manage`.
 - **Campaigns and journeys.** `campaigns.view` opens campaigns, journeys and their results.
   `audiences.manage` builds audiences; an audience only ever contains contacts its builder can
   see (the database applies their record visibility). `campaigns.manage` builds, tests, pauses,

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
-import type { CallDetail } from "@eigen/shared";
+import type { CallDetail, ReplayCase } from "@eigen/shared";
 import {
   Alert,
   Button,
@@ -15,6 +15,7 @@ import {
 import { useEnumT, useFmt } from "../../crm/format.ts";
 import { Badge, Facts, TextLink } from "../../crm/ui.tsx";
 import { api } from "../../lib/api.ts";
+import { useSession } from "../../lib/session.tsx";
 import {
   CallStatusBadge,
   METRIC_KEYS,
@@ -285,6 +286,22 @@ function CallReviewCard({ callId }: { callId: string }) {
       void qc.invalidateQueries({ queryKey: [...VOICE_KEY, "call", callId, "tags"] }),
   });
 
+  // Replay tests (ADR 0089): a bad moment the AI review found, replayed on new advisor versions.
+  const { can } = useSession();
+  const replaysKey = [...VOICE_KEY, "call", callId, "replays"];
+  const replays = useQuery({
+    queryKey: replaysKey,
+    queryFn: () => api.get<{ items: ReplayCase[] }>(`/voice/replays?callId=${callId}`),
+  });
+  const addReplay = useMutation({
+    mutationFn: (r: ReviewTag) =>
+      api.post(`/voice/calls/${callId}/replays`, { turnSeq: r.turnSeq, tag: r.tag }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: replaysKey }),
+  });
+  const replayOf = (r: ReviewTag) =>
+    replays.data?.items.find((x) => x.turnSeq === r.turnSeq && x.tag === r.tag);
+  const replayable = (r: ReviewTag) => r.tag.startsWith("AI_") && r.turnSeq !== null;
+
   const all = tagsQuery.data?.tags ?? [];
   const verdict = all.find((r) => isAutoFlag(r) && r.tag === VERDICT_TAG);
   const auto = all
@@ -317,6 +334,36 @@ function CallReviewCard({ callId }: { callId: string }) {
                   </span>
                 )}
                 {r.notes && <span className="text-ink-muted">{r.notes}</span>}
+                {replayable(r) &&
+                  (() => {
+                    const saved = replayOf(r);
+                    if (saved) {
+                      return (
+                        <Badge tone={saved.lastPassed === false ? "red" : "slate"}>
+                          {saved.lastPassed === null
+                            ? t("voice.replay.saved")
+                            : t(
+                                saved.lastPassed
+                                  ? "voice.replay.passedOn"
+                                  : "voice.replay.failedOn",
+                                {
+                                  version: saved.lastVersion,
+                                },
+                              )}
+                        </Badge>
+                      );
+                    }
+                    return can("voice.manage") ? (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        loading={addReplay.isPending && addReplay.variables?.id === r.id}
+                        onClick={() => addReplay.mutate(r)}
+                      >
+                        {t("voice.replay.make")}
+                      </Button>
+                    ) : null;
+                  })()}
               </li>
             ))}
           </ul>

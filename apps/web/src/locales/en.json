@@ -2773,6 +2773,18 @@
       "byVersionIntro": "Compare a new advisor version with the one before: fewer problems per call is better.",
       "version": "Version",
       "versionUnknown": "Before versions were recorded"
+    },
+    "replay": {
+      "make": "Make replay test",
+      "saved": "Replay test saved",
+      "passedOn": "Fixed on {{version}}",
+      "failedOn": "Still wrong on {{version}}",
+      "notRun": "Not replayed yet",
+      "title": "Replay tests",
+      "intro": "Bad moments saved from calls. Before a new advisor version goes live, each one is replayed on it; it goes live only if none of them goes wrong again.",
+      "none": "No replay tests yet. Use \"Make replay test\" next to a problem the AI review found on a call.",
+      "remove": "Remove",
+      "removeQuestion": "Remove this replay test? The call and its review stay."
     }
   },
   "campaigns": {

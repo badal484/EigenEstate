@@ -1,7 +1,8 @@
 {
   "version": "v1",
-  "description": "Call judge, first version (ADR 0087): reads a finished AI phone call and tags what went wrong, from a fixed list, with the line number. Owner, 11 Dec: build the call review loop, step 3.",
+  "description": "Call judge, first version (ADR 0087): reads a finished AI phone call and tags what went wrong, from a fixed list, with the line number. Owner, 11 Dec: build the call review loop, step 3. Also the replay check (ADR 0089): did a new advisor version repeat a mistake at a replayed moment?",
   "files": {
-    "judge": "call-judge.md"
+    "judge": "call-judge.md",
+    "replayCheck": "replay-check.md"
   }
 }

@@ -14,7 +14,8 @@
     "platform:create-admin": "tsx scripts/create-platform-admin.ts",
     "eval:voice": "tsx scripts/eval-voice.ts",
     "voice:flag-past-calls": "tsx scripts/flag-past-calls.ts",
-    "voice:hearing-report": "tsx scripts/hearing-report.ts"
+    "voice:hearing-report": "tsx scripts/hearing-report.ts",
+    "voice:replay": "tsx scripts/voice-replay.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1184.0",

@@ -1,4 +1,10 @@
-import { forSpeaker, loadVoicePrompts, speechSample, voicePhrase } from "@eigen/agent";
+import {
+  forSpeaker,
+  isReplayableTag,
+  loadVoicePrompts,
+  speechSample,
+  voicePhrase,
+} from "@eigen/agent";
 import { parseByteRange } from "../../lib/byte-range.ts";
 import {
   canContact,
@@ -30,6 +36,7 @@ import {
   type QualityBreakdown,
   seriesFits,
   VOICE_LATENCY_TARGETS,
+  replayCaseSchema,
   summarizeQuality,
   voiceHealthSchema,
   voiceQualitySchema,
@@ -1409,6 +1416,127 @@ export const voiceManageRoutes =
             },
           });
           return { id: row.id, tag: row.tag };
+        });
+      },
+    );
+
+    // ------------------------------------------------------------------ Replay tests (ADR 0089)
+
+    const replayView = (r: {
+      id: string;
+      callId: string;
+      turnSeq: number;
+      tag: string;
+      expectation: string | null;
+      lastVersion: string | null;
+      lastPassed: boolean | null;
+      lastWhy: string | null;
+      lastRunAt: Date | null;
+      createdAt: Date;
+      call: { startedAt: Date };
+    }) => ({
+      id: r.id,
+      callId: r.callId,
+      callStartedAt: r.call.startedAt.toISOString(),
+      turnSeq: r.turnSeq,
+      tag: r.tag,
+      expectation: r.expectation,
+      lastVersion: r.lastVersion,
+      lastPassed: r.lastPassed,
+      lastWhy: r.lastWhy,
+      lastRunAt: r.lastRunAt?.toISOString() ?? null,
+      createdAt: r.createdAt.toISOString(),
+    });
+
+    app.post(
+      "/voice/calls/:id/replays",
+      {
+        schema: {
+          tags,
+          summary:
+            "Save a bad moment of a call as a replay test: new advisor versions must not repeat it",
+          params: z.object({ id: z.uuid() }),
+          body: z.object({
+            turnSeq: z.number().int().min(1),
+            tag: z.string().max(40),
+            expectation: z.string().trim().max(300).optional(),
+          }),
+          response: { 200: replayCaseSchema },
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "voice.manage");
+        // Only what the model said can be replayed, not speech or timing.
+        if (!isReplayableTag(req.body.tag)) throw new AppError(ErrorCode.VALIDATION_FAILED);
+        return db.withMember(m, async (tx) => {
+          const call = await tx.call.findUnique({
+            where: { id: req.params.id },
+            select: { id: true, organizationId: true, endedAt: true },
+          });
+          if (!call) throw new AppError(ErrorCode.NOT_FOUND);
+          const line = await tx.callTurn.findFirst({
+            where: { callId: call.id, seq: req.body.turnSeq, speaker: { in: ["AGENT", "CALLER"] } },
+          });
+          if (!call.endedAt || !line) throw new AppError(ErrorCode.VALIDATION_FAILED);
+          const row = await tx.voiceReplayCase.upsert({
+            where: {
+              callId_turnSeq_tag: { callId: call.id, turnSeq: req.body.turnSeq, tag: req.body.tag },
+            },
+            update: { expectation: req.body.expectation || null },
+            create: {
+              organizationId: call.organizationId,
+              callId: call.id,
+              turnSeq: req.body.turnSeq,
+              tag: req.body.tag,
+              expectation: req.body.expectation || null,
+              createdByUserId: m.userId,
+            },
+            include: { call: { select: { startedAt: true } } },
+          });
+          return replayView(row);
+        });
+      },
+    );
+
+    app.get(
+      "/voice/replays",
+      {
+        schema: {
+          tags,
+          summary: "Replay tests and how each did on the last advisor version replayed",
+          querystring: z.object({ callId: z.uuid().optional() }),
+          response: { 200: z.object({ items: z.array(replayCaseSchema) }) },
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "voice.calls.view");
+        return db.withMember(m, async (tx) => {
+          const rows = await tx.voiceReplayCase.findMany({
+            where: req.query.callId ? { callId: req.query.callId } : {},
+            include: { call: { select: { startedAt: true } } },
+            orderBy: { createdAt: "desc" },
+            take: 500,
+          });
+          return { items: rows.map(replayView) };
+        });
+      },
+    );
+
+    app.delete(
+      "/voice/replays/:replayId",
+      {
+        schema: {
+          tags,
+          summary: "Remove a replay test (the call and its tags stay)",
+          params: z.object({ replayId: z.uuid() }),
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "voice.manage");
+        return db.withMember(m, async (tx) => {
+          const gone = await tx.voiceReplayCase.deleteMany({ where: { id: req.params.replayId } });
+          if (!gone.count) throw new AppError(ErrorCode.NOT_FOUND);
+          return { ok: true as const };
         });
       },
     );

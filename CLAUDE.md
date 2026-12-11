@@ -104,9 +104,12 @@ packages/
   shared/        Zod schemas, types, error codes, env config, money/time/phone/locale helpers,
                  log redaction; Node-only helpers under "@eigen/shared/node"
   config/        Shared tsconfig, ESLint (incl. the no-hard-coded-UI-text rule), Prettier
-prompts/advisor/ Versioned advisor prompts (v1, ...); the only place prompts live
+prompts/advisor/ Versioned advisor prompts (v1, ...); the only place prompts live. From v21 a
+                 version goes live only after `pnpm voice:replay vN` passes (ADR 0089)
+prompts/review/  Versioned call review prompts: the call judge and the replay checker
 evals/advisor/   Scripted advisor conversations (fake model in CI; pnpm eval:advisor = real model)
 evals/voice/     Scripted calls over the voice gateway (fake model in CI; pnpm eval:voice = real model)
+evals/replays/   Replay records per advisor version (case ids and counts only, never call words)
 e2e/             Playwright end-to-end tests (own API/worker/web on ports 4100/5180, test DB)
 infra/postgres/  Docker init script (roles, databases, pgvector)
 docs/            architecture.md, permissions.md, events.md (every outbox event), legal/ (draft

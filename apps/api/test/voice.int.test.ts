@@ -4,7 +4,7 @@
  * recordings, test calls in text mode and company isolation.
  */
 import { randomUUID } from "node:crypto";
-import { signToken } from "@eigen/agent";
+import { type ModelAdapter, type ModelRequest, runReplayCase, signToken } from "@eigen/agent";
 import { clearEntitlementCache, endCall } from "@eigen/db";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
@@ -524,6 +524,69 @@ describe("voice gateway", () => {
     ).toBe(true);
     const qualityB = expectStatus(await b.owner.browser.get(api("/voice/quality?days=1")), 200);
     expect(qualityB.worst.some((w: { callId: string }) => w.callId === start.callId)).toBe(false);
+
+    // Replay tests (ADR 0089): only what the model said can be saved, by people who manage
+    // voice, on their own company's calls.
+    const replays = `/voice/calls/${start.callId}/replays`;
+    const badMoment = { turnSeq: callerLine.seq, tag: "AI_REPEATED_QUESTION" };
+    expect(
+      errorCode(await a.owner.browser.post(api(replays), { ...badMoment, tag: "AUTO_MISHEARD" })),
+    ).toBe("VALIDATION_FAILED");
+    expect(
+      errorCode(await a.owner.browser.post(api(replays), { ...badMoment, turnSeq: 9999 })),
+    ).toBe("VALIDATION_FAILED");
+    expect(errorCode(await a.agent1.browser.post(api(replays), badMoment))).toBe("FORBIDDEN");
+    expect(errorCode(await b.owner.browser.post(api(replays), badMoment))).toBe("NOT_FOUND");
+    const saved = expectStatus(await a.owner.browser.post(api(replays), badMoment), 200);
+    const again = expectStatus(await a.owner.browser.post(api(replays), badMoment), 200);
+    expect(again.id).toBe(saved.id);
+    expect(saved.lastPassed).toBeNull();
+    const listB = expectStatus(await b.owner.browser.get(api("/voice/replays")), 200);
+    expect(listB.items.some((r: { id: string }) => r.id === saved.id)).toBe(false);
+
+    // Replaying it: the version's instructions, the conversation (numbers masked), then the
+    // checker's verdict, saved on the case.
+    const seen: ModelRequest[] = [];
+    const replayModel: ModelAdapter = {
+      name: "test:replay",
+      async generate(request) {
+        seen.push(request);
+        const checking = request.system.includes("repeats a mistake");
+        return {
+          content: [
+            {
+              type: "text",
+              text: checking
+                ? '{"fixed": true, "why": "Moved on to the next question."}'
+                : "Got it, Baner. Is it for yourself or as an investment?",
+            },
+          ],
+          stopReason: "end_turn",
+          usage: { inputTokens: 500, outputTokens: 50, cacheReadTokens: 0, cacheWriteTokens: 0 },
+          model: "test:replay",
+        };
+      },
+    };
+    const engine = { db: t.db, model: replayModel, services: {} as never, usdToInr: 85 };
+    expect(await runReplayCase(engine, a.orgId, saved.id, "v20")).toEqual({
+      passed: true,
+      why: "Moved on to the next question.",
+    });
+    expect(seen).toHaveLength(2);
+    expect(seen[0]!.system).not.toContain("{{");
+    expect(JSON.stringify(seen[0]!.messages)).not.toMatch(/\d{10}/);
+    const after = expectStatus(
+      await a.viewer.browser.get(api(`/voice/replays?callId=${start.callId}`)),
+      200,
+    );
+    expect(after.items[0]).toMatchObject({ id: saved.id, lastPassed: true, lastVersion: "v20" });
+    // Another company's id for the case finds nothing.
+    await expect(runReplayCase(engine, b.orgId, saved.id, "v20")).rejects.toThrow(/not found/);
+
+    expect(errorCode(await b.owner.browser.delete(api(`/voice/replays/${saved.id}`)))).toBe(
+      "NOT_FOUND",
+    );
+    expectStatus(await a.owner.browser.delete(api(`/voice/replays/${saved.id}`)), 200);
     expect(flags.every((f) => f.reviewerUserId === null)).toBe(true);
     // Company B cannot see them.
     const leaked = await t.db.withOrg(b.orgId, (tx) =>

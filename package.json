@@ -46,7 +46,8 @@
     "restore:check": "pnpm --filter @eigen/db restore:check",
     "i18n:check": "pnpm --filter @eigen/web i18n:check && pnpm --filter @eigen/worker i18n:check",
     "platform:create-admin": "pnpm --silent --filter @eigen/api platform:create-admin",
-    "help:install": "pnpm --filter @eigen/agent help:install"
+    "help:install": "pnpm --filter @eigen/agent help:install",
+    "voice:replay": "pnpm --silent --filter @eigen/api voice:replay"
   },
   "devDependencies": {
     "@eigen/config": "workspace:*",

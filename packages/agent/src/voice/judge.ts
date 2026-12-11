@@ -121,7 +121,7 @@ export function judgeTranscript(
     .slice(0, 30_000);
 }
 
-let judgePromptCache: string | null = null;
+const reviewCache = new Map<string, string>();
 
 function reviewRoot(): string {
   if (process.env.REVIEW_PROMPTS_DIR) return process.env.REVIEW_PROMPTS_DIR;
@@ -136,15 +136,22 @@ function reviewRoot(): string {
   throw new Error("prompts/review not found: set REVIEW_PROMPTS_DIR");
 }
 
-export function loadJudgePrompt(): string {
-  if (judgePromptCache) return judgePromptCache;
+/** A prompt of prompts/review/<JUDGE_PROMPT_VERSION> by its manifest key ("judge", "replayCheck"). */
+export function loadReviewPrompt(key: "judge" | "replayCheck"): string {
+  const hit = reviewCache.get(key);
+  if (hit) return hit;
   const dir = path.join(reviewRoot(), JUDGE_PROMPT_VERSION);
   const manifest = JSON.parse(readFileSync(path.join(dir, "manifest.json"), "utf8")) as {
-    files: { judge: string };
+    files: Record<string, string>;
   };
-  judgePromptCache = readFileSync(path.join(dir, manifest.files.judge), "utf8");
-  return judgePromptCache;
+  const file = manifest.files[key];
+  if (!file) throw new Error(`prompts/review/${JUDGE_PROMPT_VERSION} has no ${key}`);
+  const text = readFileSync(path.join(dir, file), "utf8");
+  reviewCache.set(key, text);
+  return text;
 }
+
+export const loadJudgePrompt = () => loadReviewPrompt("judge");
 
 /**
  * Judges one ended call and saves its findings (replacing an earlier judgement of it). Skips

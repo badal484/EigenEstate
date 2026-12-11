@@ -26,6 +26,8 @@ export * from "./voice/memory.ts";
 export * from "./voice/playbook.ts";
 export * from "./voice/quality.ts";
 export * from "./voice/flags.ts";
+export * from "./voice/system.ts";
+export * from "./voice/replay.ts";
 export * from "./voice/judge.ts";
 export * from "./voice/sample.ts";
 export * from "./support/index.ts";

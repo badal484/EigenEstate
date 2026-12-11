@@ -1,10 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { SUPPORTED_LOCALES, type VoiceQuality } from "@eigen/shared";
+import { type ReplayCase, SUPPORTED_LOCALES, type VoiceQuality } from "@eigen/shared";
 import {
   Card,
   Checkbox,
+  ConfirmButton,
   ErrorState,
   PageHeader,
   Select,
@@ -13,6 +14,7 @@ import {
 import { useFmt } from "../../crm/format.ts";
 import { Badge, TextLink } from "../../crm/ui.tsx";
 import { api } from "../../lib/api.ts";
+import { useSession } from "../../lib/session.tsx";
 import { useDuration, VOICE_KEY } from "../../voice/common.tsx";
 
 const languageName = (code: string) =>
@@ -254,6 +256,76 @@ export function VoiceQualityPage() {
           </Card>
         </>
       )}
+      <ReplayTestsCard />
     </div>
+  );
+}
+
+/**
+ * Replay tests (ADR 0089): bad moments saved from calls. `pnpm voice:replay` replays them on a
+ * new advisor version; a version from v21 on goes live only when they all pass.
+ */
+function ReplayTestsCard() {
+  const { t } = useTranslation();
+  const fmt = useFmt();
+  const { can } = useSession();
+  const qc = useQueryClient();
+  const key = [...VOICE_KEY, "replays"];
+  const replays = useQuery({
+    queryKey: key,
+    queryFn: () => api.get<{ items: ReplayCase[] }>("/voice/replays"),
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) => api.delete(`/voice/replays/${id}`),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: VOICE_KEY }),
+  });
+  return (
+    <Card title={t("voice.replay.title")}>
+      <p className="mb-3 text-sm text-ink-muted">{t("voice.replay.intro")}</p>
+      {replays.isPending ? (
+        <Spinner />
+      ) : replays.isError ? (
+        <ErrorState error={replays.error} onRetry={() => void replays.refetch()} />
+      ) : replays.data.items.length === 0 ? (
+        <p className="text-sm text-ink-muted">{t("voice.replay.none")}</p>
+      ) : (
+        <ul className="flex flex-col gap-3" data-testid="voice-replays">
+          {replays.data.items.map((r) => (
+            <li
+              key={r.id}
+              className="flex flex-wrap items-center gap-2 border-b border-border pb-2 text-sm last:border-0"
+            >
+              <TextLink to={`/voice/calls/${r.callId}`}>{fmt.dateTime(r.callStartedAt)}</TextLink>
+              <Badge tone="amber">{t(`voice.autoFlag.${r.tag}`, { defaultValue: r.tag })}</Badge>
+              <span className="text-ink-muted">
+                {t("voice.detail.autoFlagLine", { seq: r.turnSeq })}
+              </span>
+              {r.lastPassed === null ? (
+                <Badge tone="slate">{t("voice.replay.notRun")}</Badge>
+              ) : (
+                <Badge tone={r.lastPassed ? "green" : "red"}>
+                  {t(r.lastPassed ? "voice.replay.passedOn" : "voice.replay.failedOn", {
+                    version: r.lastVersion,
+                  })}
+                </Badge>
+              )}
+              {r.lastWhy && <span className="text-ink-muted">{r.lastWhy}</span>}
+              {can("voice.manage") && (
+                <ConfirmButton
+                  size="sm"
+                  variant="ghost"
+                  question={t("voice.replay.removeQuestion")}
+                  onConfirm={async () => {
+                    await remove.mutateAsync(r.id);
+                  }}
+                >
+                  {t("voice.replay.remove")}
+                </ConfirmButton>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }
