@@ -139,3 +139,90 @@ async def test_live_words_or_new_speech_cancel_the_second_listen() -> None:
     assert task is not None
     task.cancel()
     assert await rt.take_rescue() == ""
+
+
+# ------------------------------------------------------------------ the turn's language
+
+
+async def test_identify_returns_the_detected_language_and_its_script() -> None:
+    def handle(request: httpx.Request) -> httpx.Response:
+        assert b'name="language_code"\r\n\r\nunknown' in request.content
+        return httpx.Response(
+            200,
+            json={
+                "transcript": "ನನಗೆ ಗೊತ್ತಿಲ್ಲ.",
+                "language_code": "kn-IN",
+                "language_probability": 1.0,
+            },
+        )
+
+    r = SpeechRescue("k", "en-IN", client=httpx.AsyncClient(transport=httpx.MockTransport(handle)))
+    r.add(pcm(2.0), 5.0)
+    heard = await r.identify(4.0, 5.0)
+    assert heard is not None
+    assert (heard.locale, heard.probability, heard.text) == ("kn", 1.0, "ನನಗೆ ಗೊತ್ತಿಲ್ಲ.")
+    assert await r.identify(0.0, 20.0) is None  # too long a turn to send
+
+
+class FakeIdentify:
+    def __init__(self, heard: Any) -> None:
+        self.heard = heard
+        self.language = "en-IN"
+
+    async def identify(self, start: float, end: float) -> Any:
+        return self.heard
+
+
+class FakeStream:
+    def __init__(self) -> None:
+        self.options: list[dict[str, Any]] = []
+
+    def update_options(self, **kw: Any) -> None:
+        self.options.append(kw)
+
+
+def with_heard(heard: Any) -> Any:
+    rt = runtime(FakeGateway())
+    rt.rescue = FakeIdentify(heard)  # type: ignore[assignment]
+    rt.live_stt_language = "en-IN"
+    rt._turn_start = 1.0  # pyright: ignore[reportPrivateUsage]
+    rt.start_language_check(2.0)
+    return rt
+
+
+async def test_a_kannada_turn_goes_to_the_gateway_in_kannada_and_the_stream_follows() -> None:
+    from eigen_voice.rescue import Heard
+
+    rt = with_heard(Heard("ಏನಿಲ್ಲ ಅವಾಗ ಆಯ್ತು. next ನಾ ಕೊಡ್ತೀನಿ.", "kn", 1.0))
+    text, locale = await rt.check_language("Enilla avaaga aaytu. Yes sir.", "en")
+    assert (text, locale) == ("ಏನಿಲ್ಲ ಅವಾಗ ಆಯ್ತು. next ನಾ ಕೊಡ್ತೀನಿ.", "kn")
+    # Once the gateway switched the call, the live stream listens in Kannada.
+    stream = FakeStream()
+    from types import SimpleNamespace
+
+    rt.session = SimpleNamespace(
+        stt=SimpleNamespace(_opts=SimpleNamespace(language="en-IN"), _streams={stream})
+    )  # type: ignore[assignment]
+    rt.brain.locale = "kn"
+    rt.sync_stt_language()
+    assert stream.options == [{"language": "kn-IN", "model": "saaras:v4", "mode": "codemix"}]
+    assert rt.live_stt_language == "kn-IN" and rt.rescue.language == "kn-IN"  # type: ignore[union-attr]
+    rt.sync_stt_language()  # nothing more to change
+    assert len(stream.options) == 1
+
+
+async def test_unsure_one_word_or_same_language_turns_keep_the_live_words() -> None:
+    from eigen_voice.rescue import Heard
+
+    for heard in (
+        Heard("ಅಲ್ಲ.", "kn", 1.0),  # one word: too little to trust (10 Dec: "Baner" in Bengali)
+        Heard("ನನಗೆ ಗೊತ್ತಿಲ್ಲ ಹೇಳಿ.", "kn", 0.6),  # not sure
+        Heard("Mujhe Baner mein flat chahiye.", "hi", 1.0),  # Hindi: the live stream handles it
+        Heard("I not call back sir.", "en", 0.99),
+        None,
+    ):
+        rt = with_heard(heard)
+        assert await rt.check_language("live words", "en") == ("live words", "en")
+    # No check started for the turn: the live words as they are.
+    rt = runtime(FakeGateway())
+    assert await rt.check_language("live words", None) == ("live words", None)

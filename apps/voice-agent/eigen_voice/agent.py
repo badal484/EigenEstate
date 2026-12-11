@@ -25,7 +25,7 @@ from .koyal import SpeechRouter
 from .overlap import current_speech_handle, unheard_part
 from .recorder import CallRecorder
 from .redaction import looks_like_sensitive_number, redact_live
-from .rescue import SpeechRescue
+from .rescue import Heard, SpeechRescue
 from .silence import (
     CallClock,
     LengthAction,
@@ -35,11 +35,13 @@ from .silence import (
     last_sentence,
 )
 from .speech import (
+    STT_MODEL,
     Pronouncer,
     Pronunciation,
     for_speech,
     from_stt_language,
     locale_for_text,
+    stt_language,
     tts_options,
 )
 from .transfer import Transferer
@@ -52,6 +54,15 @@ FLUSH_IF_WAITING_S = 0.4
 #: After a goodbye the advisor said on its own, this many quiet seconds end the call (a person
 #: waits a moment for "one more thing"; anything said keeps the call going).
 CLOSE_AFTER_GOODBYE_S = 4.0
+# How long a turn waits for its language check (started when the caller stopped, it is usually
+# back before the live words), and how sure it must be to change anything.
+LANGUAGE_WAIT_S = 0.8
+LANGUAGE_SURE = 0.9
+
+
+def _stt_group(locale: str) -> str:
+    """The live stream's setting a language needs: English and Hindi are both heard in en-IN."""
+    return "en" if locale in ("en", "hi") else locale
 
 
 async def flow_to_speech(
@@ -147,6 +158,10 @@ class CallRuntime:
         # A second listen for short answers the live speech-to-text drops (rescue.py).
         self.rescue = rescue
         self._rescue_task: asyncio.Task[str] | None = None
+        # Each turn's language, checked by the second listen (check_language).
+        self._turn_start: float | None = None
+        self._lang_task: asyncio.Task[Heard | None] | None = None
+        self.live_stt_language = rescue.language if rescue is not None else ""
         self.clock = CallClock(time.monotonic(), start.limits.maxCallMinutes)
         self.session: AgentSession | None = None
         self.voice_locale: str | None = None
@@ -379,6 +394,60 @@ class CallRuntime:
         except (TimeoutError, asyncio.CancelledError):
             return ""
 
+    def start_language_check(self, now: float) -> None:
+        if self.rescue is None or self._turn_start is None:
+            return
+        if self._lang_task is not None and not self._lang_task.done():
+            self._lang_task.cancel()
+        self._lang_task = asyncio.ensure_future(self.rescue.identify(self._turn_start, now))
+
+    async def check_language(self, text: str, locale: str | None) -> tuple[str, str | None]:
+        """The turn's words and language. The live stream listens in one language; a caller who
+        speaks another comes out as nonsense in Roman letters (11 Dec call 136d04d5: Kannada as
+        "Haa kodteeni. Alla", so the call never switched and the advisor misread a place). When
+        the second listen is sure (90% or more) the turn is in a language the live stream is not
+        set for, and heard at least two words, its words (in their own script) and language go
+        to the gateway instead, which switches the call by its usual rules."""
+        task, self._lang_task = self._lang_task, None
+        self._turn_start = None
+        if task is None:
+            return text, locale
+        try:
+            heard = await asyncio.wait_for(task, LANGUAGE_WAIT_S)
+        except (TimeoutError, asyncio.CancelledError):
+            return text, locale
+        if heard is None or heard.probability < LANGUAGE_SURE:
+            return text, locale
+        live = from_stt_language(self.live_stt_language) or "en"
+        if _stt_group(heard.locale) == _stt_group(live) or len(heard.text.split()) < 2:
+            return text, locale
+        log.info(
+            "caller speaks %s (%.2f): using the second listen's words",
+            heard.locale,
+            heard.probability,
+        )
+        return heard.text, heard.locale
+
+    def sync_stt_language(self) -> None:
+        """Points the live speech-to-text (and the second listen) at the call's language, after
+        the gateway switched it; English and Hindi share en-IN (stt_language)."""
+        target = stt_language(self.brain.locale)
+        if self.rescue is None or target == self.live_stt_language:
+            return
+        stt_engine = getattr(self.session, "stt", None)
+        try:
+            opts = getattr(stt_engine, "_opts", None)
+            if opts is not None:
+                opts.language = target
+            for stream in list(getattr(stt_engine, "_streams", None) or []):
+                stream.update_options(language=target, model=STT_MODEL, mode="codemix")
+        except Exception as e:
+            log.warning("could not switch the live speech-to-text: %s", type(e).__name__)
+            return
+        log.info("live speech-to-text now listens in %s", target)
+        self.live_stt_language = target
+        self.rescue.language = target
+
     async def reply_to_words(self, words: str) -> None:
         session = self.session
         if session is None:
@@ -434,8 +503,12 @@ class CallRuntime:
                 self.silence.caller_spoke()
                 self.not_heard.speech_started(now)
                 self.cancel_rescue()
+                if self._turn_start is None:
+                    self._turn_start = now
                 self._user_speaking_since = now
             elif self._user_speaking_since is not None:
+                if now - self._user_speaking_since >= 0.4:
+                    self.start_language_check(now)
                 self.stt_seconds += now - self._user_speaking_since
                 self._user_speaking_since = None
                 # Only sounds made while the advisor waits count: over its own speech they may
@@ -700,6 +773,7 @@ class AdvisorAgent(Agent):
             time.perf_counter() - max(0.0, time.time() - float(stopped)) if stopped else None
         )
         locale = rt.last_stt_language
+        text, locale = await rt.check_language(text, locale)
         says = rt.brain.turn(
             text,
             end_of_speech_ms=eou_ms,
@@ -718,6 +792,7 @@ class AdvisorAgent(Agent):
                 said.append(chunk)
             yield chunk
         rt.stop_recording_if_objected()
+        rt.sync_stt_language()
         if rt.brain.holding_for_person and not rt.silence.holding:
             rt.silence.start_hold(time.monotonic())
         elif not rt.brain.holding_for_person and rt.silence.holding:

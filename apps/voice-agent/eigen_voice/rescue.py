@@ -18,10 +18,11 @@ import io
 import logging
 import wave
 from collections import deque
+from dataclasses import dataclass
 
 import httpx
 
-from .speech import STT_MODEL
+from .speech import STT_MODEL, from_stt_language
 
 log = logging.getLogger("eigen.voice.rescue")
 
@@ -32,6 +33,17 @@ MAX_SPEECH_S = 4.0
 #: The voice detector reports speech a little after it starts; take some audio before it.
 LEAD_S = 0.6
 TAIL_S = 0.2
+#: A turn's language is checked for turns up to this long (Sarvam's batch limit is 30 s).
+MAX_TURN_S = 15.0
+
+
+@dataclass(frozen=True)
+class Heard:
+    """What the batch endpoint heard in a turn, in the language it detected."""
+
+    text: str
+    locale: str
+    probability: float
 
 
 class CallerAudio:
@@ -67,7 +79,7 @@ class SpeechRescue:
         api_key: str,
         language: str,
         client: httpx.AsyncClient | None = None,
-        keep_s: float = 12.0,
+        keep_s: float = 20.0,
     ) -> None:
         self.api_key = api_key
         self.language = language
@@ -81,24 +93,47 @@ class SpeechRescue:
         """What the caller said between the two times, or "" (never raises)."""
         if speech_end - speech_start > MAX_SPEECH_S:
             return ""
-        pcm = self.audio.clip(speech_start - LEAD_S, speech_end + TAIL_S)
+        body = await self._ask(speech_start, speech_end, self.language)
+        text = body.get("transcript", "") if body else ""
+        return text.strip() if isinstance(text, str) else ""
+
+    async def identify(self, turn_start: float, turn_end: float) -> Heard | None:
+        """The turn's language and words in its own script (Sarvam detects the language), or
+        None. 11 Dec call 136d04d5: Kannada answers came from the English live stream as
+        "Haa kodteeni. Alla"; the batch endpoint returned kn-IN (0.89 to 1.0) in Kannada
+        script, and en-IN (0.99) for the caller's English sentence."""
+        if turn_end - turn_start > MAX_TURN_S:
+            return None
+        body = await self._ask(turn_start, turn_end, "unknown")
+        if not body:
+            return None
+        text = body.get("transcript")
+        code = body.get("language_code")
+        locale = from_stt_language(code) if isinstance(code, str) else None
+        prob = body.get("language_probability")
+        if not isinstance(text, str) or not text.strip() or locale is None:
+            return None
+        return Heard(text.strip(), locale, float(prob) if isinstance(prob, (int, float)) else 0.0)
+
+    async def _ask(self, start: float, end: float, language: str) -> dict[str, object] | None:
+        pcm = self.audio.clip(start - LEAD_S, end + TAIL_S)
         if len(pcm) < int(0.2 * RATE) * 2:
-            return ""
+            return None
         try:
             r = await self._client.post(
                 SARVAM_STT_URL,
                 headers={"api-subscription-key": self.api_key},
-                data={"model": STT_MODEL, "mode": "codemix", "language_code": self.language},
+                data={"model": STT_MODEL, "mode": "codemix", "language_code": language},
                 files={"file": ("turn.wav", wav16k(pcm), "audio/wav")},
             )
             if r.status_code != 200:
                 log.warning("second listen failed: HTTP %d", r.status_code)
-                return ""
-            text = r.json().get("transcript", "")
-            return text.strip() if isinstance(text, str) else ""
-        except Exception as e:  # a slow or failed request falls back to "Yes, I'm here"
+                return None
+            body = r.json()
+            return body if isinstance(body, dict) else None
+        except Exception as e:  # a slow or failed request changes nothing
             log.warning("second listen failed: %s", type(e).__name__)
-            return ""
+            return None
 
     async def aclose(self) -> None:
         await self._client.aclose()
