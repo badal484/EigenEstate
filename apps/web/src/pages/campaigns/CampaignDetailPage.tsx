@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
@@ -63,6 +63,7 @@ export function CampaignDetailPage() {
   const ct = useCampaignT();
   const fmt = useFmt();
   const run = useRun();
+  const client = useQueryClient();
   const days = useDayNames();
   const audiences = useAudiences();
   const key = [...CAMPAIGNS_KEY, id] as const;
@@ -104,7 +105,10 @@ export function CampaignDetailPage() {
   const action = async (path: string, done: string, body?: unknown) => {
     setBusyAction(path);
     try {
-      await run(() => api.post(`/campaigns/${id}/${path}`, body), done, [CAMPAIGNS_KEY]);
+      const ok = await run(() => api.post(`/campaigns/${id}/${path}`, body), done, [CAMPAIGNS_KEY]);
+      // A refused action usually means this page is out of date (resumed in another tab, or
+      // paused by the worker): show the campaign as it is now.
+      if (!ok) await client.invalidateQueries({ queryKey: CAMPAIGNS_KEY });
     } finally {
       setBusyAction(null);
     }
@@ -168,21 +172,19 @@ export function CampaignDetailPage() {
               </Button>
             </>
           )}
-          {c.status === "PENDING_APPROVAL" &&
-            !c.approvedBy &&
-            can("campaigns.approve") && (
-              <>
-                <Button onClick={() => void action("approve", t("campaigns.detail.approved"))}>
-                  {t("campaigns.detail.approve")}
-                </Button>
-                <Button
-                  variant="secondary"
-                  onClick={() => void action("send-back", t("campaigns.detail.sentBack"))}
-                >
-                  {t("campaigns.detail.sendBack")}
-                </Button>
-              </>
-            )}
+          {c.status === "PENDING_APPROVAL" && !c.approvedBy && can("campaigns.approve") && (
+            <>
+              <Button onClick={() => void action("approve", t("campaigns.detail.approved"))}>
+                {t("campaigns.detail.approve")}
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => void action("send-back", t("campaigns.detail.sentBack"))}
+              >
+                {t("campaigns.detail.sendBack")}
+              </Button>
+            </>
+          )}
           {c.status === "PENDING_APPROVAL" && can("campaigns.manage") && (
             <Button
               loading={busyAction === "launch"}
