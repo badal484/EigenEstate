@@ -1,4 +1,5 @@
 import { forSpeaker, loadVoicePrompts, speechSample, voicePhrase } from "@eigen/agent";
+import { parseByteRange } from "../../lib/byte-range.ts";
 import {
   canContact,
   checkEntitlement,
@@ -662,7 +663,19 @@ export const voiceManageRoutes =
           const b64 = await ctx.encryption.decrypt(tx, m.orgId, obj.body.toString("utf8"));
           return Buffer.from(b64, "base64");
         });
-        return reply.header("cache-control", "private, no-store").type("audio/wav").send(audio);
+        reply.header("cache-control", "private, no-store").header("accept-ranges", "bytes");
+        reply.type("audio/wav");
+        const range = parseByteRange(req.headers.range, audio.length);
+        if (range.kind === "unsatisfiable") {
+          return reply.code(416).header("content-range", `bytes */${audio.length}`).send();
+        }
+        if (range.kind === "part") {
+          return reply
+            .code(206)
+            .header("content-range", `bytes ${range.start}-${range.end}/${audio.length}`)
+            .send(audio.subarray(range.start, range.end + 1));
+        }
+        return reply.send(audio);
       },
     );
 

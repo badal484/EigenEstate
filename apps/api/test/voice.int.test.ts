@@ -588,6 +588,40 @@ describe("voice gateway", () => {
     const played = await a.owner.browser.get(api(`/voice/calls/${one.callId}/recording`));
     expect(played.statusCode).toBe(200);
     expect(played.rawPayload.subarray(0, 4).toString()).toBe("RIFF");
+    expect(played.headers["accept-ranges"]).toBe("bytes");
+    // Safari plays audio only through byte ranges (owner, 11 Dec: no recording played).
+    const size = played.rawPayload.length;
+    const part = await a.owner.browser.request(
+      "GET",
+      api(`/voice/calls/${one.callId}/recording`),
+      undefined,
+      {
+        headers: { range: "bytes=0-1" },
+      },
+    );
+    expect(part.statusCode).toBe(206);
+    expect(part.headers["content-range"]).toBe(`bytes 0-1/${size}`);
+    expect(part.rawPayload.toString()).toBe("RI");
+    const open = await a.owner.browser.request(
+      "GET",
+      api(`/voice/calls/${one.callId}/recording`),
+      undefined,
+      {
+        headers: { range: "bytes=4-" },
+      },
+    );
+    expect(open.statusCode).toBe(206);
+    expect(open.rawPayload.equals(played.rawPayload.subarray(4))).toBe(true);
+    const beyond = await a.owner.browser.request(
+      "GET",
+      api(`/voice/calls/${one.callId}/recording`),
+      undefined,
+      {
+        headers: { range: `bytes=${size}-` },
+      },
+    );
+    expect(beyond.statusCode).toBe(416);
+    expect(beyond.headers["content-range"]).toBe(`bytes */${size}`);
     expect(errorCode(await b.owner.browser.get(api(`/voice/calls/${one.callId}/recording`)))).toBe(
       "NOT_FOUND",
     );
