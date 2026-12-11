@@ -94,6 +94,8 @@ class NotHeardTracker:
         self._started: float | None = None
         self._words = False
         self._ended_at: float | None = None
+        #: When the last counted speech started and ended (for a second listen).
+        self.last_span: tuple[float, float] | None = None
 
     def speech_started(self, now: float) -> None:
         self._started = now
@@ -103,6 +105,7 @@ class NotHeardTracker:
     def speech_ended(self, now: float, counts: bool = True) -> None:
         if counts and self._started is not None and now - self._started >= self.min_speech_s:
             self._ended_at = now
+            self.last_span = (self._started, now)
         self._started = None
 
     def words_heard(self) -> None:

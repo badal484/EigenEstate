@@ -25,6 +25,7 @@ from .koyal import SpeechRouter
 from .overlap import current_speech_handle, unheard_part
 from .recorder import CallRecorder
 from .redaction import looks_like_sensitive_number, redact_live
+from .rescue import SpeechRescue
 from .silence import (
     CallClock,
     LengthAction,
@@ -117,6 +118,7 @@ class CallRuntime:
         hang_up: Any,
         recorder: CallRecorder | None,
         screen_hold_s: float = 60.0,
+        rescue: SpeechRescue | None = None,
     ) -> None:
         self.brain = brain
         self.gateway = gateway
@@ -142,6 +144,9 @@ class CallRuntime:
             hold_s=screen_hold_s,
         )
         self.not_heard = NotHeardTracker()
+        # A second listen for short answers the live speech-to-text drops (rescue.py).
+        self.rescue = rescue
+        self._rescue_task: asyncio.Task[str] | None = None
         self.clock = CallClock(time.monotonic(), start.limits.maxCallMinutes)
         self.session: AgentSession | None = None
         self.voice_locale: str | None = None
@@ -333,6 +338,14 @@ class CallRuntime:
                 continue
             streak = self.not_heard.poll(now, self.can_answer_not_heard())
             if streak:
+                words = await self.take_rescue()
+                if words and self.can_answer_not_heard():
+                    # The live stream dropped them; the second listen heard them: a normal turn.
+                    log.info("second listen heard %d characters the live stream missed", len(words))
+                    self.not_heard.words_heard()
+                    self.silence.caller_spoke()
+                    await self.reply_to_words(words)
+                    continue
                 log.info("caller spoke but no words came through (%d)", streak)
                 repeat = last_sentence(self._last_said) if streak == 1 else ""
                 await self.speak([await self.brain.not_heard(streak, repeat)])
@@ -345,6 +358,33 @@ class CallRuntime:
             elif action is SilenceAction.HOLD_END:
                 await self.brain.hold_expired()
                 await self.on_agent_listening()
+
+    def start_rescue(self, span: tuple[float, float]) -> None:
+        self.cancel_rescue()
+        if self.rescue is not None:
+            self._rescue_task = asyncio.ensure_future(self.rescue.words(*span))
+
+    def cancel_rescue(self) -> None:
+        task, self._rescue_task = self._rescue_task, None
+        if task is not None and not task.done():
+            task.cancel()
+
+    async def take_rescue(self) -> str:
+        """The second listen's words for the last wordless turn, or "" (waits at most 2.5 s)."""
+        task, self._rescue_task = self._rescue_task, None
+        if task is None:
+            return ""
+        try:
+            return await asyncio.wait_for(task, 2.5)
+        except (TimeoutError, asyncio.CancelledError):
+            return ""
+
+    async def reply_to_words(self, words: str) -> None:
+        session = self.session
+        if session is None:
+            return
+        clean, _ = redact_live(words)  # sensitive numbers never reach the model
+        await reply_text(session, clean)
 
     def can_answer_not_heard(self) -> bool:
         """Only while the advisor waits for the caller after its opening, in a normal call."""
@@ -393,6 +433,7 @@ class CallRuntime:
                 self.hello.set()
                 self.silence.caller_spoke()
                 self.not_heard.speech_started(now)
+                self.cancel_rescue()
                 self._user_speaking_since = now
             elif self._user_speaking_since is not None:
                 self.stt_seconds += now - self._user_speaking_since
@@ -402,6 +443,9 @@ class CallRuntime:
                 self.not_heard.speech_ended(
                     now, counts=getattr(session, "agent_state", None) == "listening"
                 )
+                span = self.not_heard.last_span
+                if self.rescue is not None and span is not None and span[1] == now:
+                    self.start_rescue(span)
 
         @session.on("user_input_transcribed")
         def _transcribed(ev: Any) -> None:
@@ -416,6 +460,7 @@ class CallRuntime:
             if (ev.transcript or "").strip():
                 self.silence.caller_spoke()
                 self.not_heard.words_heard()
+                self.cancel_rescue()
             # The caller is still talking and has started saying an Aadhaar or card number.
             if ev.is_final:
                 self.last_stt_language = from_stt_language(getattr(ev, "language", None))
@@ -570,6 +615,7 @@ class AdvisorAgent(Agent):
         self, audio: AsyncIterable[rtc.AudioFrame], model_settings: ModelSettings
     ) -> AsyncIterator[stt.SpeechEvent | str]:
         rec = self.rt.recorder
+        rescue = self.rt.rescue
 
         meter = AudioMeter()
 
@@ -580,15 +626,20 @@ class AdvisorAgent(Agent):
                 line = meter.add(bytes(frame.data), frame.sample_rate, time.monotonic())
                 if line:
                     log.info(line)
-                if rec and not rec.stopped and self.rt.brain.recording_allowed:
+                recording = rec is not None and not rec.stopped and self.rt.brain.recording_allowed
+                if recording or rescue is not None:
                     if frame.sample_rate != 16000 or frame.num_channels != 1:
                         resampler = resampler or rtc.AudioResampler(
                             frame.sample_rate, 16000, num_channels=frame.num_channels
                         )
-                        for f in resampler.push(frame):
-                            rec.add("caller", _mono(f), time.time())
+                        chunks = [_mono(f) for f in resampler.push(frame)]
                     else:
-                        rec.add("caller", bytes(frame.data), time.time())
+                        chunks = [bytes(frame.data)]
+                    for chunk in chunks:
+                        if recording and rec is not None:
+                            rec.add("caller", chunk, time.time())
+                        if rescue is not None:
+                            rescue.add(chunk, time.monotonic())
                 yield frame
 
         events = Agent.default.stt_node(self, tapped(), model_settings)
@@ -736,10 +787,15 @@ async def typed_line(session: AgentSession, ev: room_io.TextInputEvent) -> None:
     """A typed line (text mode, or the Talk page's box): like LiveKit's default, but a line
     that arrives during the AI disclosure waits for it to finish instead of being dropped (the
     disclosure is never cut off)."""
+    await reply_text(session, ev.text)
+
+
+async def reply_text(session: AgentSession, text: str) -> None:
+    """Answers `text` as the caller's turn (a typed line, or words the second listen heard)."""
     current = session.current_speech
     if current is not None and not current.allow_interruptions:
         await current.wait_for_playout()
     async with session._claim_user_turn():  # pyright: ignore[reportPrivateUsage]
         with contextlib.suppress(RuntimeError):
             await session.interrupt()
-        session.generate_reply(user_input=ev.text)
+        session.generate_reply(user_input=text)

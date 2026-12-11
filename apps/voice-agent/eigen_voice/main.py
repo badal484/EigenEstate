@@ -40,6 +40,7 @@ from .model import (
 from .noise import build_filter, load_plugin
 from .overlap import install_backchannel_guard
 from .recorder import CallRecorder
+from .rescue import SpeechRescue
 from .speech import STT_MODEL, is_koyal_voice, stt_language, tts_options, uses_koyal
 from .transfer import LiveKitTransferer
 
@@ -290,6 +291,11 @@ async def entrypoint(ctx: JobContext) -> None:
         hang_up=hang_up,
         recorder=recorder,
         screen_hold_s=settings.screen_hold_s,
+        rescue=(
+            SpeechRescue(settings.sarvam_api_key, stt_language(start.locale))
+            if not text_mode and settings.sarvam_api_key
+            else None
+        ),
     )
     rt.started = answered_at
     rt.wait_for_hello = (
