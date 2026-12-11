@@ -22,9 +22,11 @@ often have no projects set up at all, and the same project arrives spelled sever
   (`PROJECT_NOT_FOUND`). A dry run adds nothing.
 - The person's latest enquiry gets the project as an interest; with no enquiry, an `IMPORT`
   enquiry is opened with the purpose still unconfirmed, so the advisor still asks it.
-- Prompt v17 (calls): the opening names that project; asked "which property?" the advisor names
-  only it, and leaves its price, size or location to the team. With nothing known, a company in
-  one city says "a property in <city>".
+- Prompt v17 (calls): asked "which property?" the advisor names only that project, and leaves
+  its price, size or location to the team. A company in one city opens with "a property in
+  <city>".
+- The opening never names the project (owner, 11 Dec, the same afternoon: "don't tell them the
+  property name in advance, only if they ask"); the briefing keeps it for when they ask.
 
 ## Consequences
 

@@ -301,7 +301,10 @@ export const voiceInternalRoutes =
               names,
               {
                 firstName: realFirstName(briefing.contact.name),
-                project: lead?.projectName ? safeSetting(lead.projectName, 60) : null,
+                // Never the project's name up front (owner, 11 Dec: "don't tell them the
+                // property name in advance, only if they ask"); the briefing still has it, so
+                // the advisor names it when asked which property (prompt v17).
+                project: null,
                 lookingFor: lead ? spokenLookingFor(lead, locale) : null,
                 // Never where the enquiry came from (owner, 9 Dec: the opening said "you'd
                 // enquired on AI advisor"); the caller may ask, and the briefing has it.

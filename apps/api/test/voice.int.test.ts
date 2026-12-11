@@ -7,7 +7,13 @@ import { randomUUID } from "node:crypto";
 import { signToken } from "@eigen/agent";
 import { clearEntitlementCache, endCall } from "@eigen/db";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { createContact, crmCompany, expectStatus, fakePhone } from "./crm-helpers.ts";
+import {
+  createContact,
+  createProject,
+  crmCompany,
+  expectStatus,
+  fakePhone,
+} from "./crm-helpers.ts";
 import { api, errorCode, type IntApp, intApp, ownerQuery } from "./int-helpers.ts";
 import { testEnv } from "./helpers.ts";
 
@@ -882,6 +888,39 @@ describe("call screening gateway", () => {
       expect(t1.sayFirst.join(" ")).toContain("You'd enquired about a property in Bengaluru.");
     } finally {
       await setCities([]);
+    }
+  });
+
+  it("never names the enquired project up front; the city line instead (owner, 11 Dec)", async () => {
+    expectStatus(
+      await a.owner.browser.put(api("/advisor/settings"), { serviceCities: ["Bengaluru"] }),
+      200,
+    );
+    try {
+      const project = await createProject(a.owner.browser, { name: "Lake View Heights" });
+      const lead = await createContact(a.owner.browser, { name: "Project Lead" });
+      expectStatus(
+        await a.owner.browser.post(api("/crm/enquiries"), {
+          contactId: lead.id,
+          purpose: "BUY_SELF_USE",
+          projectIds: [project.id],
+        }),
+        201,
+      );
+      const { callId, callToken } = await startOutboundCall({ contactId: lead.id });
+      const t1 = expectStatus(
+        await internal(
+          `/calls/${callId}/caller`,
+          { text: "Yes, speaking" },
+          { "x-call-token": callToken },
+        ),
+        200,
+      );
+      const said = t1.sayFirst.join(" ");
+      expect(said).toContain("You'd enquired about a property in Bengaluru.");
+      expect(said).not.toContain("Lake View");
+    } finally {
+      await a.owner.browser.put(api("/advisor/settings"), { serviceCities: [] });
     }
   });
 
