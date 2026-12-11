@@ -282,8 +282,10 @@ class CallBrain:
         stt_final_ms: int | None = None,
         stt_locale: str | None = None,
         turn_started: float | None = None,
+        on_caller_seq: Callable[[int], None] | None = None,
     ) -> AsyncIterator[Say]:
-        """One caller line, start to finish. Yields what to speak, already checked."""
+        """One caller line, start to finish. Yields what to speak, already checked.
+        `on_caller_seq` gets the caller line's transcript number once it is saved."""
         self._begin_turn(turn_started)
         self._eos_ms = end_of_speech_ms
         self._turn_decision_ms = turn_decision_ms
@@ -291,7 +293,7 @@ class CallBrain:
         self._closing = None
         self.closing_wait = False  # the caller spoke: the conversation goes on
         try:
-            async for say in self._turn(text, stt_final_ms, stt_locale):
+            async for say in self._turn(text, stt_final_ms, stt_locale, on_caller_seq):
                 yield say
             if self._closing == "NOW" and self.pending is None:
                 # The caller said they were done and the advisor said goodbye: hang up once
@@ -306,10 +308,16 @@ class CallBrain:
             await self.end_turn()
 
     async def _turn(
-        self, text: str, stt_final_ms: int | None, stt_locale: str | None
+        self,
+        text: str,
+        stt_final_ms: int | None,
+        stt_locale: str | None,
+        on_caller_seq: Callable[[int], None] | None = None,
     ) -> AsyncIterator[Say]:
         unheard, self.unheard = self.unheard, None
         res = await self.gateway.caller(text, stt_final_ms, stt_locale, unheard=unheard)
+        if on_caller_seq is not None:
+            on_caller_seq(res.seq)
         if res.action == "END_VOICEMAIL":
             # An answering machine picked up (or screener said unavailable): hang up, say nothing.
             self.holding_for_person = False

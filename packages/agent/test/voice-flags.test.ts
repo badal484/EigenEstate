@@ -83,6 +83,29 @@ describe("automatic call flags", () => {
     ]);
   });
 
+  it("flags caller lines the live speech-to-text heard badly (ADR 0086)", () => {
+    const heard = (seq: number, words: number | null, edits: number | null): FlagTurn => ({
+      ...caller(seq, 20_000 + seq * 3000),
+      hearingWords: words,
+      hearingEdits: edits,
+    });
+    const turns = [
+      agent(1, 18_000),
+      heard(2, 6, 3), // half wrong: flagged
+      agent(3, 27_000),
+      heard(4, 6, 1), // one word off: fine
+      agent(5, 33_000),
+      heard(6, 2, 2), // too short to judge
+      agent(7, 39_000),
+      heard(8, null, null), // not measured
+      agent(9, 45_000),
+    ];
+    const flags = detectCallFlags({ turns, answeredMs: 17_000, endedMs: 46_000 });
+    expect(flags).toEqual([
+      { tag: "AUTO_MISHEARD", turnSeq: 2, notes: "3 of 6 words heard wrong." },
+    ]);
+  });
+
   it("never copies what anyone said into a flag", () => {
     const turns: FlagTurn[] = [
       { ...agent(1, 18_000), text: "My budget is 80 lakh" },

@@ -298,6 +298,7 @@ async def entrypoint(ctx: JobContext) -> None:
             if not text_mode and settings.sarvam_api_key
             else None
         ),
+        hearing_check=settings.hearing_check,
     )
     rt.started = answered_at
     rt.wait_for_hello = (

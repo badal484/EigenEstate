@@ -2540,7 +2540,9 @@
       "autoFlagLine": "લાઇન {{seq}}",
       "reviewTags": "કૉલ સમીક્ષા ટૅગ",
       "reviewIssue": "સમસ્યા",
-      "reviewTagIssue": "સમસ્યા ટૅગ કરો"
+      "reviewTagIssue": "સમસ્યા ટૅગ કરો",
+      "hearing": "સાચું સંભળાયું",
+      "hearingValue": "{{words}} માંથી {{pct}}% શબ્દો ({{lines}} લાઇન તપાસી)"
     },
     "cost": {
       "telephony": "Phone line",
@@ -2732,7 +2734,8 @@
       "AUTO_SLOW_REPLY": "ધીમો જવાબ",
       "AUTO_LATE_GREETING": "મોડું અભિવાદન",
       "AUTO_NOT_HEARD": "કૉલર સંભળાયો નહીં",
-      "AUTO_FAILURE": "કંઈક બગડ્યું"
+      "AUTO_FAILURE": "કંઈક બગડ્યું",
+      "AUTO_MISHEARD": "ખોટું સંભળાયું"
     }
   },
   "campaigns": {

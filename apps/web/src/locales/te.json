@@ -2540,7 +2540,9 @@
       "autoFlagLine": "లైన్ {{seq}}",
       "reviewTags": "కాల్ సమీక్ష ట్యాగ్‌లు",
       "reviewIssue": "సమస్య",
-      "reviewTagIssue": "సమస్యను ట్యాగ్ చేయండి"
+      "reviewTagIssue": "సమస్యను ట్యాగ్ చేయండి",
+      "hearing": "సరిగ్గా విన్నది",
+      "hearingValue": "{{words}} పదాల్లో {{pct}}% ({{lines}} లైన్లు తనిఖీ చేశాం)"
     },
     "cost": {
       "telephony": "Phone line",
@@ -2732,7 +2734,8 @@
       "AUTO_SLOW_REPLY": "ఆలస్యమైన సమాధానం",
       "AUTO_LATE_GREETING": "ఆలస్యమైన పలకరింపు",
       "AUTO_NOT_HEARD": "కాలర్ వినిపించలేదు",
-      "AUTO_FAILURE": "ఏదో పాడైంది"
+      "AUTO_FAILURE": "ఏదో పాడైంది",
+      "AUTO_MISHEARD": "తప్పుగా విన్నది"
     }
   },
   "campaigns": {

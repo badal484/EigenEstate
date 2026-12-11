@@ -571,6 +571,14 @@ export const voiceManageRoutes =
         toolsFor.set(t.seq, list);
       }
       const h = c.handover as { reason?: string; target?: string | null; result?: string } | null;
+      const measured = turns.filter((t) => t.speaker === "CALLER" && t.hearingWords !== null);
+      const hearing = measured.length
+        ? {
+            lines: measured.length,
+            words: measured.reduce((n, t) => n + (t.hearingWords ?? 0), 0),
+            edits: measured.reduce((n, t) => n + (t.hearingEdits ?? 0), 0),
+          }
+        : null;
       return {
         ...summaryView(c),
         endedAt: c.endedAt?.toISOString() ?? null,
@@ -625,6 +633,7 @@ export const voiceManageRoutes =
         needsCoaching: c.needsCoaching ?? false,
         latencyP50Ms: c.latencyP50Ms ?? null,
         latencyP95Ms: c.latencyP95Ms ?? null,
+        hearing,
       };
     }
 

@@ -27,6 +27,7 @@
     "eval:voice-real": "cd apps/voice-agent && uv run --env-file ../../.env python -m eigen_voice.eval_audio --real",
     "voice:livekit": "livekit-server --config infra/livekit/livekit.native.yaml",
     "voice:dev": "cd apps/voice-agent && uv run --env-file ../../.env python -m eigen_voice.main dev",
+    "voice:hearing-report": "pnpm --silent --filter @eigen/api voice:hearing-report",
     "voice:flag-past-calls": "pnpm --silent --filter @eigen/api voice:flag-past-calls",
     "voice:download-files": "cd apps/voice-agent && uv run --env-file ../../.env -m livekit.agents download-files",
     "site:voices": "cd apps/voice-agent && uv run --env-file ../../.env python -m eigen_voice.make_site_samples",

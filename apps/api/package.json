@@ -13,7 +13,8 @@
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "platform:create-admin": "tsx scripts/create-platform-admin.ts",
     "eval:voice": "tsx scripts/eval-voice.ts",
-    "voice:flag-past-calls": "tsx scripts/flag-past-calls.ts"
+    "voice:flag-past-calls": "tsx scripts/flag-past-calls.ts",
+    "voice:hearing-report": "tsx scripts/hearing-report.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1184.0",

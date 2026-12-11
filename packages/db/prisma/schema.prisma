@@ -2694,6 +2694,10 @@ model CallTurn {
   totalMs         Int?        @map("total_ms")
   playbookStage   String?     @map("playbook_stage")
   bargeIn         Boolean     @default(false) @map("barge_in")
+  /// Words in the second, slower listen of a caller line (ADR 0086); null: not measured.
+  hearingWords    Int?        @map("hearing_words")
+  /// Words the live speech-to-text got wrong against that second listen (insert, drop, change).
+  hearingEdits    Int?        @map("hearing_edits")
   /// PASSED, PASSED_ON_RETRY, FAILED, NOT_NEEDED (agent lines).
   grounding       String?
   groundingMisses Json        @default("[]") @map("grounding_misses")

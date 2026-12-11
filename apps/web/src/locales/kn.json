@@ -2540,7 +2540,9 @@
       "autoFlagLine": "ಸಾಲು {{seq}}",
       "reviewTags": "ಕರೆ ವಿಮರ್ಶೆ ಟ್ಯಾಗ್‌ಗಳು",
       "reviewIssue": "ಸಮಸ್ಯೆ",
-      "reviewTagIssue": "ಸಮಸ್ಯೆ ಟ್ಯಾಗ್ ಮಾಡಿ"
+      "reviewTagIssue": "ಸಮಸ್ಯೆ ಟ್ಯಾಗ್ ಮಾಡಿ",
+      "hearing": "ಸರಿಯಾಗಿ ಕೇಳಿದ್ದು",
+      "hearingValue": "{{words}} ಪದಗಳಲ್ಲಿ {{pct}}% ({{lines}} ಸಾಲುಗಳನ್ನು ಪರಿಶೀಲಿಸಲಾಗಿದೆ)"
     },
     "cost": {
       "telephony": "Phone line",
@@ -2732,7 +2734,8 @@
       "AUTO_SLOW_REPLY": "ತಡವಾದ ಉತ್ತರ",
       "AUTO_LATE_GREETING": "ತಡವಾದ ಶುಭಾಶಯ",
       "AUTO_NOT_HEARD": "ಕರೆ ಮಾಡಿದವರು ಕೇಳಿಸಲಿಲ್ಲ",
-      "AUTO_FAILURE": "ಏನೋ ಕೆಟ್ಟಿದೆ"
+      "AUTO_FAILURE": "ಏನೋ ಕೆಟ್ಟಿದೆ",
+      "AUTO_MISHEARD": "ತಪ್ಪಾಗಿ ಕೇಳಿದ್ದು"
     }
   },
   "campaigns": {

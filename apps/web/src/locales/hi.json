@@ -2540,7 +2540,9 @@
       "autoFlagLine": "पंक्ति {{seq}}",
       "reviewTags": "कॉल समीक्षा टैग",
       "reviewIssue": "समस्या",
-      "reviewTagIssue": "समस्या टैग करें"
+      "reviewTagIssue": "समस्या टैग करें",
+      "hearing": "सही सुना गया",
+      "hearingValue": "{{words}} में से {{pct}}% शब्द ({{lines}} पंक्तियाँ जाँची गईं)"
     },
     "cost": {
       "telephony": "फ़ोन लाइन",
@@ -2732,7 +2734,8 @@
       "AUTO_SLOW_REPLY": "धीमा जवाब",
       "AUTO_LATE_GREETING": "देर से अभिवादन",
       "AUTO_NOT_HEARD": "कॉलर सुनाई नहीं दिया",
-      "AUTO_FAILURE": "कुछ खराब हुआ"
+      "AUTO_FAILURE": "कुछ खराब हुआ",
+      "AUTO_MISHEARD": "गलत सुना गया"
     }
   },
   "campaigns": {

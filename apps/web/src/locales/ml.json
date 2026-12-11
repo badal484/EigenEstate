@@ -2540,7 +2540,9 @@
       "autoFlagLine": "വരി {{seq}}",
       "reviewTags": "കോൾ അവലോകന ടാഗുകൾ",
       "reviewIssue": "പ്രശ്നം",
-      "reviewTagIssue": "പ്രശ്നം ടാഗ് ചെയ്യുക"
+      "reviewTagIssue": "പ്രശ്നം ടാഗ് ചെയ്യുക",
+      "hearing": "ശരിയായി കേട്ടത്",
+      "hearingValue": "{{words}} വാക്കുകളിൽ {{pct}}% ({{lines}} വരികൾ പരിശോധിച്ചു)"
     },
     "cost": {
       "telephony": "Phone line",
@@ -2732,7 +2734,8 @@
       "AUTO_SLOW_REPLY": "വൈകിയ മറുപടി",
       "AUTO_LATE_GREETING": "വൈകിയ അഭിവാദ്യം",
       "AUTO_NOT_HEARD": "വിളിച്ചയാളെ കേട്ടില്ല",
-      "AUTO_FAILURE": "എന്തോ തകരാറിലായി"
+      "AUTO_FAILURE": "എന്തോ തകരാറിലായി",
+      "AUTO_MISHEARD": "തെറ്റായി കേട്ടത്"
     }
   },
   "campaigns": {

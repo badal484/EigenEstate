@@ -142,6 +142,7 @@ class FakeGateway:
         self.transfer_results: list[bool] = []
         self.ended: tuple[str, str | None] | None = None
         self.recordings: list[bytes] = []
+        self.hearings: list[tuple[int, int, int]] = []
         self.locale = "en"
         self.tool_delay_s = tool_delay_s
         self.transfer_target = transfer_target
@@ -305,6 +306,9 @@ class FakeGateway:
 
     async def event(self, kind: str) -> None:
         self.events.append(kind)
+
+    async def hearing(self, seq: int, words: int, edits: int) -> None:
+        self.hearings.append((seq, words, edits))
 
     async def recording(self, wav: bytes) -> None:
         self.recordings.append(wav)

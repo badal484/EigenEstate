@@ -2540,7 +2540,9 @@
       "autoFlagLine": "ଧାଡ଼ି {{seq}}",
       "reviewTags": "କଲ୍ ସମୀକ୍ଷା ଟ୍ୟାଗ୍",
       "reviewIssue": "ସମସ୍ୟା",
-      "reviewTagIssue": "ସମସ୍ୟା ଟ୍ୟାଗ୍ କରନ୍ତୁ"
+      "reviewTagIssue": "ସମସ୍ୟା ଟ୍ୟାଗ୍ କରନ୍ତୁ",
+      "hearing": "ଠିକ୍ ଶୁଣାଗଲା",
+      "hearingValue": "{{words}}ଟି ଶବ୍ଦରୁ {{pct}}% ({{lines}}ଟି ଧାଡ଼ି ଯାଞ୍ଚ ହେଲା)"
     },
     "cost": {
       "telephony": "Phone line",
@@ -2732,7 +2734,8 @@
       "AUTO_SLOW_REPLY": "ଧୀର ଉତ୍ତର",
       "AUTO_LATE_GREETING": "ବିଳମ୍ବିତ ଅଭିବାଦନ",
       "AUTO_NOT_HEARD": "କଲରଙ୍କ କଥା ଶୁଣାଗଲା ନାହିଁ",
-      "AUTO_FAILURE": "କିଛି ଖରାପ ହେଲା"
+      "AUTO_FAILURE": "କିଛି ଖରାପ ହେଲା",
+      "AUTO_MISHEARD": "ଭୁଲ ଶୁଣାଗଲା"
     }
   },
   "campaigns": {

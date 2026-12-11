@@ -207,6 +207,10 @@ class Gateway(Protocol):
         ...
 
     async def event(self, kind: EventKind) -> None: ...
+    async def hearing(self, seq: int, words: int, edits: int) -> None:
+        """How well caller line `seq` was heard (ADR 0086): counts only, never words."""
+        ...
+
     async def recording(self, wav: bytes) -> None: ...
     async def end(
         self,
@@ -382,6 +386,9 @@ class HttpGateway:
 
     async def event(self, kind: EventKind) -> None:
         await self._post(self._call("/events"), {"kind": kind})
+
+    async def hearing(self, seq: int, words: int, edits: int) -> None:
+        await self._post(self._call("/hearing"), {"seq": seq, "words": words, "edits": edits})
 
     async def recording(self, wav: bytes) -> None:
         await self._post(self._call("/recording"), content=wav, content_type="audio/wav")

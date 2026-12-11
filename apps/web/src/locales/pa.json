@@ -2540,7 +2540,9 @@
       "autoFlagLine": "ਲਾਈਨ {{seq}}",
       "reviewTags": "ਕਾਲ ਸਮੀਖਿਆ ਟੈਗ",
       "reviewIssue": "ਸਮੱਸਿਆ",
-      "reviewTagIssue": "ਸਮੱਸਿਆ ਟੈਗ ਕਰੋ"
+      "reviewTagIssue": "ਸਮੱਸਿਆ ਟੈਗ ਕਰੋ",
+      "hearing": "ਸਹੀ ਸੁਣਿਆ",
+      "hearingValue": "{{words}} ਸ਼ਬਦਾਂ ਵਿੱਚੋਂ {{pct}}% ({{lines}} ਲਾਈਨਾਂ ਜਾਂਚੀਆਂ)"
     },
     "cost": {
       "telephony": "Phone line",
@@ -2732,7 +2734,8 @@
       "AUTO_SLOW_REPLY": "ਹੌਲੀ ਜਵਾਬ",
       "AUTO_LATE_GREETING": "ਦੇਰ ਨਾਲ ਸਵਾਗਤ",
       "AUTO_NOT_HEARD": "ਕਾਲਰ ਸੁਣਿਆ ਨਹੀਂ ਗਿਆ",
-      "AUTO_FAILURE": "ਕੁਝ ਖ਼ਰਾਬ ਹੋਇਆ"
+      "AUTO_FAILURE": "ਕੁਝ ਖ਼ਰਾਬ ਹੋਇਆ",
+      "AUTO_MISHEARD": "ਗਲਤ ਸੁਣਿਆ"
     }
   },
   "campaigns": {

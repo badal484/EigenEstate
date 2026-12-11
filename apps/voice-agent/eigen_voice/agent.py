@@ -21,6 +21,7 @@ from .apology import apology_frames
 from .audio_meter import AudioMeter
 from .brain import CallBrain, Say
 from .gateway import Gateway
+from .hearing import compare
 from .koyal import SpeechRouter
 from .overlap import current_speech_handle, unheard_part
 from .recorder import CallRecorder
@@ -133,6 +134,7 @@ class CallRuntime:
         recorder: CallRecorder | None,
         screen_hold_s: float = 60.0,
         rescue: SpeechRescue | None = None,
+        hearing_check: bool = False,
     ) -> None:
         self.brain = brain
         self.gateway = gateway
@@ -166,6 +168,9 @@ class CallRuntime:
         # Each turn's language, checked by the second listen (check_language).
         self._turn_start: float | None = None
         self._lang_task: asyncio.Task[Heard | None] | None = None
+        # Each turn heard again in the live language, to measure mishearing (hearing.py).
+        self.hearing_check = hearing_check
+        self._hear_task: asyncio.Task[str] | None = None
         self.live_stt_language = rescue.language if rescue is not None else ""
         self.clock = CallClock(time.monotonic(), start.limits.maxCallMinutes)
         self.session: AgentSession | None = None
@@ -462,6 +467,34 @@ class CallRuntime:
         if self._lang_task is not None and not self._lang_task.done():
             self._lang_task.cancel()
         self._lang_task = asyncio.ensure_future(self.rescue.identify(self._turn_start, now))
+        if self.hearing_check:
+            if self._hear_task is not None and not self._hear_task.done():
+                self._hear_task.cancel()
+            self._hear_task = asyncio.ensure_future(self.rescue.turn_words(self._turn_start, now))
+            self.stt_seconds += now - self._turn_start  # its cost counts with the call's
+
+    def take_hearing(self) -> asyncio.Task[str] | None:
+        """The second listen of the turn about to be answered (None if not started)."""
+        task, self._hear_task = self._hear_task, None
+        return task
+
+    async def measure_hearing(
+        self, live: str, second: asyncio.Task[str], seq: asyncio.Future[int]
+    ) -> None:
+        """Compares the live words with the second listen and sends only the counts (ADR
+        0086). Runs beside the reply and never delays it; any failure just skips the line."""
+        try:
+            heard = await asyncio.wait_for(second, 8.0)
+            line = await asyncio.wait_for(seq, 15.0)
+        except (TimeoutError, asyncio.CancelledError):
+            return
+        clean, _ = redact_live(heard)  # masked the same way as the live words
+        result = compare(live, clean)
+        if result is None:
+            return
+        log.info("hearing: %d of %d words differ", result.edits, result.words)
+        with contextlib.suppress(Exception):
+            await self.gateway.hearing(line, result.words, result.edits)
 
     async def check_language(self, text: str, locale: str | None) -> tuple[str, str | None]:
         """The turn's words and language. The live stream listens in one language; a caller who
@@ -851,7 +884,15 @@ class AdvisorAgent(Agent):
             time.perf_counter() - max(0.0, time.time() - float(stopped)) if stopped else None
         )
         locale = rt.last_stt_language
+        live = text
+        hear = rt.take_hearing()
         text, locale = await rt.check_language(text, locale)
+        seq: asyncio.Future[int] = asyncio.get_event_loop().create_future()
+        if hear is not None:
+            if text == live:
+                rt.spawn(rt.measure_hearing(live, hear, seq))
+            else:
+                hear.cancel()  # another language: the live words were not the ones used
         says = rt.brain.turn(
             text,
             end_of_speech_ms=eou_ms,
@@ -859,6 +900,7 @@ class AdvisorAgent(Agent):
             stt_final_ms=stt_ms,
             stt_locale=locale,
             turn_started=turn_started,
+            on_caller_seq=lambda n: None if seq.done() else seq.set_result(n),
         )
         said: list[str] = []
         handle = current_speech_handle()

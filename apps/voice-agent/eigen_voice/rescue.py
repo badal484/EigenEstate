@@ -97,6 +97,15 @@ class SpeechRescue:
         text = body.get("transcript", "") if body else ""
         return text.strip() if isinstance(text, str) else ""
 
+    async def turn_words(self, turn_start: float, turn_end: float) -> str:
+        """A whole caller turn heard again in the live stream's language (same script), for the
+        hearing measure (hearing.py); "" when too long, failed or silent. Never raises."""
+        if turn_end - turn_start > MAX_TURN_S:
+            return ""
+        body = await self._ask(turn_start, turn_end, self.language)
+        text = body.get("transcript", "") if body else ""
+        return text.strip() if isinstance(text, str) else ""
+
     async def identify(self, turn_start: float, turn_end: float) -> Heard | None:
         """The turn's language and words in its own script (Sarvam detects the language), or
         None. 11 Dec call 136d04d5: Kannada answers came from the English live stream as

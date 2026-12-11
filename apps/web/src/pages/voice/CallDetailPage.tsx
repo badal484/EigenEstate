@@ -189,6 +189,16 @@ export function CallDetailPage() {
                     ? ms(c.latencyP95Ms)
                     : "—",
                 ],
+                [
+                  t("voice.detail.hearing"),
+                  c.hearing && c.hearing.words > 0
+                    ? t("voice.detail.hearingValue", {
+                        pct: Math.max(0, Math.round((1 - c.hearing.edits / c.hearing.words) * 100)),
+                        words: c.hearing.words,
+                        lines: c.hearing.lines,
+                      })
+                    : "—",
+                ],
               ]}
             />
             {c.coachingNotes && <p className="mt-2 text-sm text-ink-muted ">{c.coachingNotes}</p>}

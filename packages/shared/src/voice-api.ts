@@ -550,6 +550,12 @@ export const callDetailSchema = callSummarySchema.extend({
   needsCoaching: z.boolean().optional(),
   latencyP50Ms: z.number().int().nullable().optional(),
   latencyP95Ms: z.number().int().nullable().optional(),
+  /** Caller lines heard a second time (ADR 0086): words in that second listen, and how many
+   * the live speech-to-text got wrong. Null when no line was measured. */
+  hearing: z
+    .object({ lines: z.number().int(), words: z.number().int(), edits: z.number().int() })
+    .nullable()
+    .optional(),
 });
 export type CallDetail = z.infer<typeof callDetailSchema>;
 

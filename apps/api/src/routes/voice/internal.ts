@@ -29,6 +29,7 @@ import {
   serviceCitiesLabel,
   scoreCallQuality,
   VOICE_EVENT_TEXT,
+  AUTO_FLAGS,
   detectCallFlags,
   signToken,
   verifyToken,
@@ -1640,6 +1641,81 @@ export const voiceInternalRoutes =
       });
     }
 
+    /**
+     * Silences, slow replies, failures and misheard lines, found from the stored turns
+     * (packages/agent/src/voice/flags.ts), saved as review tags with no reviewer (ADR 0085).
+     * Running it again replaces them, never doubles them; tags people added are never touched.
+     */
+    async function saveCallFlags(tx: TenantTx, call: Call, endedAt: Date) {
+      const turns = await tx.callTurn.findMany({
+        where: { callId: call.id },
+        orderBy: { seq: "asc" },
+        select: {
+          seq: true,
+          speaker: true,
+          text: true,
+          atMs: true,
+          totalMs: true,
+          hearingWords: true,
+          hearingEdits: true,
+        },
+      });
+      const since = (at: Date | null) => (at ? at.getTime() - call.startedAt.getTime() : null);
+      const flags = detectCallFlags({
+        turns,
+        answeredMs: since(call.answeredAt),
+        endedMs: since(call.endedAt ?? endedAt),
+      });
+      await tx.callReviewTag.deleteMany({
+        where: { callId: call.id, reviewerUserId: null, tag: { in: [...AUTO_FLAGS] } },
+      });
+      if (flags.length) {
+        await tx.callReviewTag.createMany({
+          data: flags.map((f) => ({
+            organizationId: call.organizationId,
+            callId: call.id,
+            turnSeq: f.turnSeq,
+            tag: f.tag,
+            notes: f.notes,
+            voiceProfileId: call.voiceProfileId ?? null,
+          })),
+        });
+      }
+    }
+
+    app.post(
+      "/internal/voice/calls/:callId/hearing",
+      {
+        schema: {
+          tags,
+          summary:
+            "Voice agent: how well a caller line was heard (ADR 0086): word counts only, never words",
+          params: z.object({ callId: z.uuid() }),
+          body: z.object({
+            seq: z.number().int().min(1),
+            words: z.number().int().min(0).max(5000),
+            edits: z.number().int().min(0).max(5000),
+          }),
+          response: { 200: okSchema },
+        },
+      },
+      async (req) => {
+        const c = callAuth(req, req.params.callId);
+        await db.withContext(sys(c.orgId), async (tx) => {
+          // A token for another company's call is refused, like every gateway route.
+          const call = await liveCall(tx, c.callId);
+          // Only the caller's own lines of this call; a wrong number changes nothing.
+          await tx.callTurn.updateMany({
+            where: { callId: c.callId, seq: req.body.seq, speaker: "CALLER" },
+            data: { hearingWords: req.body.words, hearingEdits: req.body.edits },
+          });
+          // The last line is often measured after the call ended: flag it then.
+          if (call.endedAt) await saveCallFlags(tx, call, call.endedAt);
+        });
+        return { ok: true as const };
+      },
+    );
+
     app.post(
       "/internal/voice/calls/:callId/recording",
       {
@@ -1729,6 +1805,8 @@ export const voiceInternalRoutes =
               grounding: true,
               totalMs: true,
               atMs: true,
+              hearingWords: true,
+              hearingEdits: true,
             },
           });
           const latencies = turns
@@ -1764,29 +1842,7 @@ export const voiceInternalRoutes =
               needsCoaching: quality.needsCoaching,
             },
           });
-          // Silences, slow replies and failures, found from the stored timings (flags.ts):
-          // saved as review tags with no reviewer. A repeated end replaces them, never doubles.
-          const since = (at: Date | null) => (at ? at.getTime() - call.startedAt.getTime() : null);
-          const flags = detectCallFlags({
-            turns,
-            answeredMs: since(call.answeredAt),
-            endedMs: since(call.endedAt ?? new Date()),
-          });
-          await tx.callReviewTag.deleteMany({
-            where: { callId: call.id, reviewerUserId: null, tag: { startsWith: "AUTO_" } },
-          });
-          if (flags.length) {
-            await tx.callReviewTag.createMany({
-              data: flags.map((f) => ({
-                organizationId: call.organizationId,
-                callId: call.id,
-                turnSeq: f.turnSeq,
-                tag: f.tag,
-                notes: f.notes,
-                voiceProfileId: call.voiceProfileId ?? null,
-              })),
-            });
-          }
+          await saveCallFlags(tx, call, new Date());
           await endCall(tx, call.id, req.body.status, {
             failureReason: req.body.reason,
             actor: SYSTEM_ACTOR,

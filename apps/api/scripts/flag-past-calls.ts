@@ -50,8 +50,10 @@ try {
       at_ms: number;
       total_ms: number | null;
       text: string | null;
+      hearing_words: number | null;
+      hearing_edits: number | null;
     }>(
-      `SELECT seq, speaker, at_ms, total_ms,
+      `SELECT seq, speaker, at_ms, total_ms, hearing_words, hearing_edits,
               CASE WHEN speaker = 'SYSTEM' THEN text END AS text
          FROM call_turns WHERE call_id = $1 ORDER BY seq`,
       [call.id],
@@ -63,6 +65,8 @@ try {
         atMs: t.at_ms,
         totalMs: t.total_ms,
         text: t.text ?? undefined,
+        hearingWords: t.hearing_words,
+        hearingEdits: t.hearing_edits,
       })),
       answeredMs: call.answered_ms,
       endedMs: call.ended_ms,

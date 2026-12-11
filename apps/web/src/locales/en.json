@@ -2540,7 +2540,9 @@
       "autoFlagLine": "Line {{seq}}",
       "reviewTags": "Call review tags",
       "reviewIssue": "Issue",
-      "reviewTagIssue": "Tag issue"
+      "reviewTagIssue": "Tag issue",
+      "hearing": "Heard right",
+      "hearingValue": "{{pct}}% of {{words}} words ({{lines}} lines checked)"
     },
     "cost": {
       "telephony": "Phone line",
@@ -2732,7 +2734,8 @@
       "AUTO_SLOW_REPLY": "Slow reply",
       "AUTO_LATE_GREETING": "Late greeting",
       "AUTO_NOT_HEARD": "Caller not heard",
-      "AUTO_FAILURE": "Something broke"
+      "AUTO_FAILURE": "Something broke",
+      "AUTO_MISHEARD": "Misheard"
     }
   },
   "campaigns": {

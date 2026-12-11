@@ -2540,7 +2540,9 @@
       "autoFlagLine": "লাইন {{seq}}",
       "reviewTags": "কল পর্যালোচনা ট্যাগ",
       "reviewIssue": "সমস্যা",
-      "reviewTagIssue": "সমস্যা ট্যাগ করুন"
+      "reviewTagIssue": "সমস্যা ট্যাগ করুন",
+      "hearing": "ঠিকভাবে শোনা",
+      "hearingValue": "{{words}}টি শব্দের {{pct}}% ({{lines}}টি লাইন যাচাই করা হয়েছে)"
     },
     "cost": {
       "telephony": "Phone line",
@@ -2732,7 +2734,8 @@
       "AUTO_SLOW_REPLY": "ধীর উত্তর",
       "AUTO_LATE_GREETING": "দেরিতে অভিবাদন",
       "AUTO_NOT_HEARD": "কলারের কথা শোনা যায়নি",
-      "AUTO_FAILURE": "কিছু একটা বিগড়েছে"
+      "AUTO_FAILURE": "কিছু একটা বিগড়েছে",
+      "AUTO_MISHEARD": "ভুল শোনা"
     }
   },
   "campaigns": {

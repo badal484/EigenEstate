@@ -44,6 +44,8 @@ export const AUTO_FLAGS = [
   "AUTO_NOT_HEARD",
   /** The AI model, speech-to-text or text-to-speech broke during the call. */
   "AUTO_FAILURE",
+  /** A caller line the live speech-to-text heard badly (against the second listen, ADR 0086). */
+  "AUTO_MISHEARD",
 ] as const;
 export type AutoFlag = (typeof AUTO_FLAGS)[number];
 
@@ -55,6 +57,10 @@ export const LONG_WAIT_MS = 6000;
 export const NO_REPLY_MS = 4000;
 /** Answered, and the first words came this late (10 Dec: heard about 9 s after pick-up). */
 export const LATE_GREETING_MS = 4000;
+/** A caller line with at least this many words in the second listen... */
+export const MISHEARD_MIN_WORDS = 3;
+/** ...and at least this share of them wrong live is flagged as misheard. */
+export const MISHEARD_RATE = 0.4;
 
 export interface FlagTurn {
   seq: number;
@@ -64,6 +70,9 @@ export interface FlagTurn {
   totalMs: number | null;
   /** Read only for SYSTEM lines (the fixed event notes); never copied into a flag. */
   text?: string;
+  /** Caller lines: words in the second listen and live mistakes (ADR 0086), null if unmeasured. */
+  hearingWords?: number | null;
+  hearingEdits?: number | null;
 }
 
 export interface FlagCall {
@@ -106,6 +115,18 @@ export function detectCallFlags(call: FlagCall): CallFlag[] {
         tag: "AUTO_SLOW_REPLY",
         turnSeq: t.seq,
         notes: `Reply took ${seconds(t.totalMs)}.`,
+      });
+    }
+  }
+
+  for (const t of turns) {
+    const total = t.hearingWords ?? 0;
+    const wrong = t.hearingEdits ?? 0;
+    if (t.speaker === "CALLER" && total >= MISHEARD_MIN_WORDS && wrong >= total * MISHEARD_RATE) {
+      flags.push({
+        tag: "AUTO_MISHEARD",
+        turnSeq: t.seq,
+        notes: `${wrong} of ${total} words heard wrong.`,
       });
     }
   }

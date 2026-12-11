@@ -34,6 +34,9 @@ class Settings:
     wait_for_hello: bool = False
     #: Seconds to wait quietly for a real person after introducing to a call-screening assistant.
     screen_hold_s: float = 60.0
+    #: Hear each caller line a second time to measure mishearing (ADR 0086). On by default; it
+    #: adds one short batch speech-to-text request per caller line.
+    hearing_check: bool = True
 
     @property
     def livekit_http_url(self) -> str:
@@ -60,4 +63,6 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         noise_filter=e.get("VOICE_NOISE_FILTER", "off").strip(),
         wait_for_hello=e.get("VOICE_WAIT_FOR_HELLO", "").strip().lower() in ("1", "true", "yes"),
         screen_hold_s=max(20.0, min(120.0, float(e.get("VOICE_SCREEN_HOLD_S", "60")))),
+        hearing_check=e.get("VOICE_HEARING_CHECK", "on").strip().lower()
+        not in ("0", "off", "false", "no"),
     )

@@ -448,6 +448,46 @@ describe("voice gateway", () => {
       ),
     ).toBe("ADVISOR_TOKEN_INVALID");
 
+    // How well a caller line was heard (ADR 0086): counts only, on caller lines only.
+    const lines = await t.db.withOrg(a.orgId, (tx) =>
+      tx.callTurn.findMany({ where: { callId: start.callId }, orderBy: { seq: "asc" } }),
+    );
+    const callerLine = lines.find((l) => l.speaker === "CALLER")!;
+    // Any other line, or a number with no line, changes nothing.
+    const otherSeq = lines.find((l) => l.speaker !== "CALLER")?.seq ?? 9999;
+    expectStatus(
+      await internal(
+        `/calls/${start.callId}/hearing`,
+        { seq: callerLine.seq, words: 6, edits: 3 },
+        token,
+      ),
+      200,
+    );
+    expectStatus(
+      await internal(
+        `/calls/${start.callId}/hearing`,
+        { seq: otherSeq, words: 6, edits: 6 },
+        token,
+      ),
+      200,
+    );
+    // Another company's call token cannot write it.
+    expect(
+      errorCode(
+        await internal(
+          `/calls/${start.callId}/hearing`,
+          { seq: callerLine.seq, words: 1, edits: 1 },
+          { "x-call-token": forged },
+        ),
+      ),
+    ).toBe("ADVISOR_TOKEN_INVALID");
+    const measured = await t.db.withOrg(a.orgId, (tx) =>
+      tx.callTurn.findMany({ where: { callId: start.callId, hearingWords: { not: null } } }),
+    );
+    expect(measured.map((l) => [l.seq, l.hearingWords, l.hearingEdits])).toEqual([
+      [callerLine.seq, 6, 3],
+    ]);
+
     // A caller turn whose words never came through is flagged automatically at the end.
     expectStatus(
       await internal(`/calls/${start.callId}/events`, { kind: "NOT_HEARD" }, token),
@@ -462,6 +502,12 @@ describe("voice gateway", () => {
       tx.callReviewTag.findMany({ where: { callId: start.callId, tag: { startsWith: "AUTO_" } } }),
     );
     expect(flags.filter((f) => f.tag === "AUTO_NOT_HEARD")).toHaveLength(1);
+    expect(flags.filter((f) => f.tag === "AUTO_MISHEARD").map((f) => f.turnSeq)).toEqual([
+      callerLine.seq,
+    ]);
+    // The call page sums the measured lines.
+    const page = expectStatus(await a.owner.browser.get(api(`/voice/calls/${start.callId}`)), 200);
+    expect(page.hearing).toEqual({ lines: 1, words: 6, edits: 3 });
     expect(flags.every((f) => f.reviewerUserId === null)).toBe(true);
     // Company B cannot see them.
     const leaked = await t.db.withOrg(b.orgId, (tx) =>

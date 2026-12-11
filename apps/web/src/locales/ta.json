@@ -2540,7 +2540,9 @@
       "autoFlagLine": "வரி {{seq}}",
       "reviewTags": "அழைப்பு மதிப்பாய்வு குறிச்சொற்கள்",
       "reviewIssue": "சிக்கல்",
-      "reviewTagIssue": "சிக்கலைக் குறி"
+      "reviewTagIssue": "சிக்கலைக் குறி",
+      "hearing": "சரியாகக் கேட்டது",
+      "hearingValue": "{{words}} சொற்களில் {{pct}}% ({{lines}} வரிகள் சரிபார்க்கப்பட்டன)"
     },
     "cost": {
       "telephony": "Phone line",
@@ -2732,7 +2734,8 @@
       "AUTO_SLOW_REPLY": "தாமதமான பதில்",
       "AUTO_LATE_GREETING": "தாமதமான வாழ்த்து",
       "AUTO_NOT_HEARD": "அழைப்பாளர் கேட்கவில்லை",
-      "AUTO_FAILURE": "ஏதோ பழுதானது"
+      "AUTO_FAILURE": "ஏதோ பழுதானது",
+      "AUTO_MISHEARD": "தவறாகக் கேட்டது"
     }
   },
   "campaigns": {

@@ -2540,7 +2540,9 @@
       "autoFlagLine": "ओळ {{seq}}",
       "reviewTags": "कॉल पुनरावलोकन टॅग",
       "reviewIssue": "समस्या",
-      "reviewTagIssue": "समस्या टॅग करा"
+      "reviewTagIssue": "समस्या टॅग करा",
+      "hearing": "बरोबर ऐकले",
+      "hearingValue": "{{words}} पैकी {{pct}}% शब्द ({{lines}} ओळी तपासल्या)"
     },
     "cost": {
       "telephony": "Phone line",
@@ -2732,7 +2734,8 @@
       "AUTO_SLOW_REPLY": "उशिरा उत्तर",
       "AUTO_LATE_GREETING": "उशिरा अभिवादन",
       "AUTO_NOT_HEARD": "कॉलर ऐकू आला नाही",
-      "AUTO_FAILURE": "काहीतरी बिघडले"
+      "AUTO_FAILURE": "काहीतरी बिघडले",
+      "AUTO_MISHEARD": "चुकीचे ऐकले"
     }
   },
   "campaigns": {
