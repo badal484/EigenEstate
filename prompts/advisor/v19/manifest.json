@@ -1,0 +1,17 @@
+{
+  "version": "v19",
+  "description": "AI property advisor, nineteenth version: as v18, plus shorter turns (owner, 11 Dec, Raj and Yogesh calls): no bare 'Got it.' / 'Great.' before every question, at most one short sentence and one question, 'Can you hear me now?' alone when they can't hear, and never a promise to change language. Calls only.",
+  "files": {
+    "system": "system.md",
+    "persona": "persona.md",
+    "context": "context.md",
+    "correction": "correction.md",
+    "voice": "voice.md",
+    "afterCall": "after-call.md",
+    "voiceSystem": "voice-system.md",
+    "voiceProperties": "voice-properties.md",
+    "voiceQualify": "voice-qualify.md"
+  },
+  "voiceDir": "voice",
+  "campaignGoalsDir": "campaign-goals"
+}
