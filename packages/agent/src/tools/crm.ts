@@ -456,21 +456,55 @@ const HOUR_WORDS: Record<string, number> = {
   दोपहर: 12,
 };
 
-/** NO_HOUR_GIVEN unless the customer's own words name the booked hour ("7", "seven", "सात बजे"). */
+const MONTHS =
+  "jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|nov|november|dec|december|जनवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|अक्टूबर|नवंबर|दिसंबर";
+/** A day of the month, not an hour: "16th", "15 December", "Dec 15", "15 tarikh". */
+const DATE_NUMBER = new RegExp(
+  // Letters on either side are checked with \\p{L}: \\b does not see Devanagari letters.
+  `(?<![\\p{L}\\d])(\\d{1,2}\\s*(st|nd|rd|th|${MONTHS}|tarikh|tareekh|तारीख)|(${MONTHS})\\s*\\d{1,2})(?![\\p{L}\\p{M}\\d])`,
+  "giu",
+);
+/** Words that make a number a time of day ("6 baje", "6 pm", "evening 6", "6:00"). */
+const TIME_CUE =
+  /\b(am|pm|a\.m\.|p\.m\.|o'?clock|baje|bje|morning|evening|night|afternoon|noon|subah|shaam|sham|raat|dopahar)\b|बजे|सुबह|शाम|रात|दोपहर|\d:\d/iu;
+/** Words for the minutes past the hour: "half past", "saade" (x:30), "sava" (x:15), "paune" (x:45). */
+const MINUTE_WORDS: Record<number, RegExp> = {
+  30: /\b(half|saade|sade|saadhe)\b|साढ़े|साढे/iu,
+  15: /\b(quarter past|sava|savaa)\b|सवा/iu,
+  45: /\b(quarter to|paune|pone)\b|पौने/iu,
+};
+
+/**
+ * NO_HOUR_GIVEN unless the customer's own words name the booked time ("7", "seven", "सात
+ * बजे", "6:30", "saade 6"). Owner, 11 Dec (Vinod's call): "coming back to Ahmedabad after 6.
+ * 16th. 15." was booked as 6:30 pm. So: a day of the month is never an hour, minutes other than
+ * :00 must be said too, and when they give a date without any time word, a bare number is not
+ * taken as the hour (the advisor asks what time instead).
+ */
 export function callbackHourProblem(callerWords: string, at: Date): "NO_HOUR_GIVEN" | null {
-  const hour24 = Number(
-    new Intl.DateTimeFormat("en-GB", {
-      hour: "numeric",
-      hourCycle: "h23",
-      timeZone: "Asia/Kolkata",
-    }).format(at),
-  );
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    hour: "numeric",
+    minute: "numeric",
+    hourCycle: "h23",
+    timeZone: "Asia/Kolkata",
+  }).formatToParts(at);
+  const hour24 = Number(parts.find((p) => p.type === "hour")!.value);
+  const minute = Number(parts.find((p) => p.type === "minute")!.value);
   const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+  const words = callerWords.toLowerCase();
+  const hadDate = new RegExp(DATE_NUMBER.source, "iu").test(words);
+  const timeWords = words.replace(DATE_NUMBER, " ");
+  if (hadDate && !TIME_CUE.test(timeWords)) return "NO_HOUR_GIVEN";
   const said = new Set<number>();
-  for (const d of callerWords.match(/\d{1,2}/g) ?? []) said.add(Number(d));
-  for (const w of callerWords.toLowerCase().split(/[^\p{L}\p{M}]+/u)) {
+  for (const d of timeWords.match(/\d{1,2}/g) ?? []) said.add(Number(d));
+  for (const w of timeWords.split(/[^\p{L}\p{M}]+/u)) {
     const n = HOUR_WORDS[w];
     if (n) said.add(n);
   }
-  return said.has(hour12) || said.has(hour24) ? null : "NO_HOUR_GIVEN";
+  if (!said.has(hour12) && !said.has(hour24)) return "NO_HOUR_GIVEN";
+  if (minute === 0) return null;
+  const minuteSaid =
+    new RegExp(`(^|[^\\d])${String(minute).padStart(2, "0")}([^\\d]|$)`).test(timeWords) ||
+    (MINUTE_WORDS[minute]?.test(timeWords) ?? false);
+  return minuteSaid ? null : "NO_HOUR_GIVEN";
 }
