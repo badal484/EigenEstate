@@ -123,6 +123,73 @@ class NotHeardTracker:
         return self.streak if self.streak <= self.max_prompts else 0
 
 
+class StuckAction(Enum):
+    NONE = "NONE"
+    #: The advisor has been "thinking" far too long: drop that reply and ask again.
+    THINKING = "THINKING"
+    #: The caller has been "speaking" for a long time but no new words came: line noise holds
+    #: the turn open. Words came first: answer them.
+    CALLER_HELD = "CALLER_HELD"
+    #: The same with no words at all this turn: ask them to say it again.
+    CALLER_NO_WORDS = "CALLER_NO_WORDS"
+
+
+class StuckWatch:
+    """Owner, 11 Dec: "sometimes it makes the whole AI silent in whole duration".
+
+    The silence prompts run only while the advisor is listening and the caller is quiet. Two
+    states fall outside that and could last for the rest of the call:
+
+    - the advisor stays "thinking" (a reply that never comes out after the caller talked over
+      the last one, a stalled request), and
+    - the caller stays "speaking" because noise on the line keeps the voice detector on, so the
+      turn never ends and no reply is ever made, while no new words arrive.
+
+    `poll` says when either has gone on too long; each fires once per stretch.
+    """
+
+    def __init__(
+        self, thinking_s: float = 14.0, caller_s: float = 10.0, words_quiet_s: float = 2.5
+    ) -> None:
+        self.thinking_s = thinking_s
+        self.caller_s = caller_s
+        self.words_quiet_s = words_quiet_s
+        self._thinking_since: float | None = None
+        self._caller_since: float | None = None
+        self._last_words: float | None = None
+
+    def agent(self, state: str, now: float) -> None:
+        self._thinking_since = now if state == "thinking" else None
+
+    def caller(self, state: str, now: float) -> None:
+        if state == "speaking":
+            if self._caller_since is None:
+                self._caller_since = now
+        else:
+            self._caller_since = None
+
+    def words(self, now: float) -> None:
+        self._last_words = now
+
+    def words_this_turn(self) -> bool:
+        """Words came while the caller has been speaking this time."""
+        since = self._caller_since
+        return since is not None and self._last_words is not None and self._last_words >= since
+
+    def poll(self, now: float) -> StuckAction:
+        if self._thinking_since is not None and now - self._thinking_since >= self.thinking_s:
+            self._thinking_since = now  # at most once per stretch
+            return StuckAction.THINKING
+        since = self._caller_since
+        if since is not None and now - since >= self.caller_s:
+            words = self.words_this_turn()
+            last = self._last_words if words and self._last_words is not None else since
+            if now - last >= self.words_quiet_s:
+                self._caller_since = now
+                return StuckAction.CALLER_HELD if words else StuckAction.CALLER_NO_WORDS
+        return StuckAction.NONE
+
+
 def last_sentence(text: str) -> str:
     """The last sentence of a line ("... Is this a good time to talk?" -> that question)."""
     parts = [p.strip() for p in re.split(r"(?<=[.!?।])\s+", text.strip()) if p.strip()]

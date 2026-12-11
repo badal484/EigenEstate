@@ -32,6 +32,8 @@ from .silence import (
     NotHeardTracker,
     SilenceAction,
     SilenceTracker,
+    StuckAction,
+    StuckWatch,
     is_are_you_there,
     last_sentence,
 )
@@ -156,6 +158,8 @@ class CallRuntime:
             hold_s=screen_hold_s,
         )
         self.not_heard = NotHeardTracker()
+        # The advisor stuck "thinking", or a noisy line holding the caller's turn open.
+        self.stuck = StuckWatch()
         # A second listen for short answers the live speech-to-text drops (rescue.py).
         self.rescue = rescue
         self._rescue_task: asyncio.Task[str] | None = None
@@ -378,6 +382,8 @@ class CallRuntime:
                 repeat = last_sentence(self._last_said) if streak == 1 else ""
                 await self.speak([await self.brain.not_heard(streak, repeat)])
                 continue
+            if await self.unstick(now):
+                continue
             action = self.silence.poll(now)
             if action is SilenceAction.PROMPT:
                 await self.speak([await self.brain.silence_prompt()])
@@ -386,6 +392,31 @@ class CallRuntime:
             elif action is SilenceAction.HOLD_END:
                 await self.brain.hold_expired()
                 await self.on_agent_listening()
+
+    async def unstick(self, now: float) -> bool:
+        """Never silent for the rest of the call (owner, 11 Dec). True if it acted."""
+        session = self.session
+        action = self.stuck.poll(now)
+        if action is StuckAction.NONE or session is None or self.transferred:
+            return False
+        if self.silence.holding or self.brain.holding_for_person:
+            return False  # waiting for a person on purpose (call screener, transfer)
+        if action is StuckAction.THINKING:
+            log.warning("advisor stuck thinking for %.0f s: asking again", self.stuck.thinking_s)
+            self.interrupt()
+            await self.speak([await self.brain.not_heard(2)])
+            return True
+        # The caller's turn never ends: answer the words heard, or ask them to say it again.
+        if action is StuckAction.CALLER_HELD:
+            log.warning("caller turn held open by line noise: answering the words heard")
+            with contextlib.suppress(Exception):
+                session.commit_user_turn(transcript_timeout=1.0)
+            return True
+        log.warning("caller turn held open with no words: asking them to repeat")
+        with contextlib.suppress(Exception):
+            session.clear_user_turn()
+        await self.speak([await self.brain.not_heard(2)])
+        return True
 
     def start_rescue(self, span: tuple[float, float]) -> None:
         self.cancel_rescue()
@@ -520,6 +551,7 @@ class CallRuntime:
 
         @session.on("agent_state_changed")
         def _agent_state(ev: Any) -> None:
+            self.stuck.agent(ev.new_state, time.monotonic())
             if ev.new_state == "speaking" and not self._first_voice_logged:
                 self._first_voice_logged = True
                 log.info(
@@ -538,6 +570,7 @@ class CallRuntime:
         def _user_state(ev: Any) -> None:
             log.info("caller state: %s -> %s", ev.old_state, ev.new_state)
             now = time.monotonic()
+            self.stuck.caller(ev.new_state, now)
             if ev.new_state == "speaking":
                 self.hello.set()
                 self.silence.caller_spoke()
@@ -571,6 +604,7 @@ class CallRuntime:
             # Words heard mean the caller is talking, even when the voice detector missed it
             # (quiet phone audio): never ask "are you still there?" while they are answering.
             if (ev.transcript or "").strip():
+                self.stuck.words(time.monotonic())
                 self.silence.caller_spoke()
                 self.not_heard.words_heard()
                 self.cancel_rescue()

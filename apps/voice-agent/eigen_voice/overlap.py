@@ -34,7 +34,14 @@ def unheard_part(said: str, heard: str) -> str:
     """The end of `said` the caller never heard, given `heard` (what played before the cut).
 
     LiveKit's heard text follows the audio and may stop inside a word ("When are y"); that
-    word counts as not heard. If `heard` does not follow `said`, nothing is claimed ("").
+    word counts as not heard.
+
+    The heard text is what went to the speech engine, which is not always what was said: a
+    company's pronunciation fixes ("Whitefield" spoken as "Vhite field") and dropped markdown
+    change words. Such a reply used to count as "nothing missed", so a cut-off question was
+    silently lost (owner, 11 Dec: "it stops and it skips the whole line"). When the words stop
+    lining up, the cut is placed by the number of words heard and moved back to the start of
+    that sentence: the whole sentence the caller was in the middle of counts as not heard.
     """
     said_words = said.split()
     heard_words = heard.split()
@@ -46,8 +53,19 @@ def unheard_part(said: str, heard: str) -> str:
             continue
         if k == len(heard_words) - 1 and s.startswith(h):
             break  # cut inside this word: it was not heard
-        return ""
+        return _from_sentence_start(said_words, min(len(heard_words), len(said_words) - 1))
     return " ".join(said_words[k:]).strip()
+
+
+_SENTENCE_END = re.compile(r"[.!?।]['\")\]]*$")
+
+
+def _from_sentence_start(words: list[str], at: int) -> str:
+    """The words from the start of the sentence that word `at` belongs to."""
+    start = at
+    while start > 0 and not _SENTENCE_END.search(words[start - 1]):
+        start -= 1
+    return " ".join(words[start:]).strip()
 
 
 def current_speech_handle() -> Any | None:

@@ -50,8 +50,22 @@ def test_unheard_part() -> None:
     )
     assert unheard_part(said, said) == ""
     assert unheard_part(said, "") == said.strip()
-    # Heard text that does not follow what was said: claim nothing.
-    assert unheard_part(said, "Something else entirely") == ""
+    # Heard text that does not line up: the sentence the cut fell in counts as not heard.
+    assert unheard_part(said, "Something else entirely") == said.strip()
+
+
+def test_unheard_part_survives_pronunciation_fixes() -> None:
+    """Owner, 11 Dec: "it stops and it skips the whole line". The speech engine got
+    "Vhite field" for "Whitefield", so the words never lined up and the missed question
+    was dropped without a word to the model."""
+    said = "Riverside Greens in Whitefield is ready to move. When are you free to talk? "
+    heard = "Riverside Greens in Vhite field is ready to move. When are"
+    assert unheard_part(said, heard) == "When are you free to talk?"
+    # Cut in the first sentence: all of it counts as not heard.
+    assert unheard_part(said, "Riverside Greens in Vhite") == said.strip()
+    # Hindi, with the danda as the sentence end.
+    said_hi = "जी, समझ गया। आपका बजट कितना है? "
+    assert unheard_part(said_hi, "जी, समझ गया। आपका बजट कित्ना") == "आपका बजट कितना है?"
 
 
 # ------------------------------------------------------------------ the guard
