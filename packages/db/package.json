@@ -24,7 +24,8 @@
     "migration:sql": "prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script",
     "keys:rotate": "tsx scripts/rotate-keys.ts",
     "demo:company": "tsx scripts/demo-company.ts",
-    "delete-contact": "tsx scripts/delete-contact.ts"
+    "delete-contact": "tsx scripts/delete-contact.ts",
+    "projects-from-notes": "tsx scripts/projects-from-notes.ts"
   },
   "dependencies": {
     "@eigen/shared": "workspace:*",
