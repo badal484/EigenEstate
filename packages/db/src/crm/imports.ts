@@ -608,7 +608,8 @@ async function processUnitRow(
   return "created";
 }
 
-export const IMPORT_BATCH_SIZE = 200;
+// 40 rows keeps each batch well under Prisma's 15s interactive transaction timeout.
+export const IMPORT_BATCH_SIZE = 40;
 export const IMPORT_MAX_STORED_ERRORS = 1000;
 
 /**
