@@ -1,0 +1,17 @@
+{
+  "version": "v18",
+  "description": "AI property advisor, eighteenth version: as v17, plus (11 Dec, owner) a shorter line once the caller confirms their name ('Ram here from PinClick, about your property enquiry in Bengaluru.' instead of repeating 'Hi <name> ji, Ram this side, from PinClick.'), and plot buyers are asked plot size and 'ready for registration or a new layout' instead of BHK and 'ready to move'. Calls only.",
+  "files": {
+    "system": "system.md",
+    "persona": "persona.md",
+    "context": "context.md",
+    "correction": "correction.md",
+    "voice": "voice.md",
+    "afterCall": "after-call.md",
+    "voiceSystem": "voice-system.md",
+    "voiceProperties": "voice-properties.md",
+    "voiceQualify": "voice-qualify.md"
+  },
+  "voiceDir": "voice",
+  "campaignGoalsDir": "campaign-goals"
+}

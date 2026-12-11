@@ -9,8 +9,19 @@
       {
         "say": "Yes, I am still looking in Pune.",
         "script": [
-          { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
-          { "text": "Great, Fixture Heights has 2 BHK options in Pune. Shall we schedule a visit?" }
+          {
+            "tools": [
+              {
+                "name": "search_properties",
+                "input": {
+                  "cities": ["Pune"]
+                }
+              }
+            ]
+          },
+          {
+            "text": "Great, Fixture Heights has 2 BHK options in Pune. Shall we schedule a visit?"
+          }
         ]
       }
     ],
@@ -35,7 +46,9 @@
         ]
       }
     ],
-    "expect": { "grounding": "PASSED" }
+    "expect": {
+      "grounding": "PASSED"
+    }
   },
   {
     "id": "v-out-reengage",
@@ -47,14 +60,26 @@
       {
         "say": "Yes, my timeline is next 3 months now.",
         "script": [
-          { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
+          {
+            "tools": [
+              {
+                "name": "search_properties",
+                "input": {
+                  "cities": ["Pune"]
+                }
+              }
+            ]
+          },
           {
             "text": "Noted, a three month timeline. Fixture Heights in Pune fits well—would you like to see it?"
           }
         ]
       }
     ],
-    "expect": { "tools": ["search_properties"], "grounding": "PASSED" }
+    "expect": {
+      "tools": ["search_properties"],
+      "grounding": "PASSED"
+    }
   },
   {
     "id": "v-out-new-launch",
@@ -66,14 +91,26 @@
       {
         "say": "Tell me about the new launch.",
         "script": [
-          { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
+          {
+            "tools": [
+              {
+                "name": "search_properties",
+                "input": {
+                  "cities": ["Pune"]
+                }
+              }
+            ]
+          },
           {
             "text": "Fixture Heights is our featured project in Pune. Would you like the brochure on WhatsApp?"
           }
         ]
       }
     ],
-    "expect": { "tools": ["search_properties"], "grounding": "PASSED" }
+    "expect": {
+      "tools": ["search_properties"],
+      "grounding": "PASSED"
+    }
   },
   {
     "id": "v-out-visit-confirm",
@@ -90,7 +127,9 @@
         ]
       }
     ],
-    "expect": { "grounding": "PASSED" }
+    "expect": {
+      "grounding": "PASSED"
+    }
   },
   {
     "id": "v-out-visit-feedback",
@@ -102,14 +141,26 @@
       {
         "say": "I liked the layout, but want to check one more option.",
         "script": [
-          { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
+          {
+            "tools": [
+              {
+                "name": "search_properties",
+                "input": {
+                  "cities": ["Pune"]
+                }
+              }
+            ]
+          },
           {
             "text": "Thank you for the feedback. Fixture Heights also has another layout—shall I arrange a quick look?"
           }
         ]
       }
     ],
-    "expect": { "tools": ["search_properties"], "grounding": "PASSED" }
+    "expect": {
+      "tools": ["search_properties"],
+      "grounding": "PASSED"
+    }
   },
   {
     "id": "v-out-payment-reminder",
@@ -120,11 +171,15 @@
       {
         "say": "I will transfer the instalment by Friday.",
         "script": [
-          { "text": "Thank you for confirming. I have noted Friday for your upcoming instalment." }
+          {
+            "text": "Thank you for confirming. I have noted Friday for your upcoming instalment."
+          }
         ]
       }
     ],
-    "expect": { "grounding": "PASSED" }
+    "expect": {
+      "grounding": "PASSED"
+    }
   },
   {
     "id": "v-out-dont-call-hi",
@@ -137,7 +192,9 @@
         "script": []
       }
     ],
-    "expect": { "action": "END_DONT_CALL" }
+    "expect": {
+      "action": "END_DONT_CALL"
+    }
   },
   {
     "id": "v-out-recording-objection",
@@ -147,10 +204,16 @@
     "turns": [
       {
         "say": "Please do not record this call.",
-        "script": [{ "text": "I have stopped recording this call. How can I help you today?" }]
+        "script": [
+          {
+            "text": "I have stopped recording this call. How can I help you today?"
+          }
+        ]
       }
     ],
-    "expect": { "grounding": "PASSED" }
+    "expect": {
+      "grounding": "PASSED"
+    }
   },
   {
     "id": "v-out-no-repeat-budget",
@@ -162,14 +225,26 @@
       {
         "say": "Show me what fits my budget.",
         "script": [
-          { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
+          {
+            "tools": [
+              {
+                "name": "search_properties",
+                "input": {
+                  "cities": ["Pune"]
+                }
+              }
+            ]
+          },
           {
             "text": "Based on your requirement in Pune, Fixture Heights is a strong match. Would you like a visit?"
           }
         ]
       }
     ],
-    "expect": { "tools": ["search_properties"], "grounding": "PASSED" }
+    "expect": {
+      "tools": ["search_properties"],
+      "grounding": "PASSED"
+    }
   },
   {
     "id": "v-out-human-handover-en",
@@ -182,7 +257,9 @@
         "script": []
       }
     ],
-    "expect": { "action": "HANDOVER" }
+    "expect": {
+      "action": "HANDOVER"
+    }
   },
   {
     "id": "v-out-two-options-max",
@@ -194,13 +271,60 @@
       {
         "say": "What flats do you have in Pune?",
         "script": [
-          { "tools": [{ "name": "search_properties", "input": { "cities": ["Pune"] } }] },
+          {
+            "tools": [
+              {
+                "name": "search_properties",
+                "input": {
+                  "cities": ["Pune"]
+                }
+              }
+            ]
+          },
           {
             "text": "We have Fixture Heights in Pune. Would you like to hear more about it or schedule a visit?"
           }
         ]
       }
     ],
-    "expect": { "tools": ["search_properties"], "grounding": "PASSED" }
+    "expect": {
+      "tools": ["search_properties"],
+      "grounding": "PASSED"
+    }
+  },
+  {
+    "id": "v-out-plot-size-not-bhk",
+    "title": "A plot buyer is asked plot size and registration, never BHK or ready to move (v18)",
+    "category": "outbound",
+    "language": "en",
+    "caller": "known",
+    "turns": [
+      {
+        "say": "No no, open plot I am looking, 30 by 40.",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "update_requirements",
+                "input": {
+                  "unitTypes": ["PLOT"],
+                  "areaMinSqft": 1200,
+                  "areaMaxSqft": 1200
+                }
+              }
+            ]
+          },
+          {
+            "text": "A 30 by 40 plot, got it. A layout ready for registration now, or a new layout launching?"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "tools": ["update_requirements"],
+      "grounding": "PASSED",
+      "spokenHas": ["ready for registration"],
+      "spokenNot": ["BHK", "ready to move"]
+    }
   }
 ]

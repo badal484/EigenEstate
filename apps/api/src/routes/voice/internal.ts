@@ -290,7 +290,7 @@ export const voiceInternalRoutes =
       });
       let opening = baseOpening;
       const lead = briefing.knownRequirements[0];
-      const leadLine =
+      const leadLineFor = (confirmed: boolean) =>
         !customOk &&
         (call.direction === "OUTBOUND" || leadPreview) &&
         briefing.contact &&
@@ -318,8 +318,10 @@ export const voiceInternalRoutes =
                     : null,
               },
               notice,
+              confirmed,
             )
           : null;
+      const leadLine = leadLineFor(false);
       // A known name: first only "Hello, am I speaking with Manan?", the way a person rings;
       // the lead line follows once they answer (the caller endpoint, "leadFollowUp").
       const whoLine = leadLine
@@ -330,7 +332,9 @@ export const voiceInternalRoutes =
             briefing.contact?.formOfAddress,
           )
         : null;
-      const leadFollowUp = whoLine && leadLine ? asSpeaker(leadLine, locale) : null;
+      // Once they say yes, the line skips a second hello by name (prompt v18).
+      const followLine = whoLine ? leadLineFor(true) : null;
+      const leadFollowUp = whoLine && followLine ? asSpeaker(followLine, locale) : null;
       if (leadLine) opening = whoLine ?? asSpeaker(leadLine, locale);
       const returning = briefing.contact?.isReturning ? briefing.knownRequirements[0] : undefined;
       const lookingFor = returning ? spokenLookingFor(returning, locale) : null;

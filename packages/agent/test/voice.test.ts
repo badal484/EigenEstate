@@ -769,11 +769,11 @@ describe("v16 calls (the company's cities, 10 Dec)", () => {
 });
 
 describe("v17 calls (the project they enquired about, 11 Dec)", () => {
-  const p = loadVoicePrompts();
+  const p = loadVoicePrompts("v17");
   const v16 = loadVoicePrompts("v16");
   const names = { name: "Ram", company: "Asha Realty" };
 
-  it("is current and keeps every v16 phrase", () => {
+  it("keeps every v16 phrase", () => {
     expect(p.id).toMatch(/^v17@[0-9a-f]{8}$/);
     expect(p.phrases).toEqual(v16.phrases);
   });
@@ -816,5 +816,47 @@ describe("v17 calls (the project they enquired about, 11 Dec)", () => {
     expect(p.system.replace(/\s+/g, " ")).toContain(
       "say they had enquired about a property (in the company's city, when it deals in only one)",
     );
+  });
+});
+
+describe("v18 calls (shorter line after the name check, plots, 11 Dec)", () => {
+  const p = loadVoicePrompts();
+  const v17 = loadVoicePrompts("v17");
+  const names = { name: "Ram", company: "Asha Realty" };
+  const facts = { firstName: "Asha", city: "Bengaluru" };
+
+  it("is current and keeps every v17 phrase", () => {
+    expect(p.id).toMatch(/^v18@[0-9a-f]{8}$/);
+    expect(p.phrases).toEqual(v17.phrases);
+  });
+
+  it("once the caller confirms their name, says one short sentence without a second hello", () => {
+    expect(leadOpening(p, "en", names, facts, false, true)).toBe(
+      "Ram here from Asha Realty, about your property enquiry in Bengaluru. Is this a good time to talk?",
+    );
+    expect(leadOpening(p, "en", names, facts, true, true)).toBe(
+      "Ram here from Asha Realty, about your property enquiry in Bengaluru. Just so you know, this call may be recorded. Is this a good time to talk?",
+    );
+    expect(leadOpening(p, "hi", names, facts, false, true)).toBe(
+      "मैं Asha Realty से Ram बोल रही हूँ, Bengaluru में आपकी property enquiry के बारे में। अभी दो मिनट बात हो सकती है?",
+    );
+    // A known requirement keeps its sentence, after the short hello.
+    expect(leadOpening(p, "en", names, { ...facts, lookingFor: "a 2 BHK" }, false, true)).toBe(
+      "Ram here from Asha Realty. I saw you'd enquired about a 2 BHK. Is this a good time to talk?",
+    );
+  });
+
+  it("without the name check, the opening still greets by name", () => {
+    expect(leadOpening(p, "en", names, facts, false)).toMatch(/^Hi Asha ji, Ram this side/);
+  });
+
+  it("older versions without the short pieces keep their full line", () => {
+    expect(leadOpening(v17, "en", names, facts, false, true)).toMatch(/^Hi Asha ji, Ram this side/);
+  });
+
+  it("asks plot buyers size and registration, never BHK or ready to move", () => {
+    expect(voiceSystemFor(p, false)).toMatch(/Plots are not flats/);
+    expect(voiceSystemFor(p, false)).toMatch(/ready\s+for registration/);
+    expect(voiceSystemFor(p, false)).toMatch(/30x40 = 1200/);
   });
 });

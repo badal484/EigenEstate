@@ -64,8 +64,14 @@ export const LEAD_PHRASE_KEYS = [
   "leadWho",
 ] as const;
 /** Lead pieces a version may add (v5: "is this a good time to talk?", ADR 0076; v17: "a
- * property in <city>" when nothing else is known). */
-const OPTIONAL_LEAD_KEYS = ["leadAskTime", "leadGenericCity"] as const;
+ * property in <city>" when nothing else is known; v18: the shorter line once the caller has
+ * confirmed their name). */
+const OPTIONAL_LEAD_KEYS = [
+  "leadAskTime",
+  "leadGenericCity",
+  "leadHelloConfirmed",
+  "leadConfirmedCity",
+] as const;
 export type LeadPhraseKey = (typeof LEAD_PHRASE_KEYS)[number] | (typeof OPTIONAL_LEAD_KEYS)[number];
 export type VoicePhrases = Record<VoicePhraseKey, string>;
 
@@ -244,6 +250,9 @@ export function leadOpening(
   names: { name: string; company: string },
   facts: LeadOpeningFacts,
   recording: boolean,
+  /** The caller just said yes to "am I speaking with X?": no second hello by name (owner,
+   * 11 Dec: "Hi Rahul ji, Ram this side, from PinClick" took too long right after it). */
+  confirmed = false,
 ): string | null {
   const p = set.leadPhrases[locale];
   if (!p) return null;
@@ -251,15 +260,25 @@ export function leadOpening(
     t.replace(/\{\{(\w+)\}\}/g, (_m, k: string) => v[k] ?? "");
   const where = facts.source ? fill(p.leadWhere, { source: facts.source }) : "";
   const honorific = honorificFor(facts.formOfAddress);
-  const parts = [
-    facts.firstName
-      ? fill(p.leadHello, { ...names, firstName: facts.firstName, honorific })
-      : fill(p.leadHelloNoName, names),
-  ];
-  if (recording) parts.push(p.leadRecording);
   // v5 (ADR 0076): first "is this a good time to talk?", the way the sales team rings; the
   // requirement questions follow only once they say yes.
   const askTime = p.leadAskTime;
+  // v18: name confirmed and only the city known: one flowing sentence, without the pauses of
+  // "Hi <name> ji, <advisor> this side, from <company>."
+  if (confirmed && !facts.project && !facts.lookingFor && facts.city && p.leadConfirmedCity) {
+    const parts = [fill(p.leadConfirmedCity, { ...names, city: facts.city })];
+    if (recording) parts.push(p.leadRecording);
+    parts.push(askTime || p.leadAskWhat);
+    return parts.join(" ").replace(/\s+/g, " ").trim();
+  }
+  const parts = [
+    confirmed && p.leadHelloConfirmed
+      ? fill(p.leadHelloConfirmed, names)
+      : facts.firstName
+        ? fill(p.leadHello, { ...names, firstName: facts.firstName, honorific })
+        : fill(p.leadHelloNoName, names),
+  ];
+  if (recording) parts.push(p.leadRecording);
   if (facts.project) {
     parts.push(fill(p.leadProject, { project: facts.project, where }), askTime || p.leadAskSame);
   } else if (facts.lookingFor) {

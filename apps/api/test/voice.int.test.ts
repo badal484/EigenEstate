@@ -869,7 +869,7 @@ describe("call screening gateway", () => {
     expect(t4.sayFirst[0]).toContain("CRM Test Realty");
   });
 
-  it("a company in one city says it when nothing else is known about the lead (v17)", async () => {
+  it("a company in one city says it when nothing else is known about the lead (v17, short after the name check v18)", async () => {
     const setCities = async (serviceCities: string[]) =>
       expectStatus(await a.owner.browser.put(api("/advisor/settings"), { serviceCities }), 200);
     await setCities(["Bengaluru"]);
@@ -885,7 +885,10 @@ describe("call screening gateway", () => {
         ),
         200,
       );
-      expect(t1.sayFirst.join(" ")).toContain("You'd enquired about a property in Bengaluru.");
+      // v18: after "yes", one short sentence without a second "Hi <name> ji".
+      const said = t1.sayFirst.join(" ");
+      expect(said).toContain("about your property enquiry in Bengaluru.");
+      expect(said).not.toMatch(/Hi City/);
     } finally {
       await setCities([]);
     }
@@ -917,7 +920,7 @@ describe("call screening gateway", () => {
         200,
       );
       const said = t1.sayFirst.join(" ");
-      expect(said).toContain("You'd enquired about a property in Bengaluru.");
+      expect(said).toContain("about your property enquiry in Bengaluru.");
       expect(said).not.toContain("Lake View");
     } finally {
       await a.owner.browser.put(api("/advisor/settings"), { serviceCities: [] });
