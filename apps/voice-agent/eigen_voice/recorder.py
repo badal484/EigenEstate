@@ -1,7 +1,12 @@
 """Call recording: caller on the left channel, agent on the right, 16 kHz WAV.
 
-Audio is placed by wall-clock time so both sides line up. Recording stops for good (and what
-was captured is thrown away) when the caller objects; the API also refuses to store it then.
+Each side is written one piece after the other, never by its arrival time alone: pieces arrive
+with network jitter, in bursts, and several at once from a resampler, and placing each at its
+own arrival time cut holes into speech and overwrote it (10 Dec call: about 2,900 clicks on the
+caller's side in 2.5 minutes, heard as constant noise). The wall clock is used only to leave a
+real pause (more than GAP_S after what is written), so both sides still line up. Recording stops
+for good (and what was captured is thrown away) when the caller objects; the API also refuses
+to store it then.
 """
 
 from __future__ import annotations
@@ -11,6 +16,8 @@ import wave
 from array import array
 
 RATE = 16000
+# Arrival later than this after the written audio is a real pause, kept as silence.
+GAP_S = 0.25
 
 
 class CallRecorder:
@@ -25,18 +32,14 @@ class CallRecorder:
         if self.stopped or side not in self._ch:
             return
         buf = self._ch[side]
-        start = max(0, int((at - self.started_at) * RATE))
-        if start > self.max_samples:
+        due = max(0, int((at - self.started_at) * RATE))
+        if due > self.max_samples or len(buf) > self.max_samples:
             return
-        if len(buf) < start:
-            buf.extend([0] * (start - len(buf)))
+        if due - len(buf) > int(GAP_S * RATE):
+            buf.extend([0] * (due - len(buf)))
         samples = array("h")
         samples.frombytes(pcm16_mono_16k[: len(pcm16_mono_16k) - len(pcm16_mono_16k) % 2])
-        # Overlap (late frames): later audio wins for its span.
-        end = start + len(samples)
-        if end > len(buf):
-            buf.extend([0] * (end - len(buf)))
-        buf[start:end] = samples
+        buf.extend(samples)
 
     def stop_and_discard(self) -> None:
         self.stopped = True
