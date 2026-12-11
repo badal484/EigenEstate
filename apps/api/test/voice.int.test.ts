@@ -448,9 +448,26 @@ describe("voice gateway", () => {
       ),
     ).toBe("ADVISOR_TOKEN_INVALID");
 
+    // A caller turn whose words never came through is flagged automatically at the end.
+    expectStatus(
+      await internal(`/calls/${start.callId}/events`, { kind: "NOT_HEARD" }, token),
+      200,
+    );
+
     // Ending twice is harmless; one call.ended event.
     expectStatus(await internal(`/calls/${start.callId}/end`, {}, token), 200);
     expectStatus(await internal(`/calls/${start.callId}/end`, {}, token), 200);
+    // Automatic flags are review tags with no reviewer, saved once however often it ends.
+    const flags = await t.db.withOrg(a.orgId, (tx) =>
+      tx.callReviewTag.findMany({ where: { callId: start.callId, tag: { startsWith: "AUTO_" } } }),
+    );
+    expect(flags.filter((f) => f.tag === "AUTO_NOT_HEARD")).toHaveLength(1);
+    expect(flags.every((f) => f.reviewerUserId === null)).toBe(true);
+    // Company B cannot see them.
+    const leaked = await t.db.withOrg(b.orgId, (tx) =>
+      tx.callReviewTag.findMany({ where: { callId: start.callId } }),
+    );
+    expect(leaked).toHaveLength(0);
     const ended = await t.db.withOrg(a.orgId, (tx) =>
       tx.outboxEvent.findMany({ where: { type: "call.ended" } }),
     );

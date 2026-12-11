@@ -247,15 +247,24 @@ const REVIEW_TAG_OPTIONS = [
   "MISPRONOUNCED",
 ] as const;
 
+interface ReviewTag {
+  id: string;
+  tag: string;
+  notes: string | null;
+  turnSeq: number | null;
+  reviewerUserId: string | null;
+}
+
+/** Tags the system adds at the end of a call (packages/agent/src/voice/flags.ts). */
+const isAutoFlag = (r: ReviewTag) => r.reviewerUserId === null && r.tag.startsWith("AUTO_");
+
 function CallReviewCard({ callId }: { callId: string }) {
+  const { t } = useTranslation();
   const qc = useQueryClient();
   const [tag, setTag] = useState<string>(REVIEW_TAG_OPTIONS[0]);
   const tagsQuery = useQuery({
     queryKey: [...VOICE_KEY, "call", callId, "tags"],
-    queryFn: () =>
-      api.get<{ tags: Array<{ id: string; tag: string; notes: string | null }> }>(
-        `/voice/calls/${callId}/tags`,
-      ),
+    queryFn: () => api.get<{ tags: ReviewTag[] }>(`/voice/calls/${callId}/tags`),
   });
   const addTag = useMutation({
     mutationFn: () => api.post(`/voice/calls/${callId}/tags`, { tag }),
@@ -263,22 +272,48 @@ function CallReviewCard({ callId }: { callId: string }) {
       void qc.invalidateQueries({ queryKey: [...VOICE_KEY, "call", callId, "tags"] }),
   });
 
+  const all = tagsQuery.data?.tags ?? [];
+  const auto = all.filter(isAutoFlag).sort((a, b) => (a.turnSeq ?? 0) - (b.turnSeq ?? 0));
+  const people = all.filter((r) => !isAutoFlag(r));
+
   return (
-    <Card title="Call review tags">
+    <Card title={t("voice.detail.reviewTags")}>
+      <div className="mb-4" data-testid="call-auto-flags">
+        <h3 className="mb-2 text-sm font-medium">{t("voice.detail.autoFlags")}</h3>
+        {tagsQuery.isSuccess && !auto.length ? (
+          <p className="text-sm text-ink-muted">{t("voice.detail.autoFlagsNone")}</p>
+        ) : (
+          <ul className="space-y-1 text-sm">
+            {auto.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center gap-2">
+                <Badge tone={r.tag === "AUTO_SLOW_REPLY" ? "amber" : "red"}>
+                  {t(`voice.autoFlag.${r.tag}`, { defaultValue: r.tag })}
+                </Badge>
+                {r.turnSeq !== null && (
+                  <span className="text-ink-muted">
+                    {t("voice.detail.autoFlagLine", { seq: r.turnSeq })}
+                  </span>
+                )}
+                {r.notes && <span className="text-ink-muted">{r.notes}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       <div className="flex flex-wrap items-end gap-3">
         <Select
-          label="Issue"
+          label={t("voice.detail.reviewIssue")}
           value={tag}
           onChange={(e) => setTag(e.target.value)}
           options={REVIEW_TAG_OPTIONS.map((v) => ({ value: v, label: v }))}
         />
         <Button size="sm" loading={addTag.isPending} onClick={() => addTag.mutate()}>
-          Tag issue
+          {t("voice.detail.reviewTagIssue")}
         </Button>
       </div>
-      {tagsQuery.data?.tags.length ? (
+      {people.length ? (
         <div className="mt-3 flex flex-wrap gap-2">
-          {tagsQuery.data.tags.map((r) => (
+          {people.map((r) => (
             <Badge key={r.id} tone="amber">
               {r.tag}
             </Badge>

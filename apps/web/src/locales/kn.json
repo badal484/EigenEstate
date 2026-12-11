@@ -2534,7 +2534,13 @@
       "cost": "Cost",
       "speed": "Speed of each reply",
       "turn": "Reply",
-      "noSpeed": "No speed measurements for this call."
+      "noSpeed": "No speed measurements for this call.",
+      "autoFlags": "ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಕಂಡುಬಂದಿದೆ",
+      "autoFlagsNone": "ಯಾವುದೇ ಮೌನ, ತಡವಾದ ಉತ್ತರ ಅಥವಾ ದೋಷ ಕಂಡುಬಂದಿಲ್ಲ.",
+      "autoFlagLine": "ಸಾಲು {{seq}}",
+      "reviewTags": "ಕರೆ ವಿಮರ್ಶೆ ಟ್ಯಾಗ್‌ಗಳು",
+      "reviewIssue": "ಸಮಸ್ಯೆ",
+      "reviewTagIssue": "ಸಮಸ್ಯೆ ಟ್ಯಾಗ್ ಮಾಡಿ"
     },
     "cost": {
       "telephony": "Phone line",
@@ -2719,6 +2725,14 @@
       "button": "Call with AI",
       "started": "The AI is calling now.",
       "open": "Open the call"
+    },
+    "autoFlag": {
+      "AUTO_NO_REPLY": "ಕರೆ ಮಾಡಿದವರಿಗೆ ಉತ್ತರ ಸಿಗಲಿಲ್ಲ",
+      "AUTO_LONG_WAIT": "ದೀರ್ಘ ಕಾಯುವಿಕೆ",
+      "AUTO_SLOW_REPLY": "ತಡವಾದ ಉತ್ತರ",
+      "AUTO_LATE_GREETING": "ತಡವಾದ ಶುಭಾಶಯ",
+      "AUTO_NOT_HEARD": "ಕರೆ ಮಾಡಿದವರು ಕೇಳಿಸಲಿಲ್ಲ",
+      "AUTO_FAILURE": "ಏನೋ ಕೆಟ್ಟಿದೆ"
     }
   },
   "campaigns": {

@@ -2534,7 +2534,13 @@
       "cost": "Cost",
       "speed": "Speed of each reply",
       "turn": "Reply",
-      "noSpeed": "No speed measurements for this call."
+      "noSpeed": "No speed measurements for this call.",
+      "autoFlags": "Found automatically",
+      "autoFlagsNone": "No silences, slow replies or failures found.",
+      "autoFlagLine": "Line {{seq}}",
+      "reviewTags": "Call review tags",
+      "reviewIssue": "Issue",
+      "reviewTagIssue": "Tag issue"
     },
     "cost": {
       "telephony": "Phone line",
@@ -2719,6 +2725,14 @@
       "button": "Call with AI",
       "started": "The AI is calling now.",
       "open": "Open the call"
+    },
+    "autoFlag": {
+      "AUTO_NO_REPLY": "Caller not answered",
+      "AUTO_LONG_WAIT": "Long wait",
+      "AUTO_SLOW_REPLY": "Slow reply",
+      "AUTO_LATE_GREETING": "Late greeting",
+      "AUTO_NOT_HEARD": "Caller not heard",
+      "AUTO_FAILURE": "Something broke"
     }
   },
   "campaigns": {

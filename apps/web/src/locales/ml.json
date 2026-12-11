@@ -2534,7 +2534,13 @@
       "cost": "Cost",
       "speed": "Speed of each reply",
       "turn": "Reply",
-      "noSpeed": "No speed measurements for this call."
+      "noSpeed": "No speed measurements for this call.",
+      "autoFlags": "സ്വയമേവ കണ്ടെത്തിയത്",
+      "autoFlagsNone": "നിശ്ശബ്ദതയോ വൈകിയ മറുപടിയോ തകരാറോ കണ്ടെത്തിയില്ല.",
+      "autoFlagLine": "വരി {{seq}}",
+      "reviewTags": "കോൾ അവലോകന ടാഗുകൾ",
+      "reviewIssue": "പ്രശ്നം",
+      "reviewTagIssue": "പ്രശ്നം ടാഗ് ചെയ്യുക"
     },
     "cost": {
       "telephony": "Phone line",
@@ -2719,6 +2725,14 @@
       "button": "Call with AI",
       "started": "The AI is calling now.",
       "open": "Open the call"
+    },
+    "autoFlag": {
+      "AUTO_NO_REPLY": "വിളിച്ചയാൾക്ക് മറുപടി കിട്ടിയില്ല",
+      "AUTO_LONG_WAIT": "നീണ്ട കാത്തിരിപ്പ്",
+      "AUTO_SLOW_REPLY": "വൈകിയ മറുപടി",
+      "AUTO_LATE_GREETING": "വൈകിയ അഭിവാദ്യം",
+      "AUTO_NOT_HEARD": "വിളിച്ചയാളെ കേട്ടില്ല",
+      "AUTO_FAILURE": "എന്തോ തകരാറിലായി"
     }
   },
   "campaigns": {

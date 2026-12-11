@@ -2534,7 +2534,13 @@
       "cost": "Cost",
       "speed": "Speed of each reply",
       "turn": "Reply",
-      "noSpeed": "No speed measurements for this call."
+      "noSpeed": "No speed measurements for this call.",
+      "autoFlags": "தானாகக் கண்டறியப்பட்டது",
+      "autoFlagsNone": "மௌனம், தாமதமான பதில் அல்லது கோளாறு எதுவும் இல்லை.",
+      "autoFlagLine": "வரி {{seq}}",
+      "reviewTags": "அழைப்பு மதிப்பாய்வு குறிச்சொற்கள்",
+      "reviewIssue": "சிக்கல்",
+      "reviewTagIssue": "சிக்கலைக் குறி"
     },
     "cost": {
       "telephony": "Phone line",
@@ -2719,6 +2725,14 @@
       "button": "Call with AI",
       "started": "The AI is calling now.",
       "open": "Open the call"
+    },
+    "autoFlag": {
+      "AUTO_NO_REPLY": "அழைப்பாளருக்கு பதில் இல்லை",
+      "AUTO_LONG_WAIT": "நீண்ட காத்திருப்பு",
+      "AUTO_SLOW_REPLY": "தாமதமான பதில்",
+      "AUTO_LATE_GREETING": "தாமதமான வாழ்த்து",
+      "AUTO_NOT_HEARD": "அழைப்பாளர் கேட்கவில்லை",
+      "AUTO_FAILURE": "ஏதோ பழுதானது"
     }
   },
   "campaigns": {

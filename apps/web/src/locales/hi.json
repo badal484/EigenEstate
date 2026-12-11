@@ -2534,7 +2534,13 @@
       "cost": "लागत",
       "speed": "हर जवाब की गति",
       "turn": "जवाब",
-      "noSpeed": "इस कॉल के लिए गति का माप नहीं है।"
+      "noSpeed": "इस कॉल के लिए गति का माप नहीं है।",
+      "autoFlags": "अपने आप मिला",
+      "autoFlagsNone": "कोई चुप्पी, धीमा जवाब या गड़बड़ी नहीं मिली।",
+      "autoFlagLine": "पंक्ति {{seq}}",
+      "reviewTags": "कॉल समीक्षा टैग",
+      "reviewIssue": "समस्या",
+      "reviewTagIssue": "समस्या टैग करें"
     },
     "cost": {
       "telephony": "फ़ोन लाइन",
@@ -2719,6 +2725,14 @@
       "button": "AI से कॉल करें",
       "started": "AI अभी कॉल कर रहा है।",
       "open": "कॉल खोलें"
+    },
+    "autoFlag": {
+      "AUTO_NO_REPLY": "कॉलर को जवाब नहीं मिला",
+      "AUTO_LONG_WAIT": "लंबा इंतज़ार",
+      "AUTO_SLOW_REPLY": "धीमा जवाब",
+      "AUTO_LATE_GREETING": "देर से अभिवादन",
+      "AUTO_NOT_HEARD": "कॉलर सुनाई नहीं दिया",
+      "AUTO_FAILURE": "कुछ खराब हुआ"
     }
   },
   "campaigns": {

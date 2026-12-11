@@ -74,6 +74,12 @@ blocked buyer update never reaches a provider. Moved to the final testing prompt
   mocked HTTP and the FAKE twin).
 - Per-message wallet prices per channel are one flat setting for now.
 
+## Call review loop (automatic flags, ADR 0085)
+
+- Browser test: a call page shows "Found automatically" with its flags and line numbers, and the
+  people's tags list stays separate. Written and run now: the flag rules (unit tests), flags saved
+  once at the end of a call and hidden from another company (voice integration test).
+
 ## Testing (speed rules)
 
 - Tests do not truncate tables between cases: each test creates its own companies with random

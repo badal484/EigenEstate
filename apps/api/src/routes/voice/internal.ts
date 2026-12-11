@@ -28,6 +28,8 @@ import {
   safeSetting,
   serviceCitiesLabel,
   scoreCallQuality,
+  VOICE_EVENT_TEXT,
+  detectCallFlags,
   signToken,
   verifyToken,
   voicePhrase,
@@ -1570,7 +1572,10 @@ export const voiceInternalRoutes =
         const kind = req.body.kind;
         await db.withContext(sys(c.orgId), async (tx) => {
           const call = await liveCall(tx, c.callId);
-          await appendCallTurn(tx, call, { speaker: "SYSTEM", text: EVENT_TEXT[kind] ?? kind });
+          await appendCallTurn(tx, call, {
+            speaker: "SYSTEM",
+            text: VOICE_EVENT_TEXT[kind] ?? kind,
+          });
           if ((kind === "STT_FAILED" || kind === "TTS_FAILED") && !call.testMode) {
             await createCallbackTask(tx, call, kind, null);
             await tx.call.update({
@@ -1716,7 +1721,15 @@ export const voiceInternalRoutes =
           const turns = await tx.callTurn.findMany({
             where: { callId: call.id },
             orderBy: { seq: "asc" },
-            select: { speaker: true, text: true, locale: true, grounding: true, totalMs: true },
+            select: {
+              seq: true,
+              speaker: true,
+              text: true,
+              locale: true,
+              grounding: true,
+              totalMs: true,
+              atMs: true,
+            },
           });
           const latencies = turns
             .map((t) => t.totalMs)
@@ -1751,6 +1764,29 @@ export const voiceInternalRoutes =
               needsCoaching: quality.needsCoaching,
             },
           });
+          // Silences, slow replies and failures, found from the stored timings (flags.ts):
+          // saved as review tags with no reviewer. A repeated end replaces them, never doubles.
+          const since = (at: Date | null) => (at ? at.getTime() - call.startedAt.getTime() : null);
+          const flags = detectCallFlags({
+            turns,
+            answeredMs: since(call.answeredAt),
+            endedMs: since(call.endedAt ?? new Date()),
+          });
+          await tx.callReviewTag.deleteMany({
+            where: { callId: call.id, reviewerUserId: null, tag: { startsWith: "AUTO_" } },
+          });
+          if (flags.length) {
+            await tx.callReviewTag.createMany({
+              data: flags.map((f) => ({
+                organizationId: call.organizationId,
+                callId: call.id,
+                turnSeq: f.turnSeq,
+                tag: f.tag,
+                notes: f.notes,
+                voiceProfileId: call.voiceProfileId ?? null,
+              })),
+            });
+          }
           await endCall(tx, call.id, req.body.status, {
             failureReason: req.body.reason,
             actor: SYSTEM_ACTOR,
@@ -1798,27 +1834,6 @@ export const voiceInternalRoutes =
       },
     );
   };
-
-const EVENT_TEXT: Record<string, string> = {
-  STT_FAILED:
-    "Speech recognition failed; the caller heard the apology and a callback was arranged.",
-  TTS_FAILED:
-    "Speech output failed; the caller heard the recorded apology and a callback was arranged.",
-  MODEL_TIMEOUT: "The AI model was slow; a filler was said and the request retried.",
-  MODEL_FAILED: "The AI model failed twice; the caller was offered a person.",
-  SILENCE_PROMPT: "Silence: the caller was asked if they are still there.",
-  SILENCE_END: "No answer after the silence prompts; the call was ended politely.",
-  MAX_LENGTH_WARNING: "The caller was told the call is about to reach its maximum length.",
-  MAX_LENGTH_END: "The call reached its maximum length and was ended politely.",
-  KEYPAD_0: "The caller pressed 0 for a person.",
-  SENSITIVE_INTERRUPTED:
-    "The caller started saying a sensitive number and was asked not to share it.",
-  NOT_HEARD:
-    "The caller spoke but no words came through; the advisor said it was there and asked again.",
-  // Who ended the call (owner, 11 Dec): the agent ended it, or the caller's side did.
-  CALLER_HUNG_UP: "The caller hung up (or their line dropped).",
-  ADVISOR_ENDED: "The advisor ended the call.",
-};
 
 /** The company name as it is said on a call: without a "(Demo)" marker. */
 export function spokenCompanyName(name: string): string {
