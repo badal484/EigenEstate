@@ -103,7 +103,8 @@
     "service": "Service",
     "brokerage": "Brokerage",
     "devTools": "Developer tools",
-    "uiKit": "UI kit"
+    "uiKit": "UI kit",
+    "voiceQuality": "ਕਾਲ ਗੁਣਵੱਤਾ"
   },
   "header": {
     "language": "Language",
@@ -2495,7 +2496,8 @@
       "cost": "Cost",
       "previous": "Previous",
       "next": "Next",
-      "page": "Page {{page}} of {{pages}}"
+      "page": "Page {{page}} of {{pages}}",
+      "quality": "ਕਾਲ ਗੁਣਵੱਤਾ"
     },
     "detail": {
       "title": "Call on {{when}}",
@@ -2747,6 +2749,30 @@
       "AI_CALLER_UNHAPPY": "ਕਾਲਰ ਨਾਖੁਸ਼",
       "AI_MISSED_PERSON": "ਵਿਅਕਤੀ ਨਾਲ ਨਹੀਂ ਜੋੜਿਆ",
       "AI_MADE_UP": "ਗੱਲ ਘੜੀ"
+    },
+    "quality": {
+      "title": "ਕਾਲ ਗੁਣਵੱਤਾ",
+      "intro": "ਕਾਲਾਂ 'ਤੇ ਕੀ ਗਲਤ ਹੋਇਆ, ਆਪਣੇ ਆਪ ਲੱਭਿਆ: ਸਮੱਸਿਆ, ਭਾਸ਼ਾ ਅਤੇ ਸਲਾਹਕਾਰ ਸੰਸਕਰਣ ਅਨੁਸਾਰ, ਪਹਿਲਾਂ ਸੁਣਨ ਵਾਲੀਆਂ ਸਭ ਤੋਂ ਮਾੜੀਆਂ ਕਾਲਾਂ ਸਮੇਤ।",
+      "calls": "ਕਾਲਾਂ",
+      "withProblems": "ਸਮੱਸਿਆ ਵਾਲੀਆਂ ਕਾਲਾਂ",
+      "problemsPerCall": "ਪ੍ਰਤੀ ਕਾਲ ਸਮੱਸਿਆਵਾਂ",
+      "share": "{{n}} ({{pct}}%)",
+      "totals": "{{calls}} ਕਾਲਾਂ ਜਿਨ੍ਹਾਂ ਵਿੱਚ ਕਾਲਰ ਬੋਲਿਆ; {{reviewed}} ਦੀ AI ਸਮੀਖਿਆ; {{withProblems}} ਵਿੱਚ ਘੱਟੋ-ਘੱਟ ਇੱਕ ਸਮੱਸਿਆ।",
+      "worst": "ਸਭ ਤੋਂ ਮਾੜੀਆਂ ਕਾਲਾਂ — ਇਹ ਪਹਿਲਾਂ ਸੁਣੋ",
+      "worstNone": "ਇਸ ਸਮੇਂ ਵਿੱਚ ਸਮੱਸਿਆ ਵਾਲੀ ਕੋਈ ਕਾਲ ਨਹੀਂ।",
+      "test": "ਟੈਸਟ",
+      "byProblem": "ਸਮੱਸਿਆਵਾਂ",
+      "noProblems": "ਇਸ ਸਮੇਂ ਵਿੱਚ ਕੋਈ ਸਮੱਸਿਆ ਨਹੀਂ ਮਿਲੀ।",
+      "problem": "ਸਮੱਸਿਆ",
+      "callsWithIt": "ਜਿਨ੍ਹਾਂ ਕਾਲਾਂ ਵਿੱਚ ਹੋਈ",
+      "times": "ਕਿੰਨੀ ਵਾਰ",
+      "byLanguage": "ਭਾਸ਼ਾ ਅਨੁਸਾਰ",
+      "language": "ਭਾਸ਼ਾ",
+      "heardRight": "{{words}} ਸ਼ਬਦਾਂ ਵਿੱਚੋਂ {{pct}}%",
+      "byVersion": "ਸਲਾਹਕਾਰ ਸੰਸਕਰਣ ਅਨੁਸਾਰ",
+      "byVersionIntro": "ਨਵੇਂ ਸਲਾਹਕਾਰ ਸੰਸਕਰਣ ਦੀ ਪਿਛਲੇ ਨਾਲ ਤੁਲਨਾ ਕਰੋ: ਪ੍ਰਤੀ ਕਾਲ ਘੱਟ ਸਮੱਸਿਆਵਾਂ ਬਿਹਤਰ ਹਨ।",
+      "version": "ਸੰਸਕਰਣ",
+      "versionUnknown": "ਸੰਸਕਰਣ ਦਰਜ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ"
     }
   },
   "campaigns": {

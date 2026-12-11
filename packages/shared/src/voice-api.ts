@@ -680,3 +680,175 @@ export function callVoices(
   };
   return Object.fromEntries(Object.keys(DEFAULT_VOICES).map((l) => [l, pick(l)]));
 }
+
+/**
+ * Call quality (ADR 0088): the automatic flags (ADR 0085, "AUTO_") and the call judge's tags
+ * (ADR 0087, "AI_") counted per problem, language and prompt version, and the worst calls.
+ * How much each problem counts toward a call's score; anything not listed counts 1.
+ */
+export const QUALITY_TAG_WEIGHT: Readonly<Record<string, number>> = {
+  AUTO_NO_REPLY: 3,
+  AUTO_FAILURE: 3,
+  AI_MADE_UP: 3,
+  AI_CALLER_UNHAPPY: 3,
+  AI_MISSED_PERSON: 3,
+  AUTO_LONG_WAIT: 2,
+  AI_WRONG_LANGUAGE: 2,
+  AI_IGNORED_CALLER: 2,
+  AI_MISUNDERSTOOD: 2,
+  AI_PUSHY: 2,
+};
+/** Marks a reviewed call (its notes hold the verdict); not a problem. */
+export const QUALITY_VERDICT_TAG = "AI_REVIEWED";
+
+/** Is this review tag a problem the system found (not a person's tag, not the verdict)? */
+export function isQualityProblem(tag: string, reviewerUserId: string | null): boolean {
+  return (
+    reviewerUserId === null &&
+    tag !== QUALITY_VERDICT_TAG &&
+    (tag.startsWith("AUTO_") || tag.startsWith("AI_"))
+  );
+}
+
+/** A call's score: the weights of its problems added up (0 = nothing found). */
+export function callProblemScore(tags: readonly string[]): number {
+  return tags.reduce((sum, tag) => sum + (QUALITY_TAG_WEIGHT[tag] ?? 1), 0);
+}
+
+const qualityGroupSchema = z.object({
+  key: z.string(),
+  calls: z.number().int(),
+  /** Calls with at least one problem. */
+  callsWithProblems: z.number().int(),
+  problems: z.number().int(),
+});
+
+export const voiceQualitySchema = z.object({
+  days: z.number().int(),
+  /** Ended calls in the period where the caller spoke. */
+  calls: z.number().int(),
+  /** Of those, calls the judge reviewed. */
+  reviewed: z.number().int(),
+  callsWithProblems: z.number().int(),
+  /** Per problem: how many calls had it, and how often it happened. Most calls first. */
+  byProblem: z.array(
+    z.object({ tag: z.string(), calls: z.number().int(), count: z.number().int() }),
+  ),
+  /** Per call language (its first language), with hearing measured on its caller lines. */
+  byLanguage: z.array(
+    qualityGroupSchema.extend({ hearingWords: z.number().int(), hearingEdits: z.number().int() }),
+  ),
+  /** Per advisor prompt version ("v19@<hash>"; "unknown" for calls before it was recorded). */
+  byPromptVersion: z.array(qualityGroupSchema),
+  /** The 5 calls with the highest score, worst first; only calls with a problem. */
+  worst: z.array(
+    z.object({
+      callId: z.uuid(),
+      startedAt: z.string(),
+      language: z.string().nullable(),
+      durationSeconds: z.number().int().nullable(),
+      testMode: z.boolean(),
+      score: z.number().int(),
+      problems: z.array(z.object({ tag: z.string(), turnSeq: z.number().int().nullable() })),
+      verdict: z.string().nullable(),
+    }),
+  ),
+});
+export type VoiceQuality = z.infer<typeof voiceQualitySchema>;
+
+export interface QualityCallInput {
+  id: string;
+  startedAt: Date;
+  languages: readonly string[];
+  promptVersion: string | null;
+  durationSeconds: number | null;
+  testMode: boolean;
+  tags: ReadonlyArray<{
+    tag: string;
+    turnSeq: number | null;
+    notes: string | null;
+    reviewerUserId: string | null;
+  }>;
+  /** Measured caller lines only (ADR 0086). */
+  hearing: ReadonlyArray<{ words: number; edits: number }>;
+}
+
+/** The quality page's numbers from the period's calls (see voiceQualitySchema). */
+export function summarizeQuality(days: number, calls: readonly QualityCallInput[]): VoiceQuality {
+  const byProblem = new Map<string, { calls: number; count: number }>();
+  type Group = z.infer<typeof qualityGroupSchema> & { hearingWords: number; hearingEdits: number };
+  const byLanguage = new Map<string, Group>();
+  const byVersion = new Map<string, Group>();
+  const group = (map: Map<string, Group>, key: string) => {
+    let g = map.get(key);
+    if (!g) {
+      g = { key, calls: 0, callsWithProblems: 0, problems: 0, hearingWords: 0, hearingEdits: 0 };
+      map.set(key, g);
+    }
+    return g;
+  };
+  let reviewed = 0;
+  let callsWithProblems = 0;
+  const scored: VoiceQuality["worst"] = [];
+  for (const c of calls) {
+    const problems = c.tags.filter((t) => isQualityProblem(t.tag, t.reviewerUserId));
+    const verdict = c.tags.find((t) => t.reviewerUserId === null && t.tag === QUALITY_VERDICT_TAG);
+    if (verdict) reviewed += 1;
+    if (problems.length) callsWithProblems += 1;
+    for (const tag of new Set(problems.map((p) => p.tag))) {
+      const p = byProblem.get(tag) ?? { calls: 0, count: 0 };
+      p.calls += 1;
+      p.count += problems.filter((x) => x.tag === tag).length;
+      byProblem.set(tag, p);
+    }
+    const language = c.languages[0] ?? null;
+    const version = c.promptVersion ?? "unknown";
+    for (const g of [group(byLanguage, language ?? "unknown"), group(byVersion, version)]) {
+      g.calls += 1;
+      g.problems += problems.length;
+      if (problems.length) g.callsWithProblems += 1;
+    }
+    const lang = group(byLanguage, language ?? "unknown");
+    for (const h of c.hearing) {
+      lang.hearingWords += h.words;
+      lang.hearingEdits += Math.min(h.edits, h.words);
+    }
+    const score = callProblemScore(problems.map((p) => p.tag));
+    if (score > 0) {
+      scored.push({
+        callId: c.id,
+        startedAt: c.startedAt.toISOString(),
+        language,
+        durationSeconds: c.durationSeconds,
+        testMode: c.testMode,
+        score,
+        problems: [...problems]
+          .sort((a, b) => (a.turnSeq ?? 0) - (b.turnSeq ?? 0))
+          .map((p) => ({ tag: p.tag, turnSeq: p.turnSeq })),
+        verdict: verdict?.notes ?? null,
+      });
+    }
+  }
+  const bySize = (a: Group, b: Group) => b.calls - a.calls || a.key.localeCompare(b.key);
+  return {
+    days,
+    calls: calls.length,
+    reviewed,
+    callsWithProblems,
+    byProblem: [...byProblem.entries()]
+      .map(([tag, v]) => ({ tag, ...v }))
+      .sort((a, b) => b.calls - a.calls || b.count - a.count || a.tag.localeCompare(b.tag)),
+    byLanguage: [...byLanguage.values()].sort(bySize),
+    byPromptVersion: [...byVersion.values()]
+      .sort(bySize)
+      .map(({ key, calls, callsWithProblems, problems }) => ({
+        key,
+        calls,
+        callsWithProblems,
+        problems,
+      })),
+    worst: scored
+      .sort((a, b) => b.score - a.score || b.startedAt.localeCompare(a.startedAt))
+      .slice(0, 5),
+  };
+}

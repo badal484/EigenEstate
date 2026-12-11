@@ -103,7 +103,8 @@
     "service": "Service",
     "brokerage": "Brokerage",
     "devTools": "Developer tools",
-    "uiKit": "UI kit"
+    "uiKit": "UI kit",
+    "voiceQuality": "കോൾ ഗുണനിലവാരം"
   },
   "header": {
     "language": "Language",
@@ -2495,7 +2496,8 @@
       "cost": "Cost",
       "previous": "Previous",
       "next": "Next",
-      "page": "Page {{page}} of {{pages}}"
+      "page": "Page {{page}} of {{pages}}",
+      "quality": "കോൾ ഗുണനിലവാരം"
     },
     "detail": {
       "title": "Call on {{when}}",
@@ -2747,6 +2749,30 @@
       "AI_CALLER_UNHAPPY": "വിളിച്ചയാൾ അതൃപ്തൻ",
       "AI_MISSED_PERSON": "ആളുമായി ബന്ധിപ്പിച്ചില്ല",
       "AI_MADE_UP": "വസ്തുത കെട്ടിച്ചമച്ചു"
+    },
+    "quality": {
+      "title": "കോൾ ഗുണനിലവാരം",
+      "intro": "കോളുകളിൽ എന്ത് തെറ്റി, സ്വയമേവ കണ്ടെത്തിയത്: പ്രശ്നം, ഭാഷ, ഉപദേഷ്ടാവിന്റെ പതിപ്പ് എന്നിവ പ്രകാരം, ആദ്യം കേൾക്കേണ്ട മോശം കോളുകൾ സഹിതം.",
+      "calls": "കോളുകൾ",
+      "withProblems": "പ്രശ്നമുള്ള കോളുകൾ",
+      "problemsPerCall": "ഓരോ കോളിലെയും പ്രശ്നങ്ങൾ",
+      "share": "{{n}} ({{pct}}%)",
+      "totals": "വിളിച്ചയാൾ സംസാരിച്ച {{calls}} കോളുകൾ; {{reviewed}} എണ്ണം AI അവലോകനം ചെയ്തു; {{withProblems}} എണ്ണത്തിൽ ഒരു പ്രശ്നമെങ്കിലും.",
+      "worst": "മോശം കോളുകൾ — ഇവ ആദ്യം കേൾക്കുക",
+      "worstNone": "ഈ കാലയളവിൽ പ്രശ്നമുള്ള കോളില്ല.",
+      "test": "ടെസ്റ്റ്",
+      "byProblem": "പ്രശ്നങ്ങൾ",
+      "noProblems": "ഈ കാലയളവിൽ പ്രശ്നങ്ങളൊന്നും കണ്ടില്ല.",
+      "problem": "പ്രശ്നം",
+      "callsWithIt": "ഇതുള്ള കോളുകൾ",
+      "times": "എത്ര തവണ",
+      "byLanguage": "ഭാഷ പ്രകാരം",
+      "language": "ഭാഷ",
+      "heardRight": "{{words}} വാക്കുകളിൽ {{pct}}%",
+      "byVersion": "ഉപദേഷ്ടാവിന്റെ പതിപ്പ് പ്രകാരം",
+      "byVersionIntro": "പുതിയ ഉപദേഷ്ടാവ് പതിപ്പിനെ മുമ്പത്തേതുമായി താരതമ്യം ചെയ്യുക: ഓരോ കോളിലും കുറഞ്ഞ പ്രശ്നങ്ങൾ നല്ലത്.",
+      "version": "പതിപ്പ്",
+      "versionUnknown": "പതിപ്പുകൾ രേഖപ്പെടുത്തുന്നതിന് മുമ്പ്"
     }
   },
   "campaigns": {

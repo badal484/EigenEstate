@@ -103,7 +103,8 @@
     "service": "Service",
     "brokerage": "Brokerage",
     "devTools": "Developer tools",
-    "uiKit": "UI kit"
+    "uiKit": "UI kit",
+    "voiceQuality": "కాల్ నాణ్యత"
   },
   "header": {
     "language": "Language",
@@ -2495,7 +2496,8 @@
       "cost": "Cost",
       "previous": "Previous",
       "next": "Next",
-      "page": "Page {{page}} of {{pages}}"
+      "page": "Page {{page}} of {{pages}}",
+      "quality": "కాల్ నాణ్యత"
     },
     "detail": {
       "title": "Call on {{when}}",
@@ -2747,6 +2749,30 @@
       "AI_CALLER_UNHAPPY": "కాలర్ అసంతృప్తి",
       "AI_MISSED_PERSON": "వ్యక్తితో కలపలేదు",
       "AI_MADE_UP": "వాస్తవం కల్పించింది"
+    },
+    "quality": {
+      "title": "కాల్ నాణ్యత",
+      "intro": "కాల్స్‌లో ఏమి తప్పు జరిగిందో, ఆటోమేటిక్‌గా గుర్తించబడింది: సమస్య, భాష, సలహాదారు వెర్షన్ వారీగా, ముందుగా వినాల్సిన చెత్త కాల్స్‌తో.",
+      "calls": "కాల్స్",
+      "withProblems": "సమస్యలున్న కాల్స్",
+      "problemsPerCall": "ఒక్కో కాల్‌కు సమస్యలు",
+      "share": "{{n}} ({{pct}}%)",
+      "totals": "కాలర్ మాట్లాడిన {{calls}} కాల్స్; {{reviewed}} AI సమీక్షించింది; {{withProblems}}లో కనీసం ఒక సమస్య.",
+      "worst": "చెత్త కాల్స్ — వీటిని ముందు వినండి",
+      "worstNone": "ఈ వ్యవధిలో సమస్య ఉన్న కాల్ లేదు.",
+      "test": "టెస్ట్",
+      "byProblem": "సమస్యలు",
+      "noProblems": "ఈ వ్యవధిలో ఎలాంటి సమస్యలు కనిపించలేదు.",
+      "problem": "సమస్య",
+      "callsWithIt": "ఇది ఉన్న కాల్స్",
+      "times": "ఎన్నిసార్లు",
+      "byLanguage": "భాష వారీగా",
+      "language": "భాష",
+      "heardRight": "{{words}} పదాలలో {{pct}}%",
+      "byVersion": "సలహాదారు వెర్షన్ వారీగా",
+      "byVersionIntro": "కొత్త సలహాదారు వెర్షన్‌ను మునుపటితో పోల్చండి: ఒక్కో కాల్‌కు తక్కువ సమస్యలు మంచిది.",
+      "version": "వెర్షన్",
+      "versionUnknown": "వెర్షన్లు నమోదు కాకముందు"
     }
   },
   "campaigns": {

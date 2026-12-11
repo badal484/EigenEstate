@@ -2628,6 +2628,8 @@ model Call {
   endedAt           DateTime?       @map("ended_at") @db.Timestamptz(3)
   durationSeconds   Int?            @map("duration_seconds")
   languages         String[]        @default([])
+  /// The advisor prompt set the call ran on ("v19@<hash>"), for quality per version (ADR 0088).
+  promptVersion     String?         @map("prompt_version")
   recordingState    RecordingState  @default(OFF) @map("recording_state")
   /// Object storage key of the encrypted recording.
   recordingKey      String?         @map("recording_key")

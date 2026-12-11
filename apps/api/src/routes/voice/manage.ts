@@ -30,7 +30,9 @@ import {
   type QualityBreakdown,
   seriesFits,
   VOICE_LATENCY_TARGETS,
+  summarizeQuality,
   voiceHealthSchema,
+  voiceQualitySchema,
   voiceSettingsBodySchema,
   voiceSettingsSchema,
   workingHoursSchema,
@@ -1281,6 +1283,64 @@ export const voiceManageRoutes =
             failures,
             targets: { p50Ms: VOICE_LATENCY_TARGETS.p50Ms, p95Ms: VOICE_LATENCY_TARGETS.p95Ms },
           };
+        });
+      },
+    );
+
+    // ------------------------------------------------------------------ Call quality (ADR 0088)
+
+    app.get(
+      "/voice/quality",
+      {
+        schema: {
+          tags,
+          summary:
+            "Problems found on calls (automatic flags and the call judge) per problem, language and prompt version, and the worst calls",
+          querystring: z.object({
+            days: z.coerce.number().int().min(1).max(90).default(1),
+            includeTests: z.enum(["true", "false"]).default("true"),
+          }),
+          response: { 200: voiceQualitySchema },
+        },
+      },
+      async (req) => {
+        const m = requireMember(req, "voice.calls.view");
+        const since = new Date(Date.now() - req.query.days * 86_400_000);
+        return db.withMember(m, async (tx) => {
+          const calls = await tx.call.findMany({
+            where: {
+              endedAt: { gte: since },
+              turns: { some: { speaker: "CALLER" } },
+              ...(req.query.includeTests === "true" ? {} : { testMode: false }),
+            },
+            select: {
+              id: true,
+              startedAt: true,
+              languages: true,
+              promptVersion: true,
+              durationSeconds: true,
+              testMode: true,
+              reviewTags: {
+                select: { tag: true, turnSeq: true, notes: true, reviewerUserId: true },
+              },
+              turns: {
+                where: { speaker: "CALLER", hearingWords: { not: null } },
+                select: { hearingWords: true, hearingEdits: true },
+              },
+            },
+            take: 5000,
+          });
+          return summarizeQuality(
+            req.query.days,
+            calls.map(({ reviewTags, turns, ...c }) => ({
+              ...c,
+              tags: reviewTags,
+              hearing: turns.map((t) => ({
+                words: t.hearingWords ?? 0,
+                edits: t.hearingEdits ?? 0,
+              })),
+            })),
+          );
         });
       },
     );

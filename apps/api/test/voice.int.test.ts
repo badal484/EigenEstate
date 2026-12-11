@@ -508,6 +508,22 @@ describe("voice gateway", () => {
     // The call page sums the measured lines.
     const page = expectStatus(await a.owner.browser.get(api(`/voice/calls/${start.callId}`)), 200);
     expect(page.hearing).toEqual({ lines: 1, words: 6, edits: 3 });
+    // The call records the advisor prompt set it ran on (ADR 0088).
+    const startedCall = await t.db.withOrg(a.orgId, (tx) =>
+      tx.call.findUniqueOrThrow({ where: { id: start.callId } }),
+    );
+    expect(startedCall.promptVersion).toMatch(/^v\d+@/);
+    // The quality page counts its problems and lists it among the worst calls; company B's
+    // page never shows it.
+    const quality = expectStatus(await a.viewer.browser.get(api("/voice/quality?days=1")), 200);
+    const worst = quality.worst.find((w: { callId: string }) => w.callId === start.callId);
+    expect(worst?.problems.map((p: { tag: string }) => p.tag)).toContain("AUTO_MISHEARD");
+    expect(quality.byProblem.map((p: { tag: string }) => p.tag)).toContain("AUTO_MISHEARD");
+    expect(
+      quality.byPromptVersion.some((g: { key: string }) => g.key === startedCall.promptVersion),
+    ).toBe(true);
+    const qualityB = expectStatus(await b.owner.browser.get(api("/voice/quality?days=1")), 200);
+    expect(qualityB.worst.some((w: { callId: string }) => w.callId === start.callId)).toBe(false);
     expect(flags.every((f) => f.reviewerUserId === null)).toBe(true);
     // Company B cannot see them.
     const leaked = await t.db.withOrg(b.orgId, (tx) =>

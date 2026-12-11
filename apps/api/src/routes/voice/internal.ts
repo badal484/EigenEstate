@@ -385,6 +385,7 @@ export const voiceInternalRoutes =
         data: {
           playbookGoal: briefing.playbookGoal,
           playbookStage: "opening",
+          promptVersion: prompts.id,
           providerConfig,
           briefing: {
             ...briefing,

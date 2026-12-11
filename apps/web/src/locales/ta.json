@@ -103,7 +103,8 @@
     "service": "Service",
     "brokerage": "Brokerage",
     "devTools": "Developer tools",
-    "uiKit": "UI kit"
+    "uiKit": "UI kit",
+    "voiceQuality": "அழைப்பு தரம்"
   },
   "header": {
     "language": "Language",
@@ -2495,7 +2496,8 @@
       "cost": "Cost",
       "previous": "Previous",
       "next": "Next",
-      "page": "Page {{page}} of {{pages}}"
+      "page": "Page {{page}} of {{pages}}",
+      "quality": "அழைப்பு தரம்"
     },
     "detail": {
       "title": "Call on {{when}}",
@@ -2747,6 +2749,30 @@
       "AI_CALLER_UNHAPPY": "அழைப்பாளர் அதிருப்தி",
       "AI_MISSED_PERSON": "நபருடன் இணைக்கவில்லை",
       "AI_MADE_UP": "தகவலை இட்டுக்கட்டியது"
+    },
+    "quality": {
+      "title": "அழைப்பு தரம்",
+      "intro": "அழைப்புகளில் என்ன தவறு நடந்தது, தானாகக் கண்டறியப்பட்டது: சிக்கல், மொழி, ஆலோசகர் பதிப்பு வாரியாக, முதலில் கேட்க வேண்டிய மோசமான அழைப்புகளுடன்.",
+      "calls": "அழைப்புகள்",
+      "withProblems": "சிக்கல் உள்ள அழைப்புகள்",
+      "problemsPerCall": "ஒரு அழைப்புக்கு சிக்கல்கள்",
+      "share": "{{n}} ({{pct}}%)",
+      "totals": "அழைப்பாளர் பேசிய {{calls}} அழைப்புகள்; {{reviewed}} AI மதிப்பாய்வு; {{withProblems}} இல் குறைந்தது ஒரு சிக்கல்.",
+      "worst": "மோசமான அழைப்புகள் — இவற்றை முதலில் கேளுங்கள்",
+      "worstNone": "இந்தக் காலத்தில் சிக்கல் உள்ள அழைப்பு இல்லை.",
+      "test": "சோதனை",
+      "byProblem": "சிக்கல்கள்",
+      "noProblems": "இந்தக் காலத்தில் சிக்கல் எதுவும் இல்லை.",
+      "problem": "சிக்கல்",
+      "callsWithIt": "இது இருந்த அழைப்புகள்",
+      "times": "எத்தனை முறை",
+      "byLanguage": "மொழி வாரியாக",
+      "language": "மொழி",
+      "heardRight": "{{words}} சொற்களில் {{pct}}%",
+      "byVersion": "ஆலோசகர் பதிப்பு வாரியாக",
+      "byVersionIntro": "புதிய ஆலோசகர் பதிப்பை முந்தையதுடன் ஒப்பிடுங்கள்: ஒரு அழைப்புக்கு குறைவான சிக்கல்கள் சிறந்தது.",
+      "version": "பதிப்பு",
+      "versionUnknown": "பதிப்புகள் பதிவாகும் முன்"
     }
   },
   "campaigns": {

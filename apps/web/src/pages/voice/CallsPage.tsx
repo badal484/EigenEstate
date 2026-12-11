@@ -74,6 +74,7 @@ export function CallsPage() {
         actions={
           <div className="flex gap-2">
             {can("voice.test") && <TextLink to="/voice/talk">{t("voice.calls.talk")}</TextLink>}
+            <TextLink to="/voice/quality">{t("voice.calls.quality")}</TextLink>
             <TextLink to="/voice/health">{t("voice.calls.health")}</TextLink>
           </div>
         }

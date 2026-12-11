@@ -103,7 +103,8 @@
     "service": "Service",
     "brokerage": "Brokerage",
     "devTools": "Developer tools",
-    "uiKit": "UI kit"
+    "uiKit": "UI kit",
+    "voiceQuality": "ಕರೆ ಗುಣಮಟ್ಟ"
   },
   "header": {
     "language": "Language",
@@ -2495,7 +2496,8 @@
       "cost": "Cost",
       "previous": "Previous",
       "next": "Next",
-      "page": "Page {{page}} of {{pages}}"
+      "page": "Page {{page}} of {{pages}}",
+      "quality": "ಕರೆ ಗುಣಮಟ್ಟ"
     },
     "detail": {
       "title": "Call on {{when}}",
@@ -2747,6 +2749,30 @@
       "AI_CALLER_UNHAPPY": "ಕರೆ ಮಾಡಿದವರಿಗೆ ಅಸಮಾಧಾನ",
       "AI_MISSED_PERSON": "ವ್ಯಕ್ತಿಗೆ ಸಂಪರ್ಕಿಸಲಿಲ್ಲ",
       "AI_MADE_UP": "ಸಂಗತಿ ಕಟ್ಟಿತು"
+    },
+    "quality": {
+      "title": "ಕರೆ ಗುಣಮಟ್ಟ",
+      "intro": "ಕರೆಗಳಲ್ಲಿ ಏನು ತಪ್ಪಾಯಿತು, ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಕಂಡುಹಿಡಿಯಲಾಗಿದೆ: ಸಮಸ್ಯೆ, ಭಾಷೆ ಮತ್ತು ಸಲಹೆಗಾರ ಆವೃತ್ತಿಯ ಪ್ರಕಾರ, ಮೊದಲು ಕೇಳಬೇಕಾದ ಕೆಟ್ಟ ಕರೆಗಳೊಂದಿಗೆ.",
+      "calls": "ಕರೆಗಳು",
+      "withProblems": "ಸಮಸ್ಯೆಯಿರುವ ಕರೆಗಳು",
+      "problemsPerCall": "ಪ್ರತಿ ಕರೆಗೆ ಸಮಸ್ಯೆಗಳು",
+      "share": "{{n}} ({{pct}}%)",
+      "totals": "ಕರೆ ಮಾಡಿದವರು ಮಾತನಾಡಿದ {{calls}} ಕರೆಗಳು; {{reviewed}} AI ವಿಮರ್ಶೆ; {{withProblems}} ರಲ್ಲಿ ಕನಿಷ್ಠ ಒಂದು ಸಮಸ್ಯೆ.",
+      "worst": "ಕೆಟ್ಟ ಕರೆಗಳು — ಇವನ್ನು ಮೊದಲು ಕೇಳಿ",
+      "worstNone": "ಈ ಅವಧಿಯಲ್ಲಿ ಸಮಸ್ಯೆಯಿರುವ ಕರೆ ಇಲ್ಲ.",
+      "test": "ಪರೀಕ್ಷೆ",
+      "byProblem": "ಸಮಸ್ಯೆಗಳು",
+      "noProblems": "ಈ ಅವಧಿಯಲ್ಲಿ ಯಾವುದೇ ಸಮಸ್ಯೆ ಕಂಡುಬಂದಿಲ್ಲ.",
+      "problem": "ಸಮಸ್ಯೆ",
+      "callsWithIt": "ಇದಿರುವ ಕರೆಗಳು",
+      "times": "ಎಷ್ಟು ಬಾರಿ",
+      "byLanguage": "ಭಾಷೆಯ ಪ್ರಕಾರ",
+      "language": "ಭಾಷೆ",
+      "heardRight": "{{words}} ಪದಗಳಲ್ಲಿ {{pct}}%",
+      "byVersion": "ಸಲಹೆಗಾರ ಆವೃತ್ತಿಯ ಪ್ರಕಾರ",
+      "byVersionIntro": "ಹೊಸ ಸಲಹೆಗಾರ ಆವೃತ್ತಿಯನ್ನು ಹಿಂದಿನದರೊಂದಿಗೆ ಹೋಲಿಸಿ: ಪ್ರತಿ ಕರೆಗೆ ಕಡಿಮೆ ಸಮಸ್ಯೆಗಳು ಉತ್ತಮ.",
+      "version": "ಆವೃತ್ತಿ",
+      "versionUnknown": "ಆವೃತ್ತಿಗಳು ದಾಖಲಾಗುವ ಮೊದಲು"
     }
   },
   "campaigns": {

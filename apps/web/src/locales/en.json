@@ -103,7 +103,8 @@
     "service": "Service",
     "brokerage": "Brokerage",
     "devTools": "Developer tools",
-    "uiKit": "UI kit"
+    "uiKit": "UI kit",
+    "voiceQuality": "Call quality"
   },
   "header": {
     "language": "Language",
@@ -2495,7 +2496,8 @@
       "cost": "Cost",
       "previous": "Previous",
       "next": "Next",
-      "page": "Page {{page}} of {{pages}}"
+      "page": "Page {{page}} of {{pages}}",
+      "quality": "Call quality"
     },
     "detail": {
       "title": "Call on {{when}}",
@@ -2747,6 +2749,30 @@
       "AI_CALLER_UNHAPPY": "Caller unhappy",
       "AI_MISSED_PERSON": "Missed a person",
       "AI_MADE_UP": "Made up a fact"
+    },
+    "quality": {
+      "title": "Call quality",
+      "intro": "What went wrong on calls, found automatically: by problem, by language and by advisor version, with the worst calls to listen to first.",
+      "calls": "Calls",
+      "withProblems": "Calls with problems",
+      "problemsPerCall": "Problems per call",
+      "share": "{{n}} ({{pct}}%)",
+      "totals": "{{calls}} calls where the caller spoke; {{reviewed}} reviewed by AI; {{withProblems}} with at least one problem.",
+      "worst": "Worst calls — listen to these first",
+      "worstNone": "No call with a problem in this period.",
+      "test": "Test",
+      "byProblem": "Problems",
+      "noProblems": "No problems found in this period.",
+      "problem": "Problem",
+      "callsWithIt": "Calls with it",
+      "times": "Times",
+      "byLanguage": "By language",
+      "language": "Language",
+      "heardRight": "{{pct}}% of {{words}} words",
+      "byVersion": "By advisor version",
+      "byVersionIntro": "Compare a new advisor version with the one before: fewer problems per call is better.",
+      "version": "Version",
+      "versionUnknown": "Before versions were recorded"
     }
   },
   "campaigns": {

@@ -103,6 +103,7 @@ import { NewTicketPage, TicketDetailPage, TicketsPage } from "./pages/support/Su
 import { PhoneNumbersPage } from "./pages/voice/PhoneNumbersPage.tsx";
 import { TalkPage } from "./pages/voice/TalkPage.tsx";
 import { VoiceHealthPage } from "./pages/voice/VoiceHealthPage.tsx";
+import { VoiceQualityPage } from "./pages/voice/VoiceQualityPage.tsx";
 import { VoiceSettingsPage } from "./pages/voice/VoiceSettingsPage.tsx";
 
 const guarded = (permission: Permission, element: ReactElement) => (
@@ -159,6 +160,7 @@ const voiceRoutes = [
   { path: "voice/calls/:id", element: guarded("voice.calls.view", <CallDetailPage />) },
   { path: "voice/talk", element: guarded("voice.test", <TalkPage />) },
   { path: "voice/health", element: guarded("voice.calls.view", <VoiceHealthPage />) },
+  { path: "voice/quality", element: guarded("voice.calls.view", <VoiceQualityPage />) },
   { path: "settings/voice", element: guarded("voice.manage", <VoiceSettingsPage />) },
   { path: "settings/voice/numbers", element: guarded("voice.manage", <PhoneNumbersPage />) },
 ];
