@@ -36,6 +36,8 @@ if (!/test/.test(new URL(TEST_DATABASE_URL).pathname)) {
 /** Environment for the API and worker started by Playwright. */
 export const serverEnv: Record<string, string> = {
   NODE_ENV: "test",
+  // A developer's DEV_CALLS_ANY_HOUR=true would hide calling-window failures.
+  DEV_CALLS_ANY_HOUR: "false",
   DATABASE_URL: TEST_DATABASE_URL,
   MIGRATION_DATABASE_URL: TEST_MIGRATION_DATABASE_URL,
   API_HOST: "127.0.0.1",

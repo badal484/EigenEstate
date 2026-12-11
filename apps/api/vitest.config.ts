@@ -4,6 +4,6 @@ export default defineConfig({
   test: {
     include: ["test/**/*.test.ts"],
     exclude: ["test/**/*.int.test.ts"],
-    env: { NODE_ENV: "test" },
+    env: { NODE_ENV: "test", DEV_CALLS_ANY_HOUR: "false" },
   },
 });
