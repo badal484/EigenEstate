@@ -77,7 +77,8 @@ blocked buyer update never reaches a provider. Moved to the final testing prompt
 ## Call review loop (automatic flags, ADR 0085)
 
 - Browser test: a call page shows "Found automatically" with its flags and line numbers, and the
-  people's tags list stays separate. The "Heard right" figure (ADR 0086) shows on the same page. Written and run now: the flag rules (unit tests), flags saved
+  people's tags list stays separate. The "Heard right" figure (ADR 0086) shows on the same page. The AI review verdict and its tags (ADR 0087) show there too, and a
+  person's own tags stay separate. Written and run now: the flag rules (unit tests), flags saved
   once at the end of a call and hidden from another company (voice integration test).
 
 ## Testing (speed rules)

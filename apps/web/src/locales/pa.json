@@ -2542,7 +2542,8 @@
       "reviewIssue": "ਸਮੱਸਿਆ",
       "reviewTagIssue": "ਸਮੱਸਿਆ ਟੈਗ ਕਰੋ",
       "hearing": "ਸਹੀ ਸੁਣਿਆ",
-      "hearingValue": "{{words}} ਸ਼ਬਦਾਂ ਵਿੱਚੋਂ {{pct}}% ({{lines}} ਲਾਈਨਾਂ ਜਾਂਚੀਆਂ)"
+      "hearingValue": "{{words}} ਸ਼ਬਦਾਂ ਵਿੱਚੋਂ {{pct}}% ({{lines}} ਲਾਈਨਾਂ ਜਾਂਚੀਆਂ)",
+      "aiVerdict": "AI ਸਮੀਖਿਆ"
     },
     "cost": {
       "telephony": "Phone line",
@@ -2735,7 +2736,17 @@
       "AUTO_LATE_GREETING": "ਦੇਰ ਨਾਲ ਸਵਾਗਤ",
       "AUTO_NOT_HEARD": "ਕਾਲਰ ਸੁਣਿਆ ਨਹੀਂ ਗਿਆ",
       "AUTO_FAILURE": "ਕੁਝ ਖ਼ਰਾਬ ਹੋਇਆ",
-      "AUTO_MISHEARD": "ਗਲਤ ਸੁਣਿਆ"
+      "AUTO_MISHEARD": "ਗਲਤ ਸੁਣਿਆ",
+      "AI_WRONG_LANGUAGE": "ਗਲਤ ਭਾਸ਼ਾ",
+      "AI_SKIPPED_QUESTION": "ਸਵਾਲ ਛੱਡਿਆ",
+      "AI_REPEATED_QUESTION": "ਦੁਬਾਰਾ ਪੁੱਛਿਆ",
+      "AI_IGNORED_CALLER": "ਕਾਲਰ ਨੂੰ ਅਣਡਿੱਠਾ ਕੀਤਾ",
+      "AI_MISUNDERSTOOD": "ਗਲਤ ਸਮਝਿਆ",
+      "AI_UNNATURAL": "ਗੈਰ-ਕੁਦਰਤੀ ਬੋਲੀ",
+      "AI_PUSHY": "ਜ਼ੋਰ ਪਾਇਆ",
+      "AI_CALLER_UNHAPPY": "ਕਾਲਰ ਨਾਖੁਸ਼",
+      "AI_MISSED_PERSON": "ਵਿਅਕਤੀ ਨਾਲ ਨਹੀਂ ਜੋੜਿਆ",
+      "AI_MADE_UP": "ਗੱਲ ਘੜੀ"
     }
   },
   "campaigns": {

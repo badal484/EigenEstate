@@ -5,7 +5,13 @@
  * for calls with no change for STALE_CALL_MINUTES. A report that arrives late changes nothing.
  */
 import { randomUUID } from "node:crypto";
-import { createRuleBasedModel, fakeVoiceRooms, type FakeVoiceRooms } from "@eigen/agent";
+import {
+  createRuleBasedModel,
+  fakeVoiceRooms,
+  type FakeVoiceRooms,
+  judgeCall,
+  type ModelAdapter,
+} from "@eigen/agent";
 import { type Db, endCall } from "@eigen/db";
 import { createTestDb, createTestOrganization } from "@eigen/db/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -231,5 +237,62 @@ describe("a call whose end is never reported", () => {
     const done = await load(call.id);
     expect(done.afterCallDoneAt).not.toBeNull();
     expect(done.summary).toBeTruthy();
+  });
+});
+
+describe("the call judge (ADR 0087)", () => {
+  /** A model that answers like the judge: one known tag, one unknown, one at a missing line. */
+  const judgeModel = (reply: string): ModelAdapter => ({
+    name: "test:judge",
+    async generate() {
+      return {
+        content: [{ type: "text", text: reply }],
+        stopReason: "end_turn",
+        usage: { inputTokens: 1000, outputTokens: 100, cacheReadTokens: 0, cacheWriteTokens: 0 },
+        model: "test:judge",
+      };
+    },
+  });
+  const tags = (org: string, callId: string) =>
+    db.withOrg(org, (tx) =>
+      tx.callReviewTag.findMany({ where: { callId }, orderBy: { tag: "asc" } }),
+    );
+
+  it("tags the call's lines, replaces its earlier review, and only its company sees it", async () => {
+    const call = await callInProgress(0);
+    await db.withOrg(orgId, (tx) => endCall(tx, call.id, "COMPLETED"));
+    const reply = JSON.stringify({
+      tags: [
+        { tag: "UNNATURAL", line: 3, why: "Repeated the caller's words back like a form." },
+        { tag: "HACK", line: 2, why: "x" },
+        { tag: "PUSHY", line: 40, why: "no such line" },
+      ],
+      verdict: "Short call; the requirement was noted.",
+    });
+    const engine = { ...deps.engine, model: judgeModel(reply) };
+
+    expect(await judgeCall(engine, orgId, call.id)).toBe("JUDGED");
+    expect(await judgeCall(engine, orgId, call.id)).toBe("JUDGED"); // a second run replaces
+    const saved = await tags(orgId, call.id);
+    expect(saved.map((t) => [t.tag, t.turnSeq, t.reviewerUserId])).toEqual([
+      ["AI_REVIEWED", null, null],
+      ["AI_UNNATURAL", 3, null],
+    ]);
+    expect(saved[0]!.notes).toBe("Short call; the requirement was noted.");
+    expect((await load(call.id)).modelMinor).toBeGreaterThan(0n);
+
+    const other = (await createTestOrganization(db, "Worker Voice B")).organization.id;
+    expect(await tags(other, call.id)).toEqual([]);
+    // Another company's id finds nothing to judge.
+    expect(await judgeCall(engine, other, call.id)).toBe("SKIPPED");
+  });
+
+  it("saves nothing when the reply is not the JSON asked for, and skips the rule-based model", async () => {
+    const call = await callInProgress(0);
+    await db.withOrg(orgId, (tx) => endCall(tx, call.id, "COMPLETED"));
+    const engine = { ...deps.engine, model: judgeModel("Sorry, I can't.") };
+    expect(await judgeCall(engine, orgId, call.id)).toBe("SKIPPED");
+    expect(await judgeCall(deps.engine, orgId, call.id)).toBe("SKIPPED");
+    expect(await tags(orgId, call.id)).toEqual([]);
   });
 });

@@ -2542,7 +2542,8 @@
       "reviewIssue": "సమస్య",
       "reviewTagIssue": "సమస్యను ట్యాగ్ చేయండి",
       "hearing": "సరిగ్గా విన్నది",
-      "hearingValue": "{{words}} పదాల్లో {{pct}}% ({{lines}} లైన్లు తనిఖీ చేశాం)"
+      "hearingValue": "{{words}} పదాల్లో {{pct}}% ({{lines}} లైన్లు తనిఖీ చేశాం)",
+      "aiVerdict": "AI సమీక్ష"
     },
     "cost": {
       "telephony": "Phone line",
@@ -2735,7 +2736,17 @@
       "AUTO_LATE_GREETING": "ఆలస్యమైన పలకరింపు",
       "AUTO_NOT_HEARD": "కాలర్ వినిపించలేదు",
       "AUTO_FAILURE": "ఏదో పాడైంది",
-      "AUTO_MISHEARD": "తప్పుగా విన్నది"
+      "AUTO_MISHEARD": "తప్పుగా విన్నది",
+      "AI_WRONG_LANGUAGE": "తప్పు భాష",
+      "AI_SKIPPED_QUESTION": "ప్రశ్న దాటవేసింది",
+      "AI_REPEATED_QUESTION": "మళ్లీ అడిగింది",
+      "AI_IGNORED_CALLER": "కాలర్‌ను పట్టించుకోలేదు",
+      "AI_MISUNDERSTOOD": "తప్పుగా అర్థం చేసుకుంది",
+      "AI_UNNATURAL": "అసహజ మాటలు",
+      "AI_PUSHY": "ఒత్తిడి చేసింది",
+      "AI_CALLER_UNHAPPY": "కాలర్ అసంతృప్తి",
+      "AI_MISSED_PERSON": "వ్యక్తితో కలపలేదు",
+      "AI_MADE_UP": "వాస్తవం కల్పించింది"
     }
   },
   "campaigns": {

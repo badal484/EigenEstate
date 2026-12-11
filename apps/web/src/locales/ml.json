@@ -2542,7 +2542,8 @@
       "reviewIssue": "പ്രശ്നം",
       "reviewTagIssue": "പ്രശ്നം ടാഗ് ചെയ്യുക",
       "hearing": "ശരിയായി കേട്ടത്",
-      "hearingValue": "{{words}} വാക്കുകളിൽ {{pct}}% ({{lines}} വരികൾ പരിശോധിച്ചു)"
+      "hearingValue": "{{words}} വാക്കുകളിൽ {{pct}}% ({{lines}} വരികൾ പരിശോധിച്ചു)",
+      "aiVerdict": "AI അവലോകനം"
     },
     "cost": {
       "telephony": "Phone line",
@@ -2735,7 +2736,17 @@
       "AUTO_LATE_GREETING": "വൈകിയ അഭിവാദ്യം",
       "AUTO_NOT_HEARD": "വിളിച്ചയാളെ കേട്ടില്ല",
       "AUTO_FAILURE": "എന്തോ തകരാറിലായി",
-      "AUTO_MISHEARD": "തെറ്റായി കേട്ടത്"
+      "AUTO_MISHEARD": "തെറ്റായി കേട്ടത്",
+      "AI_WRONG_LANGUAGE": "തെറ്റായ ഭാഷ",
+      "AI_SKIPPED_QUESTION": "ചോദ്യം ഒഴിവാക്കി",
+      "AI_REPEATED_QUESTION": "വീണ്ടും ചോദിച്ചു",
+      "AI_IGNORED_CALLER": "വിളിച്ചയാളെ അവഗണിച്ചു",
+      "AI_MISUNDERSTOOD": "തെറ്റായി മനസ്സിലാക്കി",
+      "AI_UNNATURAL": "അസ്വാഭാവിക സംസാരം",
+      "AI_PUSHY": "നിർബന്ധിച്ചു",
+      "AI_CALLER_UNHAPPY": "വിളിച്ചയാൾ അതൃപ്തൻ",
+      "AI_MISSED_PERSON": "ആളുമായി ബന്ധിപ്പിച്ചില്ല",
+      "AI_MADE_UP": "വസ്തുത കെട്ടിച്ചമച്ചു"
     }
   },
   "campaigns": {

@@ -2542,7 +2542,8 @@
       "reviewIssue": "সমস্যা",
       "reviewTagIssue": "সমস্যা ট্যাগ করুন",
       "hearing": "ঠিকভাবে শোনা",
-      "hearingValue": "{{words}}টি শব্দের {{pct}}% ({{lines}}টি লাইন যাচাই করা হয়েছে)"
+      "hearingValue": "{{words}}টি শব্দের {{pct}}% ({{lines}}টি লাইন যাচাই করা হয়েছে)",
+      "aiVerdict": "AI পর্যালোচনা"
     },
     "cost": {
       "telephony": "Phone line",
@@ -2735,7 +2736,17 @@
       "AUTO_LATE_GREETING": "দেরিতে অভিবাদন",
       "AUTO_NOT_HEARD": "কলারের কথা শোনা যায়নি",
       "AUTO_FAILURE": "কিছু একটা বিগড়েছে",
-      "AUTO_MISHEARD": "ভুল শোনা"
+      "AUTO_MISHEARD": "ভুল শোনা",
+      "AI_WRONG_LANGUAGE": "ভুল ভাষা",
+      "AI_SKIPPED_QUESTION": "প্রশ্ন বাদ দিয়েছে",
+      "AI_REPEATED_QUESTION": "আবার জিজ্ঞেস করেছে",
+      "AI_IGNORED_CALLER": "কলারকে উপেক্ষা করেছে",
+      "AI_MISUNDERSTOOD": "ভুল বুঝেছে",
+      "AI_UNNATURAL": "অস্বাভাবিক কথা",
+      "AI_PUSHY": "জোরাজুরি",
+      "AI_CALLER_UNHAPPY": "কলার অসন্তুষ্ট",
+      "AI_MISSED_PERSON": "ব্যক্তির সাথে যুক্ত করেনি",
+      "AI_MADE_UP": "তথ্য বানিয়েছে"
     }
   },
   "campaigns": {

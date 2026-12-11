@@ -2542,7 +2542,8 @@
       "reviewIssue": "ಸಮಸ್ಯೆ",
       "reviewTagIssue": "ಸಮಸ್ಯೆ ಟ್ಯಾಗ್ ಮಾಡಿ",
       "hearing": "ಸರಿಯಾಗಿ ಕೇಳಿದ್ದು",
-      "hearingValue": "{{words}} ಪದಗಳಲ್ಲಿ {{pct}}% ({{lines}} ಸಾಲುಗಳನ್ನು ಪರಿಶೀಲಿಸಲಾಗಿದೆ)"
+      "hearingValue": "{{words}} ಪದಗಳಲ್ಲಿ {{pct}}% ({{lines}} ಸಾಲುಗಳನ್ನು ಪರಿಶೀಲಿಸಲಾಗಿದೆ)",
+      "aiVerdict": "AI ವಿಮರ್ಶೆ"
     },
     "cost": {
       "telephony": "Phone line",
@@ -2735,7 +2736,17 @@
       "AUTO_LATE_GREETING": "ತಡವಾದ ಶುಭಾಶಯ",
       "AUTO_NOT_HEARD": "ಕರೆ ಮಾಡಿದವರು ಕೇಳಿಸಲಿಲ್ಲ",
       "AUTO_FAILURE": "ಏನೋ ಕೆಟ್ಟಿದೆ",
-      "AUTO_MISHEARD": "ತಪ್ಪಾಗಿ ಕೇಳಿದ್ದು"
+      "AUTO_MISHEARD": "ತಪ್ಪಾಗಿ ಕೇಳಿದ್ದು",
+      "AI_WRONG_LANGUAGE": "ತಪ್ಪು ಭಾಷೆ",
+      "AI_SKIPPED_QUESTION": "ಪ್ರಶ್ನೆ ಬಿಟ್ಟಿತು",
+      "AI_REPEATED_QUESTION": "ಮತ್ತೆ ಕೇಳಿತು",
+      "AI_IGNORED_CALLER": "ಕರೆ ಮಾಡಿದವರನ್ನು ಕಡೆಗಣಿಸಿತು",
+      "AI_MISUNDERSTOOD": "ತಪ್ಪಾಗಿ ಅರ್ಥಮಾಡಿಕೊಂಡಿತು",
+      "AI_UNNATURAL": "ಅಸಹಜ ಮಾತು",
+      "AI_PUSHY": "ಒತ್ತಾಯ",
+      "AI_CALLER_UNHAPPY": "ಕರೆ ಮಾಡಿದವರಿಗೆ ಅಸಮಾಧಾನ",
+      "AI_MISSED_PERSON": "ವ್ಯಕ್ತಿಗೆ ಸಂಪರ್ಕಿಸಲಿಲ್ಲ",
+      "AI_MADE_UP": "ಸಂಗತಿ ಕಟ್ಟಿತು"
     }
   },
   "campaigns": {

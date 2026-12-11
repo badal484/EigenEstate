@@ -1,4 +1,4 @@
-import { type AdvisorEngine, runAfterCall, type VoiceRooms } from "@eigen/agent";
+import { type AdvisorEngine, judgeCall, runAfterCall, type VoiceRooms } from "@eigen/agent";
 import {
   canContact,
   checkEntitlement,
@@ -255,10 +255,17 @@ export async function runVoiceTick(
   let afterCall = 0;
   for (const r of await voiceAfterCallDue(db, 10)) {
     try {
-      if ((await runAfterCall(deps.engine, r.organization_id, r.call_id)) === "DONE")
-        afterCall += 1;
+      if ((await runAfterCall(deps.engine, r.organization_id, r.call_id)) !== "DONE") continue;
+      afterCall += 1;
     } catch (err) {
       deps.logger.error({ err, callId: r.call_id }, "voice: after-call work failed");
+      continue;
+    }
+    // The call judge (ADR 0087): once, after the record. A failure only loses the review.
+    try {
+      await judgeCall(deps.engine, r.organization_id, r.call_id);
+    } catch (err) {
+      deps.logger.warn({ err, callId: r.call_id }, "voice: call judge failed");
     }
   }
   let recordingsDeleted = 0;

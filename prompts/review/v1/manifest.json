@@ -1,0 +1,7 @@
+{
+  "version": "v1",
+  "description": "Call judge, first version (ADR 0087): reads a finished AI phone call and tags what went wrong, from a fixed list, with the line number. Owner, 11 Dec: build the call review loop, step 3.",
+  "files": {
+    "judge": "call-judge.md"
+  }
+}

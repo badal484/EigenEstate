@@ -2542,7 +2542,8 @@
       "reviewIssue": "Issue",
       "reviewTagIssue": "Tag issue",
       "hearing": "Heard right",
-      "hearingValue": "{{pct}}% of {{words}} words ({{lines}} lines checked)"
+      "hearingValue": "{{pct}}% of {{words}} words ({{lines}} lines checked)",
+      "aiVerdict": "AI review"
     },
     "cost": {
       "telephony": "Phone line",
@@ -2735,7 +2736,17 @@
       "AUTO_LATE_GREETING": "Late greeting",
       "AUTO_NOT_HEARD": "Caller not heard",
       "AUTO_FAILURE": "Something broke",
-      "AUTO_MISHEARD": "Misheard"
+      "AUTO_MISHEARD": "Misheard",
+      "AI_WRONG_LANGUAGE": "Wrong language",
+      "AI_SKIPPED_QUESTION": "Skipped a question",
+      "AI_REPEATED_QUESTION": "Asked again",
+      "AI_IGNORED_CALLER": "Ignored the caller",
+      "AI_MISUNDERSTOOD": "Misunderstood",
+      "AI_UNNATURAL": "Unnatural wording",
+      "AI_PUSHY": "Pushy",
+      "AI_CALLER_UNHAPPY": "Caller unhappy",
+      "AI_MISSED_PERSON": "Missed a person",
+      "AI_MADE_UP": "Made up a fact"
     }
   },
   "campaigns": {

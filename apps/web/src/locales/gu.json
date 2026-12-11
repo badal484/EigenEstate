@@ -2542,7 +2542,8 @@
       "reviewIssue": "સમસ્યા",
       "reviewTagIssue": "સમસ્યા ટૅગ કરો",
       "hearing": "સાચું સંભળાયું",
-      "hearingValue": "{{words}} માંથી {{pct}}% શબ્દો ({{lines}} લાઇન તપાસી)"
+      "hearingValue": "{{words}} માંથી {{pct}}% શબ્દો ({{lines}} લાઇન તપાસી)",
+      "aiVerdict": "AI સમીક્ષા"
     },
     "cost": {
       "telephony": "Phone line",
@@ -2735,7 +2736,17 @@
       "AUTO_LATE_GREETING": "મોડું અભિવાદન",
       "AUTO_NOT_HEARD": "કૉલર સંભળાયો નહીં",
       "AUTO_FAILURE": "કંઈક બગડ્યું",
-      "AUTO_MISHEARD": "ખોટું સંભળાયું"
+      "AUTO_MISHEARD": "ખોટું સંભળાયું",
+      "AI_WRONG_LANGUAGE": "ખોટી ભાષા",
+      "AI_SKIPPED_QUESTION": "પ્રશ્ન છોડ્યો",
+      "AI_REPEATED_QUESTION": "ફરી પૂછ્યું",
+      "AI_IGNORED_CALLER": "કૉલરને અવગણ્યા",
+      "AI_MISUNDERSTOOD": "ખોટું સમજ્યું",
+      "AI_UNNATURAL": "અકુદરતી બોલી",
+      "AI_PUSHY": "દબાણ કર્યું",
+      "AI_CALLER_UNHAPPY": "કૉલર નારાજ",
+      "AI_MISSED_PERSON": "વ્યક્તિ સાથે ન જોડ્યા",
+      "AI_MADE_UP": "હકીકત ઘડી"
     }
   },
   "campaigns": {

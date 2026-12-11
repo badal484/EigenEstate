@@ -2542,7 +2542,8 @@
       "reviewIssue": "समस्या",
       "reviewTagIssue": "समस्या टॅग करा",
       "hearing": "बरोबर ऐकले",
-      "hearingValue": "{{words}} पैकी {{pct}}% शब्द ({{lines}} ओळी तपासल्या)"
+      "hearingValue": "{{words}} पैकी {{pct}}% शब्द ({{lines}} ओळी तपासल्या)",
+      "aiVerdict": "AI पुनरावलोकन"
     },
     "cost": {
       "telephony": "Phone line",
@@ -2735,7 +2736,17 @@
       "AUTO_LATE_GREETING": "उशिरा अभिवादन",
       "AUTO_NOT_HEARD": "कॉलर ऐकू आला नाही",
       "AUTO_FAILURE": "काहीतरी बिघडले",
-      "AUTO_MISHEARD": "चुकीचे ऐकले"
+      "AUTO_MISHEARD": "चुकीचे ऐकले",
+      "AI_WRONG_LANGUAGE": "चुकीची भाषा",
+      "AI_SKIPPED_QUESTION": "प्रश्न टाळला",
+      "AI_REPEATED_QUESTION": "पुन्हा विचारले",
+      "AI_IGNORED_CALLER": "कॉलरकडे दुर्लक्ष",
+      "AI_MISUNDERSTOOD": "चुकीचे समजले",
+      "AI_UNNATURAL": "अनैसर्गिक बोलणे",
+      "AI_PUSHY": "आग्रही",
+      "AI_CALLER_UNHAPPY": "कॉलर नाराज",
+      "AI_MISSED_PERSON": "व्यक्तीशी जोडले नाही",
+      "AI_MADE_UP": "माहिती रचली"
     }
   },
   "campaigns": {

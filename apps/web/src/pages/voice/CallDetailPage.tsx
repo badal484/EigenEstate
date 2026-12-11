@@ -265,8 +265,11 @@ interface ReviewTag {
   reviewerUserId: string | null;
 }
 
-/** Tags the system adds at the end of a call (packages/agent/src/voice/flags.ts). */
-const isAutoFlag = (r: ReviewTag) => r.reviewerUserId === null && r.tag.startsWith("AUTO_");
+/** Tags the system adds: timing flags at the end of a call (flags.ts, "AUTO_") and the call
+ * judge's findings after it ("AI_", judge.ts; "AI_REVIEWED" carries its verdict). */
+const isAutoFlag = (r: ReviewTag) =>
+  r.reviewerUserId === null && (r.tag.startsWith("AUTO_") || r.tag.startsWith("AI_"));
+const VERDICT_TAG = "AI_REVIEWED";
 
 function CallReviewCard({ callId }: { callId: string }) {
   const { t } = useTranslation();
@@ -283,13 +286,22 @@ function CallReviewCard({ callId }: { callId: string }) {
   });
 
   const all = tagsQuery.data?.tags ?? [];
-  const auto = all.filter(isAutoFlag).sort((a, b) => (a.turnSeq ?? 0) - (b.turnSeq ?? 0));
+  const verdict = all.find((r) => isAutoFlag(r) && r.tag === VERDICT_TAG);
+  const auto = all
+    .filter((r) => isAutoFlag(r) && r.tag !== VERDICT_TAG)
+    .sort((a, b) => (a.turnSeq ?? 0) - (b.turnSeq ?? 0));
   const people = all.filter((r) => !isAutoFlag(r));
 
   return (
     <Card title={t("voice.detail.reviewTags")}>
       <div className="mb-4" data-testid="call-auto-flags">
         <h3 className="mb-2 text-sm font-medium">{t("voice.detail.autoFlags")}</h3>
+        {verdict?.notes && (
+          <p className="mb-2 text-sm">
+            <span className="font-medium">{t("voice.detail.aiVerdict")}: </span>
+            {verdict.notes}
+          </p>
+        )}
         {tagsQuery.isSuccess && !auto.length ? (
           <p className="text-sm text-ink-muted">{t("voice.detail.autoFlagsNone")}</p>
         ) : (

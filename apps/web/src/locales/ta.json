@@ -2542,7 +2542,8 @@
       "reviewIssue": "சிக்கல்",
       "reviewTagIssue": "சிக்கலைக் குறி",
       "hearing": "சரியாகக் கேட்டது",
-      "hearingValue": "{{words}} சொற்களில் {{pct}}% ({{lines}} வரிகள் சரிபார்க்கப்பட்டன)"
+      "hearingValue": "{{words}} சொற்களில் {{pct}}% ({{lines}} வரிகள் சரிபார்க்கப்பட்டன)",
+      "aiVerdict": "AI மதிப்பாய்வு"
     },
     "cost": {
       "telephony": "Phone line",
@@ -2735,7 +2736,17 @@
       "AUTO_LATE_GREETING": "தாமதமான வாழ்த்து",
       "AUTO_NOT_HEARD": "அழைப்பாளர் கேட்கவில்லை",
       "AUTO_FAILURE": "ஏதோ பழுதானது",
-      "AUTO_MISHEARD": "தவறாகக் கேட்டது"
+      "AUTO_MISHEARD": "தவறாகக் கேட்டது",
+      "AI_WRONG_LANGUAGE": "தவறான மொழி",
+      "AI_SKIPPED_QUESTION": "கேள்வியைத் தவிர்த்தது",
+      "AI_REPEATED_QUESTION": "மீண்டும் கேட்டது",
+      "AI_IGNORED_CALLER": "அழைப்பாளரைப் புறக்கணித்தது",
+      "AI_MISUNDERSTOOD": "தவறாகப் புரிந்தது",
+      "AI_UNNATURAL": "இயல்பற்ற பேச்சு",
+      "AI_PUSHY": "வற்புறுத்தல்",
+      "AI_CALLER_UNHAPPY": "அழைப்பாளர் அதிருப்தி",
+      "AI_MISSED_PERSON": "நபருடன் இணைக்கவில்லை",
+      "AI_MADE_UP": "தகவலை இட்டுக்கட்டியது"
     }
   },
   "campaigns": {
