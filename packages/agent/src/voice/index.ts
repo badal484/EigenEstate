@@ -995,10 +995,15 @@ function nativeWords(text: string): number {
 /** Words that count for a language seen in a turn: native-script words, or every word when the
  * language was read from Latin letters ("mujhe flat chahiye"). */
 function wordsFor(text: string, detected: DetectedLanguage): number {
-  return detected.script === "native"
-    ? nativeWords(text)
-    : (text.toLowerCase().match(/[a-z]+/g) ?? []).length;
+  if (detected.script === "native") return nativeWords(text);
+  // Mostly English words with one Hindi word is not Hindi (owner, 11 Dec: "Kya? What what
+  // what? What?" switched the call to Hindi): at least 4 in 10 words must be the language's.
+  if ((detected.share ?? 1) < ROMAN_SWITCH_SHARE) return 0;
+  return (text.toLowerCase().match(/[a-z]+/g) ?? []).length;
 }
+
+/** Share of a Latin-letter turn's words that must be Hindi (Marathi, Tamil) to count for it. */
+export const ROMAN_SWITCH_SHARE = 0.4;
 
 /** A turn long enough to change the call's language on its own. */
 export const SWITCH_ALONE_WORDS = 5;

@@ -14,6 +14,8 @@ export interface DetectedLanguage {
   mixed: boolean;
   /** 0..1: how sure the detector is (short messages like "ok" are not clear). */
   confidence: number;
+  /** Latin letters only: the share of words that belong to the language found (0..1). */
+  share?: number;
 }
 
 const BLOCKS: Array<[number, number, Locale]> = [
@@ -277,7 +279,7 @@ export function detectLanguage(text: string): DetectedLanguage {
   if (best === 0 || share < 0.15)
     return { locale: "en", script: "latin", mixed: false, confidence };
   const locale: Locale = ta === best ? "ta" : mr === best && mr > hi ? "mr" : "hi";
-  return { locale, script: "latin", mixed: en > 0, confidence };
+  return { locale, script: "latin", mixed: en > 0, confidence, share };
 }
 
 /** Plain-English description used in the prompt ("Hindi written in Latin letters, mixed with English"). */

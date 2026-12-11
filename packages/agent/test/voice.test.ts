@@ -598,6 +598,17 @@ describe("the caller's own language request (10 Dec call 26eaac10)", () => {
     expect(askedLanguage("Tamil Nadu")).toBe(null);
     expect(askedLanguage("I am from Kannada side, looking for a flat")).toBe(null);
     const en = { text: "Okay.", locale: "en" };
+    // One Hindi word among English ones does not switch (owner, 11 Dec test call).
+    expect(
+      chooseCallLocale({ text: "Kya? What what what? What?", previous: en, fallback: "en" }).locale,
+    ).toBe("en");
+    expect(
+      chooseCallLocale({
+        text: "mujhe Baner mein 2 BHK flat chahiye",
+        previous: en,
+        fallback: "en",
+      }).locale,
+    ).toBe("hi");
     expect(chooseCallLocale({ text: "Kannada.", previous: en, fallback: "en" }).locale).toBe("kn");
     expect(
       chooseCallLocale({ text: "पहले तो आप English में बात करें", previous: hi, fallback: "en" }).locale,
