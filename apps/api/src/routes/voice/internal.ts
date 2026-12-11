@@ -37,7 +37,9 @@ import {
   leadOpening,
   closingOf,
   askedLanguage,
+  answerToLanguageOffer,
   chooseCallLocale,
+  languageToOffer,
   looksMisheard,
   declinesCallback,
   mentionsCallTime,
@@ -731,12 +733,19 @@ export const voiceInternalRoutes =
                 })
               : null,
           );
-          const { locale, detected } = chooseCallLocale({
+          const chosen = chooseCallLocale({
             text,
             previous: previous ?? { text: "", locale: opened },
             sttLocale: req.body.locale,
             fallback: opened,
           });
+          // The answer to "Would you like to talk in X?" (v20): yes, or a reply in X, switches;
+          // no stays; anything else is decided by the usual rules above.
+          const pendingOffer = ((call.briefing ?? {}) as { languageOffer?: LanguageOffer })
+            .languageOffer;
+          const answered = pendingOffer ? answerToLanguageOffer(text, pendingOffer) : null;
+          const locale = answered ?? chosen.locale;
+          const detected = chosen.detected;
 
           const nextStage = advancePlaybookStage({
             currentStage: (call.playbookStage as PlaybookStage | null) ?? "opening",
@@ -768,8 +777,14 @@ export const voiceInternalRoutes =
             opening?: unknown;
             screeningState?: "HOLD" | "DONE";
             screened?: boolean;
+            languageOffer?: LanguageOffer;
+            languageAsked?: boolean;
           };
           let briefingChanged = false;
+          if (briefingData.languageOffer) {
+            delete briefingData.languageOffer;
+            briefingChanged = true;
+          }
           const speaker = briefingData.speaker;
           const gender = speaker?.gender ?? "FEMALE";
           const names = {
@@ -941,6 +956,36 @@ export const voiceInternalRoutes =
             } else {
               whoNote = `You opened by asking for the person by name. React briefly to what they said, then introduce yourself and the reason for the call using only these facts: "${followUp}"`;
             }
+          }
+
+          // Unsure of the language (owner, 11 Dec): a short reply hinting at another language
+          // gets one question per call, in that language and then in the call's own.
+          const offerTo =
+            action === "RESPOND" && sayFirst.length === 0 && !pendingOffer
+              ? languageToOffer({
+                  text,
+                  detected,
+                  locale,
+                  before: previous?.locale ?? opened,
+                  alreadyAsked: Boolean(briefingData.languageAsked),
+                })
+              : null;
+          if (
+            offerTo &&
+            prompts.phrases[offerTo]?.languageOffer &&
+            prompts.phrases[locale]?.languageStay
+          ) {
+            action = "SAY";
+            sayFirst.push(
+              `${forSpeaker(voicePhrase(prompts, "languageOffer", offerTo, names), offerTo, gender)} ${forSpeaker(voicePhrase(prompts, "languageStay", locale, names), locale, gender)}`,
+            );
+            briefingData.languageAsked = true;
+            briefingData.languageOffer = { to: offerTo, from: locale as Locale };
+            briefingChanged = true;
+            await appendCallTurn(tx, call, {
+              speaker: "SYSTEM",
+              text: `Unsure of the caller's language: the advisor asked whether to talk in ${languageName(offerTo)}.`,
+            });
           }
 
           // Masked for the model; the placeholders' values stay sealed with the company key.
@@ -1890,6 +1935,9 @@ export const voiceInternalRoutes =
       },
     );
   };
+
+/** "Would you like to talk in X?" asked and not yet answered (prompt v20). */
+type LanguageOffer = { to: Locale; from: Locale };
 
 /** The company name as it is said on a call: without a "(Demo)" marker. */
 export function spokenCompanyName(name: string): string {

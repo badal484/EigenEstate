@@ -62,9 +62,19 @@ describe("prompts", () => {
     expect(added).toBeTruthy();
   });
 
-  it("v19 is current and keeps every v18 chat file (its changes are for calls)", () => {
+  it("v20 is current and keeps every v19 chat file (its changes are for calls)", () => {
+    const v19 = loadPrompts("v19");
+    const v20 = loadPrompts();
+    expect(v20.version).toBe("v20");
+    expect(v20.id).toMatch(/^v20@[0-9a-f]{8}$/);
+    for (const k of ["system", "persona", "context", "correction"] as const) {
+      expect(v20[k], k).toBe(v19[k]);
+    }
+  });
+
+  it("v19 keeps every v18 chat file (its changes are for calls)", () => {
     const v18 = loadPrompts("v18");
-    const v19 = loadPrompts();
+    const v19 = loadPrompts("v19");
     expect(v19.version).toBe("v19");
     expect(v19.id).toMatch(/^v19@[0-9a-f]{8}$/);
     for (const k of ["system", "persona", "context", "correction"] as const) {

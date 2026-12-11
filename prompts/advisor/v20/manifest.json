@@ -1,0 +1,17 @@
+{
+  "version": "v20",
+  "description": "AI property advisor, twentieth version: as v19, plus (owner, 11 Dec: 'if you are unsure, ask, in all 11 languages') one question per call when a short reply hints at another language: 'Would you like to talk in <language>?' in that language, then 'or shall we continue in <current>?' in the current one. Calls only.",
+  "files": {
+    "system": "system.md",
+    "persona": "persona.md",
+    "context": "context.md",
+    "correction": "correction.md",
+    "voice": "voice.md",
+    "afterCall": "after-call.md",
+    "voiceSystem": "voice-system.md",
+    "voiceProperties": "voice-properties.md",
+    "voiceQualify": "voice-qualify.md"
+  },
+  "voiceDir": "voice",
+  "campaignGoalsDir": "campaign-goals"
+}

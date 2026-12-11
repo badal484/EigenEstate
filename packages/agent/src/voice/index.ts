@@ -48,6 +48,10 @@ export const VOICE_PHRASE_KEYS = [
   // again), then "not clear, please say it again".
   "notHeard",
   "notHeardAgain",
+  // v20+: unsure of the caller's language, ask once: "Would you like to talk in Hindi?" (in
+  // Hindi), then "Or shall we continue in English?" (in English). Empty in earlier versions.
+  "languageOffer",
+  "languageStay",
 ] as const;
 export type VoicePhraseKey = (typeof VOICE_PHRASE_KEYS)[number];
 /** Pieces of the outgoing lead-call opening (v4+, English and Hindi; others use "opening"). */
@@ -1106,4 +1110,59 @@ export function chooseCallLocale(input: {
     }
   }
   return { locale: established, detected };
+}
+
+/**
+ * Unsure of the language (owner, 11 Dec: "if you are unsure, ask, in all 11 languages"): a short
+ * reply (4 words at most) that hints at another supported language, without switching the call,
+ * gets one question per call instead of a silent guess. Returns the language to offer, or null.
+ */
+export function languageToOffer(input: {
+  text: string;
+  detected: DetectedLanguage;
+  /** The call's language after this turn (chooseCallLocale). */
+  locale: string;
+  /** The call's language before this turn. */
+  before: string;
+  alreadyAsked: boolean;
+}): Locale | null {
+  const { text, detected, locale, before } = input;
+  if (input.alreadyAsked || locale !== before || detected.locale === locale) return null;
+  if (!isSupportedLocale(detected.locale) || askedLanguage(text)) return null;
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  if (words === 0 || words > 4) return null;
+  // Native script: any word of it; Latin letters ("haan ji"): at least one Hindi word.
+  if (detected.script === "native" ? nativeWords(text) < 1 : (detected.share ?? 0) < 0.15) {
+    return null;
+  }
+  return detected.locale;
+}
+
+const YES_WORDS =
+  /^(yes|yeah|yep|ya|ok|okay|sure|haan|han|ha|haa|hanji|ji|theek|thik|chalega|hoy|ho|houdu|haudu|sari|aamaa|avunu|accha|acha)$|^(हाँ|हां|हा|जी|ठीक|चलेगा|हो|होय|ಹೌದು|ಹೂಂ|ಸರಿ|ஆமா|ஆம்|சரி|అవును|సరే|ഉവ്വ്|അതെ|ശരി|হ্যাঁ|হ্যা|ঠিক|হ্যাঁ|હા|જી|ਹਾਂ|ਜੀ|ହଁ|ହଉ)$/iu;
+const NO_WORDS =
+  /^(no|nope|nahi|nahin|na|nako|illa|beda|vendam|vaddu|venda)$|^(नहीं|नही|ना|नको|ಇಲ್ಲ|ಬೇಡ|இல்லை|வேண்டாம்|లేదు|వద్దు|ഇല്ല|വേണ്ട|না|ના|ਨਹੀਂ|ନା)$/iu;
+
+/**
+ * The caller's answer to "Would you like to talk in X?": "to" (yes, or they answer in X),
+ * "from" (no), or null (not an answer to it: the call's usual language rules decide).
+ */
+export function answerToLanguageOffer(
+  text: string,
+  offer: { to: Locale; from: Locale },
+): Locale | null {
+  const asked = askedLanguage(text);
+  if (asked) return asked;
+  const words = text
+    .toLowerCase()
+    .split(/[^\p{L}\p{M}]+/u)
+    .filter(Boolean);
+  if (words.length === 0) return null;
+  // A reply in a third language answers nothing ("हो बरोबर आहे" after "Kannada?").
+  const d = detectLanguage(text);
+  if (d.script === "native" && d.locale !== offer.to && d.locale !== offer.from) return null;
+  if (words.some((w) => NO_WORDS.test(w))) return offer.from;
+  if (words.length <= 4 && words.some((w) => YES_WORDS.test(w))) return offer.to;
+  if (d.locale === offer.to && d.confidence >= 0.5) return offer.to;
+  return null;
 }

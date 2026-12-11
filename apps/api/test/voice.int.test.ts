@@ -1024,6 +1024,33 @@ describe("call screening gateway", () => {
     }
   });
 
+  it("asks once when unsure of the language, then follows the answer (v20, owner 11 Dec)", async () => {
+    const lead = await createContact(a.owner.browser, { name: "Language Lead" });
+    const { callId, callToken } = await startOutboundCall({ contactId: lead.id });
+    const h = { "x-call-token": callToken };
+    expectStatus(await internal(`/calls/${callId}/caller`, { text: "Yes, speaking" }, h), 200);
+    const unsure = expectStatus(
+      await internal(`/calls/${callId}/caller`, { text: "हाँ जी" }, h),
+      200,
+    );
+    expect(unsure.action).toBe("SAY");
+    expect(unsure.locale).toBe("en");
+    expect(unsure.sayFirst.join(" ")).toContain("हिंदी में बात");
+    expect(unsure.sayFirst.join(" ")).toContain("Or shall we continue in English?");
+    const yes = expectStatus(await internal(`/calls/${callId}/caller`, { text: "haan" }, h), 200);
+    expect(yes.action).toBe("RESPOND");
+    expect(yes.locale).toBe("hi");
+    // Once per call: another short hint is not asked about again.
+    const again = expectStatus(await internal(`/calls/${callId}/caller`, { text: "ಹೌದು" }, h), 200);
+    expect(again.action).toBe("RESPOND");
+    const notes = await t.db.withOrg(a.orgId, (tx) =>
+      tx.callTurn.findMany({ where: { callId, speaker: "SYSTEM" } }),
+    );
+    expect(notes.filter((n) => n.text.startsWith("Unsure of the caller's language"))).toHaveLength(
+      1,
+    );
+  });
+
   it("notes in the transcript who ended the call (owner, 11 Dec)", async () => {
     const lead = await createContact(a.owner.browser, { name: "Hangup Lead" });
     const { callId, callToken } = await startOutboundCall({ contactId: lead.id });

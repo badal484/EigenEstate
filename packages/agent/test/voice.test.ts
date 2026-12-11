@@ -1,7 +1,9 @@
 import { addSpeakable } from "@eigen/shared";
 import { describe, expect, it } from "vitest";
 import {
+  answerToLanguageOffer,
   askedLanguage,
+  languageToOffer,
   cutOffNote,
   recordingTruthNote,
   checkSpokenSentence,
@@ -882,9 +884,9 @@ describe("v18 calls (shorter line after the name check, plots, 11 Dec)", () => {
 });
 
 describe("v19 calls (short turns, can't hear, languages; 11 Dec Raj and Yogesh calls)", () => {
-  const p = loadVoicePrompts();
+  const p = loadVoicePrompts("v19");
   const v18 = loadVoicePrompts("v18");
-  it("is current and keeps every v18 phrase", () => {
+  it("keeps every v18 phrase", () => {
     expect(p.id).toMatch(/^v19@[0-9a-f]{8}$/);
     expect(p.phrases).toEqual(v18.phrases);
     expect(p.leadPhrases).toEqual(v18.leadPhrases);
@@ -896,5 +898,44 @@ describe("v19 calls (short turns, can't hear, languages; 11 Dec Raj and Yogesh c
     expect(rules).toMatch(/Can\s+you hear me now\?/);
     expect(rules).toMatch(/never "Sure, we can continue in Kannada"/);
     expect(rules).not.toMatch(/Start most turns with a tiny reaction/);
+  });
+});
+
+describe("v20 calls: unsure of the language, ask once (owner, 11 Dec, all 11 languages)", () => {
+  const p = loadVoicePrompts();
+  const offer = (text: string, locale = "en", alreadyAsked = false) =>
+    languageToOffer({ text, detected: detectLanguage(text), locale, before: locale, alreadyAsked });
+
+  it("is current and has the question in all 11 languages", () => {
+    expect(p.id).toMatch(/^v20@[0-9a-f]{8}$/);
+    for (const l of ["en", "hi", "mr", "gu", "ta", "te", "kn", "bn", "ml", "pa", "or"]) {
+      expect(p.phrases[l]?.languageOffer, l).toMatch(/\?$/);
+      expect(p.phrases[l]?.languageStay, l).toMatch(/\?$/);
+    }
+    expect(loadVoicePrompts("v19").phrases.en?.languageOffer).toBe("");
+  });
+
+  it("offers the language a short reply hints at, once", () => {
+    expect(offer("हाँ जी")).toBe("hi");
+    expect(offer("haan ji")).toBe("hi");
+    expect(offer("ಹೌದು")).toBe("kn");
+    expect(offer("ஆமா")).toBe("ta");
+    expect(offer("হ্যাঁ")).toBe("bn");
+    expect(offer("हाँ जी", "en", true)).toBe(null); // asked already
+    expect(offer("Yes, tell me.")).toBe(null); // same language
+    expect(offer("Kannada.")).toBe(null); // a request: switched, not asked
+    expect(offer("Kya? What what what? What?")).toBe(null); // 5 words: not "unsure"
+    expect(offer("हाँ जी", "hi")).toBe(null);
+  });
+
+  it("reads the answer in any language", () => {
+    const o = { to: "kn", from: "en" } as const;
+    for (const yes of ["Yes", "haan", "ಹೌದು", "ಸರಿ", "ok", "ಕನ್ನಡದಲ್ಲಿ ಮಾತಾಡಿ"])
+      expect(answerToLanguageOffer(yes, o), yes).toBe("kn");
+    for (const no of ["No", "nahi", "ಇಲ್ಲ", "no no English"])
+      expect(answerToLanguageOffer(no, o), no).toBe("en");
+    expect(answerToLanguageOffer("Hindi please", o)).toBe("hi");
+    expect(answerToLanguageOffer("हो बरोबर आहे", o)).toBe(null); // Marathi: not an answer
+    expect(answerToLanguageOffer("I want a 2 BHK in Whitefield near the metro", o)).toBe(null);
   });
 });
