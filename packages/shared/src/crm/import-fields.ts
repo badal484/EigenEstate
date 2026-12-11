@@ -16,6 +16,7 @@ export const IMPORT_FIELDS: Record<
     { field: "notes", required: false },
     { field: "consent", required: false },
     { field: "ownerEmail", required: false },
+    { field: "project", required: false },
   ],
   ENQUIRIES: [
     { field: "name", required: true },
@@ -30,6 +31,7 @@ export const IMPORT_FIELDS: Record<
     { field: "notes", required: false },
     { field: "consent", required: false },
     { field: "ownerEmail", required: false },
+    { field: "project", required: false },
   ],
   UNITS: [
     { field: "tower", required: false },
@@ -66,6 +68,7 @@ const SYNONYMS: Record<string, string[]> = {
   notes: ["notes", "note", "remarks", "comments", "comment"],
   consent: ["consent", "optin", "permission", "agreed"],
   ownerEmail: ["owner", "owneremail", "agent", "agentemail", "assignedto"],
+  project: ["project", "projectname", "property", "propertyname", "enquiredproject", "projects"],
   purpose: ["purpose", "lookingfor", "intent"],
   budgetMin: ["budgetmin", "minbudget", "budgetfrom"],
   budgetMax: ["budgetmax", "maxbudget", "budget", "budgetto"],
@@ -207,3 +210,41 @@ export const splitList = (input: string) =>
     .split(/[;|]/)
     .map((x) => x.trim())
     .filter(Boolean);
+
+/** Cells that name no project ("Others", "NA"). */
+const NOT_A_PROJECT = new Set([
+  "others",
+  "other",
+  "na",
+  "n a",
+  "none",
+  "nil",
+  "not available",
+  "any",
+]);
+
+/**
+ * A CSV cell to the project name a person enquired about, or null when it names none (empty,
+ * "Others", a requirement such as "3 BHK apartment in Whitefield", a whole builder such as
+ * "Prestige projects"). Keeps the person's spelling; joins a hyphen into a space and keeps the
+ * first of "A | A Bangalore".
+ */
+export function projectNameFromCell(cell: string): string | null {
+  const name = (cell.split("|")[0] ?? "")
+    .replace(/\s*-\s*/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!name || name.length > 80) return null;
+  const key = projectKey(name);
+  if (!key || NOT_A_PROJECT.has(key)) return null;
+  if (/bhk/i.test(name) || /^\S+ projects?$/i.test(name)) return null;
+  return name;
+}
+
+/** The same project however it is written: "After The Rain" = "after the  rain". */
+export function projectKey(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}

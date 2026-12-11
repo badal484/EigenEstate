@@ -14,6 +14,8 @@ import {
   parseIndianAmount,
   parsePurpose,
   parseUnitType,
+  projectKey,
+  projectNameFromCell,
   type Requirement,
   splitList,
   sqftToHundredths,
@@ -47,6 +49,9 @@ export interface ImportOptions {
   userId: string;
   /** May the importer give records to other people (owner column)? */
   canAssign: boolean;
+  /** May the importer add projects (properties.edit)? A "project" cell naming a project the
+   * company does not have yet then adds it; otherwise that row is refused. */
+  canCreateProjects?: boolean;
 }
 
 export interface ImportResult {
@@ -102,6 +107,7 @@ export async function runImportRows(
   const result: ImportResult = { created: 0, updated: 0, skipped: 0, errors: [] };
   const ownerCache = new Map<string, string | null>();
   const towerCache = new Map<string, string | null>();
+  const projects: ProjectCache = { byKey: null, city: null };
 
   for (const [i, row] of rows.entries()) {
     const rowNo = firstRow + i;
@@ -109,7 +115,11 @@ export async function runImportRows(
       opts.mapping[field] ? (row[opts.mapping[field]!] ?? "").trim() : "";
     try {
       // Every check runs before the first write of a row, so a bad row writes nothing.
-      const outcome = await processRow(tx, orgId, v, opts, seen, { ownerCache, towerCache });
+      const outcome = await processRow(tx, orgId, v, opts, seen, {
+        ownerCache,
+        towerCache,
+        projects,
+      });
       result[outcome]++;
     } catch (error) {
       if (error instanceof RowError) {
@@ -153,7 +163,11 @@ async function processRow(
   v: (field: string) => string,
   opts: ImportOptions,
   seen: Set<string>,
-  caches: { ownerCache: Map<string, string | null>; towerCache: Map<string, string | null> },
+  caches: {
+    ownerCache: Map<string, string | null>;
+    towerCache: Map<string, string | null>;
+    projects: ProjectCache;
+  },
 ): Promise<"created" | "updated" | "skipped"> {
   if (opts.kind === "UNITS") return processUnitRow(tx, orgId, v, opts, seen, caches.towerCache);
 
@@ -178,6 +192,12 @@ async function processRow(
   const aadhaar = fieldsWithAadhaar({ name, notes: v("notes"), tags, city: v("city") });
   if (aadhaar.length) throw new RowError("AADHAAR_NOT_ALLOWED", aadhaar[0]);
   const owner = await ownerFor(tx, v("ownerEmail"), opts, caches.ownerCache);
+  // The project this person enquired about (per row), checked before any write.
+  const projectName = projectNameFromCell(v("project"));
+  let projectId = projectName ? await findProject(tx, caches.projects, projectName) : null;
+  if (projectName && !projectId && !opts.canCreateProjects) {
+    throw new RowError("PROJECT_NOT_FOUND", "project");
+  }
 
   let enquiryPurpose = null;
   const requirement: Requirement = {};
@@ -248,6 +268,9 @@ async function processRow(
     }
   }
   if (opts.dryRun) return outcome;
+  if (projectName && !projectId) {
+    projectId = await addProject(tx, orgId, caches.projects, projectName, v("city"), opts.actor);
+  }
 
   if (!contactId) {
     const c = await createContact(
@@ -306,14 +329,108 @@ async function processRow(
         ownerUserId: owner,
         channelPartnerFirmId: null,
         requirement,
-        projectIds: opts.projectId ? [opts.projectId] : [],
+        projectIds: projectId ? [projectId] : opts.projectId ? [opts.projectId] : [],
         listingIds: [],
       },
       opts.actor,
     );
     if (outcome === "updated") return "updated";
+  } else if (projectId) {
+    await linkEnquiredProject(tx, orgId, contactId, projectId, owner, opts.actor);
   }
   return outcome;
+}
+
+interface ProjectCache {
+  /** projectKey(name) -> id, loaded once per batch. */
+  byKey: Map<string, string> | null;
+  /** City for a project added by the import when the row has none. */
+  city: string | null;
+}
+
+async function findProject(tx: TenantTx, cache: ProjectCache, name: string) {
+  if (!cache.byKey) {
+    const all = await tx.project.findMany({ select: { id: true, name: true } });
+    cache.byKey = new Map(all.map((p) => [projectKey(p.name), p.id]));
+  }
+  return cache.byKey.get(projectKey(name)) ?? null;
+}
+
+/** Adds a project known only by name (the team completes it later). */
+async function addProject(
+  tx: TenantTx,
+  orgId: string,
+  cache: ProjectCache,
+  name: string,
+  rowCity: string,
+  actor: EventActor,
+): Promise<string> {
+  if (cache.city === null) {
+    const s = await tx.advisorSettings.findUnique({ where: { organizationId: orgId } });
+    cache.city = s?.serviceCities[0] ?? "";
+  }
+  const p = await tx.project.create({
+    data: {
+      organizationId: orgId,
+      name,
+      city: rowCity || cache.city || "Not set",
+      // Imported leads name projects the company sells for, not ones it builds.
+      relationship: "REPRESENTED",
+    },
+  });
+  await emitEvent(tx, {
+    type: "project.created",
+    organizationId: orgId,
+    payload: { projectId: p.id },
+    actor,
+  });
+  cache.byKey?.set(projectKey(name), p.id);
+  return p.id;
+}
+
+/**
+ * A contact row with a project: the person's latest enquiry gets that project as an interest,
+ * or, without an enquiry, a new buying enquiry is opened for it (the purpose is only assumed:
+ * the advisor still asks). The advisor names this project when it calls.
+ */
+export async function linkEnquiredProject(
+  tx: TenantTx,
+  orgId: string,
+  contactId: string,
+  projectId: string,
+  ownerUserId: string | null,
+  actor: EventActor,
+): Promise<"linked" | "opened" | "already"> {
+  const latest = await tx.enquiry.findFirst({
+    where: { contactId },
+    orderBy: { createdAt: "desc" },
+    include: { interests: { select: { projectId: true } } },
+  });
+  if (!latest) {
+    await createEnquiry(
+      tx,
+      orgId,
+      {
+        contactId,
+        purpose: "BUY_SELF_USE",
+        purposeConfirmed: false,
+        source: "IMPORT",
+        sourceDetail: null,
+        ownerUserId,
+        channelPartnerFirmId: null,
+        requirement: {},
+        projectIds: [projectId],
+        listingIds: [],
+      },
+      actor,
+    );
+    return "opened";
+  }
+  if (latest.interests.some((i) => i.projectId === projectId)) return "already";
+  await tx.enquiryInterest.create({
+    data: { organizationId: orgId, enquiryId: latest.id, projectId },
+  });
+  return "linked";
 }
 
 async function addToAudience(
@@ -530,6 +647,7 @@ export async function processImportJob(db: Db, orgId: string, jobId: string): Pr
     actor,
     userId: job.userId,
     canAssign: hasPermission(member.role, "crm.assign"),
+    canCreateProjects: hasPermission(member.role, "properties.edit"),
   };
   await db.withOrg(orgId, (tx) =>
     tx.importJob.update({

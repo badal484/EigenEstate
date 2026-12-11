@@ -218,6 +218,65 @@ describe("contact and enquiry import", () => {
     expect(history[0].source).toBe("IMPORT");
   });
 
+  it("a project column adds missing projects once and links each person's enquiry", async () => {
+    const existing = await createProject(a.manager.browser);
+    const tag = Math.random().toString(36).slice(2, 7);
+    const [p1, p2, p3, p4] = [fakePhone(), fakePhone(), fakePhone(), fakePhone()];
+    const already = await createContact(a.manager.browser, {
+      name: "Has Enquiry",
+      phones: [{ phone: p4 }],
+    });
+    expectStatus(
+      await a.manager.browser.post(api("/crm/enquiries"), {
+        contactId: already.id,
+        purpose: "BUY_INVESTMENT",
+      }),
+      201,
+    );
+    const csv = [
+      "Name,Mobile,Project",
+      `Lead One,${p1},Lake View ${tag}`,
+      `Lead Two,${p2},lake-view  ${tag.toUpperCase()}`,
+      `Lead Three,${p3},Others`,
+      `Has Enquiry,${p4},${existing.name.toUpperCase()}`,
+    ].join("\n");
+    const done = await importContacts(csv, { duplicateMode: "FILL_EMPTY" });
+    expect(done).toMatchObject({ createdCount: 3, updatedCount: 1, failedCount: 0 });
+
+    const projects = expectStatus(await a.manager.browser.get(api("/crm/projects")), 200) as {
+      id: string;
+      name: string;
+      relationship: string;
+    }[];
+    const added = projects.filter((p) => p.name.toLowerCase().includes(`lake view ${tag}`));
+    expect(added).toHaveLength(1);
+    expect(added[0]).toMatchObject({ name: `Lake View ${tag}`, relationship: "REPRESENTED" });
+    expect(projects.filter((p) => p.name === "Others")).toHaveLength(0);
+
+    const enquiriesOf = async (phone: string) => {
+      const c = expectStatus(
+        await a.manager.browser.get(api(`/crm/contacts?q=${encodeURIComponent(phone)}`)),
+        200,
+      ).items[0];
+      return expectStatus(await a.manager.browser.get(api(`/crm/enquiries?contactId=${c.id}`)), 200)
+        .items as { projectIds: string[]; purpose: string; source: string }[];
+    };
+    for (const phone of [p1, p2]) {
+      const [e, ...more] = await enquiriesOf(phone);
+      expect(more).toHaveLength(0);
+      expect(e).toMatchObject({ projectIds: [added[0]!.id], source: "IMPORT" });
+    }
+    expect(await enquiriesOf(p3)).toHaveLength(0);
+    // An existing enquiry gains the project as an interest; no second enquiry is opened.
+    const [kept, ...extra] = await enquiriesOf(p4);
+    expect(extra).toHaveLength(0);
+    expect(kept).toMatchObject({ purpose: "BUY_INVESTMENT", projectIds: [existing.id] });
+    // Importing the same file again changes nothing.
+    await importContacts(csv, { duplicateMode: "FILL_EMPTY" });
+    expect((await enquiriesOf(p4))[0]!.projectIds).toEqual([existing.id]);
+    expect(await enquiriesOf(p1)).toHaveLength(1);
+  });
+
   it("agents and other companies cannot import or see imports", async () => {
     expect(
       errorCode(

@@ -205,6 +205,7 @@ export const dataRoutes =
                 actor: actorOf(m.auth),
                 userId: m.userId,
                 canAssign: hasPermission(m.role, "crm.assign"),
+                canCreateProjects: hasPermission(m.role, "properties.edit"),
               },
               new Set(),
             );

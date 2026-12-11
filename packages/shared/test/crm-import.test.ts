@@ -8,6 +8,8 @@ import {
   parseIndianAmount,
   parsePurpose,
   parseUnitType,
+  projectKey,
+  projectNameFromCell,
   splitList,
   suggestMapping,
 } from "../src/index.ts";
@@ -86,5 +88,29 @@ describe("website form snippet", () => {
     expect(html).toContain('name="website"');
     expect(html).toContain("http://localhost:4000/api/v1/public/leads");
     expect(html).toContain("पूछताछ भेजें");
+  });
+});
+
+describe("project names from a CSV cell", () => {
+  it("keeps real project names and drops cells that name no project", () => {
+    expect(projectNameFromCell("  Sattva La Vita ")).toBe("Sattva La Vita");
+    expect(projectNameFromCell("Brigade-avalone")).toBe("Brigade avalone");
+    expect(projectNameFromCell("Brigade Cosmopolis | Brigade Cosmopolis Bangalore")).toBe(
+      "Brigade Cosmopolis",
+    );
+    for (const junk of ["", "Others", "NA", "n/a", "none", "Prestige projects"]) {
+      expect(projectNameFromCell(junk)).toBeNull();
+    }
+    expect(projectNameFromCell("3 BHK MULTISTOREY APARTMENT IN WHITEFIELD")).toBeNull();
+    expect(projectNameFromCell("2BHK in Hebbal")).toBeNull();
+    expect(projectNameFromCell("x".repeat(81))).toBeNull();
+  });
+
+  it("matches the same project however it is written", () => {
+    expect(projectKey("Total Environment After The Rain")).toBe(
+      projectKey("total environment after the  rain"),
+    );
+    expect(projectKey("Sattva LA VITA")).toBe(projectKey("Sattva La Vita"));
+    expect(projectKey("Sattva La Vita")).not.toBe(projectKey("Sattva Lumina"));
   });
 });
