@@ -590,6 +590,15 @@ describe("the caller's own language request (10 Dec call 26eaac10)", () => {
     expect(askedLanguage("Can you speak in Hindi please")).toBe("hi");
     expect(askedLanguage("मराठीत बोला")).toBe("mr");
     expect(askedLanguage("I want a 2 BHK in Baner")).toBe(null);
+    // Owner, 11 Dec (Yogesh's call): the language name on its own is a request.
+    expect(askedLanguage("Kannada.")).toBe("kn");
+    expect(askedLanguage("For Kannada. Saringa.")).toBe("kn");
+    expect(askedLanguage("ಕನ್ನಡ")).toBe("kn");
+    expect(askedLanguage("Hindi please")).toBe("hi");
+    expect(askedLanguage("Tamil Nadu")).toBe(null);
+    expect(askedLanguage("I am from Kannada side, looking for a flat")).toBe(null);
+    const en = { text: "Okay.", locale: "en" };
+    expect(chooseCallLocale({ text: "Kannada.", previous: en, fallback: "en" }).locale).toBe("kn");
     expect(
       chooseCallLocale({ text: "पहले तो आप English में बात करें", previous: hi, fallback: "en" }).locale,
     ).toBe("en");
@@ -820,12 +829,12 @@ describe("v17 calls (the project they enquired about, 11 Dec)", () => {
 });
 
 describe("v18 calls (shorter line after the name check, plots, 11 Dec)", () => {
-  const p = loadVoicePrompts();
+  const p = loadVoicePrompts("v18");
   const v17 = loadVoicePrompts("v17");
   const names = { name: "Ram", company: "Asha Realty" };
   const facts = { firstName: "Asha", city: "Bengaluru" };
 
-  it("is current and keeps every v17 phrase", () => {
+  it("keeps every v17 phrase", () => {
     expect(p.id).toMatch(/^v18@[0-9a-f]{8}$/);
     expect(p.phrases).toEqual(v17.phrases);
   });
@@ -858,5 +867,23 @@ describe("v18 calls (shorter line after the name check, plots, 11 Dec)", () => {
     expect(voiceSystemFor(p, false)).toMatch(/Plots are not flats/);
     expect(voiceSystemFor(p, false)).toMatch(/ready\s+for registration/);
     expect(voiceSystemFor(p, false)).toMatch(/30x40 = 1200/);
+  });
+});
+
+describe("v19 calls (short turns, can't hear, languages; 11 Dec Raj and Yogesh calls)", () => {
+  const p = loadVoicePrompts();
+  const v18 = loadVoicePrompts("v18");
+  it("is current and keeps every v18 phrase", () => {
+    expect(p.id).toMatch(/^v19@[0-9a-f]{8}$/);
+    expect(p.phrases).toEqual(v18.phrases);
+    expect(p.leadPhrases).toEqual(v18.leadPhrases);
+  });
+  it("asks for short turns without a bare 'Got it.' and handles 'I can't hear'", () => {
+    const rules = voiceSystemFor(p, false);
+    expect(rules).toMatch(/at most\s+one short sentence and ONE question/);
+    expect(rules).toMatch(/never a bare "Got\s+it\."/);
+    expect(rules).toMatch(/Can\s+you hear me now\?/);
+    expect(rules).toMatch(/never "Sure, we can continue in Kannada"/);
+    expect(rules).not.toMatch(/Start most turns with a tiny reaction/);
   });
 });

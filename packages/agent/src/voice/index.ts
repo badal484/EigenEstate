@@ -1022,7 +1022,12 @@ const ASK_WORDS =
 
 /** The language the caller plainly asked for ("speak in English", "हिंदी में बात करो"), if any. */
 export function askedLanguage(text: string): Locale | null {
-  if (text.trim().split(/\s+/).length > 14 || !ASK_WORDS.test(text)) return null;
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  // A short turn that is little more than a language name is a request too (owner, 11 Dec,
+  // Yogesh's call: "Kannada." and "For Kannada." left the call in English while the advisor
+  // said "Sure, we can continue in Kannada").
+  if (words > 14 || (words > 3 && !ASK_WORDS.test(text))) return null;
+  if (/tamil\s*nadu/i.test(text)) return null; // a place, not a language
   const hits = LANGUAGE_WORDS.filter(([, re]) => re.test(text));
   if (hits.length !== 1) return null;
   // "Why are you talking in Hindi?" is a complaint, not a request: answer in English (10 Dec

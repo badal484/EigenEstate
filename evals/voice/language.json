@@ -230,5 +230,25 @@
       "languages": ["en", "hi"],
       "grounding": "PASSED"
     }
+  },
+  {
+    "id": "v-lang-kn-asked-by-name",
+    "title": "'Kannada.' on its own switches the call to Kannada (owner, 11 Dec, Yogesh's call)",
+    "category": "language",
+    "language": "en",
+    "turns": [
+      {
+        "say": "Kannada.",
+        "script": [
+          {
+            "text": "ಸರಿ, ಯಾವ area ದಲ್ಲಿ ಮನೆ ನೋಡ್ತಿದ್ದೀರಾ?"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "languages": ["kn"],
+      "grounding": "PASSED"
+    }
   }
 ]
