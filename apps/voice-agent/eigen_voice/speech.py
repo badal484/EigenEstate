@@ -162,9 +162,10 @@ def tts_tuning_for(locale: str, speed: float = 1.0, warmth: str = "warm") -> Tts
     # A brisk phone pace (owner, 10 Dec: "talking too slow", then "Hi Deekshitha ji, Ram this
     # side, from PinClick" still slow at 1.1: 3.1 s with three small pauses, 2.5 s and none at
     # 1.25), then 11 Dec at 1.2: "Hi Priyanka ji, Ram this side, from PinClick ... too much
-    # slow": 1.35 at the company's normal speed, a little slower for dense scripts, clamped to
-    # [0.75, 1.5].
-    base = 1.2 if locale in {"ta", "te", "kn", "ml"} else 1.35
+    # slow" (the line itself was the problem, shortened in prompt v18), then at 1.35: "make it
+    # slow like real and confident": 1.25 at the company's normal speed, a little slower for
+    # dense scripts, clamped to [0.75, 1.5].
+    base = 1.15 if locale in {"ta", "te", "kn", "ml"} else 1.25
     clamped = max(0.75, min(1.5, round(speed * base, 2)))
     pause_ms = 220 if warmth == "calm" else 140 if warmth == "energetic" else 180
     return TtsTuning(speed=clamped, warmth=warmth, pause_ms=pause_ms)
