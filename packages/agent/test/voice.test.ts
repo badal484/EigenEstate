@@ -761,9 +761,60 @@ describe("v15 calls (the caller spoke but no words came through, 10 Dec call)", 
 });
 
 describe("v16 calls (the company's cities, 10 Dec)", () => {
-  it("is current and keeps every v15 phrase", () => {
-    const p = loadVoicePrompts();
+  it("keeps every v15 phrase", () => {
+    const p = loadVoicePrompts("v16");
     expect(p.id).toMatch(/^v16@[0-9a-f]{8}$/);
     expect(p.phrases).toEqual(loadVoicePrompts("v15").phrases);
+  });
+});
+
+describe("v17 calls (the project they enquired about, 11 Dec)", () => {
+  const p = loadVoicePrompts();
+  const v16 = loadVoicePrompts("v16");
+  const names = { name: "Ram", company: "Asha Realty" };
+
+  it("is current and keeps every v16 phrase", () => {
+    expect(p.id).toMatch(/^v17@[0-9a-f]{8}$/);
+    expect(p.phrases).toEqual(v16.phrases);
+  });
+
+  it("names the project when the CRM has it, whatever the company's city", () => {
+    expect(
+      leadOpening(
+        p,
+        "en",
+        names,
+        { firstName: "Asha", project: "Lake View", city: "Bengaluru" },
+        false,
+      ),
+    ).toBe(
+      "Hi Asha ji, Ram this side, from Asha Realty. I saw you'd shown interest in Lake View. Is this a good time to talk?",
+    );
+  });
+
+  it("with nothing known, says the company's one city instead of a bare 'a property'", () => {
+    expect(leadOpening(p, "en", names, { firstName: "Asha", city: "Bengaluru" }, false)).toBe(
+      "Hi Asha ji, Ram this side, from Asha Realty. You'd enquired about a property in Bengaluru. Is this a good time to talk?",
+    );
+    expect(leadOpening(p, "hi", names, { firstName: null, city: "Bengaluru" }, false)).toContain(
+      "आपने Bengaluru में property के लिए enquiry की थी।",
+    );
+    // No city: the line stays as before; an older version ignores the city.
+    expect(leadOpening(p, "en", names, { firstName: "Asha" }, false)).toContain(
+      "You'd enquired about a property.",
+    );
+    expect(
+      leadOpening(v16, "en", names, { firstName: "Asha", city: "Bengaluru" }, false),
+    ).toContain("You'd enquired about a property.");
+  });
+
+  it("may name only the enquired project, leaves its details to the team, and says the city", () => {
+    const off = p.propertyRule.off.replace(/\s+/g, " ");
+    expect(off).toContain("Only the project the briefing says they enquired about may be named");
+    expect(off).toContain("say the team will share the details");
+    expect(v16.propertyRule.off.replace(/\s+/g, " ")).not.toContain("enquired about may be named");
+    expect(p.system.replace(/\s+/g, " ")).toContain(
+      "say they had enquired about a property (in the company's city, when it deals in only one)",
+    );
   });
 });

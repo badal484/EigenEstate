@@ -1,0 +1,17 @@
+{
+  "version": "v17",
+  "description": "AI property advisor, seventeenth version: as v16, plus the project a lead enquired about (11 Dec, owner): a call may name that project when asked which property and leaves its details to the team; with no project or requirement known, the opening says 'a property in <city>' when the company works in one city. Calls only.",
+  "files": {
+    "system": "system.md",
+    "persona": "persona.md",
+    "context": "context.md",
+    "correction": "correction.md",
+    "voice": "voice.md",
+    "afterCall": "after-call.md",
+    "voiceSystem": "voice-system.md",
+    "voiceProperties": "voice-properties.md",
+    "voiceQualify": "voice-qualify.md"
+  },
+  "voiceDir": "voice",
+  "campaignGoalsDir": "campaign-goals"
+}

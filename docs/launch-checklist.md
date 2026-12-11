@@ -530,6 +530,9 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
 - [ ] **Fill in "Cities we work in"** (AI advisor → Settings) for each company: asked where the
       properties are, the advisor names only those cities (PinClick: Bengaluru, set 10 Dec). →
       [Advisor settings](architecture.md)
+- [ ] **Check the projects added from your lead lists** (Properties): imports and the 11 Dec
+      PinClick clean-up add projects by name only; fix spelling (callers hear the name as typed)
+      and add their details. → [ADR 0084](adr/0084-import-project-column.md)
 - [ ] ⚖️ **Ask a lawyer about recording calls without saying so on the call**: PinClick records
       calls with the opening's "this call may be recorded" turned off (your decision, 10 Dec: the
       people you call have already consented). Ask whether that consent (the enquiry form, the

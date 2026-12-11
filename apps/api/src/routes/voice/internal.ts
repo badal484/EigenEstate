@@ -307,6 +307,12 @@ export const voiceInternalRoutes =
                 // enquired on AI advisor"); the caller may ask, and the briefing has it.
                 source: null,
                 formOfAddress: briefing.contact.formOfAddress,
+                // Only a company in one city says it ("a property in Bengaluru"); with more,
+                // the city of this enquiry is not known.
+                city:
+                  advisor.serviceCities.length === 1
+                    ? safeSetting(advisor.serviceCities[0]!, 40)
+                    : null,
               },
               notice,
             )

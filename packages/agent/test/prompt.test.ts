@@ -47,9 +47,9 @@ describe("prompts", () => {
     }
   });
 
-  it("v16 is current and adds only the company's cities to the chat files", () => {
+  it("v16 adds only the company's cities to the chat files", () => {
     const v15 = loadPrompts("v15");
-    const v16 = loadPrompts();
+    const v16 = loadPrompts("v16");
     expect(v16.version).toBe("v16");
     expect(v16.id).toMatch(/^v16@[0-9a-f]{8}$/);
     for (const k of ["system", "context", "correction"] as const) expect(v16[k], k).toBe(v15[k]);
@@ -60,6 +60,16 @@ describe("prompts", () => {
       v15.persona,
     );
     expect(added).toBeTruthy();
+  });
+
+  it("v17 is current and keeps every v16 chat file (its changes are for calls)", () => {
+    const v16 = loadPrompts("v16");
+    const v17 = loadPrompts();
+    expect(v17.version).toBe("v17");
+    expect(v17.id).toMatch(/^v17@[0-9a-f]{8}$/);
+    for (const k of ["system", "persona", "context", "correction"] as const) {
+      expect(v17[k], k).toBe(v16[k]);
+    }
   });
 
   it("fills the company's cities, or says they are not set", () => {

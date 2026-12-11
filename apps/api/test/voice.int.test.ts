@@ -863,6 +863,28 @@ describe("call screening gateway", () => {
     expect(t4.sayFirst[0]).toContain("CRM Test Realty");
   });
 
+  it("a company in one city says it when nothing else is known about the lead (v17)", async () => {
+    const setCities = async (serviceCities: string[]) =>
+      expectStatus(await a.owner.browser.put(api("/advisor/settings"), { serviceCities }), 200);
+    await setCities(["Bengaluru"]);
+    try {
+      const lead = await createContact(a.owner.browser, { name: "City Lead" });
+      const { callId, callToken, opening } = await startOutboundCall({ contactId: lead.id });
+      expect(opening).toMatch(/City/);
+      const t1 = expectStatus(
+        await internal(
+          `/calls/${callId}/caller`,
+          { text: "Yes, speaking" },
+          { "x-call-token": callToken },
+        ),
+        200,
+      );
+      expect(t1.sayFirst.join(" ")).toContain("You'd enquired about a property in Bengaluru.");
+    } finally {
+      await setCities([]);
+    }
+  });
+
   it("ends with NO_ANSWER / CALL_SCREENER when screener says person is unavailable", async () => {
     const { callId, callToken } = await startOutboundCall({ testMode: true });
     const h = { "x-call-token": callToken };

@@ -63,8 +63,9 @@ export const LEAD_PHRASE_KEYS = [
   "leadAskWhat",
   "leadWho",
 ] as const;
-/** Lead pieces a version may add (v5: "is this a good time to talk?", ADR 0076). */
-const OPTIONAL_LEAD_KEYS = ["leadAskTime"] as const;
+/** Lead pieces a version may add (v5: "is this a good time to talk?", ADR 0076; v17: "a
+ * property in <city>" when nothing else is known). */
+const OPTIONAL_LEAD_KEYS = ["leadAskTime", "leadGenericCity"] as const;
 export type LeadPhraseKey = (typeof LEAD_PHRASE_KEYS)[number] | (typeof OPTIONAL_LEAD_KEYS)[number];
 export type VoicePhrases = Record<VoicePhraseKey, string>;
 
@@ -222,6 +223,8 @@ export interface LeadOpeningFacts {
   source?: string | null;
   /** SIR or MAAM when the CRM knows it; otherwise "ji" (ADR 0076). */
   formOfAddress?: "SIR" | "MAAM" | null;
+  /** The company's one city (advisor setting), said when nothing else is known (v17+). */
+  city?: string | null;
 }
 
 /** The word after a first name: "sir", "ma'am", or "ji" while it is not known. */
@@ -265,7 +268,11 @@ export function leadOpening(
       askTime || p.leadAskSame,
     );
   } else {
-    parts.push(fill(p.leadGeneric, { where }), askTime || p.leadAskWhat);
+    const generic =
+      facts.city && p.leadGenericCity
+        ? fill(p.leadGenericCity, { city: facts.city })
+        : fill(p.leadGeneric, { where });
+    parts.push(generic, askTime || p.leadAskWhat);
   }
   return parts.join(" ").replace(/\s+/g, " ").trim();
 }
