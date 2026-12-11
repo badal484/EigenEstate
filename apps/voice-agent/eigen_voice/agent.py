@@ -173,6 +173,9 @@ class CallRuntime:
         self.last_stt_language: str | None = None
         self.transferred = False
         self.closing = False
+        # The caller hung up (or their line dropped): nothing more is said or prompted (owner,
+        # 11 Dec: "Hello? Are you still there?" was said two seconds after Raj hung up).
+        self.caller_left = False
         self._tasks: set[asyncio.Task[Any]] = set()
         # What each reply said, by LiveKit speech handle id, to tell what a cut-off missed.
         self._said: dict[str, list[str]] = {}
@@ -214,7 +217,7 @@ class CallRuntime:
                 self.session.interrupt()
 
     async def speak(self, says: AsyncIterator[Say] | list[Say], interruptible: bool = True) -> None:
-        if self.session is None or self.closing:
+        if self.session is None or self.closing or self.caller_left:
             return
         items = [s async for s in says] if not isinstance(says, list) else says
         text = " ".join(s.text for s in items if s.text).strip()
@@ -334,9 +337,16 @@ class CallRuntime:
 
     # -------------------------------------------------------------- timers
 
+    def mark_caller_left(self) -> None:
+        if not self.caller_left:
+            self.caller_left = True
+            log.info("the caller left the call")
+
     async def watch_timers(self) -> None:
         while not self.closing:
             await asyncio.sleep(0.25)
+            if self.caller_left:
+                return
             now = time.monotonic()
             length = self.clock.poll(now)
             if length is LengthAction.WARN:
@@ -495,9 +505,18 @@ class CallRuntime:
 
     # -------------------------------------------------------------- session events
 
-    def attach(self, session: AgentSession, room: rtc.Room | None) -> None:
+    def attach(
+        self, session: AgentSession, room: rtc.Room | None, caller_identity: str | None = None
+    ) -> None:
         self.session = session
         self.room = room
+        if room is not None and caller_identity:
+
+            @room.on("participant_disconnected")
+            def _left(p: rtc.RemoteParticipant) -> None:
+                # Only the caller: a team member leaving a warm transfer is not the end.
+                if p.identity == caller_identity:
+                    self.mark_caller_left()
 
         @session.on("agent_state_changed")
         def _agent_state(ev: Any) -> None:
@@ -697,6 +716,8 @@ class AdvisorAgent(Agent):
             self.session.clear_user_turn()
         log.info("opening: speaking after %d ms", (time.monotonic() - t0) * 1000)
         # The AI disclosure (and recording notice) always comes first and cannot be cut off.
+        if self.rt.caller_left:
+            return  # they hung up while we waited for their hello
         self.rt._last_said = opening.text  # what "Yes, I'm here" repeats if no words come
         self.session.say(opening.text, allow_interruptions=False)
 

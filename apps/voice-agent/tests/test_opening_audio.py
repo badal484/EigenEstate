@@ -70,6 +70,7 @@ def _caller(wait_for_hello: bool) -> SimpleNamespace:
         wait_for_hello=wait_for_hello,
         hello=asyncio.Event(),
         greeted_at=None,
+        caller_left=False,
     )
     return SimpleNamespace(rt=rt, session=_Session())
 

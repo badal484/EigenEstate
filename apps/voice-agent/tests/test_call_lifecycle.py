@@ -21,7 +21,7 @@ from livekit.agents import AgentSession
 from livekit.agents.voice.events import CloseReason
 
 from eigen_voice.agent import AdvisorAgent, CallRuntime
-from eigen_voice.brain import CallBrain
+from eigen_voice.brain import CallBrain, Say
 from eigen_voice.gateway import HttpGateway
 from eigen_voice.lifecycle import CallLifecycle, report_end
 from eigen_voice.model import GatewayFakeModel, gateway_only_llm
@@ -217,3 +217,20 @@ async def test_the_advisor_ending_the_call_is_noted_not_as_a_hang_up(
     assert "ADVISOR_ENDED" in fake.events
     assert "CALLER_HUNG_UP" not in fake.events
     assert len(fake.ends) == 1
+
+
+async def test_nothing_is_said_or_prompted_after_the_caller_hangs_up(
+    api: tuple[FakeApi, list[str]],
+) -> None:
+    fake, log = api
+    call = await _started_call(fake, log)
+
+    # Owner, 11 Dec (Raj's call): "Hello? Are you still there?" two seconds after he hung up.
+    said: list[str] = []
+    call.session.say = lambda text, **_kw: said.append(text)  # type: ignore[method-assign]
+    call.rt.mark_caller_left()
+    await call.rt.speak([Say("Hello? Are you still there?", "phrase")])
+    await asyncio.wait_for(call.rt.watch_timers(), timeout=2)  # returns at once
+
+    assert "Hello? Are you still there?" not in said
+    assert "SILENCE_PROMPT" not in fake.events

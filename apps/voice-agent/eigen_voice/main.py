@@ -341,7 +341,7 @@ async def entrypoint(ctx: JobContext) -> None:
             },
         )
     session: AgentSession = AgentSession(**session_kwargs)
-    rt.attach(session, ctx.room)
+    rt.attach(session, ctx.room, participant.identity)
 
     lifecycle.watch(session)
     lifecycle.before_close(report_end(rt, brain))
