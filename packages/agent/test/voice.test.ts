@@ -928,6 +928,16 @@ describe("v20 calls: unsure of the language, ask once (owner, 11 Dec, all 11 lan
     expect(offer("हाँ जी", "hi")).toBe(null);
   });
 
+  it("hears everyday Hindi said in English letters (12 Dec call: 'Sahab boliye Sahab')", () => {
+    expect(offer("Hello. Sahab boliye Sahab.")).toBe("hi");
+    expect(offer("Bolein.")).toBe("hi");
+    expect(offer("Tabhi.")).toBe("hi");
+    expect(offer("Ah. 32.")).toBe(null);
+    expect(offer("Recorded. Hello?")).toBe(null);
+    expect(offer("Is this an AI bot?")).toBe(null);
+    expect(detectLanguage("haanji bolo kya baat hai").locale).toBe("hi");
+  });
+
   it("reads the answer in any language", () => {
     const o = { to: "kn", from: "en" } as const;
     for (const yes of ["Yes", "haan", "ಹೌದು", "ಸರಿ", "ok", "ಕನ್ನಡದಲ್ಲಿ ಮಾತಾಡಿ"])

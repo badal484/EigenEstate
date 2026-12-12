@@ -234,3 +234,11 @@ async def test_nothing_is_said_or_prompted_after_the_caller_hangs_up(
 
     assert "Hello? Are you still there?" not in said
     assert "SILENCE_PROMPT" not in fake.events
+
+
+def test_end_of_turn_ms_reads_the_livekit_1_9_name() -> None:
+    from eigen_voice.agent import end_of_turn_ms
+
+    assert end_of_turn_ms({"end_of_turn_delay": 0.734}) == 734
+    assert end_of_turn_ms({"end_of_utterance_delay": 1.2}) == 1200
+    assert end_of_turn_ms({}) is None

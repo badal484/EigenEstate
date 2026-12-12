@@ -120,6 +120,16 @@ async def flow_to_speech(
 DROPPED_ANSWER_S = 1.5
 
 
+def end_of_turn_ms(metrics: dict[str, Any]) -> int | None:
+    """Caller's last word to the turn being accepted. LiveKit 1.9 renamed
+    `end_of_utterance_delay` to `end_of_turn_delay` (the column was empty from then on)."""
+    for key in ("end_of_turn_delay", "end_of_utterance_delay"):
+        value = metrics.get(key)
+        if isinstance(value, (int, float)):
+            return int(value * 1000)
+    return None
+
+
 class CallRuntime:
     """Everything one call needs at runtime, shared by the agent and the session hooks."""
 
@@ -507,9 +517,14 @@ class CallRuntime:
         self._turn_start = None
         if task is None:
             return text, locale
+        waited = time.monotonic()
         try:
             heard = await asyncio.wait_for(task, LANGUAGE_WAIT_S)
         except (TimeoutError, asyncio.CancelledError):
+            heard = None
+        # Numbers only: how long this turn waited for its language check (speed, 12 Dec).
+        log.info("language check waited %d ms", int((time.monotonic() - waited) * 1000))
+        if heard is None:
             return text, locale
         if heard is None or heard.probability < LANGUAGE_SURE:
             return text, locale
@@ -868,11 +883,7 @@ class AdvisorAgent(Agent):
         stt_ms = (
             int(metrics["transcription_delay"] * 1000) if "transcription_delay" in metrics else None
         )
-        eou_ms = (
-            int(metrics["end_of_utterance_delay"] * 1000)
-            if "end_of_utterance_delay" in metrics
-            else None
-        )
+        eou_ms = end_of_turn_ms(metrics)
         turn_dec_ms = (
             int(metrics["on_user_turn_completed_delay"] * 1000)
             if "on_user_turn_completed_delay" in metrics
