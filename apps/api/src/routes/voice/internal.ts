@@ -36,6 +36,7 @@ import {
   leadOpening,
   closingOf,
   askedLanguage,
+  askedWhichProject,
   answerToLanguageOffer,
   chooseCallLocale,
   languageToOffer,
@@ -1055,6 +1056,7 @@ export const voiceInternalRoutes =
                 ? `The caller wants ${languageName(locale)}: from this reply on, answer only in ${languageName(locale)} ("Why are you talking in Hindi?" means they want English).`
                 : "",
               cutOff.note,
+              whichProjectNote(text, call.briefing),
               recordingTruthNote(
                 text,
                 call.recordingState === "RECORDING" && !stopRecording && !call.testMode,
@@ -1916,6 +1918,17 @@ export const voiceInternalRoutes =
       },
     );
   };
+
+/** The project's name, only on the turn the caller asks which project (owner, 13 Dec). */
+function whichProjectNote(text: string, briefing: unknown): string {
+  if (!askedWhichProject(text)) return "";
+  const known = (briefing as { knownRequirements?: Array<{ projectName?: unknown }> } | null)
+    ?.knownRequirements;
+  const name = known?.find((r) => typeof r.projectName === "string")?.projectName;
+  return typeof name === "string"
+    ? `They asked which project: their enquiry was for ${name.slice(0, 80)}. Say only its name (its price, size, location or possession: the team will share those), then your next question.`
+    : "They asked which project: the briefing knows none. Say they had enquired about a property and you're calling to understand what they're looking for.";
+}
 
 /** "Would you like to talk in X?" asked and not yet answered (prompt v20). */
 type LanguageOffer = { to: Locale; from: Locale };

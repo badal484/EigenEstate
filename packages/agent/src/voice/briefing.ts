@@ -326,7 +326,13 @@ export async function buildCallBriefing(
     const project = projectId
       ? await tx.project.findUnique({ where: { id: projectId }, select: { name: true } })
       : null;
-    if (project) parts.push(`(interested in ${project.name})`);
+    // The name stays out of the advisor's instructions (owner, 13 Dec: "don't say the property
+    // name first; only if they ask explicitly"): with it there, the model named it unasked in
+    // 13 of 24 tries even with a rule against it. The gateway gives it on the turn they ask.
+    if (project)
+      parts.push(
+        "(enquired about one of our projects: its name is given to you only if they ask which project)",
+      );
     if (parts.filter(Boolean).length) {
       knownRequirements.push({
         ...(latestEnq.sourceDetail ? { sourceDetail: latestEnq.sourceDetail } : {}),

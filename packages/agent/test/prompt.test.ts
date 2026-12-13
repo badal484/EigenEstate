@@ -62,9 +62,9 @@ describe("prompts", () => {
     expect(added).toBeTruthy();
   });
 
-  it("v20 is current and keeps every v19 chat file (its changes are for calls)", () => {
+  it("v20 keeps every v19 chat file (its changes are for calls)", () => {
     const v19 = loadPrompts("v19");
-    const v20 = loadPrompts();
+    const v20 = loadPrompts("v20");
     expect(v20.version).toBe("v20");
     expect(v20.id).toMatch(/^v20@[0-9a-f]{8}$/);
     for (const k of ["system", "persona", "context", "correction"] as const) {
@@ -195,5 +195,14 @@ describe("costs", () => {
     };
     expect(estimateCostPaise("claude-opus-5-5", usage, 85)).toBe(34000n); // $4 x 85 = ₹340
     expect(estimateCostPaise("fake-rules", usage, 85)).toBe(0n);
+  });
+
+  it("v21 is current and keeps every v20 chat file (its changes are for calls)", () => {
+    const v20 = loadPrompts("v20");
+    const v21 = loadPrompts();
+    expect(v21.version).toBe("v21");
+    for (const k of ["system", "persona", "context", "correction"] as const) {
+      expect(v21[k], k).toBe(v20[k]);
+    }
   });
 });

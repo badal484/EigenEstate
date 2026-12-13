@@ -1166,3 +1166,19 @@ export function answerToLanguageOffer(
   if (d.locale === offer.to && d.confidence >= 0.5) return offer.to;
   return null;
 }
+
+const WHICH_WORDS =
+  /(?<![\p{L}\p{M}])(which|what|kaun\p{L}*|kon\p{L}*|kis|कौन\p{L}*|किस|कोणत\p{L}*|ಯಾವ\p{L}*|எந்த|ఏ|ఏది|কোন\p{L}*|ഏത്\p{L}*|કયો|કયું|કઈ|ਕਿਹੜ\p{L}*|କେଉଁ\p{L}*)(?![\p{L}\p{M}])/iu;
+const PROJECT_WORDS =
+  /(project|property|properties|building|society|apartment|site|प्रोजेक्ट|प्रॉपर्टी|प्रोपर्टी|बिल्डिंग|सोसाइटी|ಪ್ರಾಜೆಕ್ಟ್|ಪ್ರಾಪರ್ಟಿ|ப்ராஜெக்ட்|ப்ராப்பர்ட்டி|ప్రాజెక్ట్|ప్రాపర్టీ|প্রজেক্ট|প্রপার্টি|പ്രോജക്ട്|പ്രോപ്പർട്ടി|પ્રોજેક્ટ|પ્રોપર્ટી|ਪ੍ਰੋਜੈਕਟ|ਪ੍ਰਾਪਰਟੀ|ପ୍ରୋଜେକ୍ଟ|ପ୍ରପର୍ଟି)/iu;
+
+/**
+ * "Which project?" / "कौन सा प्रोजेक्ट?" / "project ka naam?": the caller asked, in any language,
+ * which project or property the call is about. Only then is the project's name given to the
+ * advisor (owner, 13 Dec: "don't say the property name first; only if they ask explicitly").
+ * "What is it regarding?" or "why are you calling?" is not this question.
+ */
+export function askedWhichProject(text: string): boolean {
+  if (text.split(/\s+/).length > 20 || !PROJECT_WORDS.test(text)) return false;
+  return WHICH_WORDS.test(text) || /(naam|name|नाम)/iu.test(text);
+}

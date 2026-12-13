@@ -1002,6 +1002,7 @@ describe("call screening gateway", () => {
       callId: call.id,
       callToken: start.callToken as string,
       opening: start.opening as string,
+      system: start.system as string,
     };
   }
 
@@ -1086,7 +1087,7 @@ describe("call screening gateway", () => {
         }),
         201,
       );
-      const { callId, callToken } = await startOutboundCall({ contactId: lead.id });
+      const { callId, callToken, system } = await startOutboundCall({ contactId: lead.id });
       const t1 = expectStatus(
         await internal(
           `/calls/${callId}/caller`,
@@ -1098,6 +1099,19 @@ describe("call screening gateway", () => {
       const said = t1.sayFirst.join(" ");
       expect(said).toContain("about your property enquiry in Bengaluru.");
       expect(said).not.toContain("Lake View");
+      // v21 (owner, 13 Dec): the advisor is not even told the name until they ask which project.
+      expect(system).not.toContain("Lake View");
+      const h = { "x-call-token": callToken };
+      const why = expectStatus(
+        await internal(`/calls/${callId}/caller`, { text: "Tell me what is it regarding." }, h),
+        200,
+      );
+      expect(why.modelMessage).not.toContain("Lake View");
+      const which = expectStatus(
+        await internal(`/calls/${callId}/caller`, { text: "Which project is this?" }, h),
+        200,
+      );
+      expect(which.modelMessage).toContain("their enquiry was for Lake View Heights");
     } finally {
       await a.owner.browser.put(api("/advisor/settings"), { serviceCities: [] });
     }

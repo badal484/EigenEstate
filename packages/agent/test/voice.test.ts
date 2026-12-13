@@ -4,6 +4,7 @@ import {
   answerToLanguageOffer,
   askedLanguage,
   languageToOffer,
+  askedWhichProject,
   cutOffNote,
   recordingTruthNote,
   checkSpokenSentence,
@@ -902,11 +903,11 @@ describe("v19 calls (short turns, can't hear, languages; 11 Dec Raj and Yogesh c
 });
 
 describe("v20 calls: unsure of the language, ask once (owner, 11 Dec, all 11 languages)", () => {
-  const p = loadVoicePrompts();
+  const p = loadVoicePrompts("v20");
   const offer = (text: string, locale = "en", alreadyAsked = false) =>
     languageToOffer({ text, detected: detectLanguage(text), locale, before: locale, alreadyAsked });
 
-  it("is current and has the question in all 11 languages", () => {
+  it("has the question in all 11 languages", () => {
     expect(p.id).toMatch(/^v20@[0-9a-f]{8}$/);
     for (const l of ["en", "hi", "mr", "gu", "ta", "te", "kn", "bn", "ml", "pa", "or"]) {
       expect(p.phrases[l]?.languageOffer, l).toMatch(/\?$/);
@@ -947,5 +948,35 @@ describe("v20 calls: unsure of the language, ask once (owner, 11 Dec, all 11 lan
     expect(answerToLanguageOffer("Hindi please", o)).toBe("hi");
     expect(answerToLanguageOffer("हो बरोबर आहे", o)).toBe(null); // Marathi: not an answer
     expect(answerToLanguageOffer("I want a 2 BHK in Whitefield near the metro", o)).toBe(null);
+  });
+});
+
+describe("v21: the project's name only when they ask which project (owner, 13 Dec)", () => {
+  it("is current", () => {
+    expect(loadVoicePrompts().id).toMatch(/^v21@[0-9a-f]{8}$/);
+  });
+
+  it("knows 'which project?' in any language, and nothing else", () => {
+    for (const asked of [
+      "Which project is this about?",
+      "Yes. Which property?",
+      "What property did I enquire about?",
+      "Haan. Kaunsa property hai?",
+      "project kaunsa hai",
+      "कौन सा प्रोजेक्ट?",
+      "project ka naam kya hai",
+      "ಯಾವ ಪ್ರಾಜೆಕ್ಟ್?",
+      "எந்த project?",
+    ])
+      expect(askedWhichProject(asked), asked).toBe(true);
+    for (const not of [
+      "Yeah, tell me what is it regarding.",
+      "Yes, but why are you calling me?",
+      "Hello. Yes. AI bot.",
+      "Who is this, please?",
+      "Yes, tell me.",
+      "I am looking for a property in Whitefield.",
+    ])
+      expect(askedWhichProject(not), not).toBe(false);
   });
 });
