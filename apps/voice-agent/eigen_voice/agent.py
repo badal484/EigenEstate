@@ -10,8 +10,10 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import os
 import time
 from collections.abc import AsyncGenerator, AsyncIterable, AsyncIterator, Callable
+from pathlib import Path
 from typing import Any
 
 from livekit import rtc
@@ -24,6 +26,7 @@ from .gateway import Gateway
 from .hearing import compare
 from .koyal import SpeechRouter
 from .overlap import current_speech_handle, unheard_part
+from .phrase_cache import AudioCache
 from .recorder import CallRecorder
 from .redaction import looks_like_sensitive_number, redact_live
 from .rescue import Heard, SpeechRescue
@@ -55,6 +58,9 @@ log = logging.getLogger("eigen_voice.agent")
 
 #: Speak what is waiting when the next sentence is slower than this (a lookup mid-reply).
 FLUSH_IF_WAITING_S = 0.4
+#: How long a fixed line waits to see that nothing follows it in the same speech, before its
+#: kept audio is used (a `say` ends at once; a model reply goes on).
+SINGLE_LINE_WAIT_S = 0.15
 #: After a goodbye the advisor said on its own, this many quiet seconds end the call (a person
 #: waits a moment for "one more thing"; anything said keeps the call going).
 CLOSE_AFTER_GOODBYE_S = 4.0
@@ -185,6 +191,11 @@ class CallRuntime:
         self.clock = CallClock(time.monotonic(), start.limits.maxCallMinutes)
         self.session: AgentSession | None = None
         self.voice_locale: str | None = None
+        # Audio of fixed lines with no customer details, replayed instead of generated again.
+        self.audio_cache: AudioCache | None = AudioCache(
+            Path(os.environ.get("VOICE_AUDIO_CACHE_DIR") or "/tmp/eigen-audio-cache")
+        )
+        self._cacheable: set[str] | None = None
         self.tts_characters = 0
         self.stt_seconds = 0.0
         self._user_speaking_since: float | None = None
@@ -228,6 +239,27 @@ class CallRuntime:
                     locale, speech.voices, speech.speed, koyal=isinstance(tts, SpeechRouter)
                 )
             )
+
+    def audio_cache_key(self, text: str) -> str | None:
+        """The audio cache key of a whole line, or None when it may not be kept: only lines the
+        gateway listed as free of customer details (the company's fixed phrases and openings
+        without a name or requirement), and only with real speech."""
+        start = self.brain.start
+        if self.audio_cache is None or self.session is None or start.speech.provider != "sarvam":
+            return None
+        if self._cacheable is None:
+            self._cacheable = {t.strip() for t in start.cacheable if t.strip()}
+            for by_key in start.phrases.values():
+                self._cacheable.update(t.strip() for t in by_key.values() if t and "{{" not in t)
+        line = text.strip()
+        if line not in self._cacheable or len(line) > AudioCache.MAX_CHARS:
+            return None
+        tts = self.session.tts
+        locale = self.voice_locale or self.brain.locale
+        settings = tts_options(
+            locale, start.speech.voices, start.speech.speed, koyal=isinstance(tts, SpeechRouter)
+        )
+        return AudioCache.key([settings, type(tts).__name__], for_speech(line, self.pronouncer))
 
     def interrupt(self) -> None:
         """Stops the agent's current speech, except the AI disclosure (it is never cut off)."""
@@ -949,18 +981,45 @@ class AdvisorAgent(Agent):
         except StopAsyncIteration:
             return
         rt.sync_voice(first)  # the voice of the language this reply is written in
+        # A whole line whose audio may be kept: replayed if kept, else generated and kept.
+        cache_key = rt.audio_cache_key(first)
+        pending: asyncio.Future[str] | None = None
+        single = False
+        if cache_key is not None:
+            pending = asyncio.ensure_future(anext(it))
+            await asyncio.wait({pending}, timeout=SINGLE_LINE_WAIT_S)
+            if pending.done() and isinstance(pending.exception(), StopAsyncIteration):
+                single, pending = True, None
 
         async def spoken() -> AsyncIterator[str]:
             for chunk in (first,):
+                rt.tts_characters += len(chunk)
+                yield for_speech(chunk, rt.pronouncer) + " "
+            if pending is not None:
+                try:
+                    chunk = await pending
+                except StopAsyncIteration:
+                    return
                 rt.tts_characters += len(chunk)
                 yield for_speech(chunk, rt.pronouncer) + " "
             async for chunk in it:
                 rt.tts_characters += len(chunk)
                 yield for_speech(chunk, rt.pronouncer) + " "
 
+        cached = rt.audio_cache.get(cache_key) if single and cache_key and rt.audio_cache else None
+        source: AsyncIterable[rtc.AudioFrame] = (
+            cached_frames(*cached)
+            if cached
+            else Agent.default.tts_node(self, spoken(), model_settings)
+        )
+        keep: list[rtc.AudioFrame] | None = [] if single and not cached else None
+        if cached:
+            log.info("fixed line played from the audio cache")
         heard = False
         resampler: rtc.AudioResampler | None = None
-        async for frame in Agent.default.tts_node(self, spoken(), model_settings):
+        async for frame in source:
+            if keep is not None:
+                keep.append(frame)
             if not heard:
                 heard = True
                 rt.spawn(rt.brain.first_audio())
@@ -977,6 +1036,27 @@ class AdvisorAgent(Agent):
                     rec.add("agent", bytes(frame.data), at)
                 rt.agent_cursor = at + frame.duration
             yield frame
+        # Generated in full (not cut off): keep it for the next call.
+        if keep and cache_key and rt.audio_cache is not None:
+            f0 = keep[0]
+            pcm = b"".join(bytes(f.data) for f in keep)
+            with contextlib.suppress(OSError):
+                rt.audio_cache.put(cache_key, f0.sample_rate, f0.num_channels, pcm)
+
+
+async def cached_frames(rate: int, channels: int, pcm: bytes) -> AsyncIterator[rtc.AudioFrame]:
+    """Kept audio as 20 ms frames, like a speech provider's output."""
+    step = (rate // 50) * channels * 2
+    for i in range(0, len(pcm) - len(pcm) % 2, step):
+        chunk = pcm[i : i + step]
+        n = len(chunk) // (2 * channels)
+        if n:
+            yield rtc.AudioFrame(
+                data=chunk[: n * 2 * channels],
+                sample_rate=rate,
+                num_channels=channels,
+                samples_per_channel=n,
+            )
 
 
 def _mono(frame: rtc.AudioFrame) -> bytes:

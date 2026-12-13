@@ -146,6 +146,8 @@ const startSchema = z.object({
   playbookStage: z.string().optional(),
   briefing: z.record(z.string(), z.unknown()).optional(),
   phrases: z.record(z.string(), z.record(z.string(), z.string())),
+  /** Spoken lines with no customer details, whose audio may be kept and replayed. */
+  cacheable: z.array(z.string()),
   fillers: z.record(z.string(), z.array(z.string())),
   pronunciations: z.array(z.object({ term: z.string(), say: z.string() })),
   limits: z.object({
@@ -339,6 +341,18 @@ export const voiceInternalRoutes =
       const followLine = whoLine ? leadLineFor(true) : null;
       const leadFollowUp = whoLine && followLine ? asSpeaker(followLine, locale) : null;
       if (leadLine) opening = whoLine ?? asSpeaker(leadLine, locale);
+      // Lines with no customer details (no first name, no requirement): the voice agent may keep
+      // their audio and replay it on later calls (cost and speed, owner 13 Dec). Lines built
+      // from the customer's facts are never listed, so their voice is never stored.
+      const leadFacts = {
+        firstName: realFirstName(briefing.contact?.name ?? null),
+        lookingFor: lead ? spokenLookingFor(lead, locale) : null,
+      };
+      const cacheable: string[] = [];
+      if (leadFollowUp && !leadFacts.lookingFor) cacheable.push(leadFollowUp);
+      if (leadLine && !whoLine && !leadFacts.firstName && !leadFacts.lookingFor) {
+        cacheable.push(opening);
+      }
       const returning = briefing.contact?.isReturning ? briefing.knownRequirements[0] : undefined;
       const lookingFor = returning ? spokenLookingFor(returning, locale) : null;
       const knownFirstName = briefing.contact ? realFirstName(briefing.contact.name) : null;
@@ -457,6 +471,7 @@ export const voiceInternalRoutes =
             ),
           ]),
         ),
+        cacheable,
         fillers: Object.fromEntries(
           Object.entries(prompts.fillers).map(([l, list]) => [l, list.map((f) => asSpeaker(f, l))]),
         ),

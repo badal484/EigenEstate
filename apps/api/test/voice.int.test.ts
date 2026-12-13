@@ -1003,6 +1003,7 @@ describe("call screening gateway", () => {
       callToken: start.callToken as string,
       opening: start.opening as string,
       system: start.system as string,
+      cacheable: start.cacheable as string[],
     };
   }
 
@@ -1052,8 +1053,13 @@ describe("call screening gateway", () => {
     await setCities(["Bengaluru"]);
     try {
       const lead = await createContact(a.owner.browser, { name: "City Lead" });
-      const { callId, callToken, opening } = await startOutboundCall({ contactId: lead.id });
+      const { callId, callToken, opening, cacheable } = await startOutboundCall({
+        contactId: lead.id,
+      });
       expect(opening).toMatch(/City/);
+      // Its voice may be kept (no customer details); the line with their name never is.
+      expect(cacheable.join(" ")).toContain("about your property enquiry in Bengaluru.");
+      expect(cacheable).not.toContain(opening);
       const t1 = expectStatus(
         await internal(
           `/calls/${callId}/caller`,

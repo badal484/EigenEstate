@@ -85,6 +85,8 @@ class StartInfo(BaseModel):
     model: ModelInfo
     speech: SpeechInfo
     phrases: dict[str, dict[str, str]]
+    #: Lines with no customer details whose audio may be kept and replayed (gateway decides).
+    cacheable: list[str] = []
     fillers: dict[str, list[str]]
     pronunciations: list[dict[str, str]]
     limits: Limits
