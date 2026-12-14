@@ -197,12 +197,21 @@ describe("costs", () => {
     expect(estimateCostPaise("fake-rules", usage, 85)).toBe(0n);
   });
 
-  it("v21 is current and keeps every v20 chat file (its changes are for calls)", () => {
+  it("v21 keeps every v20 chat file (its changes are for calls)", () => {
     const v20 = loadPrompts("v20");
-    const v21 = loadPrompts();
+    const v21 = loadPrompts("v21");
     expect(v21.version).toBe("v21");
     for (const k of ["system", "persona", "context", "correction"] as const) {
       expect(v21[k], k).toBe(v20[k]);
+    }
+  });
+
+  it("v22 is current and keeps every v21 chat file (its changes are for calls)", () => {
+    const v21 = loadPrompts("v21");
+    const v22 = loadPrompts();
+    expect(v22.version).toBe("v22");
+    for (const k of ["system", "persona", "context", "correction"] as const) {
+      expect(v22[k], k).toBe(v21[k]);
     }
   });
 });

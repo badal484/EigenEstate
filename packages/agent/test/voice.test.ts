@@ -952,8 +952,8 @@ describe("v20 calls: unsure of the language, ask once (owner, 11 Dec, all 11 lan
 });
 
 describe("v21: the project's name only when they ask which project (owner, 13 Dec)", () => {
-  it("is current", () => {
-    expect(loadVoicePrompts().id).toMatch(/^v21@[0-9a-f]{8}$/);
+  it("is v21", () => {
+    expect(loadVoicePrompts("v21").id).toMatch(/^v21@[0-9a-f]{8}$/);
   });
 
   it("knows 'which project?' in any language, and nothing else", () => {
@@ -978,5 +978,31 @@ describe("v21: the project's name only when they ask which project (owner, 13 De
       "I am looking for a property in Whitefield.",
     ])
       expect(askedWhichProject(not), not).toBe(false);
+  });
+});
+
+describe("v22: the line after the name check in two short sentences (owner, 14 Dec)", () => {
+  const p = loadVoicePrompts();
+  const v21 = loadVoicePrompts("v21");
+  const names = { name: "Ram", company: "Asha Realty" };
+  const facts = { firstName: "Asha", city: "Bengaluru" };
+
+  it("is current and changes only the English line after the name check", () => {
+    expect(p.id).toMatch(/^v22@[0-9a-f]{8}$/);
+    expect(p.phrases).toEqual(v21.phrases);
+    const { leadConfirmedCity: now, ...rest } = p.leadPhrases.en ?? {};
+    const { leadConfirmedCity: was, ...restWas } = v21.leadPhrases.en ?? {};
+    expect(now).not.toBe(was);
+    expect(rest).toEqual(restWas);
+    expect({ ...p.leadPhrases, en: null }).toEqual({ ...v21.leadPhrases, en: null });
+  });
+
+  it("says who and why without the comma the voice leaned on", () => {
+    expect(leadOpening(p, "en", names, facts, false, true)).toBe(
+      "Ram here from Asha Realty. You enquired about a property in Bengaluru. Is this a good time to talk?",
+    );
+    expect(leadOpening(p, "en", names, facts, true, true)).toBe(
+      "Ram here from Asha Realty. You enquired about a property in Bengaluru. Just so you know, this call may be recorded. Is this a good time to talk?",
+    );
   });
 });

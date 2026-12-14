@@ -1058,7 +1058,7 @@ describe("call screening gateway", () => {
       });
       expect(opening).toMatch(/City/);
       // Its voice may be kept (no customer details); the line with their name never is.
-      expect(cacheable.join(" ")).toContain("about your property enquiry in Bengaluru.");
+      expect(cacheable.join(" ")).toContain("You enquired about a property in Bengaluru.");
       expect(cacheable).not.toContain(opening);
       const t1 = expectStatus(
         await internal(
@@ -1070,7 +1070,7 @@ describe("call screening gateway", () => {
       );
       // v18: after "yes", one short sentence without a second "Hi <name> ji".
       const said = t1.sayFirst.join(" ");
-      expect(said).toContain("about your property enquiry in Bengaluru.");
+      expect(said).toContain("You enquired about a property in Bengaluru.");
       expect(said).not.toMatch(/Hi City/);
     } finally {
       await setCities([]);
@@ -1103,7 +1103,7 @@ describe("call screening gateway", () => {
         200,
       );
       const said = t1.sayFirst.join(" ");
-      expect(said).toContain("about your property enquiry in Bengaluru.");
+      expect(said).toContain("You enquired about a property in Bengaluru.");
       expect(said).not.toContain("Lake View");
       // v21 (owner, 13 Dec): the advisor is not even told the name until they ask which project.
       expect(system).not.toContain("Lake View");

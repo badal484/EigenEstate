@@ -14,7 +14,7 @@ from eigen_voice.phrase_cache import AudioCache
 
 from .fakes import FakeGateway, start_info
 
-FIXED = "Ram here from PinClick, about your property enquiry in Bengaluru. Is this a good time?"
+FIXED = "Ram here from PinClick. You enquired about a property in Bengaluru. Is this a good time?"
 
 
 def runtime(tmp: Path, provider: str = "sarvam") -> CallRuntime:
