@@ -10,6 +10,7 @@ import {
   fakeVoiceRooms,
   type FakeVoiceRooms,
   judgeCall,
+  runAfterCall,
   type ModelAdapter,
 } from "@eigen/agent";
 import { type Db, endCall } from "@eigen/db";
@@ -237,6 +238,49 @@ describe("a call whose end is never reported", () => {
     const done = await load(call.id);
     expect(done.afterCallDoneAt).not.toBeNull();
     expect(done.summary).toBeTruthy();
+  });
+});
+
+describe("the after-call record", () => {
+  it("is written in English for the team, even when the company and the call are in Hindi", async () => {
+    const call = await callInProgress(0);
+    await db.withOrg(orgId, (tx) => endCall(tx, call.id, "COMPLETED"));
+    await db.withOrg(orgId, (tx) =>
+      tx.organization.update({ where: { id: orgId }, data: { defaultLocale: "hi" } }),
+    );
+    const systems: string[] = [];
+    const model: ModelAdapter = {
+      name: "test:after-call",
+      async generate(req) {
+        systems.push(req.system ?? "");
+        return {
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({
+                summary: "The caller wants a 2 BHK in Baner.",
+                nextStep: "Call back with options.",
+                outcome: "QUALIFIED",
+              }),
+            },
+          ],
+          stopReason: "end_turn",
+          usage: { inputTokens: 100, outputTokens: 20, cacheReadTokens: 0, cacheWriteTokens: 0 },
+          model: "test:after-call",
+        };
+      },
+    };
+    try {
+      expect(await runAfterCall({ ...deps.engine, model }, orgId, call.id)).toBe("DONE");
+    } finally {
+      await db.withOrg(orgId, (tx) =>
+        tx.organization.update({ where: { id: orgId }, data: { defaultLocale: "en" } }),
+      );
+    }
+    expect(systems).toHaveLength(1);
+    expect(systems[0]).toContain("sentences in English");
+    expect(systems[0]).not.toMatch(/sentences in hi\b/);
+    expect((await load(call.id)).summary).toBe("The caller wants a 2 BHK in Baner.");
   });
 });
 

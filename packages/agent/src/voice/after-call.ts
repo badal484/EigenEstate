@@ -145,7 +145,9 @@ export async function runAfterCall(
   const spoke = lines.some((l) => l.speaker === "CALLER");
   if (spoke && !engine.model.name.startsWith("fake")) {
     const prompts = loadVoicePrompts(engine.promptVersion);
-    const language = contact?.preferredLocale ?? org.defaultLocale;
+    // The record is for the team, not the caller: always English (owner, 16 Dec), whatever
+    // language the call was in.
+    const language = "English";
     try {
       const response = await engine.model.generate({
         system: fill(prompts.afterCall, {
