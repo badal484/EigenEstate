@@ -33,12 +33,12 @@ import {
   okSchema,
 } from "@eigen/shared";
 import type { BrokerageItem, Deadline, DocumentCheck, LegalRule } from "@prisma/client";
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { actorOf, requireMember, requirePlatformAdmin } from "../../lib/auth.ts";
 import { apiHubOptions } from "../notify/common.ts";
 import type { AppContext } from "../../lib/context.ts";
 import { found } from "../crm/common.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 const tags = ["documents"];
 const OPEN = ["UPCOMING", "DUE_SOON", "OVERDUE"] as const;
@@ -119,7 +119,7 @@ function brokerageFailure(err: unknown): never {
 }
 
 export const deadlineRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
 

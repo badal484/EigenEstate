@@ -1,5 +1,4 @@
 import { createHash, randomUUID } from "node:crypto";
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import {
   approveStarterTemplatesForLocalUse,
@@ -28,6 +27,7 @@ import {
 import { actorOf, requireMember, type MemberAuth } from "../../lib/auth.ts";
 import type { AppContext } from "../../lib/context.ts";
 import { found } from "../crm/common.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 const tags = ["simulator"];
 
@@ -49,7 +49,7 @@ const FAKE_DEFAULTS = {
  * formats) and go through the same worker processing.
  */
 export const simulatorRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db, env } = ctx;
     if (env.NODE_ENV === "production") return;

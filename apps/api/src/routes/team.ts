@@ -1,4 +1,3 @@
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { emitEvent, type TenantTx } from "@eigen/db";
 import {
@@ -23,6 +22,7 @@ import {
   verifySecondFactor,
 } from "../lib/auth.ts";
 import type { AppContext } from "../lib/context.ts";
+import type { RoutePlugin } from "../http/types.ts";
 
 const tags = ["team"];
 const ok = z.object({ ok: z.literal(true) });
@@ -55,7 +55,7 @@ export async function assertNotLastOwner(tx: TenantTx, target: { role: string; s
 export const RECENT_SIGN_IN_MINUTES = 10;
 
 export const teamRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
 

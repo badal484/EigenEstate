@@ -1,4 +1,3 @@
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import {
   correctPrincipalData,
@@ -23,6 +22,7 @@ import {
 } from "@eigen/shared";
 import { actorOf, requireMember } from "../lib/auth.ts";
 import type { AppContext } from "../lib/context.ts";
+import type { RoutePlugin } from "../http/types.ts";
 
 const ok = z.object({ ok: z.literal(true) });
 const idParams = z.object({ id: z.uuid() });
@@ -30,7 +30,7 @@ const idParams = z.object({ id: z.uuid() });
 const istStart = (date: string) => new Date(`${date}T00:00:00+05:30`);
 
 export const companyAdminRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
 

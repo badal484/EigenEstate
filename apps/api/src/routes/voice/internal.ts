@@ -86,11 +86,10 @@ import {
   type WorkingHours,
 } from "@eigen/shared";
 import type { Call } from "@prisma/client";
-import type { FastifyRequest } from "fastify";
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { AppContext } from "../../lib/context.ts";
 import { tokensMatch } from "../advisor/internal.ts";
+import type { ApiRequest, RoutePlugin } from "../../http/types.ts";
 
 const tags = ["internal"];
 /** The per-call token stops working after this (a call lasts at most 60 minutes). */
@@ -187,7 +186,7 @@ const companyHours = (s: {
  * agent never sees a database, a provider key of the company or the masked values.
  */
 export const voiceInternalRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db, env } = ctx;
     const secret = env.ADVISOR_SECRET;
@@ -200,13 +199,13 @@ export const voiceInternalRoutes =
     const sys = (orgId: string) => ({ actor: "system" as const, orgId });
     const voicePrompts = () => loadVoicePrompts(ctx.advisor.promptVersion);
 
-    const service = (req: FastifyRequest) => {
+    const service = (req: ApiRequest) => {
       if (!tokensMatch(env.ADVISOR_SERVICE_TOKEN, req.headers["x-advisor-service-token"])) {
         throw new AppError(ErrorCode.ADVISOR_TOKEN_INVALID);
       }
     };
     /** Service token + call token for THIS call id. */
-    const callAuth = (req: FastifyRequest, callId: string) => {
+    const callAuth = (req: ApiRequest, callId: string) => {
       service(req);
       const token = req.headers["x-call-token"];
       const data =

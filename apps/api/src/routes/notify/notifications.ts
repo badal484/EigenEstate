@@ -1,4 +1,3 @@
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import {
   DEFAULT_DIGEST_MINUTE,
@@ -13,6 +12,7 @@ import type { InAppNotification } from "@prisma/client";
 import { requireMember } from "../../lib/auth.ts";
 import type { AppContext } from "../../lib/context.ts";
 import { found } from "../crm/common.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 const tags = ["notifications"];
 const HEARTBEAT_MS = 25_000;
@@ -34,7 +34,7 @@ const view = (n: InAppNotification) => ({
  * choices per kind, and a live stream that says "something new" without sending content.
  */
 export const notificationRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
     const open = new Set<() => void>();

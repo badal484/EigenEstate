@@ -6,10 +6,10 @@ import {
   serviceEmailBodySchema,
   supportEmailBodySchema,
 } from "@eigen/shared";
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { AppContext } from "../../lib/context.ts";
 import { supportCall } from "./common.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 const tags = ["support"];
 const result = z.object({ kind: z.enum(["NEW", "REPLY"]), id: z.uuid() });
@@ -23,7 +23,7 @@ const EMAIL_ACTOR = { type: "SYSTEM" as const, label: "email-in" };
  * replies on that request. The company comes from the address, never from the body.
  */
 export const supportEmailRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db, env } = ctx;
     if (env.NODE_ENV === "production") return;

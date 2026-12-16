@@ -19,12 +19,12 @@ import {
   knowledgeSourceSchema,
   okSchema,
 } from "@eigen/shared";
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { actorOf, requireMember } from "../../lib/auth.ts";
 import type { AppContext } from "../../lib/context.ts";
 import { found } from "../crm/common.ts";
 import { tags } from "./common.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 type SourceRow = Prisma.KnowledgeSourceGetPayload<{
   include: { _count: { select: { chunks: true } } };
@@ -59,7 +59,7 @@ export function knowledgeFileLooksValid(bytes: Buffer, contentType: string): boo
 }
 
 export const advisorKnowledgeRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
 

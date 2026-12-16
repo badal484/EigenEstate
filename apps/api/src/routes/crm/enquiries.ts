@@ -1,4 +1,3 @@
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import {
   changeRequirement,
@@ -32,6 +31,7 @@ import { actorOf, requireMember } from "../../lib/auth.ts";
 import type { AppContext } from "../../lib/context.ts";
 import { assertActiveMember, assertNoAadhaar, found, tags, userNames } from "./common.ts";
 import { canAssign, chooseOwner, partnerFirmOf } from "./contacts.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 const enquiryInclude = {
   contact: { select: { name: true, city: true, preferredLocale: true } },
@@ -72,7 +72,7 @@ const listQuery = pageQuerySchema.extend({
 });
 
 export const enquiryRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
     const load = async (tx: TenantTx, id: string) =>

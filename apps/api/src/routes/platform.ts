@@ -1,4 +1,3 @@
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import {
   platformFailedEvents,
@@ -22,6 +21,7 @@ import type { AppContext } from "../lib/context.ts";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { findRepoRoot, metrics } from "@eigen/shared/node";
+import type { RoutePlugin } from "../http/types.ts";
 
 const tags = ["platform"];
 const idParams = z.object({ id: z.uuid() });
@@ -33,7 +33,7 @@ const iso = (d: Date | null) => d?.toISOString() ?? null;
  * with the company's support-access grant, checked by the database.
  */
 export const platformRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
 

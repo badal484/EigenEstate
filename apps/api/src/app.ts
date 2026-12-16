@@ -1,17 +1,8 @@
-import cookie from "@fastify/cookie";
-import cors from "@fastify/cors";
-import helmet from "@fastify/helmet";
-import multipart from "@fastify/multipart";
-import rateLimit from "@fastify/rate-limit";
-import swagger from "@fastify/swagger";
-import swaggerUi from "@fastify/swagger-ui";
-import Fastify, { type FastifyInstance } from "fastify";
-import {
-  jsonSchemaTransform,
-  serializerCompiler,
-  validatorCompiler,
-  type ZodTypeProvider,
-} from "fastify-type-provider-zod";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import express from "express";
+import helmet from "helmet";
+import swaggerUi from "swagger-ui-express";
 import { API_PREFIX, type ApiEnv } from "@eigen/shared";
 import { type Db, encryptionFromEnv } from "@eigen/db";
 import {
@@ -26,10 +17,24 @@ import type { AppContext } from "./lib/context.ts";
 import { PostgresRateLimiter } from "./lib/rate-limiter.ts";
 import { createSecretBox } from "./lib/security/secret-box.ts";
 import type { Storage } from "./lib/storage.ts";
-import { csrfPlugin } from "./plugins/csrf.ts";
-import { errorsPlugin } from "./plugins/errors.ts";
-import { genRequestId, requestContextPlugin } from "./plugins/request-context.ts";
-import { sessionPlugin } from "./plugins/session.ts";
+import { cors } from "./http/cors.ts";
+import { HttpError } from "./http/errors.ts";
+import { createInject } from "./http/inject.ts";
+import { openApiDocument } from "./http/openapi.ts";
+import { prepareRequest } from "./http/request.ts";
+import {
+  installRoutes,
+  lateRoutes,
+  mountRoutes,
+  type PendingRoute,
+  type RouterShared,
+  sharedLimiter,
+} from "./http/router.ts";
+import type { InjectFn, RouteApp } from "./http/types.ts";
+import { csrf } from "./plugins/csrf.ts";
+import { errorHandler, notFound } from "./plugins/errors.ts";
+import { genRequestId, requestContext } from "./plugins/request-context.ts";
+import { session } from "./plugins/session.ts";
 import { accountRoutes } from "./routes/account.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { companyAdminRoutes } from "./routes/company-admin.ts";
@@ -101,7 +106,32 @@ export interface AppDeps {
   onRoute?: (route: { method: string; url: string; handlerSource: string }) => void;
 }
 
-export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
+/**
+ * The running API: an Express app plus what Fastify gave its callers. `inject` sends a request
+ * through the app in memory (tests, the text agent); routes added with get/post/... after
+ * the build (tests only) still pass every check and end in the same 404 and error answers.
+ */
+export interface ApiApp {
+  readonly express: express.Express;
+  readonly log: Logger;
+  inject: InjectFn;
+  get: RouteApp["get"];
+  post: RouteApp["post"];
+  put: RouteApp["put"];
+  patch: RouteApp["patch"];
+  delete: RouteApp["delete"];
+  /** Starts the HTTP server; returns its address. */
+  listen(options: { host: string; port: number }): Promise<string>;
+  /** Stops new requests, runs the close hooks (live streams end), then stops the server. */
+  close(): Promise<void>;
+}
+
+/** Fastify's default, kept: longer than the proxy's idle time, so it never reuses a closed connection. */
+const KEEP_ALIVE_TIMEOUT_MS = 72_000;
+/** How long close() waits for open requests before cutting them. */
+const CLOSE_GRACE_MS = 10_000;
+
+export async function buildApp(deps: AppDeps): Promise<ApiApp> {
   const { env } = deps;
   configureTelemetry({ otlpEndpoint: env.OTEL_EXPORTER_OTLP_ENDPOINT, serviceName: "eigen-api" });
   configureSentry({ dsn: env.SENTRY_DSN, release: env.APP_RELEASE, environment: env.NODE_ENV });
@@ -131,90 +161,78 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       email: new PostgresRateLimiter(deps.db, "who", env.AUTH_RATE_LIMIT_PER_MINUTE, 60_000),
     },
   };
-  const app = Fastify({
-    loggerInstance: deps.logger,
-    genReqId: genRequestId,
-    requestIdLogLabel: "requestId",
+
+  const app = express();
+  app.disable("x-powered-by");
+  app.disable("etag");
+  app.set("trust proxy", env.TRUST_PROXY);
+  app.set("query parser", "simple");
+
+  const inject = createInject((req, res) => app(req as express.Request, res as express.Response));
+  const shared: RouterShared = {
     bodyLimit: env.BODY_LIMIT_BYTES,
-    trustProxy: env.TRUST_PROXY,
-    disableRequestLogging: false,
-  }).withTypeProvider<ZodTypeProvider>();
+    rateLimit: {
+      max: env.RATE_LIMIT_MAX,
+      windowMs: env.RATE_LIMIT_WINDOW_MS,
+      allowList: (req) => req.url === `${API_PREFIX}/health`,
+    },
+    routes: [],
+    closers: [],
+    onRoute: deps.onRoute,
+    inject,
+    log: deps.logger,
+  };
+  const limiter = sharedLimiter(shared);
 
-  app.setValidatorCompiler(validatorCompiler);
-  app.setSerializerCompiler(serializerCompiler);
-
-  if (deps.onRoute) {
-    const onRoute = deps.onRoute;
-    app.addHook("onRoute", (r) => {
-      const methods = Array.isArray(r.method) ? r.method : [r.method];
-      const handlerSource = r.handler.toString();
-      for (const method of methods) {
-        if (method === "HEAD" || method === "OPTIONS") continue;
-        onRoute({ method, url: r.url, handlerSource });
-      }
-    });
-  }
-
-  await app.register(requestContextPlugin);
-  await app.register(errorsPlugin);
-
-  await app.register(helmet, {
-    // The docs UI (development only) needs inline scripts; JSON responses don't need a CSP.
-    contentSecurityPolicy: env.ENABLE_API_DOCS ? false : undefined,
+  let closing = false;
+  app.use(prepareRequest(deps.logger, genRequestId));
+  app.use(requestContext);
+  app.use((_req, res, next) => {
+    if (!closing) return next();
+    // As Fastify did while closing: tell keep-alive clients to reconnect elsewhere.
+    res.setHeader("connection", "close");
+    next(new HttpError(503, "Service Unavailable"));
   });
+
+  // The docs UI (development only) needs inline scripts; JSON responses don't need a CSP.
+  app.use(helmet({ contentSecurityPolicy: env.ENABLE_API_DOCS ? false : undefined }));
   const publicPrefix = `${API_PREFIX}/public/`;
-  await app.register(cors, {
-    delegator: (req, cb) => {
+  app.use(
+    cors((url) =>
       // The public website form may be posted from customer websites (no cookies);
       // the allowed domains of each site key are checked by the route itself.
-      if (req.url?.startsWith(publicPrefix)) {
-        return cb(null, { origin: true, credentials: false, methods: ["GET", "POST"] });
-      }
-      cb(null, {
-        origin: (origin, done) => {
-          // Same-origin requests and tools such as curl send no Origin header.
-          if (!origin || env.CORS_ORIGINS.includes(origin)) return done(null, true);
-          done(null, false);
-        },
-        credentials: true,
-        exposedHeaders: ["x-request-id"],
-      });
-    },
-  });
-  await app.register(rateLimit, {
-    max: env.RATE_LIMIT_MAX,
-    timeWindow: env.RATE_LIMIT_WINDOW_MS,
-    allowList: (req) => req.url === `${API_PREFIX}/health`,
-  });
-
-  await app.register(cookie);
-  await app.register(multipart, { limits: { fileSize: 1_000_000, files: 1 } });
-  await app.register(csrfPlugin, {
-    secret: env.SESSION_SECRET,
-    secureCookie: env.COOKIE_SECURE,
-    // Public widget/form routes (no cookies) and the voice gateway (service token) skip CSRF.
-    exemptPrefixes: [publicPrefix, `${API_PREFIX}/internal/`],
-  });
-  await app.register(sessionPlugin, { ctx });
-
-  if (env.ENABLE_API_DOCS) {
-    await app.register(swagger, {
-      openapi: {
-        info: { title: "Eigen Estate API", version: deps.version ?? "0.0.0" },
-        servers: [],
-      },
-      transform: jsonSchemaTransform,
-    });
-    await app.register(swaggerUi, { routePrefix: "/api/docs" });
-  }
-
-  await app.register(
-    healthRoutes({ db: deps.db, storage: deps.storage, version: deps.version ?? "0.0.0" }),
-    {
-      prefix: API_PREFIX,
-    },
+      url.startsWith(publicPrefix)
+        ? { allowOrigin: () => true, credentials: false, methods: "GET, POST" }
+        : {
+            // Same-origin requests and tools such as curl send no Origin header.
+            allowOrigin: (origin) => !origin || env.CORS_ORIGINS.includes(origin),
+            credentials: true,
+            methods: "GET,HEAD,POST",
+            exposedHeaders: "x-request-id",
+          },
+    ),
   );
+  // A preflight CORS did not answer has no route (Express would answer it with 200).
+  app.use((req, res, next) => (req.method === "OPTIONS" ? notFound(req, res, next) : next()));
 
+  app.use(
+    csrf({
+      secret: env.SESSION_SECRET,
+      secureCookie: env.COOKIE_SECURE,
+      // Public widget/form routes (no cookies) and the voice gateway (service token) skip CSRF.
+      exemptPrefixes: [publicPrefix, `${API_PREFIX}/internal/`],
+    }),
+  );
+  app.use(session(ctx));
+
+  const pending: PendingRoute[] = [];
+  await mountRoutes(
+    pending,
+    shared,
+    API_PREFIX,
+    limiter,
+    healthRoutes({ db: deps.db, storage: deps.storage, version: deps.version ?? "0.0.0" }),
+  );
   for (const routes of [
     authRoutes,
     accountRoutes,
@@ -264,11 +282,80 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     serviceDeskRoutes,
     reportRoutes,
   ]) {
-    await app.register(routes(ctx), { prefix: API_PREFIX });
+    await mountRoutes(pending, shared, API_PREFIX, limiter, routes(ctx));
   }
 
-  app.addHook("onClose", async () => ctx.bus.close());
+  if (env.ENABLE_API_DOCS) {
+    const version = deps.version ?? "0.0.0";
+    let doc: ReturnType<typeof openApiDocument> | null = null;
+    // Built on first use, so it lists every route (the same document as /api/docs/json).
+    const document = () => (doc ??= openApiDocument(shared.routes, version));
+    app.get("/api/docs/json", limiter, (_req, res) => {
+      res.json(document());
+    });
+    app.use(
+      "/api/docs",
+      limiter,
+      swaggerUi.serve,
+      swaggerUi.setup(undefined, { swaggerOptions: { url: "/api/docs/json" } }),
+    );
+  }
 
-  // The typed instance (pino logger + Zod provider) is narrowed to the base type for callers.
-  return app as unknown as FastifyInstance;
+  app.use(installRoutes(pending));
+  const late = lateRoutes(shared, limiter);
+  app.use(late.router);
+  app.use(notFound);
+  app.use(errorHandler);
+
+  let server: Server | null = null;
+  return {
+    express: app,
+    log: deps.logger,
+    inject,
+    get: late.app.get,
+    post: late.app.post,
+    put: late.app.put,
+    patch: late.app.patch,
+    delete: late.app.delete,
+    async listen({ host, port }) {
+      server = createServer(app);
+      server.keepAliveTimeout = KEEP_ALIVE_TIMEOUT_MS;
+      const s = server;
+      await new Promise<void>((resolve, reject) => {
+        s.once("error", reject);
+        s.listen(port, host, () => {
+          s.off("error", reject);
+          resolve();
+        });
+      });
+      const address = s.address() as AddressInfo;
+      const url = `http://${address.family === "IPv6" ? `[${address.address}]` : address.address}:${address.port}`;
+      deps.logger.info(`Server listening at ${url}`);
+      return url;
+    },
+    async close() {
+      if (closing) return;
+      closing = true;
+      // Route modules first (live streams end and leave the bus), then the bus itself;
+      // a failing hook stops no other.
+      for (const close of [...shared.closers, () => ctx.bus.close()]) {
+        try {
+          await close();
+        } catch (err) {
+          deps.logger.error({ err }, "close hook failed");
+        }
+      }
+      const s = server;
+      if (!s) return;
+      await new Promise<void>((resolve) => {
+        const force = setTimeout(() => s.closeAllConnections(), CLOSE_GRACE_MS);
+        force.unref();
+        s.close(() => {
+          clearTimeout(force);
+          resolve();
+        });
+        s.closeIdleConnections();
+      });
+    },
+  };
 }

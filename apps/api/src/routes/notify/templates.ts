@@ -1,4 +1,3 @@
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { emitEvent, sendNotification, type TenantTx } from "@eigen/db";
 import type { MessageTemplate, Prisma, TemplateVersion } from "@prisma/client";
@@ -29,6 +28,7 @@ import { actorOf, requireMember } from "../../lib/auth.ts";
 import type { AppContext } from "../../lib/context.ts";
 import { found } from "../crm/common.ts";
 import { versionView } from "./common.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 const tags = ["templates"];
 
@@ -97,7 +97,7 @@ async function templateView(tx: TenantTx, t: MessageTemplate) {
 }
 
 export const templateRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
 

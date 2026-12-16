@@ -44,13 +44,12 @@ import {
   voiceSettingsSchema,
   workingHoursSchema,
 } from "@eigen/shared";
-import type { FastifyInstance } from "fastify";
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { actorOf, requireMember } from "../../lib/auth.ts";
 import type { AppContext } from "../../lib/context.ts";
 import { found } from "../crm/common.ts";
 import { createTextAgent, type TextAgent } from "./text-agent.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 const tags = ["voice"];
 const PAGE_SIZE = 50;
@@ -84,16 +83,12 @@ export const callTotalMinor = (c: Call) =>
   c.telephonyMinor + c.sttMinor + c.ttsMinor + c.modelMinor;
 
 export const voiceManageRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db, env } = ctx;
     let textAgent: TextAgent | null = null;
     const agent = () => {
-      textAgent ??= createTextAgent(
-        app as unknown as FastifyInstance,
-        env.ADVISOR_SERVICE_TOKEN,
-        ctx.advisor.model,
-      );
+      textAgent ??= createTextAgent(app, env.ADVISOR_SERVICE_TOKEN, ctx.advisor.model);
       return textAgent;
     };
     const usingFakeSpeech = () =>

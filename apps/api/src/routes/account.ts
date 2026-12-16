@@ -1,5 +1,4 @@
 import QRCode from "qrcode";
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { emitEvent } from "@eigen/db";
 import {
@@ -25,6 +24,7 @@ import {
 import type { AppContext } from "../lib/context.ts";
 import { generateRecoveryCodes, hashRecoveryCode } from "../lib/security/recovery-codes.ts";
 import { generateTotpSecret, totpUri, verifyTotp } from "../lib/security/totp.ts";
+import type { RoutePlugin } from "../http/types.ts";
 
 const ok = z.object({ ok: z.literal(true) });
 const tags = ["account"];
@@ -44,7 +44,7 @@ function twoStepIsRequired(auth: Auth): boolean {
 }
 
 export const accountRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
     const setup = { allowSetupRequired: true } as const;

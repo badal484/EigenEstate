@@ -1,4 +1,3 @@
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import {
   companyNowFor,
@@ -30,6 +29,7 @@ import { actorOf, requireMember } from "../../lib/auth.ts";
 import type { AppContext } from "../../lib/context.ts";
 import { found } from "../crm/common.ts";
 import { tags } from "./audiences.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 type Body = z.infer<typeof journeyBodySchema>;
 
@@ -118,7 +118,7 @@ async function views(tx: TenantTx, rows: Journey[]) {
 const one = async (tx: TenantTx, j: Journey) => (await views(tx, [j]))[0]!;
 
 export const journeyRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
     const load = async (tx: TenantTx, id: string) =>

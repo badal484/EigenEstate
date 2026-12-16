@@ -1,4 +1,3 @@
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { audienceOf, eligibilityPreview, emitEvent, type TenantTx } from "@eigen/db";
 import type { Audience, Prisma } from "@prisma/client";
@@ -19,6 +18,7 @@ import {
 import { actorOf, requireMember, type MemberAuth } from "../../lib/auth.ts";
 import type { AppContext } from "../../lib/context.ts";
 import { found, userNames } from "../crm/common.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 export const tags = ["campaigns"];
 const LIST_MAX_BYTES = 2_000_000;
@@ -62,7 +62,7 @@ export async function audienceViews(tx: TenantTx, rows: Audience[]) {
 }
 
 export const audienceRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
 

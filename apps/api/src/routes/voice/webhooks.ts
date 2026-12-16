@@ -2,9 +2,9 @@ import { createHash } from "node:crypto";
 import { emitEvent } from "@eigen/db";
 import { AppError, ErrorCode, normalizePhone } from "@eigen/shared";
 import { verifyPlivoSignature } from "@eigen/shared/node";
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { AppContext } from "../../lib/context.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 const tags = ["public"];
 const webhookRateLimit = { rateLimit: { max: 1200, timeWindow: 60_000 } };
@@ -18,7 +18,7 @@ const out = z.object({ ok: z.literal(true), duplicate: z.boolean(), ignored: z.b
  * it. Events for calls we do not know are acknowledged and dropped (logged without content).
  */
 export const voiceWebhookRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db, env } = ctx;
     app.removeContentTypeParser(["application/json"]);

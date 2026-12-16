@@ -14,12 +14,12 @@ import {
   TICKET_STATUSES,
 } from "@eigen/shared";
 import type { Prisma } from "@prisma/client";
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { actorOf, requireMember } from "../../lib/auth.ts";
 import type { AppContext } from "../../lib/context.ts";
 import { found } from "../crm/common.ts";
 import { supportCall, ticketDetail, ticketSummary } from "./common.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 const tags = ["support"];
 const params = z.object({ id: z.uuid() });
@@ -40,7 +40,7 @@ const ATTACHMENT_TYPES = new Set([
  * for time-limited access. Messages to the company go through the hub (purpose ACCOUNT).
  */
 export const supportTicketRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
 

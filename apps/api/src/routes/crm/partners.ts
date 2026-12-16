@@ -1,4 +1,3 @@
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import {
   createContact,
@@ -25,6 +24,7 @@ import { actorOf, type MemberAuth, requireMember } from "../../lib/auth.ts";
 import type { AppContext } from "../../lib/context.ts";
 import { assertNoAadhaar, found, tags } from "./common.ts";
 import { partnerFirmOf } from "./contacts.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 type FirmRow = Prisma.ChannelPartnerFirmGetPayload<object>;
 const firmView = (f: FirmRow, memberCount: number) => ({
@@ -165,7 +165,7 @@ export async function registerLead(
 }
 
 export const partnerRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
 

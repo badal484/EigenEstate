@@ -1,4 +1,3 @@
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { CrmError, emitEvent, type EventActor, type TenantTx } from "@eigen/db";
 import type { Prisma } from "@prisma/client";
@@ -44,6 +43,7 @@ import {
 } from "./common.ts";
 import { activityViews, canAssign, chooseOwner, partnerFirmOf } from "./contacts.ts";
 import { unitLabel } from "./properties.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 export const dealInclude = {
   stage: true,
@@ -236,7 +236,7 @@ function taskView(t: Prisma.CrmTaskGetPayload<object>) {
 }
 
 export const dealRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
     const load = async (tx: TenantTx, id: string) =>

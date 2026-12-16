@@ -1,6 +1,6 @@
 /** Helpers for the CRM integration tests (fake data only: example.com, +91 90000 numbers). */
 import { randomUUID } from "node:crypto";
-import type { LightMyRequestResponse } from "fastify";
+import type { InjectResponse } from "../src/http/types.ts";
 import { fakePhone } from "@eigen/db/testing";
 import { api, type Browser, companyWithOwner, type IntApp, member } from "./int-helpers.ts";
 
@@ -16,7 +16,7 @@ export async function crmCompany(t: IntApp, name = `CRM Test Realty ${randomUUID
   return { orgId, owner: { user: owner, browser: ownerBrowser }, manager, agent1, agent2, viewer };
 }
 
-export function expectStatus(res: LightMyRequestResponse, status: number) {
+export function expectStatus(res: InjectResponse, status: number) {
   if (res.statusCode !== status) {
     throw new Error(`expected ${status}, got ${res.statusCode}: ${res.body.slice(0, 500)}`);
   }

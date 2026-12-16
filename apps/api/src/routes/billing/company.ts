@@ -31,7 +31,6 @@ import {
   walletSchema,
 } from "@eigen/shared";
 import type { BillingAccount, BillingPayment } from "@prisma/client";
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { actorOf, requireMember } from "../../lib/auth.ts";
 import type { AppContext } from "../../lib/context.ts";
@@ -44,6 +43,7 @@ import {
   planView,
   usageView,
 } from "./common.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 const tags = ["billing"];
 
@@ -74,7 +74,7 @@ export const paymentView = (p: BillingPayment) => ({
  * reach our servers, and nothing is credited until the provider's verified webhook says so.
  */
 export const billingRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
 

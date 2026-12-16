@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { emitEvent, setUnitStatus, type TenantTx, unitPrice } from "@eigen/db";
 import type { Prisma, PriceList, Unit } from "@prisma/client";
@@ -40,6 +39,7 @@ import {
 import { actorOf, requireMember } from "../../lib/auth.ts";
 import type { AppContext } from "../../lib/context.ts";
 import { assertNoAadhaar, bigIn, bigOut, dateIn, dateOut, found, tags } from "./common.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 const MEDIA_MAX_BYTES = 20 * 1024 * 1024;
 const MEDIA_TYPES = new Set(["application/pdf", "image/png", "image/jpeg", "image/webp"]);
@@ -247,7 +247,7 @@ const unitListQuery = pageQuerySchema.extend({
 });
 
 export const propertyRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db, storage } = ctx;
 

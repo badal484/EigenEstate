@@ -4,7 +4,8 @@ import { type FakeVoiceRooms, fakeVoiceRooms } from "@eigen/agent";
  * "browser" that keeps cookies and sends the CSRF header.
  */
 import { randomUUID } from "node:crypto";
-import type { FastifyInstance, LightMyRequestResponse } from "fastify";
+import type { ApiApp } from "../src/app.ts";
+import type { InjectResponse } from "../src/http/types.ts";
 import pg from "pg";
 import { addTestMember, createTestDb, createUser, testDatabaseUrls } from "@eigen/db/testing";
 import type { Db } from "@eigen/db";
@@ -32,7 +33,7 @@ export async function ownerQuery(sql: string, params: unknown[] = []) {
 }
 
 export interface IntApp {
-  app: FastifyInstance;
+  app: ApiApp;
   db: Db;
   storage: ReturnType<typeof fakeStorage>;
   voiceRooms: FakeVoiceRooms;
@@ -91,7 +92,7 @@ type Body = Record<string, unknown> | undefined;
 export class Browser {
   cookies: Record<string, string> = {};
   constructor(
-    private readonly app: FastifyInstance,
+    private readonly app: ApiApp,
     readonly userAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/131.0 Safari/537.36",
   ) {}
 
@@ -104,7 +105,7 @@ export class Browser {
     url: string,
     body?: Body,
     extra: { headers?: Record<string, string>; payload?: unknown } = {},
-  ): Promise<LightMyRequestResponse> {
+  ): Promise<InjectResponse> {
     if (method !== "GET" && !this.cookies.eigen_csrf)
       await this.request("GET", "/api/v1/auth/csrf");
     const res = await this.app.inject({
@@ -195,11 +196,11 @@ export interface GoogleLogin {
   status: string;
   /** Where the browser is sent next (path and query). */
   location: string;
-  response: LightMyRequestResponse;
+  response: InjectResponse;
 }
 
 export const api = (path: string) => `/api/v1${path}`;
-export const errorCode = (res: LightMyRequestResponse) =>
+export const errorCode = (res: InjectResponse) =>
   (res.json() as { error?: { code: string } }).error?.code;
 
 /** A verified person (they sign in with the FAKE Google account of their email). */

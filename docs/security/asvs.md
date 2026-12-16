@@ -18,7 +18,7 @@ Every item is marked **PASS**, **FIXED**, or **NOT APPLICABLE** with the exact c
 | 1.1 | Secure SDLC, architecture & threat boundaries | PASS   | `docs/architecture.md`, ADRs 0001–0059, guard tests (`rls-guard`, `context-guard`, `permission-sweep`).       |
 | 1.2 | Authentication & session boundaries           | PASS   | Server-side sessions in Postgres (`sessions`), `withMember` / `withUser` / `withSupport` DB contexts.         |
 | 1.4 | Access control architecture                   | PASS   | Single `ROLE_PERMISSIONS` matrix in `packages/shared/src/permissions.ts` + Postgres RLS + `app_crm_scope()`.  |
-| 1.5 | Input/output architecture                     | PASS   | Zod schemas on all Fastify routes; parameterized Prisma/SQL; React escaping; no `innerHTML` in widget.        |
+| 1.5 | Input/output architecture                     | PASS   | Zod schemas on all API routes; parameterized Prisma/SQL; React escaping; no `innerHTML` in widget.            |
 | 1.6 | Cryptographic architecture                    | FIXED  | Envelope encryption (`EncryptionService`); `MASTER_KEY_PROVIDER=kms` (AWS KMS Mumbai) enforced in production. |
 
 ## V2: Authentication
@@ -53,7 +53,7 @@ Every item is marked **PASS**, **FIXED**, or **NOT APPLICABLE** with the exact c
 
 | ID  | Control                         | Status         | Evidence / Reason                                                                                                     |
 | --- | ------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------- |
-| 5.1 | Input validation                | PASS           | Fastify + Zod (`fastify-type-provider-zod`) validates params, query, headers, and body; extra fields stripped.        |
+| 5.1 | Input validation                | PASS           | Express + Zod (`apps/api/src/http/router.ts`) validates params, query, headers, and body; extra fields stripped.      |
 | 5.2 | Sanitization & HTML/CSV safety  | PASS           | React JSX auto-escapes; `eigen-chat.ts` uses `textContent` (no `innerHTML`); CSV export neutralizes formula prefixes. |
 | 5.3 | Output encoding & SQL injection | PASS           | Prisma parameterized queries + tagged `$queryRaw`; no string-concatenated user input in SQL.                          |
 | 5.4 | Memory/string/regex safety      | PASS           | Bounded input lengths in Zod schemas; no unbounded regex backtracking on user input.                                  |

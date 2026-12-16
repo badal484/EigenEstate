@@ -1,4 +1,3 @@
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { HubError, sendNotification } from "@eigen/db";
 import type { Prisma } from "@prisma/client";
 import {
@@ -22,13 +21,14 @@ import {
   messageSummary,
   tags,
 } from "./common.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 /**
  * The message log: every message in and out, with its status history. People see only
  * messages to contacts they can see (and team messages addressed to them), by the database.
  */
 export const messageRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
 

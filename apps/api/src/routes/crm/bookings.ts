@@ -1,4 +1,3 @@
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { CrmError, emitEvent, lockUnit, setUnitStatus, type TenantTx } from "@eigen/db";
 import type { Prisma } from "@prisma/client";
@@ -22,6 +21,7 @@ import type { AppContext } from "../../lib/context.ts";
 import { assertNoAadhaar, bigOut, dateIn, dateOut, found, isoOut, tags } from "./common.ts";
 import { moveDealStage } from "./deals.ts";
 import { paymentPlanView, unitCostSheet, unitLabel } from "./properties.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 type HoldRow = Prisma.HoldGetPayload<object>;
 const holdView = (h: HoldRow) => ({
@@ -89,7 +89,7 @@ function isOneActiveViolation(error: unknown, index: string) {
 }
 
 export const bookingRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
 

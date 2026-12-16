@@ -1,5 +1,4 @@
 import pg from "pg";
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import {
   canContact,
@@ -43,6 +42,7 @@ import {
 import { actorOf, type MemberAuth, requireMember } from "../../lib/auth.ts";
 import type { AppContext } from "../../lib/context.ts";
 import { assertActiveMember, assertNoAadhaar, found, isoOut, tags, userNames } from "./common.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 const contactInclude = {
   phones: { orderBy: [{ isPrimary: "desc" }, { createdAt: "asc" }] },
@@ -143,7 +143,7 @@ const listQuery = pageQuerySchema.extend({
 });
 
 export const contactRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
 

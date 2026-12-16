@@ -1,7 +1,7 @@
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { healthResponseSchema, readyResponseSchema } from "@eigen/shared";
 import type { Db } from "@eigen/db";
 import type { Storage } from "../lib/storage.ts";
+import type { RoutePlugin } from "../http/types.ts";
 
 async function timed(check: () => Promise<unknown>) {
   const started = performance.now();
@@ -14,7 +14,7 @@ async function timed(check: () => Promise<unknown>) {
 }
 
 export const healthRoutes =
-  (deps: { db: Db; storage: Storage; version: string }): FastifyPluginAsyncZod =>
+  (deps: { db: Db; storage: Storage; version: string }): RoutePlugin =>
   async (app) => {
     app.get(
       "/health",

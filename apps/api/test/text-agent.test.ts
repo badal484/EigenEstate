@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { TextAgentApp } from "../src/routes/voice/text-agent.ts";
 import { describe, expect, it, vi } from "vitest";
 import { type ModelAdapter, ModelError } from "@eigen/agent";
 import { createTextAgent } from "../src/routes/voice/text-agent.ts";
@@ -38,7 +38,7 @@ function fakeGateway() {
     }
     return { statusCode: 200, body: JSON.stringify(json), json: () => json };
   });
-  return { app: { inject, log: { warn: vi.fn() } } as unknown as FastifyInstance, spoken };
+  return { app: { inject, log: { warn: vi.fn() } } as unknown as TextAgentApp, spoken };
 }
 
 describe("Talk to the advisor, text mode", () => {

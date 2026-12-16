@@ -26,11 +26,11 @@ import {
   proactiveAlertSchema,
 } from "@eigen/shared";
 import type { HelpArticle, HelpArticleTranslation } from "@prisma/client";
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { requireMember, requireUser } from "../../lib/auth.ts";
 import type { AppContext } from "../../lib/context.ts";
 import { alertView, requireStaff, staffAudit } from "./common.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 const tags = ["support"];
 const ok = z.object({ ok: z.literal(true) });
@@ -80,7 +80,7 @@ const platformArticleView = (
  * READ ONLY transactions in the person's own context) and its cost is paid by the platform.
  */
 export const supportHelpRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
     const engine = (): SupportEngine => ({

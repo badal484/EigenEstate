@@ -1,5 +1,4 @@
 import { randomBytes } from "node:crypto";
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import {
   createContact,
@@ -30,6 +29,7 @@ import { actorOf, requireMember } from "../../lib/auth.ts";
 import type { AppContext } from "../../lib/context.ts";
 import { PostgresRateLimiter } from "../../lib/rate-limiter.ts";
 import { found, isoOut, tags } from "./common.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 type KeyRow = Prisma.LeadCaptureKeyGetPayload<object>;
 const keyView = (k: KeyRow) => ({
@@ -193,7 +193,7 @@ export async function saveWebsiteLead(
 }
 
 export const leadCaptureRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
     const ipLimiter =

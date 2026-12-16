@@ -1,10 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import type { FastifyInstance } from "fastify";
-import type { ZodTypeProvider } from "fastify-type-provider-zod";
+import type { ApiApp } from "../src/app.ts";
 import { fakeDb, fakeStorage, csrf, testApp } from "./helpers.ts";
 
-let app: FastifyInstance | undefined;
+let app: ApiApp | undefined;
 afterEach(async () => {
   await app?.close();
   app = undefined;
@@ -92,13 +91,11 @@ describe("error format", () => {
 
   it("validation errors carry details", async () => {
     ({ app } = await testApp());
-    app
-      .withTypeProvider<ZodTypeProvider>()
-      .post(
-        "/api/v1/test-echo",
-        { schema: { body: z.object({ name: z.string().min(2) }) } },
-        async (req) => req.body,
-      );
+    app.post(
+      "/api/v1/test-echo",
+      { schema: { body: z.object({ name: z.string().min(2) }) } },
+      async (req) => req.body,
+    );
     const res = await app.inject({
       method: "POST",
       url: "/api/v1/test-echo",

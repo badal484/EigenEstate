@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { emitEvent, recordConsent, type TenantTx } from "@eigen/db";
 import type { ChannelConnection } from "@prisma/client";
@@ -16,6 +15,7 @@ import {
 } from "@eigen/shared/node";
 import type { AppContext } from "../../lib/context.ts";
 import { maskAddress } from "./common.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 const tags = ["public"];
 const KIND_CHANNEL = { whatsapp: "WHATSAPP", sms: "SMS", email: "EMAIL" } as const;
@@ -37,7 +37,7 @@ const header = (value: string | string[] | undefined) => (Array.isArray(value) ?
  * webhook.received; the worker does the processing. Nothing about the body is logged.
  */
 export const publicNotifyRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db, env } = ctx;
 

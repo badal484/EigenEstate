@@ -1,4 +1,3 @@
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { checkImportMapping, emitEvent, runImportRows, type TenantTx } from "@eigen/db";
 import type { Prisma } from "@prisma/client";
@@ -28,6 +27,7 @@ import type { AppContext } from "../../lib/context.ts";
 import { dateOut, found, tags } from "./common.ts";
 import { contactSearchWhere } from "./contacts.ts";
 import { unitLabel } from "./properties.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 export const IMPORT_MAX_BYTES = 5 * 1024 * 1024;
 export const IMPORT_MAX_ROWS = 20_000;
@@ -64,7 +64,7 @@ const importPermission = (kind: (typeof IMPORT_KINDS)[number]) =>
   kind === "UNITS" ? ("properties.edit" as const) : ("crm.import" as const);
 
 export const dataRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
 

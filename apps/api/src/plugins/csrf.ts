@@ -1,7 +1,8 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import fp from "fastify-plugin";
-import type { FastifyReply } from "fastify";
+import type { RequestHandler } from "express";
 import { AppError, ErrorCode } from "@eigen/shared";
+import { replyOf } from "../http/request.ts";
+import type { ApiRequest } from "../http/types.ts";
 
 /**
  * CSRF protection: "signed double-submit cookie".
@@ -29,39 +30,36 @@ export function isValidCsrfToken(secret: string, token: string | undefined): boo
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
-declare module "fastify" {
-  interface FastifyReply {
-    /** Makes sure the browser has a CSRF cookie; returns its value. */
-    ensureCsrfCookie(): string;
-  }
-}
-
-export const csrfPlugin = fp<{
+/** Gives every reply `ensureCsrfCookie()` and refuses changes without a matching token. */
+export function csrf(opts: {
   secret: string;
   secureCookie: boolean;
   /** Paths that use no cookies at all (the public website form endpoint). */
   exemptPrefixes?: string[];
-}>(async (app, opts) => {
-  app.decorateReply("ensureCsrfCookie", function (this: FastifyReply) {
-    const existing = this.request.cookies[CSRF_COOKIE];
-    if (isValidCsrfToken(opts.secret, existing)) return existing!;
-    const token = createCsrfToken(opts.secret);
-    this.setCookie(CSRF_COOKIE, token, {
-      path: "/",
-      httpOnly: false,
-      secure: opts.secureCookie,
-      sameSite: "lax",
-    });
-    return token;
-  });
+}): RequestHandler {
+  return (expressReq, _res, next) => {
+    const req = expressReq as unknown as ApiRequest;
+    const reply = replyOf(req);
+    reply.ensureCsrfCookie = () => {
+      const existing = req.cookies[CSRF_COOKIE];
+      if (isValidCsrfToken(opts.secret, existing)) return existing!;
+      const token = createCsrfToken(opts.secret);
+      reply.setCookie(CSRF_COOKIE, token, {
+        path: "/",
+        httpOnly: false,
+        secure: opts.secureCookie,
+        sameSite: "lax",
+      });
+      return token;
+    };
 
-  app.addHook("onRequest", async (req) => {
-    if (SAFE_METHODS.has(req.method)) return;
-    if (opts.exemptPrefixes?.some((p) => req.url.startsWith(p))) return;
+    if (SAFE_METHODS.has(req.method)) return next();
+    if (opts.exemptPrefixes?.some((p) => req.url.startsWith(p))) return next();
     const cookie = req.cookies[CSRF_COOKIE];
     const header = req.headers[CSRF_HEADER];
     if (typeof header !== "string" || header !== cookie || !isValidCsrfToken(opts.secret, header)) {
-      throw new AppError(ErrorCode.CSRF_FAILED);
+      return next(new AppError(ErrorCode.CSRF_FAILED));
     }
-  });
-});
+    next();
+  };
+}

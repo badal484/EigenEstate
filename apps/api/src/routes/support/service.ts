@@ -29,13 +29,13 @@ import {
   snagSchema,
 } from "@eigen/shared";
 import type { Prisma, ServiceRequest } from "@prisma/client";
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { actorOf, type MemberAuth, requireMember } from "../../lib/auth.ts";
 import type { AppContext } from "../../lib/context.ts";
 import type { TenantTx } from "@eigen/db";
 import { found } from "../crm/common.ts";
 import { serviceMessageView, serviceNames, serviceRow, snagView, supportCall } from "./common.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 const tags = ["service-desk"];
 const params = z.object({ id: z.uuid() });
@@ -88,7 +88,7 @@ async function detail(tx: TenantTx, r: ServiceRequest) {
  * ever worked out here or shown to the buyer. Records follow the person's record scope.
  */
 export const serviceDeskRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
 

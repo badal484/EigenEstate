@@ -1,4 +1,3 @@
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { emitEvent, lookupUserIdByEmail, lookupUserIdByGoogleSubject, Prisma } from "@eigen/db";
 import {
@@ -42,6 +41,7 @@ import {
   sign,
   unsign,
 } from "../lib/google.ts";
+import type { RoutePlugin } from "../http/types.ts";
 
 const ok = z.object({ ok: z.literal(true) });
 const tags = ["auth"];
@@ -107,7 +107,7 @@ export async function sessionView(ctx: AppContext, auth: Auth): Promise<SessionR
 export const DEMO_LOGIN_EMAIL = "owner@asha-realty.example.com";
 
 export const authRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db, env } = ctx;
     // "Try the demo": local only (production refuses ENABLE_DEMO_LOGIN=true at start-up).

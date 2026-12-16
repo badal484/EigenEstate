@@ -1,4 +1,3 @@
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { emitEvent } from "@eigen/db";
 import type { Prisma } from "@prisma/client";
@@ -21,6 +20,7 @@ import {
 import { actorOf, requireMember } from "../../lib/auth.ts";
 import type { AppContext } from "../../lib/context.ts";
 import { assertActiveMember, found } from "./common.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 const tags = ["crm-settings"];
 const SETTINGS_FIELDS = Object.keys(crmSettingsSchema.shape) as Array<
@@ -29,7 +29,7 @@ const SETTINGS_FIELDS = Object.keys(crmSettingsSchema.shape) as Array<
 
 /** CRM settings, teams, a member's CRM scope, pipeline stages and assignment rules. */
 export const crmSettingsRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
 

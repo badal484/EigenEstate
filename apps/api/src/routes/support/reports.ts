@@ -20,10 +20,10 @@ import {
   toCsv,
   weeklyReportSettingSchema,
 } from "@eigen/shared";
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { actorOf, type MemberAuth, requireMember } from "../../lib/auth.ts";
 import type { AppContext } from "../../lib/context.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 const tags = ["reports"];
 const boardParams = z.object({ board: z.enum(REPORT_BOARDS) });
@@ -94,7 +94,7 @@ async function buildReport(
  * list. CSV export needs reports.export, is audited (export.created) and partly hides phones.
  */
 export const reportRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
 

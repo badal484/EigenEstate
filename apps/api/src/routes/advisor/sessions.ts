@@ -26,13 +26,13 @@ import {
   playgroundStartBodySchema,
   turnResultSchema,
 } from "@eigen/shared";
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { actorOf, requireMember } from "../../lib/auth.ts";
 import type { AppContext } from "../../lib/context.ts";
 import { found } from "../crm/common.ts";
 import { apiHubOptions } from "../notify/common.ts";
 import { messageView, tags } from "./common.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 type SessionRow = Prisma.AdvisorSessionGetPayload<object>;
 
@@ -61,7 +61,7 @@ export function turnResultView(r: TurnResult) {
 }
 
 export const advisorSessionRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
 

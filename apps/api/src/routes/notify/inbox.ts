@@ -1,4 +1,3 @@
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { takeOver } from "@eigen/agent";
 import { emitEvent, HubError, sendNotification, type TenantTx } from "@eigen/db";
 import type { Conversation, Prisma } from "@prisma/client";
@@ -21,6 +20,7 @@ import { actorOf, requireMember } from "../../lib/auth.ts";
 import type { AppContext } from "../../lib/context.ts";
 import { assertActiveMember, found, userNames } from "../crm/common.ts";
 import { apiHubOptions, hubErrorCode, maskAddress, messageDetail, windowEnds } from "./common.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 const tags = ["inbox"];
 
@@ -56,7 +56,7 @@ async function views(tx: TenantTx, rows: Conversation[]) {
  * the conversations of contacts they can see (an agent: their own contacts).
  */
 export const inboxRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
 

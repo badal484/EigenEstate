@@ -1,6 +1,6 @@
 # 0002. Fastify with Zod for the API
 
-- **Status:** accepted
+- **Status:** superseded by [0092](0092-express-for-the-api.md)
 - **Date:** 2026-12-04
 
 ## Context

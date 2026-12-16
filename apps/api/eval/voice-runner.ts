@@ -18,8 +18,8 @@ import {
 import type { EvalWorld } from "@eigen/agent/eval";
 import { recordConsent, SYSTEM_ACTOR } from "@eigen/db";
 import { fakePhone } from "@eigen/db/testing";
-import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import type { ApiApp } from "../src/app.ts";
 import { createTextAgent, type TextTurnResult } from "../src/routes/voice/text-agent.ts";
 
 export const VOICE_EVAL_LANGUAGES = [
@@ -160,14 +160,14 @@ export function loadVoiceCases(dir: string): VoiceCase[] {
 }
 
 export interface VoiceWorld extends EvalWorld {
-  app: FastifyInstance;
+  app: ApiApp;
   serviceToken: string;
   numbers: { open: string; closed: string };
 }
 
 /** The advisor eval company, plus voice: switched on, two numbers (open and closed hours). */
 export async function createVoiceWorld(
-  app: FastifyInstance,
+  app: ApiApp,
   base: EvalWorld,
   serviceToken: string,
 ): Promise<VoiceWorld> {

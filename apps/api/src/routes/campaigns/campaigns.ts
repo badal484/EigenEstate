@@ -1,4 +1,3 @@
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import {
   campaignResults,
@@ -31,6 +30,7 @@ import type { AppContext } from "../../lib/context.ts";
 import { found, userNames } from "../crm/common.ts";
 import { sampleValues } from "../notify/templates.ts";
 import { tags } from "./audiences.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 type Body = z.infer<typeof campaignBodySchema>;
 type Problem = { path: string; message: string };
@@ -235,7 +235,7 @@ async function cancelWaiting(tx: TenantTx, campaignId: string): Promise<number> 
 }
 
 export const campaignRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
 

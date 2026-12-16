@@ -24,7 +24,6 @@ import {
   type BusinessHours,
 } from "@eigen/shared";
 import type { Prisma, SupportTicket } from "@prisma/client";
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { Auth } from "../../lib/auth.ts";
 import type { AppContext } from "../../lib/context.ts";
@@ -37,6 +36,7 @@ import {
   ticketDetail,
   ticketSummary,
 } from "./common.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 const tags = ["platform"];
 const params = z.object({ id: z.uuid() });
@@ -50,7 +50,7 @@ const ok = z.object({ ok: z.literal(true) });
  * first and then written in that company's context, touching only its support tables.
  */
 export const supportStaffRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
 

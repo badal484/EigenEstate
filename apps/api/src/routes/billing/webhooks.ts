@@ -5,11 +5,11 @@ import {
   signWebhook,
 } from "@eigen/billing";
 import { AppError, ErrorCode } from "@eigen/shared";
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { requireMember } from "../../lib/auth.ts";
 import type { AppContext } from "../../lib/context.ts";
 import { found } from "../crm/common.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 const header = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const out = z.object({ ok: z.literal(true), duplicate: z.boolean() });
@@ -24,7 +24,7 @@ const out = z.object({ ok: z.literal(true), duplicate: z.boolean() });
  * through the same verification and processing path. That route does not exist in production.
  */
 export const billingWebhookRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db, env } = ctx;
     app.removeContentTypeParser(["application/json"]);
@@ -62,7 +62,7 @@ export const billingWebhookRoutes =
 
 /** Development only (never registered in production): see billingWebhookRoutes. */
 export const fakePayRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db, env } = ctx;
     if (env.NODE_ENV === "production") return;

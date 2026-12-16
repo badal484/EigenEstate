@@ -23,11 +23,11 @@ import {
   todayIn,
 } from "@eigen/shared";
 import type { PlatformBillingConfig } from "@prisma/client";
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { requirePlatformAdmin } from "../../lib/auth.ts";
 import type { AppContext } from "../../lib/context.ts";
 import { billingErrorToApp, planView } from "./common.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 const tags = ["platform"];
 const orgParams = z.object({ id: z.uuid() });
@@ -61,7 +61,7 @@ const configView = (c: PlatformBillingConfig) => ({
  * billing).
  */
 export const platformBillingRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db, env } = ctx;
 

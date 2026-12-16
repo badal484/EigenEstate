@@ -1,4 +1,5 @@
-import type { FastifyReply, FastifyRequest } from "fastify";
+import type { Reply } from "../http/reply.ts";
+import type { ApiRequest } from "../http/types.ts";
 import type { Membership, Organization, Session, TenantTx, User } from "@eigen/db";
 import type { EventActor } from "@eigen/db";
 import {
@@ -52,17 +53,9 @@ export interface Auth {
   twoStepSetupRequired: boolean;
 }
 
-declare module "fastify" {
-  interface FastifyRequest {
-    auth: Auth | null;
-    /** Why there is no auth although a cookie was sent. */
-    authProblem: "EXPIRED" | null;
-  }
-}
-
 // ---------- cookies and sessions ----------
 
-export function setSessionCookie(ctx: AppContext, reply: FastifyReply, token: string) {
+export function setSessionCookie(ctx: AppContext, reply: Reply, token: string) {
   reply.setCookie(SESSION_COOKIE, token, {
     path: "/",
     httpOnly: true,
@@ -72,7 +65,7 @@ export function setSessionCookie(ctx: AppContext, reply: FastifyReply, token: st
   });
 }
 
-export function clearSessionCookie(ctx: AppContext, reply: FastifyReply) {
+export function clearSessionCookie(ctx: AppContext, reply: Reply) {
   reply.clearCookie(SESSION_COOKIE, {
     path: "/",
     httpOnly: true,
@@ -89,7 +82,7 @@ export async function createSession(
     userId: string;
     activeOrganizationId: string | null;
     twoStepPending: boolean;
-    req: FastifyRequest;
+    req: ApiRequest;
   },
 ): Promise<{ token: string; session: Session }> {
   const token = generateToken();
@@ -138,7 +131,7 @@ export function defaultActiveOrganization(memberships: AuthMembership[]): string
 // ---------- guards ----------
 
 export function requireUser(
-  req: FastifyRequest,
+  req: ApiRequest,
   options: { allowTwoStepPending?: boolean; allowSetupRequired?: boolean } = {},
 ): Auth {
   const auth = req.auth;
@@ -173,7 +166,7 @@ export interface MemberAuth {
  * The person must be an ACTIVE member of their ACTIVE active company and, if given,
  * hold the permission. (The database checks membership again on every row.)
  */
-export function requireMember(req: FastifyRequest, permission?: Permission): MemberAuth {
+export function requireMember(req: ApiRequest, permission?: Permission): MemberAuth {
   const auth = requireUser(req);
   const active = auth.active;
   if (!active) throw new AppError(ErrorCode.NO_ACTIVE_ORGANIZATION);
@@ -198,7 +191,7 @@ export function requireMember(req: FastifyRequest, permission?: Permission): Mem
  * Eigen Estate staff with two-step login set up AND entered in this session.
  * Anyone else gets "not found", so the platform area does not reveal itself.
  */
-export function requirePlatformAdmin(req: FastifyRequest): Auth {
+export function requirePlatformAdmin(req: ApiRequest): Auth {
   const auth = requireUser(req);
   if (!auth.isPlatformAdmin) throw new AppError(ErrorCode.NOT_FOUND);
   if (!auth.user.twoStepEnabledAt || !auth.session.twoStepVerifiedAt) {
@@ -222,7 +215,7 @@ export function assertGoodPassword(password: string, person: { email?: string; n
 /** Sign-in style limits: per IP address and per email (or person). */
 export async function limitAttempts(
   ctx: AppContext,
-  req: FastifyRequest,
+  req: ApiRequest,
   action: string,
   who?: string,
 ) {

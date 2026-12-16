@@ -18,11 +18,10 @@ import {
   okSchema,
   turnResultSchema,
 } from "@eigen/shared";
-import type { FastifyRequest } from "fastify";
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { AppContext } from "../../lib/context.ts";
 import { turnResultView } from "./sessions.ts";
+import type { ApiRequest, RoutePlugin } from "../../http/types.ts";
 
 const tags = ["internal"];
 
@@ -50,18 +49,18 @@ export function tokensMatch(expected: string, given: unknown): boolean {
  * and a per-call conversation token (which company and which call).
  */
 export const advisorInternalRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
     const secret = ctx.env.ADVISOR_SECRET;
     const system = (orgId: string) => ({ actor: "system" as const, orgId });
 
-    const service = (req: FastifyRequest) => {
+    const service = (req: ApiRequest) => {
       if (!tokensMatch(ctx.env.ADVISOR_SERVICE_TOKEN, req.headers["x-advisor-service-token"])) {
         throw new AppError(ErrorCode.ADVISOR_TOKEN_INVALID);
       }
     };
-    const call = (req: FastifyRequest) => {
+    const call = (req: ApiRequest) => {
       service(req);
       const token = req.headers["x-advisor-conversation-token"];
       const data =

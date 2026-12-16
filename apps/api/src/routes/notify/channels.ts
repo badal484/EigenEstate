@@ -1,5 +1,4 @@
 import { resolveTxt } from "node:dns/promises";
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { emitEvent, hubSettings, secretHint } from "@eigen/db";
 import {
@@ -19,6 +18,7 @@ import { actorOf, requireMember } from "../../lib/auth.ts";
 import type { AppContext } from "../../lib/context.ts";
 import { found } from "../crm/common.ts";
 import { connectionView } from "./common.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 const tags = ["channels"];
 
@@ -36,7 +36,7 @@ async function txt(name: string): Promise<string[]> {
  * last 4 characters are ever returned.
  */
 export const channelRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db, env } = ctx;
     const fakeAllowed = env.NODE_ENV !== "production";

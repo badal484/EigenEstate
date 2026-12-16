@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { createOrganizationForUser, emitEvent, type Organization, type TenantTx } from "@eigen/db";
 import {
   AppError,
@@ -27,6 +26,7 @@ import {
   setSessionCookie,
 } from "../lib/auth.ts";
 import type { AppContext } from "../lib/context.ts";
+import type { RoutePlugin } from "../http/types.ts";
 
 const tags = ["organization"];
 
@@ -109,7 +109,7 @@ export function organizationView(
 const PROFILE_FIELDS = ["name", "type", "city", "state", "reraNumber", "gstin", "pan"] as const;
 
 export const organizationRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db, env, storage } = ctx;
 

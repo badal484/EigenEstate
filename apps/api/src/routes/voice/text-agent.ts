@@ -11,7 +11,7 @@ import {
   type ToolResultBlock,
   type ToolUseBlock,
 } from "@eigen/agent";
-import type { FastifyInstance } from "fastify";
+import type { RouteApp } from "../../http/types.ts";
 
 /**
  * Text mode of "Talk to the advisor": the same call protocol as the Python voice agent
@@ -70,7 +70,10 @@ function sweep() {
   for (const [k, v] of states) if (now - v.touchedAt > TTL_MS) states.delete(k);
 }
 
-export function createTextAgent(app: FastifyInstance, serviceToken: string, model: ModelAdapter) {
+/** What the text agent needs of the app: in-memory requests and the logger. */
+export type TextAgentApp = Pick<RouteApp, "inject" | "log">;
+
+export function createTextAgent(app: TextAgentApp, serviceToken: string, model: ModelAdapter) {
   async function call<T>(path: string, body: unknown, callToken?: string): Promise<T> {
     const res = await app.inject({
       method: "POST",

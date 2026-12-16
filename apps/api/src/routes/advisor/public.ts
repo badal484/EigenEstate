@@ -22,13 +22,13 @@ import {
   widgetStartBodySchema,
   widgetStartSchema,
 } from "@eigen/shared";
-import type { FastifyReply, FastifyRequest } from "fastify";
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { AppContext } from "../../lib/context.ts";
 import { type AttemptLimiter, PostgresRateLimiter } from "../../lib/rate-limiter.ts";
 import { domainAllowed, requestHost, saveWebsiteLead } from "../crm/lead-capture.ts";
 import { mediaOf } from "./common.ts";
+import type { ApiRequest, RoutePlugin } from "../../http/types.ts";
+import type { Reply } from "../../http/reply.ts";
 
 const tags = ["public"];
 
@@ -75,7 +75,7 @@ const visibleWhere = {
 };
 
 export const advisorPublicRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
     const secret = ctx.env.ADVISOR_SECRET;
@@ -96,7 +96,7 @@ export const advisorPublicRoutes =
 
     /** Site key exists, is not revoked, and the page is on one of its domains. */
     const siteKey = async (
-      req: FastifyRequest,
+      req: ApiRequest,
       value: string,
     ): Promise<{ key: KeyRow; host: string }> => {
       const rows = await db.prisma.$queryRaw<
@@ -130,7 +130,7 @@ export const advisorPublicRoutes =
       });
 
     /** The visitor's widget token: signed, and still on file (one widget conversation). */
-    const widgetAuth = async (req: FastifyRequest) => {
+    const widgetAuth = async (req: ApiRequest) => {
       const token = req.headers["x-widget-token"];
       const data =
         typeof token === "string"
@@ -279,7 +279,7 @@ export const advisorPublicRoutes =
     });
 
     /** Server-sent events: "typing" while the advisor works, then the reply in pieces, then "done". */
-    const stream = (reply: FastifyReply, origin: string | undefined) => {
+    const stream = (reply: Reply, origin: string | undefined) => {
       reply.hijack();
       reply.raw.writeHead(200, {
         "content-type": "text/event-stream; charset=utf-8",

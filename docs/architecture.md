@@ -15,7 +15,7 @@ flowchart LR
   end
 
   subgraph Server
-    API["API<br/>(Fastify, apps/api)"]
+    API["API<br/>(Express, apps/api)"]
     Worker["Worker<br/>(pg-boss, apps/worker)"]
     Voice["Voice agent<br/>(Python LiveKit, apps/voice-agent)"]
   end

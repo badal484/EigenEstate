@@ -93,7 +93,7 @@ The owner is non-technical: work independently, make sensible decisions, record 
 
 ```
 apps/
-  api/           Fastify REST API under /api/v1 (Zod validation, OpenAPI at /api/docs in dev)
+  api/           Express REST API under /api/v1 (Zod validation, OpenAPI at /api/docs in dev)
   worker/        Background jobs with pg-boss: outbox dispatcher, nightly reconciliation
   web/           React + Vite + Tailwind + TanStack Query + React Router + i18next
   site/          Public marketing website (Astro static build, English only, shares brand tokens with web)

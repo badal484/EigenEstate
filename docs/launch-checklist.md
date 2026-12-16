@@ -7,7 +7,7 @@ The software already enforces its rules; these items are what it cannot do for y
 Tick an item (`[x]`) when it is done. **Every new prompt (Prompt 7 onwards) must add its own
 owner items here** (rule in `CLAUDE.md`).
 
-Last updated: 16 December 2026 (server backups, alerts and deploys added to section 6).
+Last updated: 16 December 2026 (Express API go-live decision added to section 6).
 
 ## 1. Accounts and KYC
 
@@ -198,6 +198,10 @@ repository. `.env.example` lists every setting with a safe placeholder.
 - [ ] **Try a restore once** with the developer (into a scratch database, never over
       production), so you know it works before you need it.
       → [Restore steps](runbooks/backup-restore.md#5-the-vultr-server-today)
+- [ ] **Decide when the Express API goes live** (branch `api-express`): you say when it is
+      merged into `main`; then it is deployed as usual and, right after, you sign in, open a
+      contact and try "Talk to the advisor" in text mode to see it all still works.
+      → [ADR 0092](adr/0092-express-for-the-api.md)
 
 ## 7. Campaigns and follow-up journeys (Prompt 7)
 

@@ -1,6 +1,4 @@
-import fp from "fastify-plugin";
-import type { FastifyError, FastifyReply, FastifyRequest } from "fastify";
-import { hasZodFastifySchemaValidationErrors } from "fastify-type-provider-zod";
+import type { ErrorRequestHandler, RequestHandler } from "express";
 import { CrmError } from "@eigen/db";
 import {
   type ApiErrorBody,
@@ -10,6 +8,10 @@ import {
   errorMessage,
 } from "@eigen/shared";
 import { captureException } from "@eigen/shared/node";
+import { ValidationError } from "../http/errors.ts";
+import type { Reply } from "../http/reply.ts";
+import { replyOf } from "../http/request.ts";
+import type { ApiRequest } from "../http/types.ts";
 
 function codeForStatus(status: number): ErrorCode {
   switch (status) {
@@ -54,7 +56,7 @@ export function databaseErrorCode(error: unknown): ErrorCode | null {
   return null;
 }
 
-function send(req: FastifyRequest, reply: FastifyReply, code: ErrorCode, details?: unknown) {
+function send(req: ApiRequest, reply: Reply, code: ErrorCode, details?: unknown) {
   const body: ApiErrorBody = {
     error: {
       code,
@@ -63,6 +65,12 @@ function send(req: FastifyRequest, reply: FastifyReply, code: ErrorCode, details
       ...(details === undefined ? {} : { details }),
     },
   };
+  // A schema of the route must not be applied to the error body.
+  reply.responseSchemas = undefined;
+  if (reply.sent || reply.raw.headersSent) {
+    reply.raw.end();
+    return reply;
+  }
   return reply.status(ERROR_HTTP_STATUS[code]).send(body);
 }
 
@@ -72,40 +80,45 @@ function send(req: FastifyRequest, reply: FastifyReply, code: ErrorCode, details
  * `code` is stable; `message` is in the caller's language (English fallback).
  * Internal details (stack traces, SQL) are logged, never returned.
  */
-export const errorsPlugin = fp(async (app) => {
-  app.setNotFoundHandler((req, reply) => send(req, reply, ErrorCode.NOT_FOUND));
+export const notFound: RequestHandler = (expressReq) => {
+  const req = expressReq as unknown as ApiRequest;
+  send(req, replyOf(req), ErrorCode.NOT_FOUND);
+};
 
-  app.setErrorHandler((error: FastifyError | AppError | Error, req, reply) => {
-    if (error instanceof AppError) {
-      if (ERROR_HTTP_STATUS[error.code] >= 500) req.log.error({ err: error }, "request failed");
-      return send(req, reply, error.code, error.details);
-    }
-    if (error instanceof CrmError) {
-      return send(req, reply, ErrorCode[error.code], error.details);
-    }
-    const dbCode = databaseErrorCode(error);
-    if (dbCode) {
-      req.log.info({ err: { message: error.message } }, "database refused the change");
-      return send(req, reply, dbCode);
-    }
-    if (hasZodFastifySchemaValidationErrors(error)) {
-      const details = error.validation.map((v) => ({
-        path: v.instancePath || v.params?.issue?.path?.join(".") || "",
-        message: v.message,
-      }));
-      return send(req, reply, ErrorCode.VALIDATION_FAILED, details);
-    }
-    const status =
-      "statusCode" in error && typeof error.statusCode === "number" ? error.statusCode : 500;
-    if (status >= 500) {
-      req.log.error({ err: error }, "unhandled error");
-      void captureException(error, { requestId: req.id, method: req.method, url: req.url });
-      return send(req, reply, ErrorCode.INTERNAL);
-    }
-    req.log.info(
-      { err: { message: error.message, code: (error as FastifyError).code } },
-      "client error",
-    );
-    return send(req, reply, codeForStatus(status));
-  });
-});
+export const errorHandler: ErrorRequestHandler = (error: Error, expressReq, _res, _next) => {
+  const req = expressReq as unknown as ApiRequest;
+  const reply = replyOf(req);
+  if (error instanceof AppError) {
+    if (ERROR_HTTP_STATUS[error.code] >= 500) req.log.error({ err: error }, "request failed");
+    return void send(req, reply, error.code, error.details);
+  }
+  if (error instanceof CrmError) {
+    return void send(req, reply, ErrorCode[error.code], error.details);
+  }
+  const dbCode = databaseErrorCode(error);
+  if (dbCode) {
+    req.log.info({ err: { message: error.message } }, "database refused the change");
+    return void send(req, reply, dbCode);
+  }
+  if (error instanceof ValidationError) {
+    return void send(req, reply, ErrorCode.VALIDATION_FAILED, error.issues);
+  }
+  // Our own HTTP errors carry `statusCode`; Express's (a URL that cannot be decoded) `status`.
+  const withStatus = error as { statusCode?: unknown; status?: unknown };
+  const status =
+    typeof withStatus.statusCode === "number"
+      ? withStatus.statusCode
+      : typeof withStatus.status === "number"
+        ? withStatus.status
+        : 500;
+  if (status >= 500) {
+    req.log.error({ err: error }, "unhandled error");
+    void captureException(error, { requestId: req.id, method: req.method, url: req.url });
+    return void send(req, reply, ErrorCode.INTERNAL);
+  }
+  req.log.info(
+    { err: { message: error.message, code: (error as { code?: unknown }).code } },
+    "client error",
+  );
+  send(req, reply, codeForStatus(status));
+};

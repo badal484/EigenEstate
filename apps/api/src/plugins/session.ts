@@ -1,9 +1,11 @@
-import fp from "fastify-plugin";
+import type { RequestHandler } from "express";
 import { lookupSession } from "@eigen/db";
 import { resolveLocale } from "@eigen/shared";
 import { hashToken } from "@eigen/shared/node";
 import { type Auth, clearSessionCookie, SESSION_COOKIE } from "../lib/auth.ts";
 import type { AppContext } from "../lib/context.ts";
+import { replyOf } from "../http/request.ts";
+import type { ApiRequest } from "../http/types.ts";
 
 const TOUCH_EVERY_MS = 60_000;
 
@@ -14,18 +16,17 @@ const TOUCH_EVERY_MS = 60_000;
  *  3. idle and maximum lifetime are enforced (the stricter of platform and company setting);
  *  4. last-seen time is updated at most once a minute.
  */
-export const sessionPlugin = fp<{ ctx: AppContext }>(async (app, { ctx }) => {
-  app.decorateRequest("auth", null);
-  app.decorateRequest("authProblem", null);
-
-  app.addHook("onRequest", async (req, reply) => {
+export function session(ctx: AppContext): RequestHandler {
+  return async (expressReq, _res, next) => {
+    const req = expressReq as unknown as ApiRequest;
+    const reply = replyOf(req);
     const token = req.cookies[SESSION_COOKIE];
-    if (!token) return;
+    if (!token) return next();
     const found = await lookupSession(ctx.db, hashToken(token));
     if (!found) {
       req.authProblem = "EXPIRED";
       clearSessionCookie(ctx, reply);
-      return;
+      return next();
     }
     const auth = await ctx.db.withUser(found.userId, async (tx): Promise<Auth | "expired"> => {
       const session = await tx.session.findUnique({ where: { id: found.sessionId } });
@@ -81,7 +82,7 @@ export const sessionPlugin = fp<{ ctx: AppContext }>(async (app, { ctx }) => {
     if (auth === "expired") {
       req.authProblem = "EXPIRED";
       clearSessionCookie(ctx, reply);
-      return;
+      return next();
     }
     req.auth = auth;
     req.locale = resolveLocale({
@@ -90,5 +91,6 @@ export const sessionPlugin = fp<{ ctx: AppContext }>(async (app, { ctx }) => {
       orgDefaultLocale: auth.active?.organization.defaultLocale,
     });
     reply.header("content-language", req.locale);
-  });
-});
+    next();
+  };
+}

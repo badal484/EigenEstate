@@ -13,9 +13,9 @@ import type {
   Snag,
   SupportTicket,
 } from "@prisma/client";
-import type { FastifyRequest } from "fastify";
 import { type Auth, requirePlatformAdmin } from "../../lib/auth.ts";
 import type { AppContext } from "../../lib/context.ts";
+import type { ApiRequest } from "../../http/types.ts";
 
 /** TicketError / ServiceDeskError (from @eigen/db) → API error code. */
 export function supportErrorToApp(err: unknown): never {
@@ -55,7 +55,7 @@ export async function supportCall<T>(fn: () => Promise<T>): Promise<T> {
  */
 export async function requireStaff(
   ctx: AppContext,
-  req: FastifyRequest,
+  req: ApiRequest,
   permission: PlatformPermission,
 ): Promise<Auth & { staffRole: PlatformStaffRole }> {
   const auth = requirePlatformAdmin(req);

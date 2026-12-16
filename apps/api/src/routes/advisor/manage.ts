@@ -12,12 +12,12 @@ import {
   visitSlotsBodySchema,
   visitSlotsSchema,
 } from "@eigen/shared";
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { actorOf, requireMember } from "../../lib/auth.ts";
 import type { AppContext } from "../../lib/context.ts";
 import { assertActiveMember, found } from "../crm/common.ts";
 import { modelInfo, tags } from "./common.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 type SettingsRow = Prisma.AdvisorSettingsGetPayload<object>;
 
@@ -34,7 +34,7 @@ export function widgetSnippet(input: { appBaseUrl: string; apiUrl: string; siteK
 }
 
 export const advisorManageRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
     const view = (s: SettingsRow) => ({

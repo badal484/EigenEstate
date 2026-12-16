@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { FastifyInstance } from "fastify";
+import type { ApiApp } from "../src/app.ts";
 import { createCsrfToken, isValidCsrfToken } from "../src/plugins/csrf.ts";
 import { testApp } from "./helpers.ts";
 
@@ -16,7 +16,7 @@ describe("CSRF tokens", () => {
 });
 
 describe("CSRF check", () => {
-  let app: FastifyInstance;
+  let app: ApiApp;
   afterEach(async () => app?.close());
 
   it("sets a readable cookie and refuses changes without the matching header", async () => {
@@ -65,7 +65,7 @@ describe("CSRF check", () => {
 });
 
 describe("one source of CSRF cookies", () => {
-  let app: FastifyInstance;
+  let app: ApiApp;
   afterEach(async () => app?.close());
 
   it("GET /auth/session never sets one (only /auth/csrf does), so parallel requests agree", async () => {

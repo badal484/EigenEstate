@@ -31,11 +31,11 @@ import {
   IDENTITY_TYPES,
 } from "@eigen/shared";
 import type { Document, ExtractedField, Prisma } from "@prisma/client";
-import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { actorOf, type MemberAuth, requireMember } from "../../lib/auth.ts";
 import type { AppContext } from "../../lib/context.ts";
 import { found } from "../crm/common.ts";
+import type { RoutePlugin } from "../../http/types.ts";
 
 const tags = ["documents"];
 /** Download links work for 5 minutes and only for the person who asked. */
@@ -121,7 +121,7 @@ function reviewFailure(err: unknown): never {
 }
 
 export const documentRoutes =
-  (ctx: AppContext): FastifyPluginAsyncZod =>
+  (ctx: AppContext): RoutePlugin =>
   async (app) => {
     const { db } = ctx;
     const deps = ctx.documents;
