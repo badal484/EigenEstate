@@ -931,6 +931,29 @@ describe("Talk to the advisor (text mode)", () => {
     ).toBe("NOT_FOUND");
   });
 
+  it("a caller who says 'haan ji boliye' hears the lead line in Hindi (owner, 16 Dec)", async () => {
+    const lead = await createContact(a.owner.browser, { name: "Manan Testwala" });
+    const call = expectStatus(
+      await a.owner.browser.post(api("/voice/test-calls"), {
+        mode: "BROWSER_TEXT",
+        contactId: lead.id,
+      }),
+      200,
+    );
+    expect(call.opening).toBe("Hello, am I speaking with Manan ji?");
+    const second = expectStatus(
+      await a.owner.browser.post(api(`/voice/test-calls/${call.callId}/say`), {
+        text: "Haan ji boliye",
+      }),
+      200,
+    );
+    expect(second.lines).toHaveLength(1);
+    expect(second.lines[0].kind).toBe("PHRASE");
+    expect(second.lines[0].text).toContain("बोल रही हूँ");
+    expect(second.lines[0].text).toContain("enquiry की थी");
+    expect(second.lines[0].text).not.toMatch(/enquired/);
+  });
+
   it("a male voice speaks as a man: his own name and the male Hindi forms", async () => {
     const before = expectStatus(await a.owner.browser.get(api("/voice/settings")), 200);
     expectStatus(

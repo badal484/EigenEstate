@@ -296,14 +296,14 @@ export const voiceInternalRoutes =
       });
       let opening = baseOpening;
       const lead = briefing.knownRequirements[0];
-      const leadLineFor = (confirmed: boolean) =>
+      const leadLineFor = (confirmed: boolean, l: string = locale) =>
         !customOk &&
         (call.direction === "OUTBOUND" || leadPreview) &&
         briefing.contact &&
         (briefing.playbookGoal === "callback" || briefing.playbookGoal === "reengage_enquiry")
           ? leadOpening(
               prompts,
-              locale,
+              l,
               names,
               {
                 firstName: realFirstName(briefing.contact.name),
@@ -311,7 +311,7 @@ export const voiceInternalRoutes =
                 // property name in advance, only if they ask"); the briefing still has it, so
                 // the advisor names it when asked which property (prompt v17).
                 project: null,
-                lookingFor: lead ? spokenLookingFor(lead, locale) : null,
+                lookingFor: lead ? spokenLookingFor(lead, l) : null,
                 // Never where the enquiry came from (owner, 9 Dec: the opening said "you'd
                 // enquired on AI advisor"); the caller may ask, and the briefing has it.
                 source: null,
@@ -341,6 +341,20 @@ export const voiceInternalRoutes =
       // Once they say yes, the line skips a second hello by name (prompt v18).
       const followLine = whoLine ? leadLineFor(true) : null;
       const leadFollowUp = whoLine && followLine ? asSpeaker(followLine, locale) : null;
+      // The same line in Hindi too: a caller who answers "haan ji boliye" hears it in Hindi
+      // (owner, 16 Dec: 25 Hindi greetings got the English line). Each in that language's voice.
+      const leadFollowUps: Record<string, string> = {};
+      if (leadFollowUp) {
+        leadFollowUps[locale] = leadFollowUp;
+        for (const l of ["en", "hi"]) {
+          const line = l === locale ? null : leadLineFor(true, l);
+          if (!line) continue;
+          const g = voiceGender(
+            resolveVoice(l, ((voice.voices ?? {}) as Record<string, string>)[l]),
+          );
+          leadFollowUps[l] = forSpeaker(line, l, g);
+        }
+      }
       if (leadLine) opening = whoLine ?? asSpeaker(leadLine, locale);
       // Lines with no customer details (no first name, no requirement): the voice agent may keep
       // their audio and replay it on later calls (cost and speed, owner 13 Dec). Lines built
@@ -350,7 +364,7 @@ export const voiceInternalRoutes =
         lookingFor: lead ? spokenLookingFor(lead, locale) : null,
       };
       const cacheable: string[] = [];
-      if (leadFollowUp && !leadFacts.lookingFor) cacheable.push(leadFollowUp);
+      if (leadFollowUp && !leadFacts.lookingFor) cacheable.push(...Object.values(leadFollowUps));
       if (leadLine && !whoLine && !leadFacts.firstName && !leadFacts.lookingFor) {
         cacheable.push(opening);
       }
@@ -404,7 +418,7 @@ export const voiceInternalRoutes =
             ...briefing,
             toolNames: tools.map((t) => t.name),
             opening,
-            ...(leadFollowUp ? { leadFollowUp } : {}),
+            ...(leadFollowUp ? { leadFollowUp, leadFollowUps } : {}),
             speaker: { name: names.name, gender },
           } as unknown as Prisma.InputJsonValue,
         },
@@ -771,6 +785,7 @@ export const voiceInternalRoutes =
           } as {
             speaker?: { name?: string; gender?: "MALE" | "FEMALE" };
             leadFollowUp?: unknown;
+            leadFollowUps?: Record<string, string>;
             leadFollowUpDone?: boolean;
             opening?: unknown;
             screeningState?: "HOLD" | "DONE";
@@ -945,9 +960,17 @@ export const voiceInternalRoutes =
             briefingData.leadFollowUpDone = true;
             briefingChanged = true;
             const kind = classifyWhoReply(text);
-            if (kind === "CONFIRMED" && sayFirst.length === 0) {
+            // The line in the call's language now; calls started before 16 Dec have only the
+            // opening language's.
+            const inLanguage =
+              briefingData.leadFollowUps?.[locale] ??
+              (briefingData.leadFollowUps ? null : locale === opened ? followUp : null);
+            if (kind === "CONFIRMED" && sayFirst.length === 0 && inLanguage) {
               action = "SAY";
-              sayFirst.push(followUp);
+              sayFirst.push(inLanguage);
+            } else if (kind === "CONFIRMED" && !inLanguage) {
+              // A language with no fixed lead line ("ಹಾ ಹೇಳಿ"): the model says it in theirs.
+              whoNote = `They said yes to "am I speaking with X?" in ${languageName(locale)}. In ${languageName(locale)}, introduce yourself and the reason for the call in two short sentences, using only these facts: "${followUp}"`;
             } else if (kind === "WRONG_PERSON") {
               whoNote =
                 "You opened by asking whether you are speaking with the person by name; this answer may mean it is the wrong person. Apologise briefly and ask once whether you have the right number. Share nothing about their enquiry with anyone else; if it is the wrong person, end politely.";

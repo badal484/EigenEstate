@@ -1139,6 +1139,32 @@ export function askedLanguage(text: string): Locale | null {
   return hits[0]![0];
 }
 
+/** "Boliye" / "ಹೇಳಿ" / "చెప్పండి": the words a person uses to say "go ahead" in their own language. */
+const GREETING_WORDS: Array<[Locale, RegExp]> = [
+  [
+    "hi",
+    /(?<![\p{L}\p{M}])(boliye|bolie|boliyee|bataiye|bataie|batayiye|bataye|bolo|batao|kahiye|बोलिए|बोलिये|बोलीए|बताइए|बताइये|बताईए|बोलो|बताओ|कहिए)(?![\p{L}\p{M}])/iu,
+  ],
+  ["kn", /ಹೇಳಿ|ಹೇಳ್ರಿ|ಹೇಳು/u],
+  ["te", /చెప్పండి|చెప్పు/u],
+  ["ta", /சொல்லுங்க|சொல்லு/u],
+  ["mr", /सांगा|बोला ना/u],
+  ["gu", /બોલો|કહો/u],
+  ["bn", /বলুন|বলো/u],
+  ["ml", /പറയൂ|പറഞ്ഞോളൂ/u],
+];
+
+/**
+ * The language of a short "go ahead" ("Haan ji boliye", "ಹಾ ಹೇಳಿ"), which says plainly what the
+ * caller speaks even in two words (owner, 16 Dec: 25 Hindi greetings were answered with the
+ * English introduction, where most callers hang up). Null for longer turns or none.
+ */
+export function greetingLanguage(text: string): Locale | null {
+  if (text.trim().split(/\s+/).filter(Boolean).length > 6) return null;
+  const hits = GREETING_WORDS.filter(([, re]) => re.test(text));
+  return hits.length === 1 ? hits[0]![0] : null;
+}
+
 /**
  * A short turn written in another script than the call's language is almost always misheard
  * speech ("ಹೌದು" for "हाँ"): the advisor treats it as a short reply and never talks about
@@ -1178,6 +1204,16 @@ export function chooseCallLocale(input: {
     input.previous?.locale && isSupportedLocale(input.previous.locale)
       ? input.previous.locale
       : null;
+  // "Haan ji boliye" / "ಹಾ ಹೇಳಿ" moves an English (or Hindi, for a regional "go ahead") call to
+  // that language; a regional-language call is never moved to Hindi by it.
+  const greeted = greetingLanguage(input.text);
+  if (
+    greeted &&
+    greeted !== established &&
+    (!established || established === "en" || (established === "hi" && greeted !== "hi"))
+  ) {
+    return { locale: greeted, detected };
+  }
   if (!established) {
     const locale =
       (confident && words >= 2 ? detected.locale : null) ??

@@ -24,6 +24,7 @@ import {
   detectVoicemail,
   instructionLeak,
   wrongLanguage,
+  greetingLanguage,
   digitizeSpoken,
   bhkOf,
   leadOpening,
@@ -1118,5 +1119,45 @@ describe("the caller's language is honoured (owner, 16 Dec: 'someone asking in t
     });
     expect(report.ok).toBe(false);
     expect(report.misses.map((m) => m.text).join()).toContain("answer only in Kannada");
+  });
+});
+
+describe("a 'go ahead' in the caller's language (owner, 16 Dec: 'Haan ji boliye' got the English line)", () => {
+  const opening = { text: "", locale: "en" };
+  it("moves the call to that language on the first reply", () => {
+    // Real first replies from 10-16 Dec calls that heard the English introduction.
+    for (const text of [
+      "Haan boliye.",
+      "Boliye.",
+      "Bolo.",
+      "Haan bataiye.",
+      "Ji boliye Sir.",
+      "Hello. Haan ji boliye.",
+      "Yes, boliye.",
+      "हाँ जी बोलिए",
+    ])
+      expect(chooseCallLocale({ text, previous: opening, fallback: "en" }).locale, text).toBe("hi");
+    expect(chooseCallLocale({ text: "ಹಾ, ಹೇಳಿ.", previous: opening, fallback: "en" }).locale).toBe(
+      "kn",
+    );
+    expect(
+      chooseCallLocale({ text: "Hello, ಹಾ ಹೇಳಿ.", previous: opening, fallback: "en" }).locale,
+    ).toBe("kn");
+    expect(greetingLanguage("చెప్పండి")).toBe("te");
+  });
+
+  it("leaves other short replies and long turns to the usual rules", () => {
+    expect(chooseCallLocale({ text: "Haan.", previous: opening, fallback: "en" }).locale).toBe(
+      "en",
+    );
+    expect(
+      chooseCallLocale({ text: "Yes, tell me.", previous: opening, fallback: "en" }).locale,
+    ).toBe("en");
+    expect(
+      greetingLanguage("I told my brother to call you, he will bolo you later about it"),
+    ).toBeNull();
+    // A Kannada call is never moved to Hindi by "bolo".
+    const kn = { text: "ಹೌದು ಸರ್ ನಾನು ಮನೆ ನೋಡ್ತಾ ಇದೀನಿ", locale: "kn" };
+    expect(chooseCallLocale({ text: "Haan bolo", previous: kn, fallback: "en" }).locale).toBe("kn");
   });
 });
