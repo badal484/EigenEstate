@@ -1,5 +1,5 @@
 FROM node:22.14.0-alpine AS base
-RUN corepack enable && corepack prepare pnpm@12.4.2 --activate
+RUN npm install -g pnpm@12.4.2
 WORKDIR /app
 
 FROM base AS deps
@@ -11,6 +11,7 @@ COPY packages/agent/package.json packages/agent/
 COPY packages/documents/package.json packages/documents/
 COPY packages/billing/package.json packages/billing/
 COPY packages/config/package.json packages/config/
+COPY packages/db/prisma packages/db/prisma/
 RUN pnpm install --frozen-lockfile
 
 FROM deps AS build

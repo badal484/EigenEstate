@@ -172,7 +172,7 @@ export async function scheduleCallback(
     kind: "TASK_DUE",
     title: user?.locale === "hi" ? `कॉल बैक: ${contact.name}, ${label}` : title,
     body: `${input.summary.slice(0, 600)}${words}`,
-    link: input.link ?? `/crm/contacts/${contact.id}`,
+    link: input.link ?? `/contacts/${contact.id}`,
     dedupeKey: `callback:${taskId}:${input.at.toISOString()}`,
     locale: user?.locale ?? "en",
     companyName: org.name,
@@ -207,7 +207,7 @@ export async function sendCallbackAlert(
   if (marked.count !== 1) return false;
   const task = await tx.crmTask.findUniqueOrThrow({ where: { id: taskId } });
   const org = await tx.organization.findUniqueOrThrow({ where: { id: orgId } });
-  const link = task.contactId ? `/crm/contacts/${task.contactId}` : "/crm/tasks";
+  const link = task.contactId ? `/contacts/${task.contactId}` : "/tasks";
   const due = task.dueAt!.toISOString();
   if (kind === "REMIND") {
     const user = await tx.user.findUnique({ where: { id: task.ownerUserId } });
@@ -308,7 +308,7 @@ export async function requestWhatsAppOptions(
     kind: "TASK_DUE",
     title: user?.locale === "hi" ? `WhatsApp पर options भेजें: ${contact.name}` : title,
     body: `${input.summary.slice(0, 600)}${words}`,
-    link: input.link ?? `/crm/contacts/${contact.id}`,
+    link: input.link ?? `/contacts/${contact.id}`,
     dedupeKey: `options:${task.id}`,
     locale: user?.locale ?? "en",
     companyName: org.name,

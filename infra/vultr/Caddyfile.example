@@ -1,0 +1,40 @@
+{
+  email admin@example.com
+}
+
+www.eigenestate.com {
+  redir https://eigenestate.com{uri} permanent
+}
+
+eigenestate.com {
+  handle /api/* {
+    reverse_proxy api:4000
+  }
+
+  @site_root path /
+  handle @site_root {
+    root * /usr/share/nginx/site
+    header Cache-Control "no-store"
+    try_files /index.html
+    file_server
+  }
+
+  @site_paths path /en /en/* /hi /hi/* /_astro/* /voices/* /brand/* /fonts/* /og/* /widget/* /sitemap.xml /robots.txt /favicon.ico /favicon.svg /favicon-32.png /apple-touch-icon.png /icon-192.png /icon-512.png /icon-512-maskable.png /site.webmanifest /logo.png
+  handle @site_paths {
+    root * /usr/share/nginx/site
+    try_files {path} {path}/index.html =404
+    file_server
+  }
+
+  redir /app /app/ permanent
+  handle_path /app* {
+    reverse_proxy web:8080
+  }
+
+  redir /login /app/login temporary
+  redir /signup /app/signup temporary
+
+  handle {
+    reverse_proxy web:8080
+  }
+}

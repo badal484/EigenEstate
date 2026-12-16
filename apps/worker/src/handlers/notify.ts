@@ -290,7 +290,7 @@ function siteVisitStaffHandler(deps: NotifyHandlerDeps): EventHandler<"site_visi
         kind: "SITE_VISIT_SOON",
         title: (l) => teamText(l, "visitSoonTitle", { when: when(l) }),
         body: (l) => teamText(l, "visitSoonBody", { customer: contact?.name ?? "", place }),
-        link: "/crm/visits",
+        link: "/visits",
         dedupeKey: `visit-soon:${visit.id}:${visit.scheduledAt.toISOString()}`,
         emailLabel: "site_visit_reminder",
         emailContent: (l) =>
@@ -298,7 +298,7 @@ function siteVisitStaffHandler(deps: NotifyHandlerDeps): EventHandler<"site_visi
             "site_visit_reminder",
             l,
             { name: staff.name, customer: contact?.name ?? "", when: when(l), place },
-            `${deps.appBaseUrl}/crm/visits`,
+            `${deps.appBaseUrl}/visits`,
           ),
       });
     },
@@ -331,7 +331,7 @@ function leadAssignedHandler<T extends "contact.assigned" | "lead.captured">(
         kind: "LEAD_ASSIGNED",
         title: (l) => teamText(l, "leadAssignedTitle", { name: contact.name }),
         body: (l) => teamText(l, "leadAssignedBody"),
-        link: `/crm/contacts/${p.contactId}`,
+        link: `/contacts/${p.contactId}`,
         dedupeKey: `lead:${p.contactId}:${userId}:${event.id}`,
       });
     },
@@ -356,7 +356,7 @@ function enquiryAssignedHandler(deps: NotifyHandlerDeps): EventHandler<"enquiry.
         kind: "LEAD_ASSIGNED",
         title: (l) => teamText(l, "leadAssignedTitle", { name: contact?.name ?? "" }),
         body: (l) => teamText(l, "leadAssignedBody"),
-        link: `/crm/contacts/${enquiry.contactId}`,
+        link: `/contacts/${enquiry.contactId}`,
         dedupeKey: `enquiry:${enquiry.id}:${payload.toUserId}:${event.id}`,
       });
     },

@@ -202,7 +202,7 @@ export const authRoutes =
       async (req, reply) => {
         await limitAttempts(ctx, req, "google-start");
         const q = req.query;
-        const next = safeNextPath(q.next);
+        const next = q.next ? safeNextPath(q.next) : env.POST_LOGIN_PATH;
         if (q.intent === "signup" && q.terms !== "accepted") {
           return reply.redirect(webUrl(`/signup?error=TERMS_REQUIRED`), 302);
         }

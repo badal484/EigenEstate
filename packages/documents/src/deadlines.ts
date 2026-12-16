@@ -849,7 +849,7 @@ export async function checkDeadline(
       userId,
       kind: "TASK_DUE",
       title: hi ? text.hi : text.en,
-      link: d.dealId ? `/crm/deals/${d.dealId}?tab=deadlines` : `/documents/deadlines`,
+      link: d.dealId ? `/deals/${d.dealId}?tab=deadlines` : "/deadlines",
       dedupeKey,
       companyName: org?.name,
       locale: user?.locale,

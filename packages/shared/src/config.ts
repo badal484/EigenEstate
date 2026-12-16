@@ -319,6 +319,7 @@ export const apiEnvSchema = z
     ENABLE_API_DOCS: booleanFlag(true),
     ENABLE_DEMO_LOGIN: booleanFlag(false),
     APP_BASE_URL: appBaseUrl,
+    POST_LOGIN_PATH: z.string().default("/"),
     /** Public address of the API, used in the website enquiry form snippet and webhook links. */
     API_PUBLIC_URL: apiPublicUrl,
     /** Website enquiry form submissions allowed per minute per IP address. */

@@ -170,7 +170,7 @@ async function announceTasksDue(deps: NotifyHandlerDeps): Promise<number> {
         kind: "TASK_DUE",
         title: (l) => teamText(l, "taskDueTitle", { title: task.title }),
         body: (l) => teamText(l, "taskDueBody"),
-        link: "/crm/tasks",
+        link: "/tasks",
         dedupeKey: `task-due:${task.id}:${today}`,
       });
       if (n) count++;

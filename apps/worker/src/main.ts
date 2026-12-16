@@ -9,7 +9,11 @@ const env = loadConfigOrExit(() => {
   return parseEnv(workerEnvSchema);
 });
 const logger = createLogger({ name: "worker", level: env.LOG_LEVEL });
-const db = createDb({ url: env.DATABASE_URL, poolSize: env.DATABASE_POOL_SIZE });
+const db = createDb({
+  url: env.DATABASE_URL,
+  poolSize: env.DATABASE_POOL_SIZE,
+  transactionTimeoutMs: 60_000,
+});
 const worker = await startWorker({ env, db, logger });
 
 let stopping = false;

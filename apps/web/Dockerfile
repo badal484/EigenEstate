@@ -1,5 +1,5 @@
 FROM node:22.14.0-alpine AS base
-RUN corepack enable && corepack prepare pnpm@12.4.2 --activate
+RUN npm install -g pnpm@12.4.2
 WORKDIR /app
 
 FROM base AS deps
