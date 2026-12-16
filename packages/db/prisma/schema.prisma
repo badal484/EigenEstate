@@ -3670,6 +3670,10 @@ model BillingPlan {
   currency          String   @default("INR") @db.Char(3)
   includedSeats     Int      @map("included_seats")
   extraSeatMinor    BigInt   @default(0) @map("extra_seat_minor")
+  /// Dedicated phone numbers from our Plivo account (PLIVO_PLATFORM) included in the plan fee.
+  includedNumbers   Int      @default(0) @map("included_numbers")
+  /// Paise per month for each dedicated phone number above the included ones (ADR 0095).
+  extraNumberMinor  BigInt   @default(0) @map("extra_number_minor")
   /// Monthly allowance per meter: { AI_TURNS, VOICE_MINUTES, DOCUMENT_PAGES, CAMPAIGN_SENDS }.
   allowances        Json
   /// Paise per unit above the allowance, per meter (0 = blocked above the allowance).

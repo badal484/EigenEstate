@@ -308,6 +308,9 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       apps refuse to start: open the cloud account and tell the developer. → [Security rules](../CLAUDE.md)
 - [x] **Set your real prices**: decided 16 Dec 2026, plan version 3 (Starter ₹3,999, Growth
       ₹14,999, Enterprise ₹44,999; about 60% profit after every cost). → [ADR 0094](adr/0094-plan-prices-v3-sixty-percent.md)
+- [ ] **Check the rental of any new kind of phone number** before renting it for a company: the
+      ₹749 a month charge is based on a local number at $2.50 a month; 1601 or 140 series numbers
+      may cost more on Plivo. → [ADR 0095](adr/0095-dedicated-phone-number-charge.md)
 - [ ] **Re-check the AI chat reply cost after the first 100 real chats**: plans assume about ₹4 a
       reply (an estimate); if it is higher, raise the extra-reply price or choose a cheaper chat
       model. → [ADR 0094](adr/0094-plan-prices-v3-sixty-percent.md)

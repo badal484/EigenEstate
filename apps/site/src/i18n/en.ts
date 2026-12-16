@@ -300,6 +300,10 @@ export const en = {
         a: "A document page is one page the system reads, checks and pulls facts from (₹2 a page after your allowance). A campaign send is one campaign or journey message to one contact (₹0.40 after your allowance, ₹0.30 on Enterprise), and Meta or your SMS provider bills you directly for the message itself.",
       },
       {
+        q: "Do we get our own phone number for AI calls?",
+        a: "Yes. Growth and Enterprise include one phone number from us; each extra number, and the number on Starter, is ₹749 a month. If you prefer, you can connect your own Plivo account and numbers instead: then Plivo bills you for them and we charge nothing for the number.",
+      },
+      {
         q: "Can we make unlimited AI calls?",
         a: "There is no unlimited plan: every minute uses real phone and AI time. You can call as much as you need by topping up your wallet, and larger plans pay less per minute. For very high volumes, talk to us about an Enterprise arrangement.",
       },

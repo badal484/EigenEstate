@@ -33,6 +33,8 @@ interface Plan {
   yearlyPriceMinor: string;
   includedSeats: number;
   extraSeatMinor: string;
+  includedNumbers: number;
+  extraNumberMinor: string;
   allowances: Record<string, number>;
   overageRates: Record<string, number>;
   features: Record<string, boolean>;
@@ -464,6 +466,16 @@ export function PlansPage() {
                     extra: fmt.money(p.extraSeatMinor),
                   })}
                 </li>
+                {p.extraNumberMinor !== "0" ? (
+                  <li>
+                    {p.includedNumbers > 0
+                      ? t("billing.plans.numbersIncluded", {
+                          count: p.includedNumbers,
+                          extra: fmt.money(p.extraNumberMinor),
+                        })
+                      : t("billing.plans.numbersPaid", { extra: fmt.money(p.extraNumberMinor) })}
+                  </li>
+                ) : null}
                 {Object.entries(p.allowances).map(([m, n]) => (
                   <li key={m}>
                     {bt("meter", m)}: {fmt.number(n)}

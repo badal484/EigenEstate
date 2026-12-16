@@ -14,7 +14,8 @@ const hidePrices = PRICING_CONFIG.priceDisplay === "hidden";
 
 const plans = pricing.plans.map((plan) => {
   const config = PRICING_CONFIG.plans.find((p) => p.code === plan.code);
-  const custom = !config || config.customPricing === true || config.monthlyInr === null;
+  const monthly = config && config.customPricing !== true ? config.monthlyInr : null;
+  const custom = monthly === null;
   if (hidePrices) {
     return { ...plan, price: pricing.hiddenPriceLabel, per: "" };
   }
@@ -22,7 +23,7 @@ const plans = pricing.plans.map((plan) => {
     ? pricing.customPrice
     : PRICING_CONFIG.isPlaceholder
       ? pricing.placeholderPrice
-      : `${pricing.fromPrefix}₹${config.monthlyInr.toLocaleString("en-IN")}`;
+      : `${pricing.fromPrefix}₹${(monthly ?? 0).toLocaleString("en-IN")}`;
   return { ...plan, price, per: custom ? "" : pricing.perMonth };
 });
 ---

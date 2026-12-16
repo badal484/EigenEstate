@@ -99,6 +99,8 @@ export interface PlanInput {
   yearlyPriceMinor: bigint;
   includedSeats: number;
   extraSeatMinor: bigint;
+  includedNumbers: number;
+  extraNumberMinor: bigint;
   allowances: Record<string, number>;
   overageRates: Record<string, number>;
   features: Record<string, boolean>;
@@ -130,6 +132,8 @@ export async function platformSavePlan(tx: Tx, input: PlanInput): Promise<Billin
       yearlyPriceMinor: input.yearlyPriceMinor,
       includedSeats: input.includedSeats,
       extraSeatMinor: input.extraSeatMinor,
+      includedNumbers: input.includedNumbers,
+      extraNumberMinor: input.extraNumberMinor,
       allowances: input.allowances as Prisma.InputJsonValue,
       overageRates: input.overageRates as Prisma.InputJsonValue,
       features: input.features as Prisma.InputJsonValue,

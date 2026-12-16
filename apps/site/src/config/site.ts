@@ -85,6 +85,7 @@ export const PRICING_CONFIG = {
           "Campaigns & follow-up journeys",
           "Document Intelligence with Aadhaar masking",
           "3 team members included (extra ₹799 each)",
+          "Your own phone number for AI calls: ₹749 a month",
           "18% GST extra as applicable",
         ],
         hi: [
@@ -95,6 +96,7 @@ export const PRICING_CONFIG = {
           "कैंपेन और फॉलो-अप जर्नी",
           "आधार मास्किंग के साथ डॉक्यूमेंट इंटेलिजेंस",
           "3 टीम सदस्य शामिल (अतिरिक्त ₹799 प्रति सदस्य)",
+          "AI कॉल के लिए आपका अपना फ़ोन नंबर: ₹749 प्रति माह",
           "नियमानुसार 18% GST अतिरिक्त",
         ],
       },
@@ -123,6 +125,7 @@ export const PRICING_CONFIG = {
           "400 AI call minutes a month included, then ₹10 per answered minute",
           "Channel Partner Brokerage Tracker & Evidence Packs",
           "10 team members included (extra ₹699 each)",
+          "1 phone number for AI calls included (extra ₹749 a month)",
           "18% GST extra as applicable",
         ],
         hi: [
@@ -130,6 +133,7 @@ export const PRICING_CONFIG = {
           "हर महीने 400 AI कॉल मिनट शामिल, उसके बाद ₹10 प्रति उत्तरित मिनट",
           "चैनल पार्टनर ब्रोकरेज ट्रैकर और एविडेंस पैक",
           "10 टीम सदस्य शामिल (अतिरिक्त ₹699 प्रति सदस्य)",
+          "AI कॉल के लिए 1 फ़ोन नंबर शामिल (अतिरिक्त ₹749 प्रति माह)",
           "नियमानुसार 18% GST अतिरिक्त",
         ],
       },
@@ -145,7 +149,6 @@ export const PRICING_CONFIG = {
       yearlyInr: 449990,
       includedSeats: 30,
       extraSeatInr: 599,
-      customPricing: false,
       allowances: {
         aiTurns: "1,500 (then ₹10 each)",
         voiceMinutes: "1,200 (then ₹9/min)",
@@ -157,6 +160,7 @@ export const PRICING_CONFIG = {
           "Everything in Growth, plus Buyer Service Desk & Snag Lists",
           "1,200 AI call minutes a month included, then ₹9 per answered minute",
           "30 team members included (extra ₹599 each)",
+          "1 phone number for AI calls included (extra ₹749 a month)",
           "Onboarding and setup with our team",
           "Support access controls & custom SLA options",
           "18% GST extra as applicable",
@@ -165,13 +169,14 @@ export const PRICING_CONFIG = {
           "ग्रोथ की सभी सुविधाएँ + बायर सर्विस डेस्क और स्नैग लिस्ट",
           "हर महीने 1,200 AI कॉल मिनट शामिल, उसके बाद ₹9 प्रति उत्तरित मिनट",
           "30 टीम सदस्य शामिल (अतिरिक्त ₹599 प्रति सदस्य)",
+          "AI कॉल के लिए 1 फ़ोन नंबर शामिल (अतिरिक्त ₹749 प्रति माह)",
           "हमारी टीम के साथ ऑनबोर्डिंग और सेटअप",
           "सपोर्ट एक्सेस कंट्रोल और कस्टम SLA विकल्प",
           "नियमानुसार 18% GST अतिरिक्त",
         ],
       },
     },
-  ] satisfies PricingPlan[],
+  ] satisfies PricingPlan[] as PricingPlan[],
 };
 
 export const SITE_LOCALES = ["en"] as const;

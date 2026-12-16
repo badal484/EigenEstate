@@ -41,6 +41,8 @@ interface Plan {
   yearlyPriceMinor: string;
   includedSeats: number;
   extraSeatMinor: string;
+  includedNumbers: number;
+  extraNumberMinor: string;
   allowances: Record<string, number>;
   overageRates: Record<string, number>;
   features: Record<string, boolean>;
@@ -239,6 +241,7 @@ function PlanEditor({ plan, onDone }: { plan: Plan; onDone: () => void }) {
     monthly: paiseToRupees(plan.monthlyPriceMinor),
     yearly: paiseToRupees(plan.yearlyPriceMinor),
     extra: paiseToRupees(plan.extraSeatMinor),
+    extraNumber: paiseToRupees(plan.extraNumberMinor),
     sortOrder: 0,
   });
   return (
@@ -255,6 +258,8 @@ function PlanEditor({ plan, onDone }: { plan: Plan; onDone: () => void }) {
               yearlyPriceMinor: rupeesToPaise(f.yearly) ?? "0",
               includedSeats: f.includedSeats,
               extraSeatMinor: rupeesToPaise(f.extra) ?? "0",
+              includedNumbers: f.includedNumbers,
+              extraNumberMinor: rupeesToPaise(f.extraNumber) ?? "0",
               allowances: f.allowances,
               overageRates: f.overageRates,
               features: f.features,
@@ -299,6 +304,18 @@ function PlanEditor({ plan, onDone }: { plan: Plan; onDone: () => void }) {
         label={t("platformBilling.extraSeat")}
         value={f.extra}
         onChange={(e) => setF({ ...f, extra: e.target.value })}
+      />
+      <Input
+        label={t("platformBilling.numbers")}
+        type="number"
+        min={0}
+        value={f.includedNumbers}
+        onChange={(e) => setF({ ...f, includedNumbers: Number(e.target.value) })}
+      />
+      <Input
+        label={t("platformBilling.extraNumber")}
+        value={f.extraNumber}
+        onChange={(e) => setF({ ...f, extraNumber: e.target.value })}
       />
       {BILLING_METERS.map((m) => (
         <div key={m} className="grid grid-cols-2 gap-2">

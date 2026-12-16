@@ -12,6 +12,7 @@ import {
   amountDue,
   applyPaymentEvent,
   checkEntitlement,
+  billableNumbers,
   billableSeats,
   choosePlan,
   clearEntitlementCache,
@@ -22,6 +23,7 @@ import {
   recordUsage,
   requestInvoicePayment,
   requestTopup,
+  numberLines,
   runBillingDay,
   walletBalance,
 } from "../src/billing/index.ts";
@@ -553,6 +555,60 @@ describe("changing plan on a paid period", () => {
       "NOW",
       "NEXT_INVOICE",
     ]);
+  });
+});
+
+describe("dedicated phone numbers (ADR 0095)", () => {
+  it("a renewal charges our numbers above the plan's included ones; a company's own numbers are free", async () => {
+    const org = await createTestOrganization(db, "Numbers Co");
+    const O = org.organization.id;
+    await startPaidPlan(O, "GROWTH", "MONTHLY", MONDAY_11);
+    const add = (provider: "PLIVO_PLATFORM" | "FAKE", status: "ACTIVE" | "DISABLED") =>
+      sys(O, (tx) =>
+        tx.phoneNumber.create({
+          data: {
+            organizationId: O,
+            e164: fakePhone(),
+            purpose: "INBOUND_ADVISOR",
+            series: "MOBILE",
+            provider,
+            status,
+          },
+        }),
+      );
+    await add("PLIVO_PLATFORM", "ACTIVE");
+    await add("PLIVO_PLATFORM", "ACTIVE");
+    await add("PLIVO_PLATFORM", "ACTIVE");
+    await add("PLIVO_PLATFORM", "DISABLED");
+    await add("FAKE", "ACTIVE");
+    expect(await sys(O, (tx) => billableNumbers(tx, O))).toBe(3);
+
+    const growth = await db.prisma.billingPlan.findUniqueOrThrow({
+      where: { id: await planId("GROWTH") },
+    });
+    expect(growth).toMatchObject({ includedNumbers: 1, extraNumberMinor: 74_900n });
+
+    // The first period ends on 7 January: the renewal invoice charges 2 numbers above the 1 included.
+    await sys(O, (tx) => runBillingDay(tx, O, { now: night(31), appBaseUrl: APP }));
+    const renewal = await sys(O, (tx) =>
+      tx.invoice.findFirstOrThrow({
+        where: { organizationId: O, purpose: "PLAN" },
+        orderBy: { createdAt: "desc" },
+      }),
+    );
+    const lines = renewal.lines as { description: string; quantity: number; unitMinor: string }[];
+    const numberLine = lines.find((l) => l.description.startsWith("Dedicated phone numbers"));
+    expect(numberLine).toMatchObject({ quantity: 2 });
+    expect(BigInt(numberLine!.unitMinor)).toBe(74_900n);
+  });
+
+  it("a plan with no number price charges nothing for numbers", () => {
+    const plan = { includedNumbers: 0, extraNumberMinor: 0n } as Parameters<typeof numberLines>[0];
+    expect(numberLines(plan, "MONTHLY", 5)).toEqual([]);
+    const paid = { includedNumbers: 0, extraNumberMinor: 74_900n } as Parameters<
+      typeof numberLines
+    >[0];
+    expect(numberLines(paid, "YEARLY", 1)).toMatchObject([{ quantity: 12 }]);
   });
 });
 

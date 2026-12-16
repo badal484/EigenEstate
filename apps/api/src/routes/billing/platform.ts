@@ -254,6 +254,7 @@ export const platformBillingRoutes =
             monthlyPriceMinor: BigInt(b.monthlyPriceMinor),
             yearlyPriceMinor: BigInt(b.yearlyPriceMinor),
             extraSeatMinor: BigInt(b.extraSeatMinor),
+            extraNumberMinor: BigInt(b.extraNumberMinor),
           }),
         );
         return planView(plan);

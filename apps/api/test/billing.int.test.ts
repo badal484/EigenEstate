@@ -407,6 +407,8 @@ describe("staff billing tools", () => {
         yearlyPriceMinor: starter.yearlyPriceMinor,
         includedSeats: starter.includedSeats,
         extraSeatMinor: starter.extraSeatMinor,
+        includedNumbers: 0,
+        extraNumberMinor: "74900",
         allowances: starter.allowances,
         overageRates: starter.overageRates,
         features: starter.features,
@@ -417,6 +419,7 @@ describe("staff billing tools", () => {
       200,
     );
     expect(saved.version).toBe(starter.version + 1);
+    expect(saved).toMatchObject({ includedNumbers: 0, extraNumberMinor: "74900" });
     const config = expectStatus(await s.browser.get(api("/platform/billing/config")), 200);
     const res = await s.browser.put(api("/platform/billing/config"), {
       legalName: config.legalName,

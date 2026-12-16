@@ -44,6 +44,8 @@ export const planView = (p: BillingPlan) => ({
   yearlyPriceMinor: p.yearlyPriceMinor.toString(),
   includedSeats: p.includedSeats,
   extraSeatMinor: p.extraSeatMinor.toString(),
+  includedNumbers: p.includedNumbers,
+  extraNumberMinor: p.extraNumberMinor.toString(),
   allowances: p.allowances as Allowances,
   overageRates: p.overageRates as OverageRates,
   features: p.features as BillingPlanFeatures,

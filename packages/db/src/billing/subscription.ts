@@ -79,6 +79,34 @@ export function planLines(
   return lines;
 }
 
+/**
+ * Dedicated phone numbers that count for billing: active numbers rented on our own Plivo
+ * account. A company's own Plivo numbers are paid by the company to Plivo and never charged.
+ */
+export async function billableNumbers(tx: TenantTx, orgId: string): Promise<number> {
+  return tx.phoneNumber.count({
+    where: { organizationId: orgId, provider: "PLIVO_PLATFORM", status: "ACTIVE" },
+  });
+}
+
+/** The line for dedicated phone numbers above the plan's included ones, for one paid period. */
+export function numberLines(
+  plan: BillingPlan,
+  interval: BillingInterval,
+  numbers: number,
+): InvoiceLineInput[] {
+  const months = interval === "MONTHLY" ? 1 : 12;
+  const extra = Math.max(0, numbers - plan.includedNumbers);
+  if (extra === 0 || plan.extraNumberMinor <= 0n) return [];
+  return [
+    {
+      description: `Dedicated phone numbers above ${plan.includedNumbers} (${months} month${months > 1 ? "s" : ""})`,
+      quantity: extra * months,
+      unitMinor: plan.extraNumberMinor,
+    },
+  ];
+}
+
 /** Overage lines for usage above the plan's allowances in a finished period. */
 export async function overageLines(
   tx: TenantTx,
@@ -545,6 +573,7 @@ export async function runBillingDay(
       const end = periodEndFor(start, interval);
       const lines = [
         ...planLines(plan, interval, await billableSeats(tx, orgId), { start, end }),
+        ...numberLines(plan, interval, await billableNumbers(tx, orgId)),
         ...(await overageLines(tx, orgId, oldPlan, {
           start: calendarDateFromDb(account.periodStart),
           end: periodEnd,
