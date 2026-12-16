@@ -10,6 +10,7 @@ import {
   phoneNumberBodySchema,
   purposeForCall,
   resolveVoice,
+  transferTargetSchema,
   speakingName,
   voiceGender,
   seriesFits,
@@ -179,5 +180,28 @@ describe("callVoices: one person for the whole call", () => {
   it("keeps the company's own same-gender choice for a language the person lacks", () => {
     const v = callVoices("en", { en: "shubh_enhi_companion", gu: "bhavik_gu_conversation" });
     expect(v.gu).toBe("bhavik_gu_conversation");
+  });
+});
+
+describe("phone numbers typed with spaces (transfer list, owner, 16 Dec)", () => {
+  it("keeps the number and stores it without spaces, dashes or brackets", () => {
+    for (const typed of [
+      "+91 98765 00001",
+      "+91-98765-00001",
+      "+91 (98765) 00001",
+      "+919876500001",
+    ]) {
+      expect(transferTargetSchema.parse({ name: "Asha", phone: typed }).phone, typed).toBe(
+        "+919876500001",
+      );
+    }
+  });
+
+  it("still refuses a number without the country code or with letters", () => {
+    for (const typed of ["98765 00001", "+91 98765 0000a", "", "+0 98765 00001"]) {
+      expect(transferTargetSchema.safeParse({ name: "Asha", phone: typed }).success, typed).toBe(
+        false,
+      );
+    }
   });
 });

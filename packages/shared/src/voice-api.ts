@@ -101,7 +101,12 @@ export const CALL_FINAL_STATUSES: readonly CallStatus[] = [
 
 const paise = z.string().regex(/^\d+$/);
 const iso = z.string();
-const e164 = z.string().regex(/^\+[1-9]\d{7,14}$/, "Phone number in E.164 format (+91...)");
+/** E.164 (+91...). Spaces, dashes, dots and brackets typed in a form are dropped first: "+91
+ * 78924 93486" was refused with only "not valid" on the transfer list (owner, 16 Dec). */
+const e164 = z.preprocess(
+  (v) => (typeof v === "string" ? v.replace(/[\s().-]/g, "") : v),
+  z.string().regex(/^\+[1-9]\d{7,14}$/, "Phone number in E.164 format (+91...)"),
+);
 const minute = z.number().int().min(0).max(1440);
 
 export const workingHoursSchema = z.object({
