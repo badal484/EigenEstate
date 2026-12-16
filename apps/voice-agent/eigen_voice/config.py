@@ -37,6 +37,9 @@ class Settings:
     #: Hear each caller line a second time to measure mishearing (ADR 0086). On by default; it
     #: adds one short batch speech-to-text request per caller line.
     hearing_check: bool = True
+    #: Start the reply while the caller pauses and use it if their turn ends with the same
+    #: words (owner, 16 Dec: "it should be instant, like a human"). VOICE_HEAD_START=off stops it.
+    head_start: bool = True
 
     @property
     def livekit_http_url(self) -> str:
@@ -64,5 +67,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         wait_for_hello=e.get("VOICE_WAIT_FOR_HELLO", "").strip().lower() in ("1", "true", "yes"),
         screen_hold_s=max(20.0, min(120.0, float(e.get("VOICE_SCREEN_HOLD_S", "60")))),
         hearing_check=e.get("VOICE_HEARING_CHECK", "on").strip().lower()
+        not in ("0", "off", "false", "no"),
+        head_start=e.get("VOICE_HEAD_START", "on").strip().lower()
         not in ("0", "off", "false", "no"),
     )

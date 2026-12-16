@@ -137,6 +137,7 @@ class FakeGateway:
         self.tool_outputs: list[Any] = []
         self.caller_lines: list[str] = []
         self.unheard: list[str | None] = []
+        self.drafts: list[str] = []
         self.consent_withdrawn = False
         self.callbacks: list[tuple[str | None, str]] = []
         self.transfer_results: list[bool] = []
@@ -171,7 +172,19 @@ class FakeGateway:
         stt_final_ms: int | None,
         locale: str | None,
         unheard: str | None = None,
+        *,
+        draft: bool = False,
     ) -> CallerResult:
+        if draft:
+            # Like the API: the same answer, nothing kept (the transaction is rolled back).
+            self.drafts.append(text)
+            kept = (self.locale, list(self.caller_lines), self.consent_withdrawn, list(self.calls))
+            kept_unheard = list(self.unheard)
+            try:
+                return await self.caller(text, stt_final_ms, locale, unheard)
+            finally:
+                self.locale, self.caller_lines, self.consent_withdrawn, self.calls = kept
+                self.unheard = kept_unheard
         self.calls.append(("caller", text))
         self.unheard.append(unheard)
         if re.search(r"[ऀ-ॿ]", text):

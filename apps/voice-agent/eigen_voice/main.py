@@ -304,6 +304,7 @@ async def entrypoint(ctx: JobContext) -> None:
         hearing_check=settings.hearing_check,
     )
     rt.started = answered_at
+    brain.head_start_on = settings.head_start and not text_mode
     rt.wait_for_hello = (
         settings.wait_for_hello and bool(call_id) and participant.kind == SIP_KIND and not text_mode
     )

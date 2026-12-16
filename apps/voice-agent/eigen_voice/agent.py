@@ -201,6 +201,8 @@ class CallRuntime:
         self._user_speaking_since: float | None = None
         self.agent_cursor = 0.0
         self.last_stt_language: str | None = None
+        # The final words of the caller's turn so far, for the head start (CallBrain.head_start).
+        self._finals: list[str] = []
         self.transferred = False
         self.closing = False
         # The caller hung up (or their line dropped): nothing more is said or prompted (owner,
@@ -503,6 +505,16 @@ class CallRuntime:
         if say.text:
             await self.speak([say], interruptible=False)
 
+    def start_head(self) -> None:
+        """The caller paused with final words: start the reply to them (used only if the turn
+        ends with exactly these words)."""
+        if self._finals and not self.closing:
+            self.brain.head_start(" ".join(self._finals), self.last_stt_language)
+
+    def take_finals(self) -> None:
+        """The turn was taken: its words are not the next turn's."""
+        self._finals = []
+
     def start_language_check(self, now: float) -> None:
         if self.rescue is None or self._turn_start is None:
             return
@@ -652,6 +664,8 @@ class CallRuntime:
             now = time.monotonic()
             self.stuck.caller(ev.new_state, now)
             if ev.new_state == "speaking":
+                # Talking again: a reply started in the pause would answer half a turn.
+                self.brain.cancel_head_start()
                 self.hello.set()
                 self.silence.caller_spoke()
                 self.not_heard.speech_started(now)
@@ -662,6 +676,7 @@ class CallRuntime:
             elif self._user_speaking_since is not None:
                 if now - self._user_speaking_since >= 0.4:
                     self.start_language_check(now)
+                self.start_head()
                 self.stt_seconds += now - self._user_speaking_since
                 self._user_speaking_since = None
                 # Only sounds made while the advisor waits count: over its own speech they may
@@ -691,6 +706,10 @@ class CallRuntime:
             # The caller is still talking and has started saying an Aadhaar or card number.
             if ev.is_final:
                 self.last_stt_language = from_stt_language(getattr(ev, "language", None))
+                if (ev.transcript or "").strip():
+                    self._finals.append(ev.transcript.strip())
+                    if self._user_speaking_since is None:
+                        self.start_head()
             elif looks_like_sensitive_number(ev.transcript):
                 self.spawn(self.sensitive_interrupt())
 
@@ -901,7 +920,9 @@ class AdvisorAgent(Agent):
             None,
         )
         text = (getattr(last, "text_content", None) or "").strip() if last else ""
+        rt.take_finals()
         if not text or rt.closing:
+            rt.brain.cancel_head_start()
             return
         metrics: dict[str, Any] = dict(getattr(last, "metrics", {}) or {})
         # The "hello" said before the greeting was answered by the greeting itself.

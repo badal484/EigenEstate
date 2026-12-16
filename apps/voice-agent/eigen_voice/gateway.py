@@ -187,6 +187,8 @@ class Gateway(Protocol):
         stt_final_ms: int | None,
         locale: str | None,
         unheard: str | None = None,
+        *,
+        draft: bool = False,
     ) -> CallerResult: ...
     async def tool(self, name: str, tool_input: dict[str, Any], locale: str) -> ToolResult: ...
     async def check(self, text: str) -> CheckResult: ...
@@ -318,6 +320,8 @@ class HttpGateway:
         locale: str | None,
         unheard: str | None = None,
         barge_in: bool = False,
+        *,
+        draft: bool = False,
     ) -> CallerResult:
         return CallerResult.model_validate(
             await self._post(
@@ -328,6 +332,7 @@ class HttpGateway:
                     "locale": locale,
                     "bargeIn": barge_in,
                     "unheard": unheard[:2000] if unheard else None,
+                    "draft": draft,
                 },
             )
         )

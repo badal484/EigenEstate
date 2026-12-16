@@ -21,6 +21,8 @@ class _ScreenerGateway(FakeGateway):
         stt_final_ms: int | None = None,
         locale: str | None = None,
         unheard: str | None = None,
+        *,
+        draft: bool = False,
     ) -> CallerResult:
         self.caller_lines.append(text)
         return self._actions.pop(0)

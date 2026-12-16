@@ -1146,6 +1146,32 @@ describe("call screening gateway", () => {
     }
   });
 
+  it("a draft turn gives the same answer and saves nothing (head start, owner 16 Dec)", async () => {
+    const lead = await createContact(a.owner.browser, { name: "Draft Lead" });
+    const { callId, callToken } = await startOutboundCall({ contactId: lead.id });
+    const h = { "x-call-token": callToken };
+    expectStatus(await internal(`/calls/${callId}/caller`, { text: "Yes, speaking" }, h), 200);
+    const turns = () => t.db.withOrg(a.orgId, (tx) => tx.callTurn.count({ where: { callId } }));
+    const briefing = () =>
+      t.db.withOrg(a.orgId, (tx) =>
+        tx.call.findUniqueOrThrow({
+          where: { id: callId },
+          select: { briefing: true, playbookStage: true },
+        }),
+      );
+    const before = { turns: await turns(), call: await briefing() };
+    const text = "I want a 2 BHK in Whitefield, ready to move";
+    const draft = expectStatus(
+      await internal(`/calls/${callId}/caller`, { text, draft: true }, h),
+      200,
+    );
+    expect(await turns()).toBe(before.turns);
+    expect(await briefing()).toEqual(before.call);
+    const real = expectStatus(await internal(`/calls/${callId}/caller`, { text }, h), 200);
+    expect(await turns()).toBeGreaterThan(before.turns);
+    expect(draft).toEqual(real);
+  });
+
   it("asks once when unsure of the language, then follows the answer (v20, owner 11 Dec)", async () => {
     const lead = await createContact(a.owner.browser, { name: "Language Lead" });
     const { callId, callToken } = await startOutboundCall({ contactId: lead.id });

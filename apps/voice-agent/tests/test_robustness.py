@@ -90,7 +90,13 @@ class _StubGateway:
         return _start_info()
 
     async def caller(
-        self, text: str, stt_ms: int | None, locale: str | None, unheard: str | None = None
+        self,
+        text: str,
+        stt_ms: int | None,
+        locale: str | None,
+        unheard: str | None = None,
+        *,
+        draft: bool = False,
     ) -> CallerResult:
         return CallerResult(
             seq=1,

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import copy
 import json
 import logging
 import random
@@ -22,6 +23,7 @@ from typing import Any, Literal
 
 from .fillers import FILLER_AFTER_S, FillerPicker
 from .gateway import (
+    CallerResult,
     EndStatus,
     EventKind,
     Gateway,
@@ -80,6 +82,8 @@ class TurnReport:
     """For tests and the evaluation: what happened in the last turn."""
 
     tools: list[tuple[str, bool]] = field(default_factory=list)
+    #: The reply was the one started while the caller paused (head_start).
+    head_start: bool = False
     grounding: Grounding = "NOT_NEEDED"
     check_ms: list[float] = field(default_factory=list)
     misses: list[str] = field(default_factory=list)
@@ -167,6 +171,10 @@ class CallBrain:
         #: The end of the last reply the caller talked over and never heard (eigen_voice.overlap);
         #: sent with their next words so the gateway can tell the model.
         self.unheard: str | None = None
+        #: A reply started while the caller pauses, used only if their turn ends with the same
+        #: words (head_start). Off when False.
+        self.head_start_on = False
+        self._head: tuple[tuple[str, str | None, str | None], asyncio.Task[_Prepared]] | None = None
 
     # ------------------------------------------------------------------ transcript lines
 
@@ -307,6 +315,100 @@ class CallBrain:
             self._sensitive_warned = False
             await self.end_turn()
 
+    # ------------------------------------------------------------------ head start
+
+    def head_start(self, text: str, stt_locale: str | None) -> None:
+        """Starts the reply while the caller pauses (owner, 16 Dec: "it should be instant, like
+        a human"). The gateway answers a draft of the turn (nothing saved) and the model starts
+        on it; its words are held, never spoken or checked, until the turn ends. If the turn
+        ends with the same words, language and unheard note, and the saved turn's answer is
+        the draft's, the held reply is used: the wait for the end of the turn and the model's
+        first words overlap. Otherwise it is dropped and the turn runs as before."""
+        text = text.strip()
+        if (
+            not self.head_start_on
+            or not text
+            or self.ended
+            or self.pending is not None
+            or self.awaiting_callback
+            or self.holding_for_person
+        ):
+            return
+        key = (text, stt_locale, self.unheard)
+        if self._head is not None and self._head[0] == key:
+            return
+        self.cancel_head_start()
+        self._head = (key, asyncio.ensure_future(self._prepare(text, stt_locale, self.unheard)))
+
+    def cancel_head_start(self) -> None:
+        """The caller spoke again (or the turn went another way): drop the held reply."""
+        head, self._head = self._head, None
+        if head is not None:
+            asyncio.ensure_future(_discard(head[1]))
+
+    async def _prepare(self, text: str, stt_locale: str | None, unheard: str | None) -> _Prepared:
+        base = copy.deepcopy(self.messages)
+        res = await self.gateway.caller(text, None, stt_locale, unheard=unheard, draft=True)
+        if res.action != "RESPOND" or res.sayFirst:
+            return _Prepared(res, base, None, None)
+        messages = copy.deepcopy(base)
+        _close_dangling(messages)
+        _add_caller_message(messages, res.modelMessage)
+        if self._speculate and getattr(self.model, "spare_affordable", True):
+            stream = await self._first_round(messages)
+        else:
+            stream = (await self._primed(messages), [])
+        return _Prepared(res, base, messages, stream)
+
+    async def _primed(self, messages: list[Message]) -> AsyncIterator[ModelEvent]:
+        """A model answer already asked for (its first event read), to replay later."""
+        main = self.model.stream(
+            self.start.system, messages, self.start.tools, self.start.model.maxTokens
+        )
+        try:
+            first = await asyncio.wait_for(anext(main), timeout=self.model_timeout_s)
+        except StopAsyncIteration:
+            return _replay([], None)
+        except Exception as exc:  # noqa: BLE001 - the usual timeout/failure handling decides
+            await _aclose(main)
+            return _raising(exc)
+        return _replay([first], main)
+
+    async def _take_head(
+        self, text: str, stt_locale: str | None, unheard: str | None, res: CallerResult
+    ) -> _Prepared | None:
+        """The held reply, if it was made from exactly this turn; else None (and dropped)."""
+        head, self._head = self._head, None
+        if head is None:
+            if self.head_start_on:
+                log.info("head start: none")
+            return None
+        if head[0] != (text.strip(), stt_locale, unheard) or res.action != "RESPOND":
+            # Reasons only, never the words (speed measurement, 16 Dec).
+            why = "words differ" if head[0][0] != text.strip() else "language or note differ"
+            log.info("head start: dropped, %s", why if res.action == "RESPOND" else "no reply")
+            await _discard(head[1])
+            return None
+        try:
+            prepared = await head[1]
+        except Exception:  # noqa: BLE001 - no head start: the turn runs as before
+            log.info("head start: dropped, failed")
+            return None
+        # Same answer from the saved turn, and the conversation unchanged since it started.
+        if (
+            prepared.stream is None
+            or prepared.base != self.messages
+            or prepared.res.model_dump(exclude={"seq"}) != res.model_dump(exclude={"seq"})
+        ):
+            log.info(
+                "head start: dropped, %s",
+                "history changed" if prepared.base != self.messages else "answer differs",
+            )
+            await _close_prepared(prepared)
+            return None
+        log.info("head start: used")
+        return prepared
+
     async def _turn(
         self,
         text: str,
@@ -316,6 +418,7 @@ class CallBrain:
     ) -> AsyncIterator[Say]:
         unheard, self.unheard = self.unheard, None
         res = await self.gateway.caller(text, stt_final_ms, stt_locale, unheard=unheard)
+        prepared = await self._take_head(text, stt_locale, unheard, res)
         if on_caller_seq is not None:
             on_caller_seq(res.seq)
         if res.action == "END_VOICEMAIL":
@@ -373,6 +476,13 @@ class CallBrain:
                 yield say
             return
 
+        if prepared is not None and prepared.messages is not None:
+            # The held reply was made from this very turn: its history becomes the call's.
+            self.messages = prepared.messages
+            self.report.head_start = True
+            async for say in self._respond(prepared.stream):
+                yield say
+            return
         self._close_dangling_tool_calls()
         self._add_caller_text(res.modelMessage)
         if res.action == "SAY":
@@ -384,28 +494,7 @@ class CallBrain:
             yield say
 
     def _add_caller_text(self, text: str) -> None:
-        """The caller's words as the next user message. After a turn that ended on a saved note
-        the last message holds the tool results: the words join it (one user message, as every
-        model expects after a tool call)."""
-        # Earlier turns keep only the caller's words: their context block (requirement, notes,
-        # stage) is out of date and was sent again with every request (11 Dec, cost).
-        for m in self.messages:
-            if m.get("role") != "user":
-                continue
-            for b in m.get("content", []):
-                if b.get("type") == "text":
-                    b["text"] = _slim_context(b.get("text", ""))
-        block = {"type": "text", "text": text}
-        last = self.messages[-1] if self.messages else None
-        if (
-            last
-            and last.get("role") == "user"
-            and last.get("content")
-            and all(b.get("type") == "tool_result" for b in last["content"])
-        ):
-            last["content"].append(block)
-            return
-        self.messages.append({"role": "user", "content": [block]})
+        _add_caller_message(self.messages, text)
 
     def _set_locale(self, locale: str) -> None:
         self.locale = locale
@@ -415,29 +504,12 @@ class CallBrain:
     # ------------------------------------------------------------------ the model loop
 
     def _close_dangling_tool_calls(self) -> None:
-        """The caller can interrupt while a lookup runs: the reply is dropped before its tool
-        result is written. Every tool call must have a result, or the model refuses the whole
-        history on every later turn (Gemini 400: each turn "model failed", seen on 8 Dec)."""
-        if not self.messages or self.messages[-1].get("role") != "assistant":
-            return
-        ids = [b["id"] for b in self.messages[-1]["content"] if b.get("type") == "tool_use"]
-        if ids:
-            self.messages.append(
-                {
-                    "role": "user",
-                    "content": [
-                        {
-                            "type": "tool_result",
-                            "toolUseId": i,
-                            "content": _INTERRUPTED_RESULT,
-                            "isError": True,
-                        }
-                        for i in ids
-                    ],
-                }
-            )
+        _close_dangling(self.messages)
 
-    async def _respond(self) -> AsyncIterator[Say]:
+    async def _respond(
+        self,
+        prepared: tuple[AsyncIterator[ModelEvent], list[ToolCall]] | None = None,
+    ) -> AsyncIterator[Say]:
         retried = False
         timeouts = 0
         rounds = 0
@@ -475,13 +547,17 @@ class CallBrain:
             # cheap too (its own stored instructions, with tool calls off). Without that, a
             # notes-only answer gets a follow-up round instead, about a second slower (11 Dec:
             # "it is responding very late" after the spare was switched off for cost).
-            if (
+            if prepared is not None:
+                # The head start's answer, already under way (see head_start).
+                stream, note_calls = prepared
+                prepared = None
+            elif (
                 rounds == 1
                 and not retried
                 and self._speculate
                 and getattr(self.model, "spare_affordable", True)
             ):
-                stream, note_calls = await self._first_round()
+                stream, note_calls = await self._first_round(self.messages)
             else:
                 stream = self.model.stream(
                     self.start.system, self.messages, self.start.tools, self.start.model.maxTokens
@@ -625,7 +701,9 @@ class CallBrain:
                     spoke = True
                     yield filler
 
-    async def _first_round(self) -> tuple[AsyncIterator[ModelEvent], list[ToolCall]]:
+    async def _first_round(
+        self, messages: list[Message]
+    ) -> tuple[AsyncIterator[ModelEvent], list[ToolCall]]:
         """The turn's first model answer, with a speak-only answer asked for at the same time.
 
         Asked for a detail ("Two BHK", "Whitefield"), the model's first answer is usually only
@@ -636,7 +714,7 @@ class CallBrain:
         is dropped and the turn goes on exactly as before. Returns the stream to speak from
         and the note calls to run with it.
         """
-        args = (self.start.system, self.messages, self.start.tools, self.start.model.maxTokens)
+        args = (self.start.system, messages, self.start.tools, self.start.model.maxTokens)
         main = self.model.stream(*args)
         spare = self.model.stream(*args, speak_only=True)  # type: ignore[call-arg]
         spare_first = asyncio.ensure_future(anext(spare))
@@ -904,6 +982,83 @@ async def _replay(
     finally:
         if rest is not None:
             await _aclose(rest)
+
+
+def _add_caller_message(messages: list[Message], text: str) -> None:
+    """The caller's words as the next user message. After a turn that ended on a saved note
+    the last message holds the tool results: the words join it (one user message, as every
+    model expects after a tool call)."""
+    # Earlier turns keep only the caller's words: their context block (requirement, notes,
+    # stage) is out of date and was sent again with every request (11 Dec, cost).
+    for m in messages:
+        if m.get("role") != "user":
+            continue
+        for b in m.get("content", []):
+            if b.get("type") == "text":
+                b["text"] = _slim_context(b.get("text", ""))
+    block = {"type": "text", "text": text}
+    last = messages[-1] if messages else None
+    if (
+        last
+        and last.get("role") == "user"
+        and last.get("content")
+        and all(b.get("type") == "tool_result" for b in last["content"])
+    ):
+        last["content"].append(block)
+        return
+    messages.append({"role": "user", "content": [block]})
+
+
+def _close_dangling(messages: list[Message]) -> None:
+    """The caller can interrupt while a lookup runs: the reply is dropped before its tool
+    result is written. Every tool call must have a result, or the model refuses the whole
+    history on every later turn (Gemini 400: each turn "model failed", seen on 8 Dec)."""
+    if not messages or messages[-1].get("role") != "assistant":
+        return
+    ids = [b["id"] for b in messages[-1]["content"] if b.get("type") == "tool_use"]
+    if ids:
+        messages.append(
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "tool_result",
+                        "toolUseId": i,
+                        "content": _INTERRUPTED_RESULT,
+                        "isError": True,
+                    }
+                    for i in ids
+                ],
+            }
+        )
+
+
+@dataclass
+class _Prepared:
+    """A head start: the draft turn's answer and, when it goes to the model, the history with
+    the caller's words added and the model's answer under way."""
+
+    res: CallerResult
+    #: The conversation when it started: used only if it is still the same.
+    base: list[Message]
+    messages: list[Message] | None
+    stream: tuple[AsyncIterator[ModelEvent], list[ToolCall]] | None
+
+
+async def _close_prepared(prepared: _Prepared) -> None:
+    if prepared.stream is not None:
+        await _aclose(prepared.stream[0])
+
+
+async def _discard(task: asyncio.Task[_Prepared]) -> None:
+    """Stops a head start nobody will use (its model request is closed)."""
+    if not task.done():
+        task.cancel()
+    try:
+        prepared = await task
+    except BaseException:  # noqa: BLE001 - cancelled or failed: nothing to close
+        return
+    await _close_prepared(prepared)
 
 
 async def _raising(exc: BaseException) -> AsyncIterator[ModelEvent]:

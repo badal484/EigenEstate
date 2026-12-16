@@ -682,6 +682,10 @@ export const voiceInternalRoutes =
             bargeIn: z.boolean().default(false),
             /** The end of the advisor's last reply that the caller talked over and never heard. */
             unheard: z.string().max(2000).nullable().default(null),
+            /** A head start (owner, 16 Dec: "it should be instant"): the same answer, but
+             * nothing is saved (the transaction is rolled back). The voice agent asks while the
+             * caller pauses, starts the model on it, and sends the turn again once it is final. */
+            draft: z.boolean().default(false),
           }),
           response: {
             200: z.object({
@@ -716,7 +720,19 @@ export const voiceInternalRoutes =
       async (req) => {
         const c = callAuth(req, req.params.callId);
         const prompts = voicePrompts();
-        return db.withContext(sys(c.orgId), async (tx) => {
+        const draft = req.body.draft;
+        try {
+          return await db.withContext(sys(c.orgId), async (tx) => {
+            const out = await callerTurn(tx);
+            // A draft keeps nothing: every write of this turn is rolled back.
+            if (draft) throw new DraftRollback(out);
+            return out;
+          });
+        } catch (e) {
+          if (e instanceof DraftRollback) return e.result as Awaited<ReturnType<typeof callerTurn>>;
+          throw e;
+        }
+        async function callerTurn(tx: Parameters<Parameters<typeof db.withContext>[1]>[0]) {
           const call = await liveCall(tx, c.callId);
           if (call.endedAt) throw new AppError(ErrorCode.CONFLICT);
           const org = await tx.organization.findUniqueOrThrow({ where: { id: c.orgId } });
@@ -1128,7 +1144,7 @@ export const voiceInternalRoutes =
             stopRecording,
             modelMessage,
           };
-        });
+        }
       },
     );
 
@@ -2046,4 +2062,11 @@ export function teamAvailableNow(
   at: Date,
 ): boolean {
   return withinHours(hours, at) && realTargets(list).some((t) => withinHours(t.hours ?? hours, at));
+}
+
+/** Carries a draft turn's answer out of its transaction, which is then rolled back. */
+class DraftRollback extends Error {
+  constructor(readonly result: unknown) {
+    super("draft turn: rolled back");
+  }
 }
