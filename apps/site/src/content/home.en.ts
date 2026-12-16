@@ -11,7 +11,7 @@ export const homeEn: HomeContent = {
   meta: {
     title: "Eigen Estate — AI property advisor for Indian real estate",
     description:
-      "Eigen Estate is the AI property advisor for Indian brokerages, channel partners and developers. It picks up calls, replies on WhatsApp and chat, qualifies buyers and books callbacks and visits for your team, and keeps every deal, document and deadline in one workspace.",
+      "AI property advisor for Indian brokerages and developers: answers calls, WhatsApp and chat in 11 Indian languages, qualifies buyers and books callbacks.",
   },
   nav: {
     homeLabel: "Eigen Estate home",
