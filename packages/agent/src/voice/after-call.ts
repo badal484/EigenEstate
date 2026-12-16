@@ -13,7 +13,12 @@ import { estimateCostPaise } from "../model/pricing.ts";
 import { fill } from "../prompt/prompts.ts";
 import type { AdvisorEngine } from "../runtime/turn.ts";
 import { callFactsInput, toRequirement } from "../tools/index.ts";
-import { loadVoicePrompts, redactForTranscript } from "./index.ts";
+import {
+  detectCallScreener,
+  detectMachineAnytime,
+  loadVoicePrompts,
+  redactForTranscript,
+} from "./index.ts";
 import { updateRelationshipSummary } from "./memory.ts";
 
 /**
@@ -91,6 +96,31 @@ export function templateRecord(input: {
   return { summary: parts.join(" "), outcome, nextStep, requirement: {} };
 }
 
+/** The SYSTEM line the gateway writes when a person comes on after a call-screening assistant. */
+const PERSON_AFTER_SCREENING = "A person answered after call screening";
+/** More caller lines than this that are not machine words: someone real may have spoken. */
+const MAX_OTHER_LINES = 3;
+
+/**
+ * An outgoing call that only a machine answered: voicemail, a network message or a
+ * call-screening assistant, and no person after it (owner, 16 Dec: voicemails were recorded as
+ * "callback requested" and gave the team HIGH "call back" tasks; 41 of 89 such records in 7
+ * days). An answering machine counts as not reached (campaign rule). Checked on the 7 days of
+ * production calls: the 46 calls it catches are all machines; lines that are not machine words
+ * there are pieces of the same recording ("Thanks. Please stay on the line.").
+ */
+export function reachedOnlyMachine(direction: string, lines: Line[]): boolean {
+  if (direction !== "OUTBOUND") return false;
+  if (lines.some((l) => l.speaker === "SYSTEM" && l.text.startsWith(PERSON_AFTER_SCREENING))) {
+    return false;
+  }
+  const said = lines.filter((l) => l.speaker === "CALLER").map((l) => l.text);
+  const machine = (t: string) => detectMachineAnytime(t) || detectCallScreener(t);
+  if (!said.some(machine)) return false;
+  const other = said.filter((t) => !machine(t) && t.split(/\s+/).filter(Boolean).length >= 3);
+  return other.length <= MAX_OTHER_LINES;
+}
+
 /** The model's reply: the first JSON object in it, checked; null if unusable. */
 export function parseAfterCall(text: string): AfterCallOutput | null {
   const start = text.indexOf("{");
@@ -143,7 +173,18 @@ export async function runAfterCall(
   let record = template;
   let modelCost = 0n;
   const spoke = lines.some((l) => l.speaker === "CALLER");
-  if (spoke && !engine.model.name.startsWith("fake")) {
+  // Only a machine answered: nobody was reached, so no record to write and no task. What
+  // happened on the call (a callback booked, a speech failure) still wins.
+  const machineOnly = reachedOnlyMachine(call.direction, lines);
+  if (machineOnly && template.outcome !== "VISIT_BOOKED" && !call.outcome) {
+    record = {
+      summary:
+        "The call reached a voicemail, network message or call-screening assistant; nobody was reached and no message was left.",
+      outcome: "OTHER",
+      nextStep: null,
+      requirement: {},
+    };
+  } else if (spoke && !engine.model.name.startsWith("fake")) {
     const prompts = loadVoicePrompts(engine.promptVersion);
     // The record is for the team, not the caller: always English (owner, 16 Dec), whatever
     // language the call was in.

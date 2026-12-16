@@ -284,6 +284,79 @@ describe("the after-call record", () => {
   });
 });
 
+describe("a call only a machine answered", () => {
+  it("is recorded as not reached, with no model record and no call-back task", async () => {
+    const owner = await db.withOrg(orgId, (tx) =>
+      tx.membership.findFirstOrThrow({ where: { role: "OWNER" } }),
+    );
+    const call = await db.withOrg(orgId, async (tx) => {
+      const contact = await tx.contact.create({
+        data: { organizationId: orgId, name: "Voicemail Test", ownerUserId: owner.userId },
+      });
+      const started = new Date(Date.now() - 2 * MINUTE);
+      const c = await tx.call.create({
+        data: {
+          organizationId: orgId,
+          contactId: contact.id,
+          direction: "OUTBOUND",
+          mode: "PHONE",
+          status: "IN_PROGRESS",
+          fromNumber: "+919000098002",
+          toNumber: "+919000012398",
+          roomName: `call-${randomUUID()}`,
+          startedAt: started,
+          answeredAt: started,
+          languages: ["en"],
+          createdAt: started,
+        },
+      });
+      const lines = [
+        ["AGENT", "Hello! This is the AI assistant for Test Realty."],
+        ["CALLER", "The person you're trying to reach is not available."],
+        ["CALLER", "At the tone. Please record your message."],
+      ] as const;
+      for (const [seq, [speaker, text]] of lines.entries()) {
+        await tx.callTurn.create({
+          data: { organizationId: orgId, callId: c.id, seq: seq + 1, speaker, text, atMs: seq * 3000 },
+        });
+      }
+      return c;
+    });
+    await db.withOrg(orgId, (tx) => endCall(tx, call.id, "COMPLETED"));
+    let asked = 0;
+    const model: ModelAdapter = {
+      name: "test:after-call",
+      async generate() {
+        asked += 1;
+        return {
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({
+                summary: "Reached voicemail.",
+                nextStep: "Call the customer back.",
+                outcome: "CALLBACK_REQUESTED",
+              }),
+            },
+          ],
+          stopReason: "end_turn",
+          usage: { inputTokens: 1, outputTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0 },
+          model: "test:after-call",
+        };
+      },
+    };
+    expect(await runAfterCall({ ...deps.engine, model }, orgId, call.id)).toBe("DONE");
+    expect(asked).toBe(0);
+    const after = await load(call.id);
+    expect(after.outcome).toBe("OTHER");
+    expect(after.nextStep).toBeNull();
+    const tasks = await db.withOrg(orgId, (tx) =>
+      tx.crmTask.count({ where: { contactId: call.contactId! } }),
+    );
+    expect(tasks).toBe(0);
+  });
+});
+
 describe("the call judge (ADR 0087)", () => {
   /** A model that answers like the judge: one known tag, one unknown, one at a missing line. */
   const judgeModel = (reply: string): ModelAdapter => ({
