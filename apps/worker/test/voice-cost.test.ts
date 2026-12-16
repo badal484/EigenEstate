@@ -53,8 +53,6 @@ describe("matchTrunkRecords", () => {
 
   it("skips a call that two records fit", () => {
     const calls = [call("a", "+919990000001", 0)];
-    expect(matchTrunkRecords([rec("919990000001", 3), rec("919990000001", 8)], calls)).toEqual(
-      [],
-    );
+    expect(matchTrunkRecords([rec("919990000001", 3), rec("919990000001", 8)], calls)).toEqual([]);
   });
 });

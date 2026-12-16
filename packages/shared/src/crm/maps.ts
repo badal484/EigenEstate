@@ -24,9 +24,7 @@ function validCoords(lat: number, lng: number): { latitude: number; longitude: n
  * Extracts latitude and longitude from a Google Maps URL (or plain "lat, lng" pair).
  * Prefers exact pin coordinates (`!3d...!4d...`) over viewport center (`@lat,lng`).
  */
-export function parseGoogleMapsCoords(
-  raw: string,
-): { latitude: number; longitude: number } | null {
+export function parseGoogleMapsCoords(raw: string): { latitude: number; longitude: number } | null {
   const input = raw.trim();
   if (!input) return null;
 
@@ -96,7 +94,12 @@ export function buildGoogleMapsUrl(
   latitude: number | null | undefined,
   longitude: number | null | undefined,
 ): string | null {
-  if (latitude === null || latitude === undefined || longitude === null || longitude === undefined) {
+  if (
+    latitude === null ||
+    latitude === undefined ||
+    longitude === null ||
+    longitude === undefined
+  ) {
     return null;
   }
   const coords = validCoords(Number(latitude), Number(longitude));

@@ -57,18 +57,18 @@ export function CompanySwitcher() {
           }}
           className="h-control-md md:h-control-sm max-w-48 appearance-none rounded-md border border-border-control bg-surface-100 pl-8 pr-7 body text-ink focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer"
         >
-        {session.memberships.map((m) => (
-          <option key={m.organizationId} value={m.organizationId}>
-            {m.organizationName}
-            {m.organizationStatus !== "ACTIVE" ? ` (${t("header.suspended")})` : ""}
-          </option>
-        ))}
-      </select>
-      <ChevronDown
-        className="pointer-events-none absolute right-2 h-4 w-4 text-ink-muted"
-        strokeWidth={1.5}
-        aria-hidden="true"
-      />
+          {session.memberships.map((m) => (
+            <option key={m.organizationId} value={m.organizationId}>
+              {m.organizationName}
+              {m.organizationStatus !== "ACTIVE" ? ` (${t("header.suspended")})` : ""}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          className="pointer-events-none absolute right-2 h-4 w-4 text-ink-muted"
+          strokeWidth={1.5}
+          aria-hidden="true"
+        />
       </div>
     </>
   );

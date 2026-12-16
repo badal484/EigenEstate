@@ -43,11 +43,7 @@ export function BrandLoader({
 }: BrandLoaderProps) {
   if (variant === "screen") {
     const body = (
-      <div
-        className={cn("ee-loader-screen", className)}
-        role="status"
-        aria-live="polite"
-      >
+      <div className={cn("ee-loader-screen", className)} role="status" aria-live="polite">
         <div className="ee-mark ee-loop" aria-hidden="true">
           <div className="ee-lay ee-low" />
           <div className="ee-lay ee-top" />
@@ -79,23 +75,16 @@ export function BrandLoader({
   return (
     <span
       className={cn("inline-flex items-center gap-2 shrink-0", className)}
-      {...(decorative
-        ? { "aria-hidden": true }
-        : { role: "status", "aria-live": "polite" })}
+      {...(decorative ? { "aria-hidden": true } : { role: "status", "aria-live": "polite" })}
     >
-      <span
-        className={cn("ee-mark ee-loop", INLINE_SIZE_CLASSES[size])}
-        aria-hidden="true"
-      >
+      <span className={cn("ee-mark ee-loop", INLINE_SIZE_CLASSES[size])} aria-hidden="true">
         <span className="ee-lay ee-low" />
         <span className="ee-lay ee-top" />
       </span>
       {!decorative && showLabel ? (
         <span className="text-sm text-ink-muted font-medium">{label}</span>
       ) : null}
-      {!decorative && !showLabel ? (
-        <span className="sr-only">{label}</span>
-      ) : null}
+      {!decorative && !showLabel ? <span className="sr-only">{label}</span> : null}
     </span>
   );
 }
@@ -112,10 +101,7 @@ export interface HeaderLogoIntroProps {
  */
 export function HeaderLogoIntro({ play = false, className }: HeaderLogoIntroProps) {
   return (
-    <span
-      className={cn("ee-header-intro", play && "ee-play", className)}
-      aria-hidden="true"
-    >
+    <span className={cn("ee-header-intro", play && "ee-play", className)} aria-hidden="true">
       <span className="ee-mark">
         <span className="ee-lay ee-low" />
         <span className="ee-lay ee-top" />

@@ -16,6 +16,7 @@ and when.
 **Where.** Data is stored in India once we deploy (AWS Mumbai region).
 
 **Voice and AI processors (when AI calls or chat are used).**
+
 - **Plivo** (telephony & Koyal text-to-speech): carries Indian PSTN/SIP call audio and speaks AI replies; media stays in India (`India South` SIP trunking).
 - **LiveKit** (call rooms): routes real-time WebRTC/SIP audio in the `India South` region (room metadata holds only the call ID).
 - **Sarvam AI** (speech-to-text & text-to-speech): India-hosted speech recognition and synthesis for call audio and advisor replies.

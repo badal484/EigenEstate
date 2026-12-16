@@ -139,7 +139,12 @@ export function PlaygroundPage() {
             ))}
             {send.busy && (
               <li className="self-start flex items-center gap-2 rounded-lg bg-surface-100 px-3 py-2 shadow-sm">
-                <BrandLoader variant="inline" size="sm" label={t("advisor.playground.advisor")} showLabel />
+                <BrandLoader
+                  variant="inline"
+                  size="sm"
+                  label={t("advisor.playground.advisor")}
+                  showLabel
+                />
               </li>
             )}
           </ol>

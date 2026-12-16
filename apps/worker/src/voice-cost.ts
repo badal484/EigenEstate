@@ -74,7 +74,9 @@ export function matchTrunkRecords(
     pairs.set(call.id, { call, record, count: (prev?.count ?? 0) + 1 });
   }
   // A call that two records fit is ambiguous too.
-  return [...pairs.values()].filter((p) => p.count === 1).map(({ call, record }) => ({ call, record }));
+  return [...pairs.values()]
+    .filter((p) => p.count === 1)
+    .map(({ call, record }) => ({ call, record }));
 }
 
 export interface TelephonyCostDeps {
@@ -107,7 +109,11 @@ export async function runTelephonyCosts(
   for (const o of orgs) {
     await deps.db.withOrg(o.organization_id, async (tx) => {
       const calls = await tx.call.findMany({
-        where: { direction: "OUTBOUND", startedAt: { gte: from, lte: to }, toNumber: { not: null } },
+        where: {
+          direction: "OUTBOUND",
+          startedAt: { gte: from, lte: to },
+          toNumber: { not: null },
+        },
         select: { id: true, toNumber: true, startedAt: true, telephonyMinor: true },
       });
       for (const { call, record } of matchTrunkRecords(records, calls)) {

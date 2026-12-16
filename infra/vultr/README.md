@@ -20,12 +20,12 @@ are used with `docker compose -f docker-compose.vultr.yml --env-file .env.prod .
 
 ## Files on the server that are not in the repository
 
-| File | What it is |
-| --- | --- |
-| `/opt/eigen/.env.prod` | every secret and setting |
-| `/opt/eigen/Caddyfile` | the live web server configuration |
-| `/root/.eigen-backup-key` | the backup encryption key: **keep a copy off the server** |
-| `/root/.eigen-backup-offsite` | optional: where to copy backups off the server (below) |
+| File                          | What it is                                                |
+| ----------------------------- | --------------------------------------------------------- |
+| `/opt/eigen/.env.prod`        | every secret and setting                                  |
+| `/opt/eigen/Caddyfile`        | the live web server configuration                         |
+| `/root/.eigen-backup-key`     | the backup encryption key: **keep a copy off the server** |
+| `/root/.eigen-backup-offsite` | optional: where to copy backups off the server (below)    |
 
 ## Copying backups off the server
 

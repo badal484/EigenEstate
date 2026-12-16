@@ -317,7 +317,14 @@ describe("a call only a machine answered", () => {
       ] as const;
       for (const [seq, [speaker, text]] of lines.entries()) {
         await tx.callTurn.create({
-          data: { organizationId: orgId, callId: c.id, seq: seq + 1, speaker, text, atMs: seq * 3000 },
+          data: {
+            organizationId: orgId,
+            callId: c.id,
+            seq: seq + 1,
+            speaker,
+            text,
+            atMs: seq * 3000,
+          },
         });
       }
       return c;

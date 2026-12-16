@@ -5,6 +5,8 @@ coverage
 apps/voice-agent
 CLAUDE.local.md
 .plan
+research_notes
+reports
 packages/shared/data
 apps/site/.astro
 apps/site/public/widget
@@ -13,3 +15,6 @@ apps/site/src/styles/site.css
 apps/site/src/styles/fonts.css
 brand/landing
 docs/qa
+# Hand-minified boot loader and its design page: keep them byte for byte.
+apps/web/index.html
+brand/loaders/loading-animations-design.html

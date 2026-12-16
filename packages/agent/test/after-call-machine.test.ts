@@ -50,9 +50,9 @@ describe("reachedOnlyMachine", () => {
         caller("Hello?", "He is not available right now, call in the evening.", "Okay."),
       ),
     ).toBe(false);
-    expect(
-      reachedOnlyMachine("OUTBOUND", caller("I'm busy in traffic, call me later.")),
-    ).toBe(false);
+    expect(reachedOnlyMachine("OUTBOUND", caller("I'm busy in traffic, call me later."))).toBe(
+      false,
+    );
   });
 
   it("is false when many other lines were spoken (someone real may have talked)", () => {

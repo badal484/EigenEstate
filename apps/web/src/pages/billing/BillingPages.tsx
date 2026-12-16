@@ -855,7 +855,12 @@ export function InvoiceDetailPage() {
       />
       {!i.pdfReady && (
         <div className="flex items-center gap-3 rounded-lg border border-border bg-surface-100 px-4 py-3">
-          <BrandLoader variant="inline" size="md" label={t("billing.invoices.pdfPreparing")} showLabel />
+          <BrandLoader
+            variant="inline"
+            size="md"
+            label={t("billing.invoices.pdfPreparing")}
+            showLabel
+          />
         </div>
       )}
       <Card title={t("billing.invoices.summary")}>

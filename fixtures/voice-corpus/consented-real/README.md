@@ -3,6 +3,7 @@
 Place consented real call recordings here only when **written consent** from the speaker is on file.
 
 Each recording must have a pair of files:
+
 - `<id>.wav` — 16-bit mono PCM WAV (8 kHz or 16 kHz)
 - `<id>.json` — metadata:
   ```json

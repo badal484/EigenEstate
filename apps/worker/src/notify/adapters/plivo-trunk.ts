@@ -46,7 +46,11 @@ export function createPlivoTrunkRecords(deps: {
         { method: "GET", headers: { authorization: `Basic ${auth}` }, timeoutMs: 20_000 },
       );
       if (!res.ok) {
-        throw new ProviderError(`PLIVO_${res.status}`, `HTTP ${res.status}`, retryableStatus(res.status));
+        throw new ProviderError(
+          `PLIVO_${res.status}`,
+          `HTTP ${res.status}`,
+          retryableStatus(res.status),
+        );
       }
       const body = (await res.json()) as {
         meta?: { total_count?: number };

@@ -31,3 +31,21 @@ if (isBrowserLike && !window.matchMedia) {
       dispatchEvent: () => false,
     }) as MediaQueryList;
 }
+
+// React Router builds a Request with the page's AbortSignal. Under jsdom that signal is jsdom's,
+// and Node's own Request (Node 24) refuses any signal but its own ("Expected signal to be an
+// instance of AbortSignal"). Tests never cancel a navigation, so the signal is left out here.
+if (isBrowserLike && typeof globalThis.Request === "function") {
+  const NodeRequest = globalThis.Request;
+  class TestRequest extends NodeRequest {
+    constructor(input: RequestInfo | URL, init?: RequestInit) {
+      if (init?.signal) {
+        const { signal: _signal, ...rest } = init;
+        super(input, rest);
+      } else {
+        super(input, init);
+      }
+    }
+  }
+  globalThis.Request = TestRequest as typeof Request;
+}

@@ -13,10 +13,10 @@
 
 Measured live on 2026-12-07 with Sarvam TTS (`bulbul:v4-flash`) → Sarvam STT (`saaras:v4`, `codemix`):
 
-| Case | Voice | Spoken Text | Transcribed Back | Match |
-| --- | --- | --- | --- | --- |
-| `pune_baner` | `roopa_en_conversational` | Riverside Greens in Baner starts around seventy-three lakh. | `Riverside Greens IN Baner Starts around 73Lakh` | Pass |
-| `money_lakh_crore_en` | `roopa_en_conversational` | One crore twenty lakh for a three BHK in Wakad. | `1 crore 20 lakh for a 3 BHKIn WAKAD` | Pass |
-| `date_en` | `roopa_en_conversational` | Let us book Saturday twelfth January at eleven in the morning. | `Let us book Saturday, 12th January, at eleven in the morning.` | Pass |
-| `hinglish_mix` | `roopa_hi_conversational` | बानेर में टू बीएचके का प्राइस लगभग पच्चीस लाख से शुरू होता है। | `बानेर में 2 BHK का price लगभग 25 लाख से शुरू होता है।` | Pass |
-| `date_hi` | `shubh_hi_customer` | बारह जनवरी को सुबह ग्यारह बजे साइट विजिट पक्की कर दें? | `12 January को सुबह 11:00 बजे site visit पक्की कर दें।` | Pass |
+| Case                  | Voice                     | Spoken Text                                                    | Transcribed Back                                                | Match |
+| --------------------- | ------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------- | ----- |
+| `pune_baner`          | `roopa_en_conversational` | Riverside Greens in Baner starts around seventy-three lakh.    | `Riverside Greens IN Baner Starts around 73Lakh`                | Pass  |
+| `money_lakh_crore_en` | `roopa_en_conversational` | One crore twenty lakh for a three BHK in Wakad.                | `1 crore 20 lakh for a 3 BHKIn WAKAD`                           | Pass  |
+| `date_en`             | `roopa_en_conversational` | Let us book Saturday twelfth January at eleven in the morning. | `Let us book Saturday, 12th January, at eleven in the morning.` | Pass  |
+| `hinglish_mix`        | `roopa_hi_conversational` | बानेर में टू बीएचके का प्राइस लगभग पच्चीस लाख से शुरू होता है।            | `बानेर में 2 BHK का price लगभग 25 लाख से शुरू होता है।`                | Pass  |
+| `date_hi`             | `shubh_hi_customer`       | बारह जनवरी को सुबह ग्यारह बजे साइट विजिट पक्की कर दें?               | `12 January को सुबह 11:00 बजे site visit पक्की कर दें।`              | Pass  |

@@ -27,7 +27,8 @@ export interface BackupStatus {
 }
 
 export interface ServerProblem {
-  key: "BACKUP_MISSING" | "BACKUP_FAILED" | "BACKUP_STALE" | "BACKUP_NOT_OFFSITE" | "DISK_NEAR_LIMIT";
+  key:
+    "BACKUP_MISSING" | "BACKUP_FAILED" | "BACKUP_STALE" | "BACKUP_NOT_OFFSITE" | "DISK_NEAR_LIMIT";
   line: string;
 }
 

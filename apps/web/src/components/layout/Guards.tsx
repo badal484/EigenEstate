@@ -61,7 +61,9 @@ export function RequireCompany({
   if (org.awaitingPayment && !location.pathname.startsWith("/billing")) {
     if (can("billing.manage")) return <Navigate to="/billing/plans" replace />;
     return (
-      <Alert tone="warning">{t("billing.banner.awaitingPaymentMember", { company: org.name })}</Alert>
+      <Alert tone="warning">
+        {t("billing.banner.awaitingPaymentMember", { company: org.name })}
+      </Alert>
     );
   }
   if (permission && !can(permission)) {

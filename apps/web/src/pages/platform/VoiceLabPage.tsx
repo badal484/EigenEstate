@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { API_PREFIX, LOCALE_CODES } from "@eigen/shared";
 import { Button, Card, Checkbox, PageHeader, Select, Spinner } from "../../components/ui/index.ts";
 import { api } from "../../lib/api.ts";
@@ -19,11 +20,15 @@ interface LabResult {
 }
 
 export function VoiceLabPage() {
+  const { t } = useTranslation();
   const qc = useQueryClient();
   const [locale, setLocale] = useState<string>("hi");
   const [sentenceKey, setSentenceKey] = useState("s1");
   const [scores, setScores] = useState<
-    Record<string, { naturalness: number; clarity: number; warmth: number; trust: number; fav: boolean }>
+    Record<
+      string,
+      { naturalness: number; clarity: number; warmth: number; trust: number; fav: boolean }
+    >
   >({});
 
   const samples = useQuery({
@@ -59,21 +64,18 @@ export function VoiceLabPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Voice Listening Lab (Blind Test)"
-        intro="Listen to blinded voice candidates and score naturalness, clarity, warmth, and trust (1-5)."
-      />
+      <PageHeader title={t("platform.voiceLab.title")} intro={t("platform.voiceLab.intro")} />
       <Card>
         <div className="flex flex-wrap gap-4">
           <Select
-            label="Language"
+            label={t("platform.voiceLab.language")}
             value={locale}
             onChange={(e) => setLocale(e.target.value)}
             options={LOCALE_CODES.map((l) => ({ value: l, label: l }))}
           />
           {samples.data && (
             <Select
-              label="Sentence"
+              label={t("platform.voiceLab.sentence")}
               value={sentenceKey}
               onChange={(e) => setSentenceKey(e.target.value)}
               options={samples.data.sentences.map((s) => ({
@@ -102,19 +104,19 @@ export function VoiceLabPage() {
             <Card key={c.blindToken} title={c.label}>
               <div className="flex flex-wrap items-center gap-4">
                 <Button variant="secondary" size="sm" onClick={() => playCandidate(c.blindToken)}>
-                  Play blind sample
+                  {t("platform.voiceLab.play")}
                 </Button>
                 {(["naturalness", "clarity", "warmth", "trust"] as const).map((field) => (
                   <Select
                     key={field}
-                    label={field}
+                    label={t(`platform.voiceLab.fields.${field}`)}
                     value={String(cur[field])}
                     onChange={(e) => update({ [field]: Number(e.target.value) })}
                     options={["1", "2", "3", "4", "5"].map((n) => ({ value: n, label: n }))}
                   />
                 ))}
                 <Checkbox
-                  label="Favourite"
+                  label={t("platform.voiceLab.favourite")}
                   checked={cur.fav}
                   onChange={(e) => update({ fav: e.target.checked })}
                 />
@@ -134,7 +136,7 @@ export function VoiceLabPage() {
                     })
                   }
                 >
-                  Save rating
+                  {t("platform.voiceLab.save")}
                 </Button>
               </div>
             </Card>
@@ -142,15 +144,15 @@ export function VoiceLabPage() {
         })
       )}
 
-      <Card title="Ranked Winners (Unblinded)">
+      <Card title={t("platform.voiceLab.resultsTitle")}>
         {results.data?.results.length ? (
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border">
-                <th className="py-2 text-left font-medium">Voice</th>
-                <th className="py-2 text-right font-medium">Mean (1-5)</th>
-                <th className="py-2 text-right font-medium">Favourites</th>
-                <th className="py-2 text-right font-medium">Ratings</th>
+                <th className="py-2 text-left font-medium">{t("platform.voiceLab.voice")}</th>
+                <th className="py-2 text-right font-medium">{t("platform.voiceLab.mean")}</th>
+                <th className="py-2 text-right font-medium">{t("platform.voiceLab.favourites")}</th>
+                <th className="py-2 text-right font-medium">{t("platform.voiceLab.ratings")}</th>
               </tr>
             </thead>
             <tbody>
@@ -165,7 +167,7 @@ export function VoiceLabPage() {
             </tbody>
           </table>
         ) : (
-          <p className="text-sm text-ink-muted">No blind ratings recorded for this language yet.</p>
+          <p className="text-sm text-ink-muted">{t("platform.voiceLab.empty")}</p>
         )}
       </Card>
     </div>

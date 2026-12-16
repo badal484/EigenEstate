@@ -659,6 +659,27 @@
       "open": "सहायता दृश्य खोलें",
       "noGrant": "इस कंपनी ने सहायता पहुँच की अनुमति नहीं दी है। किसी मालिक या व्यवस्थापक से अपनी सुरक्षा सेटिंग्स में इसकी अनुमति देने को कहें।",
       "recorded": "{{until}} तक पहुँच की अनुमति है। यह दृश्य कंपनी के ऑडिट लॉग में दर्ज होता है।"
+    },
+    "voiceLab": {
+      "title": "आवाज़ सुनने की लैब (ब्लाइंड टेस्ट)",
+      "intro": "नाम छिपाकर आवाज़ें सुनें और स्वाभाविकता, स्पष्टता, अपनापन और भरोसे को 1 से 5 तक अंक दें।",
+      "language": "भाषा",
+      "sentence": "वाक्य",
+      "play": "ब्लाइंड नमूना चलाएँ",
+      "favourite": "पसंदीदा",
+      "save": "रेटिंग सहेजें",
+      "resultsTitle": "रैंक किए गए विजेता (नाम सहित)",
+      "voice": "आवाज़",
+      "mean": "औसत (1-5)",
+      "favourites": "पसंदीदा",
+      "ratings": "रेटिंग",
+      "empty": "इस भाषा के लिए अभी कोई ब्लाइंड रेटिंग नहीं है।",
+      "fields": {
+        "naturalness": "स्वाभाविकता",
+        "clarity": "स्पष्टता",
+        "warmth": "अपनापन",
+        "trust": "भरोसा"
+      }
     }
   },
   "notFound": {
@@ -986,7 +1007,8 @@
       "tabPrices": "प्राइस लिस्ट",
       "tabPlans": "पेमेंट प्लान",
       "tabMedia": "ब्रोशर और फ़ोटो",
-      "tabEdit": "प्रोजेक्ट बदलें"
+      "tabEdit": "प्रोजेक्ट बदलें",
+      "mapsLinkPlaceholder": "https://maps.app.goo.gl/... या https://www.google.com/maps/..."
     },
     "units": {
       "title": "यूनिट",
@@ -1938,13 +1960,13 @@
         "OUTSIDE_HOURS": "काम के घंटों के बाहर"
       },
       "readiness": {
-        "READY_TO_MOVE": "Ready to move",
-        "UNDER_CONSTRUCTION": "Under construction",
+        "READY_TO_MOVE": "रहने के लिए तैयार",
+        "UNDER_CONSTRUCTION": "निर्माणाधीन",
         "EITHER": "कोई भी"
       },
       "formOfAddress": {
-        "SIR": "Sir",
-        "MAAM": "Ma'am",
+        "SIR": "सर",
+        "MAAM": "मैडम",
         "UNKNOWN": "पता नहीं (\"जी\")"
       }
     }
@@ -2715,7 +2737,16 @@
       "overTarget": "लक्ष्य से ज़्यादा",
       "onTarget": "लक्ष्य के भीतर",
       "failures": "विफलताएँ",
-      "noFailures": "इस अवधि में कोई विफलता नहीं।"
+      "noFailures": "इस अवधि में कोई विफलता नहीं।",
+      "alertsTitle": "लाइव निगरानी अलर्ट",
+      "costTitle": "प्रति मिनट लागत (पैसे/मिनट)",
+      "costProfile": "प्रोफ़ाइल",
+      "costMinutes": "मिनट",
+      "costStt": "आवाज़ पहचान (STT)",
+      "costTts": "आवाज़ (TTS)",
+      "costModel": "मॉडल",
+      "costTelephony": "टेलीफ़ोनी",
+      "costTotal": "कुल/मिनट"
     },
     "callWithAi": {
       "title": "AI से कॉल करें",

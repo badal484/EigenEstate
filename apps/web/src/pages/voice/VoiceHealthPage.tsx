@@ -218,7 +218,7 @@ export function VoiceHealthPage() {
             </Card>
           )}
           {health.data.alerts?.length > 0 && (
-            <Card title="Live monitoring alerts">
+            <Card title={t("voice.health.alertsTitle")}>
               <ul className="flex flex-col gap-2 text-sm">
                 {health.data.alerts.map((a, i) => (
                   <li key={`${a.kind}-${i}`} className="flex items-center justify-between gap-4">
@@ -230,31 +230,31 @@ export function VoiceHealthPage() {
             </Card>
           )}
           {health.data.costPerMinute?.length > 0 && (
-            <Card title="Cost per minute (paise/min)">
+            <Card title={t("voice.health.costTitle")}>
               <div className="relative overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-border">
                       <th scope="col" className="py-2 pr-4 text-left font-medium">
-                        Profile
+                        {t("voice.health.costProfile")}
                       </th>
                       <th scope="col" className="py-2 pr-4 text-right font-medium">
-                        Minutes
+                        {t("voice.health.costMinutes")}
                       </th>
                       <th scope="col" className="py-2 pr-4 text-right font-medium">
-                        STT
+                        {t("voice.health.costStt")}
                       </th>
                       <th scope="col" className="py-2 pr-4 text-right font-medium">
-                        TTS
+                        {t("voice.health.costTts")}
                       </th>
                       <th scope="col" className="py-2 pr-4 text-right font-medium">
-                        Model
+                        {t("voice.health.costModel")}
                       </th>
                       <th scope="col" className="py-2 pr-4 text-right font-medium">
-                        Telephony
+                        {t("voice.health.costTelephony")}
                       </th>
                       <th scope="col" className="py-2 pr-4 text-right font-medium">
-                        Total/min
+                        {t("voice.health.costTotal")}
                       </th>
                     </tr>
                   </thead>

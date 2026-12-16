@@ -631,7 +631,8 @@ export const platformRoutes =
       {
         schema: {
           tags,
-          summary: "Aggregated blind listening test scores per voice and language (platform staff only)",
+          summary:
+            "Aggregated blind listening test scores per voice and language (platform staff only)",
           querystring: z.object({ locale: z.enum(LOCALE_CODES).optional() }),
         },
       },

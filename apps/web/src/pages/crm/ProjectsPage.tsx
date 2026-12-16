@@ -176,15 +176,9 @@ export function ProjectForm({
       <div className="md:col-span-2">
         <Input
           label={t("crm.projects.mapsLink")}
-          hint={
-            resolvingMaps
-              ? "..."
-              : mapsError
-                ? undefined
-                : t("crm.projects.mapsLinkHint")
-          }
+          hint={resolvingMaps ? "..." : mapsError ? undefined : t("crm.projects.mapsLinkHint")}
           error={mapsError ?? undefined}
-          placeholder="https://maps.app.goo.gl/... or https://www.google.com/maps/..."
+          placeholder={t("crm.projects.mapsLinkPlaceholder")}
           value={mapsLink}
           onChange={(e) => void handleMapsLink(e.target.value)}
         />

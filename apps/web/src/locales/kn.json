@@ -659,6 +659,27 @@
       "open": "Open support view",
       "noGrant": "This company has not allowed support access. Ask an owner or administrator to allow it from their Security settings.",
       "recorded": "Access allowed until {{until}}. This view is recorded in the company's audit log."
+    },
+    "voiceLab": {
+      "title": "Voice Listening Lab (Blind Test)",
+      "intro": "Listen to blinded voice candidates and score naturalness, clarity, warmth, and trust (1-5).",
+      "language": "Language",
+      "sentence": "Sentence",
+      "play": "Play blind sample",
+      "favourite": "Favourite",
+      "save": "Save rating",
+      "resultsTitle": "Ranked Winners (Unblinded)",
+      "voice": "Voice",
+      "mean": "Mean (1-5)",
+      "favourites": "Favourites",
+      "ratings": "Ratings",
+      "empty": "No blind ratings recorded for this language yet.",
+      "fields": {
+        "naturalness": "Naturalness",
+        "clarity": "Clarity",
+        "warmth": "Warmth",
+        "trust": "Trust"
+      }
     }
   },
   "notFound": {
@@ -986,7 +1007,8 @@
       "tabPrices": "Price lists",
       "tabPlans": "Payment plans",
       "tabMedia": "Brochures and photos",
-      "tabEdit": "Edit project"
+      "tabEdit": "Edit project",
+      "mapsLinkPlaceholder": "https://maps.app.goo.gl/... or https://www.google.com/maps/..."
     },
     "units": {
       "title": "Units",
@@ -2715,7 +2737,16 @@
       "overTarget": "Over target",
       "onTarget": "On target",
       "failures": "Failures",
-      "noFailures": "No failures in this period."
+      "noFailures": "No failures in this period.",
+      "alertsTitle": "Live monitoring alerts",
+      "costTitle": "Cost per minute (paise/min)",
+      "costProfile": "Profile",
+      "costMinutes": "Minutes",
+      "costStt": "STT",
+      "costTts": "TTS",
+      "costModel": "Model",
+      "costTelephony": "Telephony",
+      "costTotal": "Total/min"
     },
     "callWithAi": {
       "title": "Call with AI",
