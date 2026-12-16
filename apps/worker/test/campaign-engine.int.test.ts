@@ -230,6 +230,13 @@ async function companyClockAt(c: Company, hour: number, minute: number) {
   );
 }
 
+/** The company clock is real time again (no development offset). */
+async function resetCompanyClock(c: Company) {
+  await db.withOrg(c.orgId, (tx) =>
+    tx.messagingSettings.updateMany({ data: { devClockOffsetMinutes: 0 } }),
+  );
+}
+
 /** A raw SQL change made directly in the database, inside the company (row security applies). */
 const rawSql = (c: Company, sql: string, ...params: unknown[]) =>
   db.withOrg(c.orgId, (tx) => tx.$executeRawUnsafe(sql, ...params));
@@ -597,6 +604,9 @@ describe("caller ID, number series and call capacity", () => {
     // On the real phone network a test (FAKE) number is never used: not dialled, no fallback.
     const b = await person(c, "Real network");
     const camp2 = await campaign(c, (await listOf(c, [b.id])).id, { voice: true });
+    // Back to the real clock first: the 12:00 company clock above would shift this 10:00
+    // pick out of the calling window at some hours of the day (the test failed after 13:00).
+    await resetCompanyClock(c);
     await tick(c, camp2.id, ist("2026-12-07T10:00"));
     const [e2] = await enrollments(c, camp2.id);
     await companyClockAt(c, 12, 0);
@@ -614,6 +624,7 @@ describe("caller ID, number series and call capacity", () => {
     );
     const d = await person(c, "Voice off");
     const camp3 = await campaign(c, (await listOf(c, [d.id])).id, { voice: true });
+    await resetCompanyClock(c);
     await tick(c, camp3.id, ist("2026-12-07T10:00"));
     const [e3] = await enrollments(c, camp3.id);
     await companyClockAt(c, 12, 0);

@@ -517,6 +517,27 @@ export async function seedCrmFixture(db: Db, orgId: string, userId: string) {
         payload: { event: "room_finished" },
       },
     });
+    // Voice tuning lab and replay tests (ADR 0085, ADR 0089).
+    const profileA = await tx.voiceProfile.create({
+      data: { organizationId: orgId, name: "Profile A", isActive: true },
+    });
+    const profileB = await tx.voiceProfile.create({
+      data: { organizationId: orgId, name: "Profile B", version: 2 },
+    });
+    await tx.voiceAbTest.create({
+      data: {
+        organizationId: orgId,
+        name: "A or B",
+        profileAId: profileA.id,
+        profileBId: profileB.id,
+      },
+    });
+    await tx.callReviewTag.create({
+      data: { organizationId: orgId, callId: call.id, turnSeq: 1, tag: "SLOW_REPLY" },
+    });
+    await tx.voiceReplayCase.create({
+      data: { organizationId: orgId, callId: call.id, turnSeq: 1, tag: "SLOW_REPLY" },
+    });
     // Campaigns and journeys (Prompt 7).
     await tx.bookingPayment.create({
       data: {
