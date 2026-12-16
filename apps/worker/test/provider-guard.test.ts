@@ -26,7 +26,12 @@ const PROVIDER_PATTERNS: Array<[RegExp, string[]]> = [
   [/from\s+["']nodemailer["']/, [ADAPTERS]],
   [/@aws-sdk\/client-(ses|sesv2|sns)/, [ADAPTERS]],
   [/graph\.facebook\.com/, [ADAPTERS, "packages/shared/src/config.ts"]],
-  [/api\.plivo\.com/, [ADAPTERS, "packages/shared/src/config.ts"]],
+  [
+    /api\.plivo\.com/,
+    // sample.ts: Plivo text-to-speech for "Play sample" in voice settings (ADR 0069), a voice and
+    // never a message, like the Sarvam voice next to it.
+    [ADAPTERS, "packages/shared/src/config.ts", "packages/agent/src/voice/sample.ts"],
+  ],
   [/api\.twilio\.com|api\.sendgrid\.com|api\.msg91\.com/, [ADAPTERS]],
 ];
 

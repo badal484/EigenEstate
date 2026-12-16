@@ -100,3 +100,11 @@ blocked buyer update never reaches a provider. Moved to the final testing prompt
 - The worker still has handlers for the old password-reset and email-confirmation events (they
   are harmless, nothing emits them now); remove them with the unused `password_hash` column in a
   later clean-up migration.
+
+## Telephone cost of calls (16 Dec 2026)
+
+- The worker reads call costs from the platform Plivo account's SIP trunk records only
+  (`apps/worker/src/voice-cost.ts`). Calls on a company's own Plivo account keep a telephone
+  cost of 0 until the job also reads each company connection's records with its own keys.
+- Plivo bills in US dollars; the rupee rate is one setting (`TELEPHONY_USD_INR_RATE`) changed by
+  hand from the invoice, not a daily exchange-rate feed.

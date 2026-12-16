@@ -17,7 +17,7 @@ export function createPlivoAdapter(deps: {
     async send(message) {
       if (!message.dlt) throw new ProviderError("DLT_MISSING", "SMS without a DLT template", false);
       const res = await providerFetch(
-        `${deps.apiUrl}/Account/${encodeURIComponent(authId)}/Message/`,
+        `${deps.apiUrl}/v1/Account/${encodeURIComponent(authId)}/Message/`,
         {
           method: "POST",
           headers: { authorization: `Basic ${auth}`, "content-type": "application/json" },

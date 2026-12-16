@@ -139,6 +139,10 @@ repository. `.env.example` lists every setting with a safe placeholder.
 - [ ] **Confirm call costs in writing**: ask Plivo and LiveKit for written per-minute rates and
       check Sarvam and Google prices every quarter; the plan prices assume about ₹3.50 a minute.
       → [ADR 0080](adr/0080-plan-prices-and-the-wallet.md)
+- [ ] **Dollar rate for Plivo call costs**: Plivo bills the call trunk in US dollars. Tell the
+      developer the rupees-per-dollar on your Plivo invoice; it is set as
+      `TELEPHONY_USD_INR_RATE` (96.50 for now, from a July 2026 rate). Only cost reports and
+      campaign budgets use it, not customer bills. → [.env.example](../.env.example)
 - [ ] **Onboarding fee and paid pilot**: decide whether to charge one-time onboarding (suggested
       ₹14,999) and a ₹4,999 pilot credited to the first month; both need building first.
       → [ADR 0080](adr/0080-plan-prices-and-the-wallet.md)

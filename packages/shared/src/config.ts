@@ -487,6 +487,14 @@ export const workerEnvSchema = z
      * result, mounted read-only from the host. Unset = no server health emails.
      */
     OPS_STATUS_DIR: z.string().optional(),
+    /**
+     * Rupees per US dollar for the Plivo SIP trunk's call costs (Plivo bills in dollars): take it
+     * from the Plivo invoice. Unset = telephone costs are not read.
+     */
+    TELEPHONY_USD_INR_RATE: z
+      .string()
+      .regex(/^(\d+(\.\d+)?)?$/, "a number such as 96.50")
+      .optional(),
   })
   .superRefine((env, ctx) => {
     refineDemoLogin(env, ctx);

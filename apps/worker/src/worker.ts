@@ -64,6 +64,13 @@ import {
   WEEKLY_REPORT_QUEUE,
 } from "./support.ts";
 import { createServerHealth, SERVER_HEALTH_MS } from "./server-health.ts";
+import { createPlivoTrunkRecords } from "./notify/adapters/plivo-trunk.ts";
+import {
+  runTelephonyCosts,
+  TELEPHONY_BACKFILL_DAYS,
+  TELEPHONY_COST_MS,
+  TELEPHONY_LOOKBACK_HOURS,
+} from "./voice-cost.ts";
 
 /** New uploads are picked up within a few seconds. */
 const DOCUMENT_TICK_MS = 3000;
@@ -357,6 +364,25 @@ export async function startWorker(deps: {
       logger: logger.child({ module: "server-health" }),
     });
     every(SERVER_HEALTH_MS, "server health", () => serverHealth());
+  }
+  if (env.TELEPHONY_USD_INR_RATE && env.PLIVO_AUTH_ID && env.PLIVO_AUTH_TOKEN) {
+    const costs = {
+      db,
+      records: createPlivoTrunkRecords({
+        apiUrl: env.PLIVO_API_URL,
+        authId: env.PLIVO_AUTH_ID,
+        authToken: env.PLIVO_AUTH_TOKEN,
+      }),
+      inrPerUsd: env.TELEPHONY_USD_INR_RATE,
+      logger: logger.child({ module: "telephony-cost" }),
+    };
+    // The first pass after a start looks back further, so a pause in the worker loses nothing.
+    let firstCostPass = true;
+    every(TELEPHONY_COST_MS, "telephony costs", () => {
+      const hours = firstCostPass ? TELEPHONY_BACKFILL_DAYS * 24 : TELEPHONY_LOOKBACK_HOURS;
+      firstCostPass = false;
+      return runTelephonyCosts(costs, new Date(Date.now() - hours * 3_600_000));
+    });
   }
   let relaying: Promise<unknown> = Promise.resolve();
   const timer =
