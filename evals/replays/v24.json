@@ -1,0 +1,9 @@
+{
+  "version": "v24",
+  "promptHash": "dc504ee9fce3fdc8",
+  "ranAt": "2026-12-16T15:19:43.034Z",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "cases": 0,
+  "passed": 0,
+  "failures": []
+}

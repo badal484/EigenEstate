@@ -1017,11 +1017,26 @@ describe("v22: the line after the name check in two short sentences (owner, 14 D
   });
 });
 
-describe("v23: 'just exploring' is not a no; options on WhatsApp (owner, 16 Dec)", () => {
+describe('v24: "Yes I\'m here." without the comma (owner, 16 Dec)', () => {
   const p = loadVoicePrompts();
+  const v23 = loadVoicePrompts("v23");
+
+  it("is current and changes only the English 'not heard' phrase", () => {
+    expect(p.id).toMatch(/^v24@[0-9a-f]{8}$/);
+    expect(p.phrases.en?.notHeard).toBe("Yes I'm here.");
+    expect({ ...p.phrases, en: { ...p.phrases.en, notHeard: v23.phrases.en?.notHeard } }).toEqual(
+      v23.phrases,
+    );
+    expect(p.leadPhrases).toEqual(v23.leadPhrases);
+    expect(p.system).toBe(v23.system);
+  });
+});
+
+describe("v23: 'just exploring' is not a no; options on WhatsApp (owner, 16 Dec)", () => {
+  const p = loadVoicePrompts("v23");
   const v22 = loadVoicePrompts("v22");
 
-  it("is current, keeps every phrase and adds the rules to the call instructions", () => {
+  it("keeps every phrase and adds the rules to the call instructions", () => {
     expect(p.id).toMatch(/^v23@[0-9a-f]{8}$/);
     expect(p.phrases).toEqual(v22.phrases);
     expect(p.leadPhrases).toEqual(v22.leadPhrases);
