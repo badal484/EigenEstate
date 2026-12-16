@@ -1400,15 +1400,16 @@
   color: var(--ink-muted);
 }
 
-/* ---------- Footer ---------- */
+/* ---------- Footer (dark, brand written large along the bottom) ---------- */
 .ftr {
-  border-top: 1px solid var(--border);
   background: var(--surface-0);
+  color: var(--ink);
+  overflow: hidden;
 }
 .ftr-top {
   max-width: var(--content-max);
   margin: 0 auto;
-  padding: var(--site-space-56) var(--space-8) var(--site-space-40);
+  padding: var(--site-space-72) var(--space-8) var(--space-12);
   display: flex;
   flex-wrap: wrap;
   gap: var(--site-space-40);
@@ -1416,10 +1417,10 @@
 }
 .ftr-brand {
   flex: 1 1 var(--site-size-260);
-  max-width: var(--site-size-320);
+  max-width: var(--site-size-360);
   display: flex;
   flex-direction: column;
-  gap: var(--site-space-14);
+  gap: var(--space-4);
 }
 .ftr-brand img {
   height: var(--site-size-28);
@@ -1428,8 +1429,8 @@
 }
 .ftr-tag {
   margin: 0;
-  font-size: var(--site-text-14);
-  line-height: var(--site-leading-22);
+  font-size: var(--site-text-15);
+  line-height: var(--site-leading-24);
   color: var(--ink-muted);
 }
 .ftr-mail {
@@ -1437,26 +1438,28 @@
 }
 .ftr-cols {
   display: flex;
-  gap: var(--site-space-56);
+  gap: var(--space-16);
   flex-wrap: wrap;
 }
 .ftr-col {
   display: flex;
   flex-direction: column;
-  gap: var(--site-space-10);
+  gap: var(--site-space-14);
   min-width: var(--site-size-140);
 }
 .ftr-col a {
-  font-size: var(--site-text-14);
+  font-size: var(--site-text-15);
   text-decoration: none;
 }
 .ftr-col h2 {
-  margin: 0;
+  margin: 0 0 var(--space-1);
+  color: var(--ink-muted);
+  letter-spacing: 0.14em;
 }
 .ftr-bottom {
   max-width: var(--content-max);
   margin: 0 auto;
-  padding: var(--space-5) var(--space-8) var(--space-8);
+  padding: var(--space-6) var(--space-8);
   border-top: 1px solid var(--border);
   display: flex;
   justify-content: space-between;
@@ -1464,6 +1467,38 @@
   gap: var(--space-3);
   font-size: var(--site-text-13);
   color: var(--ink-muted);
+}
+.ftr-giant {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 0 var(--space-8);
+  container-type: inline-size;
+  color: var(--brand-marigold);
+  user-select: none;
+}
+.ftr-giant-in {
+  display: flex;
+  align-items: center;
+  gap: 0.18em;
+  font-size: 15.6cqi;
+  line-height: 1;
+  margin: 0.08em 0 -0.2em;
+}
+.ftr-giant-mark {
+  flex: none;
+  width: 1.05em;
+  height: 0.72em;
+  background: currentColor;
+  -webkit-mask: url("/brand/eigen-estate-mark.svg") center / contain no-repeat;
+  mask: url("/brand/eigen-estate-mark.svg") center / contain no-repeat;
+}
+.ftr-giant-word {
+  font-weight: 400;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+.ftr-giant-word b {
+  font-weight: 700;
 }
 
 /* ---------- Inner pages (same language as the home page) ---------- */

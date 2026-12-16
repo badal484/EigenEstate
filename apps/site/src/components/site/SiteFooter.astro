@@ -1,5 +1,5 @@
 ---
-/** The website footer from the approved design. */
+/** The website footer: dark, with the brand written large along the bottom edge. */
 export interface Props {
   homeHref: string;
   tagline: string;
@@ -11,12 +11,12 @@ export interface Props {
 const { homeHref, tagline, email, columns, copyright, note } = Astro.props;
 ---
 
-<footer class="ftr cb">
+<footer class="ftr cb" data-theme="dark">
   <div class="ftr-top">
     <div class="ftr-brand">
       <a href={homeHref} class="hdr-logo">
         <img
-          src="/brand/eigen-estate-lockup-black.png"
+          src="/brand/eigen-estate-lockup-white.png"
           alt="Eigen Estate"
           width="148"
           height="28"
@@ -42,5 +42,11 @@ const { homeHref, tagline, email, columns, copyright, note } = Astro.props;
   </div>
   <div class="ftr-bottom">
     <span>{copyright}</span><span>{note}</span>
+  </div>
+  <div class="ftr-giant" aria-hidden="true">
+    <span class="ftr-giant-in">
+      <span class="ftr-giant-mark"></span>
+      <span class="disp ftr-giant-word"><b>Eigen</b>Estate</span>
+    </span>
   </div>
 </footer>

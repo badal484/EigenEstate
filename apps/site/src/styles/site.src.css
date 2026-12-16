@@ -1405,15 +1405,16 @@
   color: var(--ink-muted);
 }
 
-/* ---------- Footer ---------- */
+/* ---------- Footer (dark, brand written large along the bottom) ---------- */
 .ftr {
-  border-top: 1px solid var(--border);
   background: var(--surface-0);
+  color: var(--ink);
+  overflow: hidden;
 }
 .ftr-top {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 56px 32px 40px;
+  padding: 72px 32px 48px;
   display: flex;
   flex-wrap: wrap;
   gap: 40px;
@@ -1421,10 +1422,10 @@
 }
 .ftr-brand {
   flex: 1 1 260px;
-  max-width: 320px;
+  max-width: 360px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 .ftr-brand img {
   height: 28px;
@@ -1433,8 +1434,8 @@
 }
 .ftr-tag {
   margin: 0;
-  font-size: 14px;
-  line-height: 22px;
+  font-size: 15px;
+  line-height: 24px;
   color: var(--ink-muted);
 }
 .ftr-mail {
@@ -1442,26 +1443,28 @@
 }
 .ftr-cols {
   display: flex;
-  gap: 56px;
+  gap: 64px;
   flex-wrap: wrap;
 }
 .ftr-col {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
   min-width: 140px;
 }
 .ftr-col a {
-  font-size: 14px;
+  font-size: 15px;
   text-decoration: none;
 }
 .ftr-col h2 {
-  margin: 0;
+  margin: 0 0 4px;
+  color: var(--ink-muted);
+  letter-spacing: 0.14em;
 }
 .ftr-bottom {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 20px 32px 32px;
+  padding: 24px 32px;
   border-top: 1px solid var(--border);
   display: flex;
   justify-content: space-between;
@@ -1469,6 +1472,38 @@
   gap: 12px;
   font-size: 13px;
   color: var(--ink-muted);
+}
+.ftr-giant {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 32px;
+  container-type: inline-size;
+  color: var(--brand-marigold);
+  user-select: none;
+}
+.ftr-giant-in {
+  display: flex;
+  align-items: center;
+  gap: 0.18em;
+  font-size: 15.6cqi;
+  line-height: 1;
+  margin: 0.08em 0 -0.2em;
+}
+.ftr-giant-mark {
+  flex: none;
+  width: 1.05em;
+  height: 0.72em;
+  background: currentColor;
+  -webkit-mask: url("/brand/eigen-estate-mark.svg") center / contain no-repeat;
+  mask: url("/brand/eigen-estate-mark.svg") center / contain no-repeat;
+}
+.ftr-giant-word {
+  font-weight: 400;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+.ftr-giant-word b {
+  font-weight: 700;
 }
 
 /* ---------- Inner pages (same language as the home page) ---------- */
