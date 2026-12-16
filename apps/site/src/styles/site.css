@@ -197,15 +197,30 @@
   position: relative;
 }
 .hdr-menu summary {
+  width: var(--control-md);
   height: var(--control-md);
-  padding: 0 var(--site-space-14);
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border);
-  font-size: var(--site-text-14);
-  font-weight: 500;
-  color: var(--ink-soft);
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+.hdr-menu summary::-webkit-details-marker {
+  display: none;
+}
+.hdr-menu-icon {
+  width: var(--site-size-20);
+  height: var(--site-size-20);
+}
+.hdr-menu-list a.hdr-menu-demo {
+  margin-top: var(--site-space-6);
+  background: var(--ink);
+  color: var(--surface-0);
+  text-align: center;
+  border-radius: var(--radius-pill);
 }
 .hdr-menu-list {
   position: absolute;
@@ -1927,6 +1942,14 @@ textarea.field {
   }
   .hdr-menu {
     display: block;
+  }
+  /* Phone: logo and the menu button on one row (owner, 16 Dec: the header wrapped). */
+  .hdr-in {
+    flex-wrap: nowrap;
+    padding: var(--space-3) var(--space-5);
+  }
+  .hdr-actions {
+    min-height: var(--control-md);
   }
   /* Not in the design: at phone width its 72px x 56px padding leaves the text too narrow. */
   .demo-card {

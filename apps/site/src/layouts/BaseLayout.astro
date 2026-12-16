@@ -172,6 +172,8 @@ const faqJsonLd =
       homeLabel={homeEn.nav.homeLabel}
       links={links}
       signIn={{ label: locale === "en" ? homeEn.nav.signIn : t.nav.signIn, href: `${APP_URL}/login` }}
+      openApp={{ label: locale === "en" ? homeEn.nav.openApp : t.nav.openApp, href: `${APP_URL}/` }}
+      sessionUrl={`${API_URL}/api/v1/auth/session`}
       bookDemo={{
         label: locale === "en" ? homeEn.nav.bookDemo : t.nav.bookDemo,
         href: localizedPath(locale, "demo"),

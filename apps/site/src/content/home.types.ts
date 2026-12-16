@@ -12,6 +12,8 @@ export interface HomeContent {
     homeLabel: string;
     sections: HomeLink[];
     signIn: string;
+    /** Shown instead of "Sign in" to someone already signed in. */
+    openApp: string;
     bookDemo: string;
     menu: string;
   };

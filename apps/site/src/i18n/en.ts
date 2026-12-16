@@ -9,6 +9,7 @@ export const en = {
     security: "Security",
     bookDemo: "Book a Demo",
     signIn: "Sign in",
+    openApp: "Open app",
     languageLabel: "Language",
     comingSoonBadge: "Coming soon",
     menuToggle: "Menu",
