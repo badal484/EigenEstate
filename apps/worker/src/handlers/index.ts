@@ -1,5 +1,5 @@
 import type { Db } from "@eigen/db";
-import { callbackScheduleHandler, importConfirmedHandler } from "./crm.ts";
+import { callbackScheduleHandler, importConfirmedHandler, optionsRequestHandler } from "./crm.ts";
 import { createNotifyHandlers, type NotifyHandlerDeps } from "./notify.ts";
 import { createEmailHandlers, type EmailDeps } from "./emails.ts";
 import { auditOrganizationCreated } from "./organization-created.ts";
@@ -31,7 +31,8 @@ export function createHandlerRegistry(
 ): HandlerRegistry {
   const registry = new HandlerRegistry()
     .register(auditOrganizationCreated)
-    .register(callbackScheduleHandler);
+    .register(callbackScheduleHandler)
+    .register(optionsRequestHandler);
   if (deps.email) {
     for (const handler of createEmailHandlers(deps.email)) registry.register(handler);
   }

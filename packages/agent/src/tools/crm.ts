@@ -105,21 +105,43 @@ const changeOut = z.object({
 export const updateRequirements = defineTool({
   name: "update_requirements",
   description:
-    "Save what the customer told you: area or city, home type (BHK), ready to move or under construction (readiness), budget, self use or investment (purpose), possession, loan, and formOfAddress (SIR or MAAM) only when it is plain from how they speak of themselves. Empty fields are filled; a value that differs from what the team saved becomes a suggestion for the owner and is never overwritten.",
-  input: callFactsInput,
-  output: changeOut,
+    "Save what the customer told you: area or city, home type (BHK), ready to move or under construction (readiness), budget, self use or investment (purpose), possession, loan, and formOfAddress (SIR or MAAM) only when it is plain from how they speak of themselves. optionsOnWhatsApp: true only when they said yes to the team sending options on WhatsApp. Empty fields are filled; a value that differs from what the team saved becomes a suggestion for the owner and is never overwritten.",
+  input: callFactsInput.extend({ optionsOnWhatsApp: z.boolean().optional() }),
+  output: changeOut.extend({ optionsRequested: z.boolean() }),
   permission: "advisor.crm.write",
   needsContact: true,
   needsVerified: false,
   async run(ctx, input) {
-    const change = toRequirement(input);
-    if (!Object.keys(change).length && !input.purpose && !input.formOfAddress) {
-      throw new ToolFailure("NOTHING_TO_SAVE");
-    }
-    return saveCallFacts(ctx.tx, ctx.orgId, ctx.session.contactId!, input, {
+    const { optionsOnWhatsApp, ...facts } = input;
+    const change = toRequirement(facts);
+    const hasFacts =
+      Object.keys(change).length > 0 || Boolean(facts.purpose || facts.formOfAddress);
+    if (!hasFacts && !optionsOnWhatsApp) throw new ToolFailure("NOTHING_TO_SAVE");
+    const contactId = ctx.session.contactId!;
+    const saved = hasFacts
+      ? await saveCallFacts(ctx.tx, ctx.orgId, contactId, facts, {
+          actor: ctx.actor,
+          lead: leadSource(ctx),
+        })
+      : { enquiryId: null, created: false, savedFields: [], suggestedFields: 0 };
+    if (!optionsOnWhatsApp) return { ...saved, optionsRequested: false };
+    // The team sends the options (through the hub, canContact applies); the advisor never
+    // does. Same transaction, so a rolled-back test call asks for nothing.
+    const enquiry = await openEnquiry(ctx.tx, contactId);
+    const summary = callbackSummary(
+      (enquiry?.requirement as Requirement | null) ?? null,
+      enquiry?.purpose ?? null,
+      enquiry?.purposeConfirmed ?? true,
+    );
+    await emitEvent(ctx.tx, {
+      type: "options.requested",
+      organizationId: ctx.orgId,
+      payload: { contactId, summary, callerWords: null },
       actor: ctx.actor,
-      lead: leadSource(ctx),
+      entity: { type: "contact", id: contactId },
+      idempotencyKey: `options.requested:${contactId}:${ctx.customerMessage.id ?? ctx.now.getTime()}`,
     });
+    return { ...saved, optionsRequested: true };
   },
 });
 

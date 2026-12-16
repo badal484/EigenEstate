@@ -319,6 +319,15 @@ export const EVENT_DEFINITIONS = {
       callerWords: z.string().max(200).nullable(),
     }),
   },
+  /** The buyer asked on a call for options on WhatsApp: a task for the team (owner, 16 Dec). */
+  "options.requested": {
+    scope: "organization",
+    payload: z.object({
+      contactId: id,
+      summary: z.string().max(1000),
+      callerWords: z.string().max(200).nullable(),
+    }),
+  },
   "task.completed": { scope: "organization", payload: z.object({ taskId: id }) },
   "activity.logged": {
     scope: "organization",

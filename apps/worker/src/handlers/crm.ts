@@ -1,4 +1,4 @@
-import { type Db, processImportJob, scheduleCallback } from "@eigen/db";
+import { type Db, processImportJob, requestWhatsAppOptions, scheduleCallback } from "@eigen/db";
 import type { EventHandler } from "./types.ts";
 
 /**
@@ -40,5 +40,29 @@ export const callbackScheduleHandler: EventHandler<"callback.requested"> = {
     );
     if (!result.ok) logger.warn({ problem: result.problem }, "callback not booked");
     else logger.info({ taskId: result.taskId, moved: result.moved }, "callback booked");
+  },
+};
+
+/**
+ * The advisor's "options.requested": a task for the person who follows the buyer up, to send
+ * options on WhatsApp. Idempotent: an open task for the contact is kept, not doubled.
+ */
+export const optionsRequestHandler: EventHandler<"options.requested"> = {
+  name: "crm.options-request",
+  eventType: "options.requested",
+  async handle({ tx, event, payload, logger }) {
+    const result = await requestWhatsAppOptions(
+      tx,
+      event.organizationId!,
+      {
+        contactId: payload.contactId,
+        summary: payload.summary,
+        callerWords: payload.callerWords,
+      },
+      { type: "AI_ADVISOR" },
+      new Date(event.createdAt.getTime()),
+    );
+    if (!result.ok) logger.warn({ problem: result.problem }, "options task not created");
+    else logger.info({ taskId: result.taskId, created: result.created }, "options task");
   },
 };

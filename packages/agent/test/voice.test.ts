@@ -982,12 +982,12 @@ describe("v21: the project's name only when they ask which project (owner, 13 De
 });
 
 describe("v22: the line after the name check in two short sentences (owner, 14 Dec)", () => {
-  const p = loadVoicePrompts();
+  const p = loadVoicePrompts("v22");
   const v21 = loadVoicePrompts("v21");
   const names = { name: "Ram", company: "Asha Realty" };
   const facts = { firstName: "Asha", city: "Bengaluru" };
 
-  it("is current and changes only the English line after the name check", () => {
+  it("changes only the English line after the name check", () => {
     expect(p.id).toMatch(/^v22@[0-9a-f]{8}$/);
     expect(p.phrases).toEqual(v21.phrases);
     const { leadConfirmedCity: now, ...rest } = p.leadPhrases.en ?? {};
@@ -1004,5 +1004,28 @@ describe("v22: the line after the name check in two short sentences (owner, 14 D
     expect(leadOpening(p, "en", names, facts, true, true)).toBe(
       "Ram here from Asha Realty. You enquired about a property in Bengaluru. Just so you know, this call may be recorded. Is this a good time to talk?",
     );
+  });
+});
+
+describe("v23: 'just exploring' is not a no; options on WhatsApp (owner, 16 Dec)", () => {
+  const p = loadVoicePrompts();
+  const v22 = loadVoicePrompts("v22");
+
+  it("is current, keeps every phrase and adds the rules to the call instructions", () => {
+    expect(p.id).toMatch(/^v23@[0-9a-f]{8}$/);
+    expect(p.phrases).toEqual(v22.phrases);
+    expect(p.leadPhrases).toEqual(v22.leadPhrases);
+    expect(p.system).toContain('"Just exploring"');
+    expect(p.system).toContain("never call a budget good, enough or low");
+    expect(p.system).toContain("optionsOnWhatsApp true");
+    expect(p.system).toContain("Never promise there are options");
+  });
+
+  it("offers the WhatsApp request through the existing tool, not a new one on every call", () => {
+    const names = voiceToolSpecs({ propertyTalk: false, service: false }).map((t) => t.name);
+    expect(names).toContain("update_requirements");
+    expect(names.length).toBeLessThanOrEqual(5);
+    const spec = voiceToolSpecs().find((t) => t.name === "update_requirements")!;
+    expect(JSON.stringify(spec)).toContain("optionsOnWhatsApp");
   });
 });

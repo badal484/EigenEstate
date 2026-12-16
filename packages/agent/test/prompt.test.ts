@@ -206,12 +206,21 @@ describe("costs", () => {
     }
   });
 
-  it("v22 is current and keeps every v21 chat file (its changes are for calls)", () => {
+  it("v22 keeps every v21 chat file (its changes are for calls)", () => {
     const v21 = loadPrompts("v21");
-    const v22 = loadPrompts();
+    const v22 = loadPrompts("v22");
     expect(v22.version).toBe("v22");
     for (const k of ["system", "persona", "context", "correction"] as const) {
       expect(v22[k], k).toBe(v21[k]);
+    }
+  });
+
+  it("v23 is current and keeps every v22 chat file (its changes are for calls)", () => {
+    const v22 = loadPrompts("v22");
+    const v23 = loadPrompts();
+    expect(v23.version).toBe("v23");
+    for (const k of ["system", "persona", "context", "correction"] as const) {
+      expect(v23[k], k).toBe(v22[k]);
     }
   });
 });

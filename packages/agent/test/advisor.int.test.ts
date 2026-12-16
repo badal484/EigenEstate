@@ -300,6 +300,48 @@ describe("tool gateway", () => {
     expect(await requested()).toHaveLength(1);
   });
 
+  it("asks the team to WhatsApp options only on the buyer's yes; the playground asks nothing (owner, 16 Dec)", async () => {
+    const c = await newCustomer();
+    const s = await chat("WEB_CHAT", c.id);
+    const g = gateway(info(s, "WEB_CHAT"));
+    const requested = () =>
+      sys((tx) =>
+        tx.outboxEvent.findMany({
+          where: { type: "options.requested", payload: { path: ["contactId"], equals: c.id } },
+        }),
+      );
+    const saved = await executeTool(g, "update_requirements", {
+      unitTypes: ["BHK3"],
+      budgetMaxRupees: 17_000_000,
+      purpose: "SELF_USE",
+    });
+    expect(saved.output).toMatchObject({ optionsRequested: false });
+    expect(await requested()).toHaveLength(0);
+
+    const yes = await executeTool(g, "update_requirements", { optionsOnWhatsApp: true });
+    expect(yes.errorCode ?? null).toBeNull();
+    expect(yes.output).toMatchObject({ optionsRequested: true, savedFields: [] });
+    const events = await requested();
+    expect(events).toHaveLength(1);
+    expect(events[0]!.payload).toMatchObject({
+      contactId: c.id,
+      summary: "Looking for 3 BHK, budget up to ₹1.7 crore, self use.",
+    });
+    // false alone saves nothing and asks nothing.
+    const no = await executeTool(g, "update_requirements", { optionsOnWhatsApp: false });
+    expect(no.errorCode).toBe("NOTHING_TO_SAVE");
+
+    const dry = await executeTool(
+      gateway(info(s, "WEB_CHAT"), { dryRun: true }),
+      "update_requirements",
+      {
+        optionsOnWhatsApp: true,
+      },
+    );
+    expect(dry.errorCode ?? null).toBeNull();
+    expect(await requested()).toHaveLength(1);
+  });
+
   it("saves the sales team's questions: readiness, purpose and Sir/Ma'am, never over a person (ADR 0076)", async () => {
     const c = await newCustomer();
     const s = await chat("WEB_CHAT", c.id);

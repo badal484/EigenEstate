@@ -52,6 +52,24 @@ async function activeMember(tx: TenantTx, userId: string | null): Promise<string
   return m ? userId : null;
 }
 
+/** Who follows a buyer up: their owner, else the assignment rules' pick, else the first
+ * owner or admin. */
+async function followUpOwner(
+  tx: TenantTx,
+  contact: { ownerUserId: string | null; preferredLocale: string | null },
+): Promise<string | null> {
+  let owner = await activeMember(tx, contact.ownerUserId);
+  owner ??= await pickAssignee(tx, { locale: contact.preferredLocale });
+  owner ??=
+    (
+      await tx.membership.findFirst({
+        where: { status: "ACTIVE", role: { in: ["OWNER", "ADMIN"] } },
+        orderBy: { createdAt: "asc" },
+      })
+    )?.userId ?? null;
+  return owner;
+}
+
 export interface ScheduleCallbackInput {
   contactId: string;
   at: Date;
@@ -90,15 +108,7 @@ export async function scheduleCallback(
   const problem = callbackTimeProblem(input.at, now);
   if (problem) return { ok: false, problem };
   const contact = await tx.contact.findUniqueOrThrow({ where: { id: input.contactId } });
-  let owner = await activeMember(tx, contact.ownerUserId);
-  owner ??= await pickAssignee(tx, { locale: contact.preferredLocale });
-  owner ??=
-    (
-      await tx.membership.findFirst({
-        where: { status: "ACTIVE", role: { in: ["OWNER", "ADMIN"] } },
-        orderBy: { createdAt: "asc" },
-      })
-    )?.userId ?? null;
+  let owner = await followUpOwner(tx, contact);
   if (!owner) return { ok: false, problem: "NO_TEAM_MEMBER" };
 
   const label = callbackTimeLabel(input.at);
@@ -235,4 +245,73 @@ export async function sendCallbackAlert(
     });
   }
   return true;
+}
+
+export const OPTIONS_TITLE_PREFIX = "Send options on WhatsApp:";
+
+export type RequestOptionsResult =
+  | { ok: true; taskId: string; ownerUserId: string; created: boolean }
+  | { ok: false; problem: "NO_TEAM_MEMBER" };
+
+/**
+ * The buyer asked on a call for options on WhatsApp (owner, 16 Dec, from a sales call where
+ * "just exploring" became "send me options"): a HIGH task due today for the person who follows
+ * them up, with what they want. The person sends the options through the notification hub
+ * (canContact applies); nothing is sent from here. One open task per contact: asking again
+ * keeps it.
+ */
+export async function requestWhatsAppOptions(
+  tx: TenantTx,
+  orgId: string,
+  input: { contactId: string; summary: string; callerWords?: string | null; link?: string | null },
+  actor: EventActor,
+  now: Date = new Date(),
+): Promise<RequestOptionsResult> {
+  const contact = await tx.contact.findUniqueOrThrow({ where: { id: input.contactId } });
+  const existing = await tx.crmTask.findFirst({
+    where: { contactId: contact.id, status: "OPEN", title: { startsWith: OPTIONS_TITLE_PREFIX } },
+  });
+  if (existing) {
+    return { ok: true, taskId: existing.id, ownerUserId: existing.ownerUserId, created: false };
+  }
+  const owner = await followUpOwner(tx, contact);
+  if (!owner) return { ok: false, problem: "NO_TEAM_MEMBER" };
+  const title = `${OPTIONS_TITLE_PREFIX} ${contact.name}`.slice(0, 200);
+  const dueDate = new Date(
+    `${new Date(now.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10)}T00:00:00Z`,
+  );
+  const task = await tx.crmTask.create({
+    data: {
+      organizationId: orgId,
+      title,
+      contactId: contact.id,
+      ownerUserId: owner,
+      dueDate,
+      priority: "HIGH",
+    },
+  });
+  await emitEvent(tx, {
+    type: "task.created",
+    organizationId: orgId,
+    payload: { taskId: task.id },
+    actor,
+    entity: { type: "task", id: task.id },
+  });
+  const user = await tx.user.findUnique({ where: { id: owner } });
+  const org = await tx.organization.findUniqueOrThrow({ where: { id: orgId } });
+  const words = input.callerWords?.trim()
+    ? `\nThey said: "${input.callerWords.trim().slice(0, 120)}"`
+    : "";
+  await notifyUser(tx, {
+    organizationId: orgId,
+    userId: owner,
+    kind: "TASK_DUE",
+    title: user?.locale === "hi" ? `WhatsApp पर options भेजें: ${contact.name}` : title,
+    body: `${input.summary.slice(0, 600)}${words}`,
+    link: input.link ?? `/crm/contacts/${contact.id}`,
+    dedupeKey: `options:${task.id}`,
+    locale: user?.locale ?? "en",
+    companyName: org.name,
+  });
+  return { ok: true, taskId: task.id, ownerUserId: owner, created: true };
 }

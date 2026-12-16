@@ -1,0 +1,17 @@
+{
+  "version": "v23",
+  "description": "AI property advisor, twenty-third version: as v22, plus (owner, 16 Dec, from a human sales call where a 'just exploring' buyer asked for options) 'just exploring' is not a no: the advisor keeps going gently ('In case you go ahead…'); it repeats the budget back without judging it and asks the most they'd go up to; exploring or unsure buyers are offered options on WhatsApp from the team (update_requirements optionsOnWhatsApp), never promised or described. Calls only.",
+  "files": {
+    "system": "system.md",
+    "persona": "persona.md",
+    "context": "context.md",
+    "correction": "correction.md",
+    "voice": "voice.md",
+    "afterCall": "after-call.md",
+    "voiceSystem": "voice-system.md",
+    "voiceProperties": "voice-properties.md",
+    "voiceQualify": "voice-qualify.md"
+  },
+  "voiceDir": "voice",
+  "campaignGoalsDir": "campaign-goals"
+}

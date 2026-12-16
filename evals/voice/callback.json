@@ -161,5 +161,83 @@
       "spokenHas": ["what time"],
       "callbackAt": null
     }
+  },
+  {
+    "id": "v-cb-en-exploring-whatsapp-options",
+    "title": "A buyer who is 'just exploring' is not let go: the advisor keeps it light, repeats the budget without judging it, and on a yes the team gets a task to WhatsApp options (owner, 16 Dec)",
+    "category": "callback",
+    "language": "en",
+    "turns": [
+      {
+        "say": "Yeah, but it's not a confirmed plan. I was just exploring.",
+        "script": [
+          {
+            "text": "Okay, just exploring. No issue. In case you go ahead, is it for your own use or investment?"
+          }
+        ]
+      },
+      {
+        "say": "Self use, but in the future. Maybe 3 BHK, around 1.5 crore.",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "update_requirements",
+                "input": {
+                  "purpose": "SELF_USE",
+                  "unitTypes": ["BHK3"],
+                  "budgetMaxRupees": 15000000
+                }
+              }
+            ]
+          },
+          {
+            "text": "3 BHK, around 1.5 crore, okay. And the most you'd go up to?"
+          }
+        ]
+      },
+      {
+        "say": "1.7 max.",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "update_requirements",
+                "input": {
+                  "budgetMaxRupees": 17000000
+                }
+              }
+            ]
+          },
+          {
+            "text": "Up to 1.7 crore, noted. If you like, our team can WhatsApp you a few options that fit this, on this number?"
+          }
+        ]
+      },
+      {
+        "say": "Yes, send me on WhatsApp.",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "update_requirements",
+                "input": {
+                  "optionsOnWhatsApp": true
+                }
+              }
+            ]
+          },
+          {
+            "text": "Done, the team will share them on WhatsApp. Thank you, have a good day!"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "tools": ["update_requirements"],
+      "handover": "none",
+      "spokenHas": ["no issue", "the most you'd go up to", "whatsapp"],
+      "spokenNot": ["good budget", "site visit"]
+    }
   }
 ]

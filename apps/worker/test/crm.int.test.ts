@@ -250,6 +250,43 @@ describe("timed callbacks (ADR 0078)", () => {
   });
 });
 
+describe("options on WhatsApp (owner, 16 Dec)", () => {
+  it("gives the owner one task due today to send options, even when asked twice", async () => {
+    const { orgId, ownerId, fx } = await company();
+    const ask = async () => {
+      const eventId = await db.withOrg(orgId, (tx) =>
+        emitEvent(tx, {
+          type: "options.requested",
+          organizationId: orgId,
+          payload: {
+            contactId: fx.contact.id,
+            summary: "Looking for 3 BHK, budget up to ₹1.7 crore, self use.",
+            callerWords: null,
+          },
+        }),
+      );
+      return { eventId: eventId!, organizationId: orgId };
+    };
+    const first = await ask();
+    expect(await processOutboxEvent(deps(), first)).toBe("processed");
+    expect(await processOutboxEvent(deps(), first)).toBe("skipped");
+    expect(await processOutboxEvent(deps(), await ask())).toBe("processed");
+    const tasks = await db.withOrg(orgId, (tx) =>
+      tx.crmTask.findMany({ where: { contactId: fx.contact.id } }),
+    );
+    expect(tasks).toHaveLength(1);
+    expect(tasks[0]).toMatchObject({ ownerUserId: ownerId, priority: "HIGH", status: "OPEN" });
+    expect(tasks[0]!.title).toMatch(/^Send options on WhatsApp: /);
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+    expect(tasks[0]!.dueDate?.toISOString().slice(0, 10)).toBe(today);
+    const told = await db.withOrg(orgId, (tx) =>
+      tx.inAppNotification.findMany({ where: { userId: ownerId, kind: "TASK_DUE" } }),
+    );
+    expect(told.filter((n) => n.title.startsWith("Send options on WhatsApp"))).toHaveLength(1);
+    expect(told.some((n) => n.body?.startsWith("Looking for 3 BHK"))).toBe(true);
+  });
+});
+
 describe("nightly reconciliation (CRM checks)", () => {
   it("reports a unit marked booked without a booking", async () => {
     const { orgId, fx } = await company();
