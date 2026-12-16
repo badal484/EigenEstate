@@ -1,0 +1,38 @@
+---
+import { getCopy, localeStaticPaths, type SiteLocale } from "../../../i18n";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+
+export const getStaticPaths = localeStaticPaths;
+
+const locale = Astro.params.locale as SiteLocale;
+const t = getCopy(locale);
+const VERSION = "2026-12-16-draft";
+---
+
+<BaseLayout
+  locale={locale}
+  slug="legal/refunds"
+  title={t.legal.refundsTitle}
+  description={t.legal.draftBanner}
+>
+  <article class="page-sec-narrow prose-site">
+    <div class="draft-note">
+      {t.legal.draftBanner} (version {VERSION})
+    </div>
+
+    <div class="legal-body">
+          <h1 class="disp h2 legal-title">Refund and Cancellation Policy: DRAFT ({VERSION})</h1>
+          <ol class="legal-list">
+            <li><strong>What you pay for.</strong> Eigen Estate is software sold to businesses. You pay for a subscription plan in advance for each billing period, and you can top up a prepaid wallet that pays for AI call minutes and messages. Prices are shown on the pricing page and exclude GST.</li>
+            <li><strong>How the service is delivered.</strong> The service is delivered online. Nothing is shipped. Your company's access starts as soon as the payment is confirmed, and you receive a tax invoice by email.</li>
+            <li><strong>Cancelling a plan.</strong> You can cancel at any time by writing to us at <a class="text-link" href={`mailto:${t.footer.email}`}>{t.footer.email}</a> from the email of your company's owner. Your plan stays active until the end of the period you have already paid for, and you are not charged again.</li>
+            <li><strong>No refunds for a period that has started.</strong> Amounts paid for a billing period that has already started are not refunded, even if the service was used for only part of it.</li>
+            <li><strong>Wallet credit.</strong> Wallet credit is used for calls and messages. It is not refundable and cannot be moved to another company, and it stays available while your account is active.</li>
+            <li><strong>Double or wrong charges.</strong> If you were charged twice or charged the wrong amount, tell us within 30 days. Once we have checked it, we refund the extra amount to the original payment method within 7 working days. Your bank may take a few more days to show it.</li>
+            <li><strong>Failed payments.</strong> If a payment failed but money left your account, it is normally returned automatically by your bank or payment provider within 5 to 7 working days. Write to us if it is not.</li>
+            <li><strong>How to ask.</strong> Email <a class="text-link" href={`mailto:${t.footer.email}`}>{t.footer.email}</a> with your company name, the payment date, the amount and the payment reference.</li>
+            <li><strong>Changes.</strong> We will tell you before this policy changes. A change never applies to a period you have already paid for.</li>
+          </ol>
+        </div>
+  </article>
+</BaseLayout>

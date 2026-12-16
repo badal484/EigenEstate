@@ -16,6 +16,7 @@ const SLUGS = [
   "legal/terms",
   "legal/grievance-officer",
   "legal/cookies",
+  "legal/refunds",
 ];
 
 export const GET: APIRoute = () => {

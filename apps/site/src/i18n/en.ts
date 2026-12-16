@@ -29,6 +29,7 @@ export const en = {
     terms: "Terms of Service (DRAFT)",
     grievance: "Grievance Officer (DRAFT)",
     cookies: "Cookie Notice (DRAFT)",
+    refunds: "Refund and Cancellation Policy (DRAFT)",
     draftNote:
       "Legal pages are DRAFTS awaiting lawyer review. Built with DPDP Act 2023 principles in mind. Hosted in India.",
     copyright: "© 2026 Eigen Estate. All rights reserved.",
@@ -358,7 +359,7 @@ export const en = {
       },
       {
         title: "Draft legal notices",
-        body: "Our Privacy Notice, Terms of Service, Grievance Officer details, and Cookie Notice are published as DRAFTS until reviewed and finalized by our lawyer before commercial launch.",
+        body: "Our Privacy Notice, Terms of Service, Grievance Officer details, Cookie Notice, and Refund and Cancellation Policy are published as DRAFTS until reviewed and finalized by our lawyer before commercial launch.",
       },
     ],
   },
@@ -369,6 +370,7 @@ export const en = {
     termsTitle: "Terms of Service (DRAFT) — Eigen Estate",
     grievanceTitle: "Grievance Officer (DRAFT) — Eigen Estate",
     cookiesTitle: "Cookie Notice (DRAFT) — Eigen Estate",
+    refundsTitle: "Refund and Cancellation Policy (DRAFT) — Eigen Estate",
   },
   about: {
     title: "About — Eigen Estate",

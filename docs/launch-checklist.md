@@ -281,6 +281,15 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
 - [ ] **Register for GST** and enter your GSTIN, legal name, address and state on the staff
       Billing page (invoices show "placeholder" until then). →
       [GST registration](https://www.gst.gov.in/)
+- [ ] ⚖️ **Have the lawyer check the Refund and Cancellation Policy** (added 16 Dec 2026 for
+      Razorpay's website check, marked DRAFT): cancel any time, no refund for a started period,
+      wallet credit not refundable, double or wrong charges refunded within 7 working days. →
+      [Refund policy page](../apps/site/src/pages/[locale]/legal/refunds.astro)
+- [ ] **Razorpay website approval for eigenestate.com** (submitted 16 Dec 2026, 24 to 48 hours).
+      The Razorpay account is already KYC-approved for another site; use "Generate secret" for a
+      separate Eigen Estate secret, never "Rotate secret" (it would break that other site). Ask
+      your CA whether Eigen Estate needs its own Razorpay account if it is a separate business. →
+      [Razorpay website verification](https://razorpay.com/docs/payments/dashboard/account-settings/business-website-details/)
 - [ ] **Open a Razorpay account and finish KYC**, then enter the key id, key secret and webhook
       secret on the staff Billing page (stored encrypted). →
       [Razorpay docs](https://razorpay.com/docs/payments/payment-links/)

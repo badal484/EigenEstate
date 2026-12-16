@@ -20,6 +20,7 @@ const PAGE_SLUGS = [
   "legal/terms",
   "legal/grievance-officer",
   "legal/cookies",
+  "legal/refunds",
 ];
 
 test.describe("Public marketing website (@site)", () => {

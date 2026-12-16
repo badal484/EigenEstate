@@ -423,6 +423,7 @@ export const homeEn: HomeContent = {
           { label: "Terms", href: p("legal/terms") },
           { label: "Grievance officer", href: p("legal/grievance-officer") },
           { label: "Cookie notice", href: p("legal/cookies") },
+          { label: "Refunds and cancellation", href: p("legal/refunds") },
         ],
       },
     ],
