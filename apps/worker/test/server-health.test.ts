@@ -3,9 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Db } from "@eigen/db";
-import type { Logger } from "@eigen/shared/node";
+import { type Logger, planServerProblems } from "@eigen/shared/node";
 import type { EmailMessage, EmailSender } from "../src/email/sender.ts";
-import { createServerHealth, planServerProblems } from "../src/server-health.ts";
+import { createServerHealth } from "../src/server-health.ts";
 
 const now = new Date("2026-12-17T06:00:00Z");
 const hoursAgo = (h: number) => new Date(now.getTime() - h * 3_600_000).toISOString();

@@ -593,17 +593,76 @@
     "title": "Eigen Estate staff area",
     "systemHealth": {
       "title": "System health",
-      "intro": "Live outbox lag, database connections, webhook failures, AI cost and uptime targets.",
-      "release": "Release",
-      "outbox": "Outbox pending",
-      "database": "DB connections",
-      "webhooks": "Webhook failures (1h)",
-      "aiCost": "AI cost (1h)",
-      "uptime": "External uptime targets",
+      "intro": "Is everything working? Every line is checked again every 30 seconds.",
+      "version": "Version {{release}}",
+      "checksLabel": "Checks",
       "status": {
-        "healthy": "All systems healthy",
-        "degraded": "Degraded — active alerts"
-      }
+        "healthy": "Everything is working.",
+        "attention": "Working, but something needs your attention.",
+        "problem": "Something is wrong: see the red lines."
+      },
+      "state": {
+        "ok": "OK",
+        "warn": "Check",
+        "bad": "Problem",
+        "unknown": "Not here"
+      },
+      "checks": {
+        "backup": {
+          "name": "Nightly backup",
+          "fine": "Last good backup {{hours}} hours ago, checked by restoring it.",
+          "failed": "Last night's backup failed at step \"{{step}}\".",
+          "old": "The last good backup is {{hours}} hours old.",
+          "missing": "No backup has finished yet.",
+          "unknown": "Backups are not set up on this server."
+        },
+        "offsite": {
+          "name": "Copy off the server",
+          "copied": "Last night's backup was also copied off the server.",
+          "not_configured": "Backups are kept only on this server: set up the off-server copy (launch checklist).",
+          "failed": "Copying the backup off the server failed."
+        },
+        "disk": {
+          "name": "Disk",
+          "ok": "{{pct}}% of the disk is used.",
+          "problem": "{{pct}}% of the disk is used: it needs space soon.",
+          "unknown": "Not measured on this server."
+        },
+        "jobs": {
+          "name": "Background jobs",
+          "ok": "{{pending}} waiting; nothing failed in the last day.",
+          "problem": "{{pending}} waiting, the oldest for {{minutes}} min; {{failed}} failed in the last day."
+        },
+        "calls": {
+          "name": "Calls",
+          "ok": "Last hour: {{calls}} calls, {{failed}} failed.",
+          "problem": "Last hour: {{calls}} calls, {{failed}} failed, {{speech}} with speech failures; {{stuck}} stuck for over 30 minutes."
+        },
+        "webhooks": {
+          "name": "Provider messages",
+          "ok": "No failed provider messages in the last hour.",
+          "problem": "{{failed}} provider messages failed in the last hour."
+        },
+        "database": {
+          "name": "Database",
+          "ok": "{{pct}}% of database connections in use.",
+          "problem": "{{pct}}% of database connections in use: close to the limit."
+        },
+        "invoiceDetails": {
+          "name": "Our invoice details",
+          "ok": "Our company name, address and email on invoices are filled in.",
+          "problem": "Our invoice details are still sample values. Fill them in before the first paid invoice.",
+          "fix": "Open billing settings"
+        }
+      },
+      "todayTitle": "Today",
+      "callsToday": "Calls today",
+      "callCostToday": "Call cost today",
+      "aiCostHour": "AI cost, last hour",
+      "lastCall": "Last call",
+      "noCalls": "No calls yet",
+      "uptime": "Outside uptime checks",
+      "uptimeHint": "Add these addresses to an outside uptime service: it is the only alarm when the whole server is down."
     },
     "translations": {
       "title": "Translation review",

@@ -48,6 +48,10 @@ services:
   api:
     volumes:
       - ./prompts:/app/prompts:ro
+      # The nightly backup's result and the disk, shown on the staff System health page.
+      - /root/backups/status:/ops/status:ro
+    environment:
+      OPS_STATUS_DIR: /ops/status
     build:
       context: .
       dockerfile: apps/api/Dockerfile

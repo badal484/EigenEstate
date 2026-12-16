@@ -309,6 +309,8 @@ export const apiEnvSchema = z
     ...storage,
     ...documents,
     API_HOST: z.string().default("127.0.0.1"),
+    /** Server health: the nightly backup's result folder (see the worker setting of the same name). */
+    OPS_STATUS_DIR: z.string().optional(),
     API_PORT: portSchema(4000),
     /** Comma-separated list of web origins allowed to call the API. */
     CORS_ORIGINS: commaList,

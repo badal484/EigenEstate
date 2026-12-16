@@ -21,7 +21,12 @@ import { requirePlatformAdmin } from "../lib/auth.ts";
 import type { AppContext } from "../lib/context.ts";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { findRepoRoot, metrics } from "@eigen/shared/node";
+import { diskUsedPct, findRepoRoot, metrics, readBackupStatus } from "@eigen/shared/node";
+import {
+  invoiceDetailsArePlaceholder,
+  overallStatus,
+  planHealthChecks,
+} from "../lib/system-health.ts";
 
 const tags = ["platform"];
 const idParams = z.object({ id: z.uuid() });
@@ -293,81 +298,71 @@ export const platformRoutes =
         },
       },
       async (req) => {
-        requirePlatformAdmin(req);
-        const [outboxLag, dbStats, webhookFails, aiCost] = await Promise.all([
-          db.prisma.$queryRaw<Array<{ pending: string; lag_seconds: number | null }>>`
-            SELECT count(*)::text AS pending,
-                   extract(epoch FROM (now() - min(created_at)))::int AS lag_seconds
-              FROM outbox_events WHERE status = 'PENDING'`
-            .then((r) => r[0] ?? { pending: "0", lag_seconds: 0 })
-            .catch(() => ({ pending: "0", lag_seconds: 0 })),
+        const auth = requirePlatformAdmin(req);
+        // Totals across companies come only from platform_health_snapshot() (counts and times,
+        // never a company's rows): read directly, row-level security shows staff nothing.
+        const [snap, dbStats, billing] = await Promise.all([
+          db.prisma.$queryRaw<
+            Array<{
+              outbox_pending: bigint;
+              outbox_oldest_seconds: number;
+              outbox_failed_day: bigint;
+              webhook_failed_hour: bigint;
+              ai_cost_paise_hour: bigint;
+              calls_hour: bigint;
+              calls_failed_hour: bigint;
+              calls_speech_failed_hour: bigint;
+              calls_stuck: bigint;
+              calls_today: bigint;
+              voice_cost_paise_today: bigint;
+              last_call_at: Date | null;
+            }>
+          >`SELECT * FROM platform_health_snapshot()`.then((r) => r[0]!),
           db.prisma.$queryRaw<Array<{ active: number; max_conn: number }>>`
             SELECT (SELECT count(*)::int FROM pg_stat_activity) AS active,
-                   current_setting('max_connections')::int AS max_conn`
-            .then((r) => r[0] ?? { active: 0, max_conn: 100 })
-            .catch(() => ({ active: 0, max_conn: 100 })),
-          db.prisma.$queryRaw<Array<{ count: string }>>`
-            SELECT count(*)::text AS count FROM webhook_events
-             WHERE status = 'FAILED' AND created_at > now() - interval '1 hour'`
-            .then((r) => Number(r[0]?.count ?? 0))
-            .catch(() => 0),
-          db.prisma.$queryRaw<Array<{ paise: string }>>`
-            SELECT coalesce(sum(cost_minor), 0)::text AS paise FROM advisor_turns
-             WHERE created_at > now() - interval '1 hour'`
-            .then((r) => Number(r[0]?.paise ?? 0))
-            .catch(() => 0),
+                   current_setting('max_connections')::int AS max_conn`.then(
+            (r) => r[0] ?? { active: 0, max_conn: 100 },
+          ),
+          db.withUser(auth.user.id, (tx) =>
+            tx.platformBillingConfig.findUnique({
+              where: { id: 1 },
+              select: { legalName: true, address: true, email: true },
+            }),
+          ),
         ]);
-
-        const lagSec = outboxLag.lag_seconds ?? 0;
+        const statusDir = ctx.env.OPS_STATUS_DIR;
         const dbPct =
           dbStats.max_conn > 0 ? Math.round((dbStats.active / dbStats.max_conn) * 100) : 0;
-        const thresholds = {
-          outboxLagSeconds: ctx.env.ALERT_OUTBOX_LAG_SECONDS,
-          queueBacklog: ctx.env.ALERT_QUEUE_BACKLOG,
-          dbConnPct: ctx.env.ALERT_DB_CONN_PCT,
-          errorRatePct: ctx.env.ALERT_ERROR_RATE_PCT,
-          p95Ms: ctx.env.ALERT_P95_MS,
-        };
-        const activeAlerts: Array<{
-          kind: string;
-          severity: string;
-          value: number;
-          threshold: number;
-        }> = [];
-        if (lagSec > thresholds.outboxLagSeconds) {
-          activeAlerts.push({
-            kind: "OUTBOX_LAG",
-            severity: "HIGH",
-            value: lagSec,
-            threshold: thresholds.outboxLagSeconds,
-          });
-        }
-        if (dbPct > thresholds.dbConnPct) {
-          activeAlerts.push({
-            kind: "DB_CONNECTIONS_HIGH",
-            severity: "HIGH",
-            value: dbPct,
-            threshold: thresholds.dbConnPct,
-          });
-        }
-
+        const checks = planHealthChecks({
+          now: new Date(),
+          backup: statusDir ? await readBackupStatus(statusDir) : "not here",
+          diskUsedPct: statusDir ? await diskUsedPct(statusDir) : null,
+          outboxPending: Number(snap.outbox_pending),
+          outboxOldestSeconds: snap.outbox_oldest_seconds,
+          outboxFailedDay: Number(snap.outbox_failed_day),
+          outboxLagLimitSeconds: ctx.env.ALERT_OUTBOX_LAG_SECONDS,
+          webhookFailedHour: Number(snap.webhook_failed_hour),
+          callsHour: Number(snap.calls_hour),
+          callsFailedHour: Number(snap.calls_failed_hour),
+          callsSpeechFailedHour: Number(snap.calls_speech_failed_hour),
+          callsStuck: Number(snap.calls_stuck),
+          dbUsedPct: dbPct,
+          dbLimitPct: ctx.env.ALERT_DB_CONN_PCT,
+          invoiceDetailsPlaceholder: billing ? invoiceDetailsArePlaceholder(billing) : true,
+        });
         return {
-          status: activeAlerts.length ? "degraded" : "healthy",
+          status: overallStatus(checks),
           release: ctx.env.APP_RELEASE,
-          outbox: { pending: Number(outboxLag.pending), lagSeconds: lagSec },
-          database: {
-            activeConnections: dbStats.active,
-            maxConnections: dbStats.max_conn,
-            usedPct: dbPct,
+          checks,
+          today: {
+            calls: Number(snap.calls_today),
+            voiceCostPaise: Number(snap.voice_cost_paise_today),
+            lastCallAt: snap.last_call_at?.toISOString() ?? null,
+            aiCostPaiseLastHour: Number(snap.ai_cost_paise_hour),
           },
-          webhooks: { failedLastHour: webhookFails },
-          ai: { costPaiseLastHour: aiCost },
-          thresholds,
-          activeAlerts,
           uptimeTargets: [
             { name: "Web App", url: ctx.env.APP_BASE_URL },
             { name: "API Health", url: `${ctx.env.API_PUBLIC_URL}/api/v1/health` },
-            { name: "Chat Widget", url: `${ctx.env.APP_BASE_URL}/widget.js` },
           ],
         };
       },
