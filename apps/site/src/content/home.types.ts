@@ -138,12 +138,20 @@ export interface HomeContent {
     perMonth: string;
     secondaryPrompt: string;
     secondaryCta: string;
+    gstNote: string;
+    yearlyPrefix: string;
+    yearlySuffix: string;
+    includedTitle: string;
+    afterTitle: string;
+    fullPricing: HomeLink;
     plans: Array<{
       code: "STARTER" | "GROWTH" | "ENTERPRISE";
       name: string;
       badge: string;
       desc: string;
+      stats: Array<{ value: string; label: string }>;
       items: string[];
+      after: string;
       cta: string;
       ctaTarget: "signup" | "demo";
       featured: boolean;

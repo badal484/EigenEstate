@@ -1281,6 +1281,81 @@
   color: var(--on-peach);
   border-color: var(--brand-peach);
 }
+.plan-price-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.plan-from {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.plan-yearly {
+  font-size: 13px;
+  opacity: 0.75;
+}
+.plan-section-title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.7;
+  margin-bottom: 8px;
+}
+.plan-stats {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.plan-stat {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--surface-200);
+}
+.plan[data-theme="dark"] .plan-stat {
+  background: var(--surface-200);
+}
+.plan-stat-value {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.plan-stat-label {
+  font-size: 12px;
+  line-height: 1.35;
+  opacity: 0.75;
+}
+.plan-after {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  opacity: 0.75;
+}
+.plan-after-title {
+  font-weight: 600;
+}
+.pricing-full {
+  margin: 32px 0 0;
+  text-align: center;
+  font-size: 15px;
+}
+.pricing-full-link {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pricing-full-link:hover {
+  opacity: 0.8;
+}
 .pricing-secondary {
   margin: 24px 0 0;
   text-align: center;

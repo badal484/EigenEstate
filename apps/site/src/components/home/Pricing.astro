@@ -16,15 +16,20 @@ const plans = pricing.plans.map((plan) => {
   const config = PRICING_CONFIG.plans.find((p) => p.code === plan.code);
   const monthly = config && config.customPricing !== true ? config.monthlyInr : null;
   const custom = monthly === null;
+  const yearly =
+    !hidePrices && !custom && !PRICING_CONFIG.isPlaceholder && config?.yearlyInr
+      ? `${pricing.yearlyPrefix}₹${config.yearlyInr.toLocaleString("en-IN")}${pricing.yearlySuffix}`
+      : "";
   if (hidePrices) {
-    return { ...plan, price: pricing.hiddenPriceLabel, per: "" };
+    return { ...plan, price: pricing.hiddenPriceLabel, per: "", from: "", yearly };
   }
   const price = custom
     ? pricing.customPrice
     : PRICING_CONFIG.isPlaceholder
       ? pricing.placeholderPrice
-      : `${pricing.fromPrefix}₹${(monthly ?? 0).toLocaleString("en-IN")}`;
-  return { ...plan, price, per: custom ? "" : pricing.perMonth };
+      : `₹${(monthly ?? 0).toLocaleString("en-IN")}`;
+  const from = custom || PRICING_CONFIG.isPlaceholder ? "" : pricing.fromPrefix.trim();
+  return { ...plan, price, per: custom ? "" : pricing.perMonth, from, yearly };
 });
 ---
 
@@ -42,11 +47,26 @@ const plans = pricing.plans.map((plan) => {
             <h3 class="disp plan-name">{p.name}</h3>
             <span class="plan-badge">{p.badge}</span>
           </div>
-          <div>
-            <span class="disp plan-price">{p.price}</span>
-            {p.per ? <span class="plan-per"> {p.per}</span> : null}
-          </div>
           <div class="plan-desc">{p.desc}</div>
+          <div class="plan-price-block">
+            {p.from ? <span class="plan-from">{p.from}</span> : null}
+            <div>
+              <span class="disp plan-price">{p.price}</span>
+              {p.per ? <span class="plan-per"> {p.per} {pricing.gstNote}</span> : null}
+            </div>
+            {p.yearly ? <span class="plan-yearly">{p.yearly}</span> : null}
+          </div>
+          <div>
+            <div class="plan-section-title">{pricing.includedTitle}</div>
+            <dl class="plan-stats">
+              {p.stats.map((s) => (
+                <div class="plan-stat">
+                  <dt class="plan-stat-label">{s.label}</dt>
+                  <dd class="disp plan-stat-value">{s.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
           <ul class="plan-items">
             {p.items.map((it) => (
               <li>
@@ -65,6 +85,9 @@ const plans = pricing.plans.map((plan) => {
               </li>
             ))}
           </ul>
+          <p class="plan-after">
+            <span class="plan-after-title">{pricing.afterTitle}</span> {p.after}
+          </p>
           <a
             href={p.ctaTarget === "signup" ? signupHref : demoHref}
             class={`plan-cta${p.featured ? " plan-cta-peach" : ""}`}
@@ -76,6 +99,9 @@ const plans = pricing.plans.map((plan) => {
       ))
     }
   </div>
+  <p class="pricing-full">
+    <a href={pricing.fullPricing.href} class="pricing-full-link">{pricing.fullPricing.label} →</a>
+  </p>
   <p class="pricing-secondary">
     {pricing.secondaryPrompt}{" "}
     <a href={signupHref} class="pricing-secondary-link">{pricing.secondaryCta}</a>

@@ -1276,6 +1276,81 @@
   color: var(--on-peach);
   border-color: var(--brand-peach);
 }
+.plan-price-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.plan-from {
+  font-size: var(--site-text-12);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.plan-yearly {
+  font-size: var(--site-text-13);
+  opacity: 0.75;
+}
+.plan-section-title {
+  font-size: var(--site-text-12);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.7;
+  margin-bottom: var(--space-2);
+}
+.plan-stats {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+.plan-stat {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--site-space-2);
+  padding: var(--space-3);
+  border-radius: var(--site-radius-12);
+  background: var(--surface-200);
+}
+.plan[data-theme="dark"] .plan-stat {
+  background: var(--surface-200);
+}
+.plan-stat-value {
+  margin: 0;
+  font-size: var(--site-text-20);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.plan-stat-label {
+  font-size: var(--site-text-12);
+  line-height: 1.35;
+  opacity: 0.75;
+}
+.plan-after {
+  margin: 0;
+  font-size: var(--site-text-12);
+  line-height: 1.5;
+  opacity: 0.75;
+}
+.plan-after-title {
+  font-weight: 600;
+}
+.pricing-full {
+  margin: var(--space-8) 0 0;
+  text-align: center;
+  font-size: var(--site-text-15);
+}
+.pricing-full-link {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pricing-full-link:hover {
+  opacity: 0.8;
+}
 .pricing-secondary {
   margin: var(--space-6) 0 0;
   text-align: center;
