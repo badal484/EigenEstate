@@ -731,6 +731,8 @@ export interface VoiceFactSources {
   callerText: string;
   /** Company settings the advisor may repeat (reply time, office hours, today). */
   context: string[];
+  /** The call's language now (the caller's last turn), for wrongLanguage. */
+  locale?: string | null;
 }
 
 /**
@@ -750,6 +752,7 @@ export function checkSpokenSentence(sentence: string, sources: VoiceFactSources)
     ...forbiddenInReply(sentence),
     ...mixedScriptWords(sentence),
     ...instructionLeak(sentence),
+    ...wrongLanguage(sentence, sources.locale ?? null),
   ];
   return claims.length
     ? {
@@ -810,6 +813,39 @@ export function mixedScriptWords(sentence: string): string[] {
   return words
     .filter(({ blocks }) => [...blocks].some((b) => b >= 0 && b !== main))
     .map(({ w }) => `wrong script: ${w}`);
+}
+
+/** The script each language is written in (an index into INDIC_BLOCKS). */
+const SCRIPT_OF: Record<string, number> = {
+  hi: 0,
+  mr: 0,
+  bn: 1,
+  pa: 2,
+  gu: 3,
+  or: 4,
+  ta: 5,
+  te: 6,
+  kn: 7,
+  ml: 8,
+};
+
+/**
+ * A sentence in another Indian language than the call's (16 Dec: a Kannada caller who said
+ * "ಏನು ನನಗೆ ಅರ್ಥ ಆಗಲ್ಲ" was answered "Sir, बेंगलुरु में आप किस area में property देख रहे हैं?").
+ * The sentence is written again in the call's language. English words are always fine.
+ */
+export function wrongLanguage(sentence: string, locale: string | null): string[] {
+  const want = locale ? SCRIPT_OF[locale] : undefined;
+  if (want === undefined) return [];
+  const count = new Map<number, number>();
+  for (const w of sentence.split(/\s+/)) {
+    const b = new Set([...w].filter((ch) => /\p{L}/u.test(ch)).map(blockOf));
+    for (const x of b) if (x >= 0) count.set(x, (count.get(x) ?? 0) + 1);
+  }
+  const others = [...count.entries()].filter(([b]) => b !== want).reduce((n, [, c]) => n + c, 0);
+  if (others < 2) return [];
+  const name = new Intl.DisplayNames(["en"], { type: "language" }).of(locale!) ?? locale!;
+  return [`wrong language: answer only in ${name}, in its own script`];
 }
 
 // ---------------------------------------------------------------------------------------
@@ -1063,10 +1099,18 @@ const LANGUAGE_WORDS: Array<[Locale, RegExp]> = [
   ["te", /telugu|తెలుగు/i],
   ["kn", /kannada|ಕನ್ನಡ/i],
   ["bn", /bengali|bangla|বাংলা/i],
+  ["ml", /malayalam|മലയാളം/i],
+  ["pa", /punjabi|ਪੰਜਾਬੀ/i],
+  ["or", /odia|oriya|ଓଡ଼ିଆ|ଓଡିଆ/i],
 ];
+/** "I don't know English" / "English nahi aata" / "ಇಂಗ್ಲೀಷ್ ಬರಲ್ಲ": not English, whichever
+ * language they then name or speak (16 Dec: "Hamara toh English nahi aata. Telugu, Odia." was
+ * answered in English). */
+const NO_ENGLISH =
+  /(english|इंग्लिश|अंग्रेज़ी|अंग्रेजी|ಇಂಗ್ಲೀಷ್|ಇಂಗ್ಲಿಷ್|ఇంగ్లీష్|ஆங்கிலம்)\s*(nahi|nahin|नहीं|नही|baralla|baralla|ಬರಲ್ಲ|ಬರೋದಿಲ್ಲ|ಗೊತ್ತಿಲ್ಲ|రాదు|తెలియదు|தெரியாது)|(don'?t|do not|can'?t|cannot)\s+(know|speak|understand)\s+english/i;
 /** Words that make a language name a request ("speak", "बात करो", "में बोलिए"). */
 const ASK_WORDS =
-  /speak|talk|continue|please|बात|बोल|बोलो|बोलिए|बोलें|करें|करो|कीजिए|में|me\b|mein\b|madhe|मध्ये|मधे|मध्ये/i;
+  /speak|talk|continue|please|only|language|बात|बोल|बोलो|बोलिए|बोलें|करें|करो|कीजिए|में|me\b|mein\b|madhe|मध्ये|मधे|मध्ये|ಮಾತಾಡಿ|ಮಾತನಾಡಿ|ಮಾತಾಡ್ತೀರಾ|ಬೇಕು|ಮಾತ್ರ|మాట్లాడండి|మాట్లాడు|பேசுங்க|பேசுங்கள்/i;
 
 /** The language the caller plainly asked for ("speak in English", "हिंदी में बात करो"), if any. */
 export function askedLanguage(text: string): Locale | null {
@@ -1074,7 +1118,18 @@ export function askedLanguage(text: string): Locale | null {
   // A short turn that is little more than a language name is a request too (owner, 11 Dec,
   // Yogesh's call: "Kannada." and "For Kannada." left the call in English while the advisor
   // said "Sure, we can continue in Kannada").
-  if (words > 14 || (words > 3 && !ASK_WORDS.test(text))) return null;
+  if (words > 14) return null;
+  if (NO_ENGLISH.test(text)) {
+    // The first other language they name ("Telugu, Odia" → Telugu), else the one they speak
+    // in, else Hindi.
+    const named = LANGUAGE_WORDS.filter(([l, re]) => l !== "en" && re.test(text))
+      .map(([l, re]) => ({ l, at: text.search(re) }))
+      .sort((a, b) => a.at - b.at)[0]?.l;
+    if (named) return named;
+    const spoken = detectLanguage(text);
+    return spoken.locale !== "en" && isSupportedLocale(spoken.locale) ? spoken.locale : "hi";
+  }
+  if (words > 3 && !ASK_WORDS.test(text)) return null;
   if (/tamil\s*nadu/i.test(text)) return null; // a place, not a language
   const hits = LANGUAGE_WORDS.filter(([, re]) => re.test(text));
   if (hits.length !== 1) return null;

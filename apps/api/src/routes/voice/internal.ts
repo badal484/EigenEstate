@@ -1062,7 +1062,7 @@ export const voiceInternalRoutes =
             isNew: "no",
             verified: session?.verifiedAt ? "yes" : "no",
             // Named in full and said as a rule: "en" alone lost to a Hindi briefing (10 Dec).
-            languageStyle: `${languageName(locale)}${detected.mixed ? " (mixed with English)" : ""}, spoken. Answer only in ${languageName(locale)}`,
+            languageStyle: `${languageName(locale)}${detected.mixed ? " (mixed with English)" : ""}, spoken. Answer only in ${languageName(locale)}${locale !== "en" && locale !== "hi" ? `, in ${languageName(locale)} script, never in Hindi, even if they say they do not understand` : ""}`,
             requirement: enquiry ? JSON.stringify(enquiry.requirement ?? {}) : "nothing yet",
             notes: [
               call.contactId ? "" : "The caller is not identified yet.",
@@ -1291,12 +1291,13 @@ export const voiceInternalRoutes =
             }),
             tx.callTurn.findMany({
               where: { callId: c.callId, speaker: "CALLER" },
-              select: { text: true },
+              select: { text: true, locale: true },
               orderBy: { seq: "asc" },
             }),
             loadSettings(tx, c.orgId),
           ]);
           lastCaller = callerLines.at(-1)?.text ?? null;
+          const locale = callerLines.at(-1)?.locale ?? null;
           return checkSpokenSentence(req.body.text, {
             toolResults: tools.map((t) => t.output),
             callerText: callerLines.map((l) => l.text).join("\n"),
@@ -1305,6 +1306,7 @@ export const voiceInternalRoutes =
               String(Math.floor(settings.workStartMinute / 60)),
               String(Math.floor(settings.workEndMinute / 60)),
             ],
+            locale,
           });
         });
         return {

@@ -23,6 +23,7 @@ import {
   detectMachineAnytime,
   detectVoicemail,
   instructionLeak,
+  wrongLanguage,
   digitizeSpoken,
   bhkOf,
   leadOpening,
@@ -1071,5 +1072,51 @@ describe("machines and instructions are never answered or spoken (16 Dec calls)"
       "Hello, am I speaking with Roshan__Rohi ji?",
     ])
       expect(instructionLeak(speech), speech).toEqual([]);
+  });
+});
+
+describe("the caller's language is honoured (owner, 16 Dec: 'someone asking in the Kannada')", () => {
+  it("switches on a request for a language, in any words, and on 'no English'", () => {
+    // Real caller lines from 16 Dec calls that stayed in English.
+    expect(askedLanguage("ಏನು madam ಇಲ್ಲ sir, only ಕನ್ನಡ sir.")).toBe("kn");
+    expect(askedLanguage("Bha. Hamara toh English nahi aata ho. Telugu, Odia.")).toBe("te");
+    expect(askedLanguage("ಅಣ್ಣ ಕನ್ನಡ ಮಾತಾಡಿ ಅಣ್ಣ.")).toBe("kn");
+    expect(askedLanguage("Odia")).toBe("or");
+    expect(askedLanguage("Malayalam please")).toBe("ml");
+    expect(askedLanguage("English nahi aata")).toBe("hi");
+    expect(askedLanguage("I don't understand English")).toBe("hi");
+    expect(askedLanguage("ಇಂಗ್ಲೀಷ್ ಬರಲ್ಲ ಸಾರ್")).toBe("kn");
+    const en = { text: "Yes.", locale: "en" };
+    expect(
+      chooseCallLocale({ text: "ಏನು madam ಇಲ್ಲ sir, only ಕನ್ನಡ sir.", previous: en, fallback: "en" })
+        .locale,
+    ).toBe("kn");
+  });
+
+  it("never treats ordinary talk as a request", () => {
+    expect(askedLanguage("I want only a 2 BHK in Whitefield, ready to move")).toBeNull();
+    expect(askedLanguage("Yes, English is fine")).toBeNull();
+    expect(askedLanguage("I am looking in Tamil Nadu only")).toBeNull();
+    expect(askedLanguage("Why are you talking in Hindi?")).toBe("en");
+  });
+
+  it("blocks a sentence in another Indian language than the call's, so it is written again", () => {
+    expect(wrongLanguage("Sir, बेंगलुरु में आप किस area में property देख रहे हैं?", "kn")).toHaveLength(1);
+    expect(wrongLanguage("Sir, कोई बात नहीं।", "kn")).toHaveLength(1);
+    expect(wrongLanguage("ಬೆಂಗಳೂರಿನಲ್ಲಿ ಯಾವ area ನಲ್ಲಿ property ನೋಡುತ್ತಿದ್ದೀರಾ?", "kn")).toEqual([]);
+    expect(wrongLanguage("Okay, sure.", "kn")).toEqual([]);
+    expect(wrongLanguage("ठीक है, budget कितना है?", "hi")).toEqual([]);
+    expect(wrongLanguage("ठीक आहे, बजेट किती आहे?", "mr")).toEqual([]);
+    // English calls keep their own rules; one stray word is the mixed-script check's job.
+    expect(wrongLanguage("ठीक है, budget कितना है?", "en")).toEqual([]);
+    expect(wrongLanguage("ಸರಿ, ठीक", "kn")).toEqual([]);
+    const report = checkSpokenSentence("Sir, कोई बात नहीं।", {
+      toolResults: [],
+      callerText: "",
+      context: [],
+      locale: "kn",
+    });
+    expect(report.ok).toBe(false);
+    expect(report.misses.map((m) => m.text).join()).toContain("answer only in Kannada");
   });
 });
