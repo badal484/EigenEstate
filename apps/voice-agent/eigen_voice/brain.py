@@ -171,6 +171,11 @@ class CallBrain:
         #: The end of the last reply the caller talked over and never heard (eigen_voice.overlap);
         #: sent with their next words so the gateway can tell the model.
         self.unheard: str | None = None
+        # The current turn's summary (see turn): how it ended, sentences, model rounds, lookups.
+        self._outcome = "NONE"
+        self._sentences = 0
+        self._rounds_used = 0
+        self._tools_used: list[str] = []
         #: A reply started while the caller pauses, used only if their turn ends with the same
         #: words (head_start). Off when False.
         self.head_start_on = False
@@ -300,8 +305,18 @@ class CallBrain:
         self._stt_ms = stt_final_ms
         self._closing = None
         self.closing_wait = False  # the caller spoke: the conversation goes on
+        # How the turn ended, for the one summary line below (numbers and names only, never
+        # the caller's words): a turn that ends with nothing said is otherwise invisible
+        # (16 Dec call 21a2126f: the reply to "In India" was never spoken, 16 s of silence).
+        self._outcome = "MODEL"
+        self._sentences = 0
+        self._rounds_used = 0
+        self._tools_used = []
+        began = time.monotonic()
+        ended = "done"
         try:
             async for say in self._turn(text, stt_final_ms, stt_locale, on_caller_seq):
+                self._sentences += 1
                 yield say
             if self._closing == "NOW" and self.pending is None:
                 # The caller said they were done and the advisor said goodbye: hang up once
@@ -311,7 +326,22 @@ class CallBrain:
                 # A goodbye on the advisor's own: the buyer may still want to ask something.
                 # Keep listening; a few quiet seconds end the call (close_after_goodbye).
                 self.closing_wait = True
+        except (asyncio.CancelledError, GeneratorExit):
+            ended = "cancelled"  # LiveKit dropped the reply: the caller spoke or interrupted
+            raise
+        except Exception:
+            ended = "failed"
+            raise
         finally:
+            log.info(
+                "turn %s: %s, %d sentence(s), %d model round(s), tools %s, %d ms",
+                ended,
+                self._outcome,
+                self._sentences,
+                self._rounds_used,
+                ",".join(self._tools_used) or "none",
+                int((time.monotonic() - began) * 1000),
+            )
             self._sensitive_warned = False
             await self.end_turn()
 
@@ -421,6 +451,7 @@ class CallBrain:
         prepared = await self._take_head(text, stt_locale, unheard, res)
         if on_caller_seq is not None:
             on_caller_seq(res.seq)
+        self._outcome = res.action
         if res.action == "END_VOICEMAIL":
             # An answering machine picked up (or screener said unavailable): hang up, say nothing.
             self.holding_for_person = False
@@ -463,6 +494,7 @@ class CallBrain:
             # The caller just told us when to call back.
             reason = self.awaiting_callback
             self.awaiting_callback = None
+            self._outcome = "CALLBACK_TIME"
             booked = await self.gateway.callback(text, reason)
             self.callback_done = True
             if booked:
@@ -480,6 +512,7 @@ class CallBrain:
             # The held reply was made from this very turn: its history becomes the call's.
             self.messages = prepared.messages
             self.report.head_start = True
+            self._outcome = "RESPOND_HEAD_START"
             async for say in self._respond(prepared.stream):
                 yield say
             return
@@ -530,6 +563,7 @@ class CallBrain:
 
         while rounds < MAX_TOOL_ROUNDS:
             rounds += 1
+            self._rounds_used = rounds
             text_all = ""
             calls: list[ToolCall] = []
             failed: list[str] | None = None
@@ -677,6 +711,7 @@ class CallBrain:
                     results.append(_skipped(call, "already searched in this turn"))
                     continue
                 tools_run.add(call.name)
+                self._tools_used.append(call.name)
                 async for item in self._run_tool(call):
                     if isinstance(item, Say):
                         spoke = True
