@@ -1261,12 +1261,25 @@ export function languageToOffer(input: {
   if (!isSupportedLocale(detected.locale) || askedLanguage(text)) return null;
   const words = text.trim().split(/\s+/).filter(Boolean).length;
   if (words === 0 || words > 4) return null;
-  // Native script: any word of it; Latin letters ("haan ji"): at least one Hindi word.
-  if (detected.script === "native" ? nativeWords(text) < 1 : (detected.share ?? 0) < 0.15) {
-    return null;
-  }
+  // Two real words in that language: "yes", "no", "ji", "sir" and "hello" do not count (owner,
+  // 16 Dec: "हाँ साहेब" written in Gujarati letters asked "talk in Gujarati?" mid-Hindi call).
+  const real = text
+    .toLowerCase()
+    .split(/[^\p{L}\p{M}']+/u)
+    .filter((w) => w && !YES_WORDS.test(w) && !NO_WORDS.test(w) && !NOT_REAL_WORDS.test(w));
+  const own =
+    detected.script === "native"
+      ? real.filter((w) => !/^[\p{Script=Latin}']+$/u.test(w)).length
+      : (detected.share ?? 0) < 0.15
+        ? 0
+        : real.length;
+  if (own < 2) return null;
   return detected.locale;
 }
+
+/** Words that say nothing about a caller's language: titles, greetings, fillers. */
+const NOT_REAL_WORDS =
+  /^(sir|saar|sar|madam|maam|ma'am|mam|saheb|sahab|saab|ji|hello|hallo|helo|hi|ok|okay|hmm|hm|haa|haan|ha|accha|acha|हेलो|हैलो|हलो|सर|साहेब|साहब|मैडम|जी|ओके|ಸರ್|ಸಾರ್|ಮೇಡಂ|ಹಲೋ|ಹಾ|ಹಾಂ|ಓಕೆ|సార్|సర్|మేడం|హలో|ఆ|సార్|சார்|மேடம்|ஹலோ|ஓகே|സർ|സാർ|ഹലോ|সার|স্যার|ম্যাডাম|হ্যালো|સર|સાહેબ|મેડમ|હેલો|ਸਰ|ਜੀ|ਹੈਲੋ|ସାର|ହେଲୋ)$/iu;
 
 const YES_WORDS =
   /^(yes|yeah|yep|ya|ok|okay|sure|haan|han|ha|haa|hanji|ji|theek|thik|chalega|hoy|ho|houdu|haudu|sari|aamaa|avunu|accha|acha)$|^(हाँ|हां|हा|जी|ठीक|चलेगा|हो|होय|ಹೌದು|ಹೂಂ|ಸರಿ|ஆமா|ஆம்|சரி|అవును|సరే|ഉവ്വ്|അതെ|ശരി|হ্যাঁ|হ্যা|ঠিক|হ্যাঁ|હા|જી|ਹਾਂ|ਜੀ|ହଁ|ହଉ)$/iu;

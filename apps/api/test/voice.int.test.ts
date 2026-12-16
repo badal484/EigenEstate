@@ -1152,7 +1152,7 @@ describe("call screening gateway", () => {
     const h = { "x-call-token": callToken };
     expectStatus(await internal(`/calls/${callId}/caller`, { text: "Yes, speaking" }, h), 200);
     const unsure = expectStatus(
-      await internal(`/calls/${callId}/caller`, { text: "हाँ जी" }, h),
+      await internal(`/calls/${callId}/caller`, { text: "आप कौन?" }, h),
       200,
     );
     expect(unsure.action).toBe("SAY");

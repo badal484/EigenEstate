@@ -920,13 +920,17 @@ describe("v20 calls: unsure of the language, ask once (owner, 11 Dec, all 11 lan
     expect(loadVoicePrompts("v19").phrases.en?.languageOffer).toBe("");
   });
 
-  it("offers the language a short reply hints at, once", () => {
-    expect(offer("हाँ जी")).toBe("hi");
-    expect(offer("haan ji")).toBe("hi");
-    expect(offer("ಹೌದು")).toBe("kn");
-    expect(offer("ஆமா")).toBe("ta");
-    expect(offer("হ্যাঁ")).toBe("bn");
-    expect(offer("हाँ जी", "en", true)).toBe(null); // asked already
+  it("offers the language of two real words in a short reply, once (owner, 16 Dec)", () => {
+    expect(offer("ಅಣ್ಣ ಯಾರು?")).toBe("kn");
+    expect(offer("आप कौन बोल रहे")).toBe("hi");
+    expect(offer("நீங்க யாரு?")).toBe("ta");
+    // A yes, a title or a hello says nothing about the language: no question.
+    expect(offer("हाँ जी")).toBe(null);
+    expect(offer("haan ji")).toBe(null);
+    expect(offer("ಹೌದು")).toBe(null);
+    expect(offer("ಹಾ Sir.")).toBe(null);
+    expect(offer("હા સાહેબ", "hi")).toBe(null); // 16 Dec: "talk in Gujarati?" mid-Hindi call
+    expect(offer("ಅಣ್ಣ ಯಾರು?", "en", true)).toBe(null); // asked already
     expect(offer("Yes, tell me.")).toBe(null); // same language
     expect(offer("Kannada.")).toBe(null); // a request: switched, not asked
     expect(offer("Kya? What what what? What?")).toBe(null); // 5 words: not "unsure"
@@ -934,9 +938,10 @@ describe("v20 calls: unsure of the language, ask once (owner, 11 Dec, all 11 lan
   });
 
   it("hears everyday Hindi said in English letters (12 Dec call: 'Sahab boliye Sahab')", () => {
-    expect(offer("Hello. Sahab boliye Sahab.")).toBe("hi");
-    expect(offer("Bolein.")).toBe("hi");
-    expect(offer("Tabhi.")).toBe("hi");
+    // "boliye" alone now switches the call (greetingLanguage); one word is not asked about.
+    expect(offer("Hello. Sahab boliye Sahab.")).toBe(null);
+    expect(offer("Bolein.")).toBe(null);
+    expect(offer("Kaun bol raha?")).toBe("hi");
     expect(offer("Ah. 32.")).toBe(null);
     expect(offer("Recorded. Hello?")).toBe(null);
     expect(offer("Is this an AI bot?")).toBe(null);
