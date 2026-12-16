@@ -39,7 +39,7 @@ function decryptBackup(filePath: string): Buffer {
   const iv = raw.subarray(5, 17);
   const tag = raw.subarray(17, 33);
   const data = raw.subarray(33);
-  const decipher = createDecipheriv("aes-256-gcm", key, iv);
+  const decipher = createDecipheriv("aes-256-gcm", key, iv, { authTagLength: 16 });
   decipher.setAAD(Buffer.from("eigen-backup-v1", "utf8"));
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(data), decipher.final()]);

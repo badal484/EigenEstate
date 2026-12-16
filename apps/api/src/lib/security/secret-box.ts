@@ -26,7 +26,9 @@ export function createSecretBox(keyMaterial: string): SecretBox {
       const [version, iv, tag, data] = sealed.split(".");
       if (version !== "v1" || !iv || !tag || data === undefined)
         throw new Error("Unknown secret format");
-      const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64url"));
+      const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64url"), {
+        authTagLength: 16,
+      });
       decipher.setAuthTag(Buffer.from(tag, "base64url"));
       return Buffer.concat([
         decipher.update(Buffer.from(data, "base64url")),

@@ -35,7 +35,9 @@ function gcmSeal(key: Buffer, plain: Buffer, aad: string): string {
 function gcmOpen(key: Buffer, sealed: string, aad: string): Buffer {
   const [iv, tag, data] = sealed.split(".");
   if (!iv || !tag || data === undefined) throw new EncryptionError("BAD_FORMAT");
-  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64url"));
+  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64url"), {
+    authTagLength: 16,
+  });
   decipher.setAAD(Buffer.from(aad, "utf8"));
   decipher.setAuthTag(Buffer.from(tag, "base64url"));
   try {
@@ -196,7 +198,9 @@ export function createEncryptionService(master: MasterKeyProvider): EncryptionSe
         throw new EncryptionError("BAD_FORMAT");
       const version = buf.readUInt32BE(4);
       const key = await loadKey(tx, organizationId, version);
-      const decipher = createDecipheriv("aes-256-gcm", key, buf.subarray(8, 20));
+      const decipher = createDecipheriv("aes-256-gcm", key, buf.subarray(8, 20), {
+        authTagLength: 16,
+      });
       decipher.setAAD(Buffer.from(organizationId, "utf8"));
       decipher.setAuthTag(buf.subarray(20, 36));
       try {

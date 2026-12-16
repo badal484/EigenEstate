@@ -35,6 +35,7 @@ export function openPlatformSecret(masterKey: string, sealed: string): string {
     "aes-256-gcm",
     keyFrom(masterKey),
     Buffer.from(iv, "base64url"),
+    { authTagLength: 16 },
   );
   decipher.setAAD(Buffer.from("platform-billing"));
   decipher.setAuthTag(Buffer.from(tag, "base64url"));

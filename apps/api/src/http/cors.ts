@@ -40,6 +40,10 @@ export function cors(choose: (url: string) => CorsOptions): RequestHandler {
     const origin = req.headers.origin;
     if (!options.allowOrigin(origin)) return next();
 
+    // Only an origin `allowOrigin` accepted is echoed: the CORS_ORIGINS list for the signed-in
+    // API; any origin, without credentials, for the public widget routes (their site keys check
+    // the domain).
+    // nosemgrep: javascript.express.security.cors-misconfiguration.cors-misconfiguration
     if (origin) res.setHeader("access-control-allow-origin", origin);
     if (options.credentials) res.setHeader("access-control-allow-credentials", "true");
     if (options.exposedHeaders) {
