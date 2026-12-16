@@ -303,7 +303,9 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       [Razorpay test mode](https://razorpay.com/docs/payments/dashboard/test-live-modes/)
 - [ ] **Switch the live server to production mode** (`NODE_ENV=production` in `.env.prod`; it is
       `development` today) once live Razorpay keys are in: production mode refuses test-only
-      parts such as the practice payment page. → [Security rules](../CLAUDE.md)
+      parts such as the practice payment page. Live Razorpay keys are in since 16 Dec 2026. Production
+      mode first needs a cloud key service (`MASTER_KEY_PROVIDER=kms` with `KMS_KEY_ID`), or the
+      apps refuse to start: open the cloud account and tell the developer. → [Security rules](../CLAUDE.md)
 - [ ] **Set your real prices**: the Starter and Growth plans are placeholders; saving a plan
       makes a new version (current customers keep theirs). → [ADR 0051](adr/0051-billing-design.md)
 - [x] **Decide the trial**: decided 9 Dec 2026, no free trial for now; companies choose a plan
