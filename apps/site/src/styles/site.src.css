@@ -1407,7 +1407,7 @@
 
 /* ---------- Footer (dark, brand written large along the bottom) ---------- */
 .ftr {
-  background: var(--surface-200);
+  background: var(--surface-0);
   color: var(--ink);
   overflow: hidden;
 }
@@ -1486,8 +1486,8 @@
   align-items: center;
   gap: 0.18em;
   font-size: 15.6cqi;
-  line-height: 1.25;
-  padding: 0.12em 0 0.04em;
+  line-height: 1;
+  margin: 0.08em 0 -0.2em;
 }
 .ftr-giant-mark {
   flex: none;
@@ -1498,12 +1498,12 @@
   mask: url("/brand/eigen-estate-mark.svg") center / contain no-repeat;
 }
 .ftr-giant-word {
-  font-weight: 600;
+  font-weight: 400;
   letter-spacing: -0.045em;
   white-space: nowrap;
 }
 .ftr-giant-word b {
-  font-weight: inherit;
+  font-weight: 700;
 }
 
 /* ---------- Inner pages (same language as the home page) ---------- */
