@@ -109,6 +109,18 @@ const MAX_OTHER_LINES = 3;
  * production calls: the 46 calls it catches are all machines; lines that are not machine words
  * there are pieces of the same recording ("Thanks. Please stay on the line.").
  */
+/**
+ * Call minutes a company pays for: whole minutes of an answered call, rounded up. A call nobody
+ * answered is never charged (its duration is ringing time).
+ */
+export function billableMinutes(call: {
+  answeredAt: Date | null;
+  durationSeconds: number | null;
+}): number {
+  if (!call.answeredAt) return 0;
+  return Math.ceil(Math.max(0, call.durationSeconds ?? 0) / 60);
+}
+
 export function reachedOnlyMachine(direction: string, lines: Line[]): boolean {
   if (direction !== "OUTBOUND") return false;
   if (lines.some((l) => l.speaker === "SYSTEM" && l.text.startsWith(PERSON_AFTER_SCREENING))) {
@@ -242,7 +254,7 @@ export async function runAfterCall(
     if (!claimed.count) return "SKIPPED";
     if (call.testMode) return "DONE";
     await writeCrm(tx, { orgId, call, record, contact });
-    const minutes = Math.ceil((call.durationSeconds ?? 0) / 60);
+    const minutes = billableMinutes(call);
     const after = await tx.call.findUniqueOrThrow({ where: { id: callId } });
     const total = after.telephonyMinor + after.sttMinor + after.ttsMinor + after.modelMinor;
     await emitEvent(tx, {
