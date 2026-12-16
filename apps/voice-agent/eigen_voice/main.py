@@ -135,7 +135,10 @@ def endpointing_delays(locale: str) -> tuple[float, float]:
     """(min_delay, max_delay) in seconds: the caller's silence before the agent answers."""
     # Unsure turns wait at most 1.2 s (was 2.0): 11 Dec call b75fd18c, "Bhavani is not here, I
     # don't know who this is", a 1.4 s pause, more words, and the caller hung up unanswered.
-    return (0.5, 1.2) if locale in ("en", "hi") else (0.7, 1.6)
+    # A sure turn waits 0.8 s (was 0.5): 11-14 Dec, 1 reply in 4 was cut off by a caller still
+    # talking ("Koramangala and Jayanagar." "Got it." "JP Nagar first phase."; owner, 16 Dec:
+    # "buyer is telling something and the AI also starts"). docs/voice/experiments.md #63.
+    return (0.8, 1.2) if locale in ("en", "hi") else (0.8, 1.6)
 
 
 def build_speech(start: StartInfo, settings: Settings) -> tuple[Any, Any, bool]:
@@ -329,12 +332,14 @@ async def entrypoint(ctx: JobContext) -> None:
                 "preemptive_generation": {"enabled": False},
                 # Barge-in, but not on "जी", "hmm", "achha" said while listening: the agent
                 # stopped at every sound once the adaptive detector's quota ran out (8 Dec).
-                # At least 0.8 s and two words is a real interruption; if the caller then
-                # says nothing for 1.5 s, the agent carries on where it stopped.
-                # docs/voice/experiments.md #12.
+                # At least 0.5 s and two words is a real interruption (was 0.8 s: on 13-14 Dec
+                # recordings the advisor talked on for 2 s, often 6 s, after the caller began;
+                # owner, 16 Dec; listening sounds are dropped by the backchannel guard anyway);
+                # if the caller then says nothing for 1.5 s, the agent carries on where it
+                # stopped. docs/voice/experiments.md #12, #63.
                 "interruption": {
                     "enabled": True,
-                    "min_duration": 0.8,
+                    "min_duration": 0.5,
                     "min_words": 2,
                     "resume_false_interruption": True,
                     "false_interruption_timeout": 1.5,
