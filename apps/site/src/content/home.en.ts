@@ -23,7 +23,7 @@ export const homeEn: HomeContent = {
       { label: "Pricing", href: "#pricing" },
     ],
     signIn: "Sign in",
-    openApp: "Open app",
+    openApp: "Go to dashboard",
     bookDemo: "Book a demo",
     menu: "Menu",
   },

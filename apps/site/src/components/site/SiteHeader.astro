@@ -101,7 +101,7 @@ const { homeHref, homeLabel, links, signIn, openApp, sessionUrl, bookDemo, menuL
     is:inline
     define:vars={{ sessionUrl, openLabel: openApp.label, openHref: openApp.href }}
   >
-    // Signed in already (the app's session cookie is sent to the same site): "Open app"
+    // Signed in already (the app's session cookie is sent to the same site): "Go to dashboard"
     // instead of "Sign in". Signed out or offline: nothing changes.
     fetch(sessionUrl, { credentials: "include", headers: { accept: "application/json" } })
       .then(function (r) {
