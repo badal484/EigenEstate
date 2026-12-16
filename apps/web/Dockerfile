@@ -11,6 +11,7 @@ RUN pnpm install --frozen-lockfile
 
 FROM deps AS build
 COPY . .
+ENV VITE_BASE_PATH=/app/
 RUN pnpm --filter @eigen/web... build
 
 FROM nginxinc/nginx-unprivileged:1.27.4-alpine AS runtime
