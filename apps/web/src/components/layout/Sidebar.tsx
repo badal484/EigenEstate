@@ -37,6 +37,7 @@ import {
   UserCheck,
   Users,
   Wrench,
+  AudioLines,
 } from "lucide-react";
 import type { TranslationShape } from "../../i18n/index.ts";
 import { cn } from "../../lib/cn.ts";
@@ -200,6 +201,7 @@ export const NAV_GROUPS: NavGroupDef[] = [
         icon: Activity,
         platform: true,
       },
+      { key: "platformVoiceLab", to: "/platform/voice-lab", icon: AudioLines, platform: true },
       {
         key: "platformTranslations",
         to: "/platform/translations",
