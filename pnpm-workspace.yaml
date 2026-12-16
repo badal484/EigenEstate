@@ -12,3 +12,12 @@ allowBuilds:
   esbuild: true
   prisma: true
   sharp: true
+
+# Patched versions of two Prisma CLI helpers (prisma 6.19.3, the last 6.x, pins the vulnerable
+# ones). The CLI runs in production for migrations; it only calls deepmerge(), which 8.x keeps.
+minimumReleaseAgeExclude:
+  - astro@7.5.2
+
+overrides:
+  deepmerge-ts: ^8.0.1
+  effect: ^3.22.1
