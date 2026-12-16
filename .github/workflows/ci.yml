@@ -368,6 +368,8 @@ jobs:
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: eigen-${{ matrix.app }}:ci
+          # Secret-scan exceptions for files we do not write (each one explained there).
+          trivy-config: .github/trivy/trivy.yaml
           format: table
           exit-code: "1"
           ignore-unfixed: true
