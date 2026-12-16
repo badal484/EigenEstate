@@ -108,3 +108,4 @@ blocked buyer update never reaches a provider. Moved to the final testing prompt
   cost of 0 until the job also reads each company connection's records with its own keys.
 - Plivo bills in US dollars; the rupee rate is one setting (`TELEPHONY_USD_INR_RATE`) changed by
   hand from the invoice, not a daily exchange-rate feed.
+- **Per-line unlimited calling plan** (ADR 0094): a fixed monthly price per concurrent AI calling line; needs a per-company limit on calls at the same time and a per-line plan.

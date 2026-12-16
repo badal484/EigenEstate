@@ -306,8 +306,14 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       parts such as the practice payment page. Live Razorpay keys are in since 16 Dec 2026. Production
       mode first needs a cloud key service (`MASTER_KEY_PROVIDER=kms` with `KMS_KEY_ID`), or the
       apps refuse to start: open the cloud account and tell the developer. → [Security rules](../CLAUDE.md)
-- [ ] **Set your real prices**: the Starter and Growth plans are placeholders; saving a plan
-      makes a new version (current customers keep theirs). → [ADR 0051](adr/0051-billing-design.md)
+- [x] **Set your real prices**: decided 16 Dec 2026, plan version 3 (Starter ₹3,999, Growth
+      ₹14,999, Enterprise ₹44,999; about 60% profit after every cost). → [ADR 0094](adr/0094-plan-prices-v3-sixty-percent.md)
+- [ ] **Re-check the AI chat reply cost after the first 100 real chats**: plans assume about ₹4 a
+      reply (an estimate); if it is higher, raise the extra-reply price or choose a cheaper chat
+      model. → [ADR 0094](adr/0094-plan-prices-v3-sixty-percent.md)
+- [ ] **Register for GST soon**: until then the 18% GST on foreign provider bills (Plivo, LiveKit,
+      Google, Anthropic, Vultr) cannot be claimed back, which costs about 8-10 points of profit. →
+      [GST registration](https://www.gst.gov.in/)
 - [x] **Decide the trial**: decided 9 Dec 2026, no free trial for now; companies choose a plan
       and pay before they can use the product. → [ADR 0075](adr/0075-pay-before-access.md)
 - [ ] **If you ever want a trial again**: Platform → Billing → settings, tick "Give new companies

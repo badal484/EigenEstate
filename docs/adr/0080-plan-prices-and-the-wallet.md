@@ -1,6 +1,6 @@
 # ADR 0080: Plan prices (version 2): a monthly fee plus a prepaid wallet for calls
 
-Date: 2026-12-10. Status: accepted (owner approved the prices).
+Date: 2026-12-10. Status: accepted (owner approved the prices); prices replaced by ADR 0094 (version 3).
 
 ## Context
 

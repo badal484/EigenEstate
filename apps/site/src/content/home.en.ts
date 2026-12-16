@@ -317,7 +317,7 @@ export const homeEn: HomeContent = {
         desc: "For small brokerages getting every lead answered.",
         items: [
           "AI advisor on WhatsApp and web chat (11 languages)",
-          "AI voice calls pay as you go (₹9/min from wallet)",
+          "AI voice calls pay as you go (₹11/min from wallet)",
           "CRM, site visits and bookings",
           "Up to 3 team members",
         ],
@@ -332,7 +332,7 @@ export const homeEn: HomeContent = {
         desc: "For growing teams that want calls, campaigns and documents.",
         items: [
           "Everything in Starter",
-          "500 AI voice call minutes/mo (11 languages)",
+          "400 AI voice call minutes/mo (11 languages)",
           "Campaigns and follow-up journeys",
           "Document Intelligence and deadlines",
         ],

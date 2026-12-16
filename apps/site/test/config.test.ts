@@ -13,12 +13,12 @@ describe("site configuration", () => {
     expect(LANGUAGE_LIST.filter((l) => l.siteAvailable).map((l) => l.code)).toEqual(["en", "hi"]);
   });
 
-  it("shows the approved prices of billing plan version 2 in demo-led 'from' mode", () => {
+  it("shows the approved prices of billing plan version 3 in demo-led 'from' mode", () => {
     expect(PRICING_CONFIG.isPlaceholder).toBe(false);
     expect(PRICING_CONFIG.priceDisplay).toBe("from");
     const allowedModes: PriceDisplayMode[] = ["from", "hidden"];
     expect(allowedModes).toContain(PRICING_CONFIG.priceDisplay);
-    expect(PRICING_CONFIG.plans.map((p) => p.monthlyInr)).toEqual([2999, 9999, null]);
+    expect(PRICING_CONFIG.plans.map((p) => p.monthlyInr)).toEqual([3999, 14999, 44999]);
     expect(PRICING_CONFIG.gstRatePercent).toBe(18);
     expect(PRICING_CONFIG.plans.map((p) => p.code)).toEqual(["STARTER", "GROWTH", "ENTERPRISE"]);
   });
@@ -26,7 +26,7 @@ describe("site configuration", () => {
   it("includes pay-as-you-go AI calls on Starter and no unbacked claims", () => {
     const starter = PRICING_CONFIG.plans.find((p) => p.code === "STARTER");
     const enterprise = PRICING_CONFIG.plans.find((p) => p.code === "ENTERPRISE");
-    expect(starter?.allowances.voiceMinutes).toContain("₹9/min");
+    expect(starter?.allowances.voiceMinutes).toContain("₹11/min");
     expect(starter?.features.en.join(" ")).not.toContain("English and Hindi to start");
     expect(enterprise?.features.en.join(" ")).not.toContain("account manager");
   });

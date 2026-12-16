@@ -289,11 +289,23 @@ export const en = {
       },
       {
         q: "How are AI calls and WhatsApp messages charged?",
-        a: "Growth includes 500 AI call minutes a month and Enterprise 3,000; after that, and on Starter, each connected minute is taken from your prepaid wallet (₹9 on Starter, ₹7 on Growth, ₹6 on Enterprise). WhatsApp and SMS charges from Meta and the carriers are taken from the wallet at cost. You top up the wallet yourself, so there are no surprise bills.",
+        a: "Growth includes 400 AI call minutes a month and Enterprise 1,200. After that, and on Starter, each minute is taken from your prepaid wallet: ₹11 on Starter, ₹10 on Growth, ₹9 on Enterprise. Only answered calls are charged, rounded up to the next whole minute; a call nobody picks up costs nothing. WhatsApp and SMS charges from Meta and the carriers are taken from the wallet at cost. You top up the wallet yourself, so there are no surprise bills.",
+      },
+      {
+        q: "What counts as an AI advisor turn?",
+        a: "One answer the AI advisor sends to a customer on WhatsApp or web chat. Starter includes 200 a month, Growth 500 and Enterprise 1,500; after that each answer costs ₹12, ₹11 or ₹10 from your wallet. Messages your team types themselves are never counted.",
+      },
+      {
+        q: "What counts as a document page or a campaign send?",
+        a: "A document page is one page the system reads, checks and pulls facts from (₹2 a page after your allowance). A campaign send is one campaign or journey message to one contact (₹0.40 after your allowance, ₹0.30 on Enterprise), plus Meta's or the carrier's own charge for that message at cost.",
+      },
+      {
+        q: "Can we make unlimited AI calls?",
+        a: "There is no unlimited plan: every minute uses real phone and AI time. You can call as much as you need by topping up your wallet, and larger plans pay less per minute. For very high volumes, talk to us about an Enterprise arrangement.",
       },
       {
         q: "How do Enterprise plans work?",
-        a: "Enterprise plans are tailored for developers and multi-city teams needing 30+ seats, Buyer Service Desk, or custom volume allowances. Contact us for a quote.",
+        a: "Enterprise starts at ₹44,999 a month for 30 team members, the Buyer Service Desk and larger allowances. Developers and multi-city teams that need more can ask us for custom allowances.",
       },
     ],
   },
