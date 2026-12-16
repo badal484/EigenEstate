@@ -25,13 +25,13 @@ fixed costs (server, LiveKit plan, numbers) about ₹15,000 a month.
 New plan versions (migration `20270110000000_plan_prices_v3`). Monthly, GST extra; yearly is ten
 times the monthly price:
 
-| | Starter ₹3,999 | Growth ₹14,999 | Enterprise ₹44,999 |
-| --- | --- | --- | --- |
-| Team members (extra) | 3 (₹799) | 10 (₹699) | 30 (₹599) |
-| AI advisor replies | 200, then ₹12 | 500, then ₹11 | 1,500, then ₹10 |
-| AI call minutes | none, ₹11 a minute | 400, then ₹10 | 1,200, then ₹9 |
-| Document pages | 200, then ₹2 | 1,000, then ₹2 | 3,000, then ₹2 |
-| Campaign sends | 1,000, then ₹0.40 | 5,000, then ₹0.40 | 15,000, then ₹0.30 |
+|                      | Starter ₹3,999     | Growth ₹14,999    | Enterprise ₹44,999 |
+| -------------------- | ------------------ | ----------------- | ------------------ |
+| Team members (extra) | 3 (₹799)           | 10 (₹699)         | 30 (₹599)          |
+| AI advisor replies   | 200, then ₹12      | 500, then ₹11     | 1,500, then ₹10    |
+| AI call minutes      | none, ₹11 a minute | 400, then ₹10     | 1,200, then ₹9     |
+| Document pages       | 200, then ₹2       | 1,000, then ₹2    | 3,000, then ₹2     |
+| Campaign sends       | 1,000, then ₹0.40  | 5,000, then ₹0.40 | 15,000, then ₹0.30 |
 
 - Profit when a company uses its whole allowance, in the worst case (GST not claimable): about
   60% on every plan (Starter ₹2,400, Growth ₹9,000, Enterprise ₹27,000 a month). Typical use
