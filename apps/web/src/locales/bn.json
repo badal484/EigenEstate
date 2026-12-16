@@ -4436,7 +4436,12 @@
       "start": "Show banner",
       "end": "End banner",
       "started": "Banner is showing.",
-      "ended": "Banner removed."
+      "ended": "Banner removed.",
+      "severities": {
+        "INFO": "Information (blue)",
+        "WARNING": "Warning (amber)",
+        "SERIOUS": "Serious (red)"
+      }
     },
     "dashboard": {
       "title": "Platform numbers",

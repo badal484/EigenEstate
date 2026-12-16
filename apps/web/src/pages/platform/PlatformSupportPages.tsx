@@ -555,25 +555,30 @@ export function PlatformIncidentPage() {
             start.mutate();
           }}
         >
-          <Input
+          <TextArea
             label={t("platformSupport.incident.en")}
             value={msg.en}
             onChange={(e) => setMsg({ ...msg, en: e.target.value })}
             required
             maxLength={500}
+            rows={3}
           />
-          <Input
+          <TextArea
             label={t("platformSupport.incident.hi")}
             value={msg.hi}
             onChange={(e) => setMsg({ ...msg, hi: e.target.value })}
             required
             maxLength={500}
+            rows={3}
           />
           <Select
             label={t("platformSupport.incident.severity")}
             value={msg.severity}
             onChange={(e) => setMsg({ ...msg, severity: e.target.value })}
-            options={["INFO", "WARNING", "SERIOUS"].map((s) => ({ value: s, label: s }))}
+            options={(["INFO", "WARNING", "SERIOUS"] as const).map((s) => ({
+              value: s,
+              label: t(`platformSupport.incident.severities.${s}`),
+            }))}
           />
           <div className="flex gap-2">
             <Button type="submit" size="sm" disabled={start.isPending}>

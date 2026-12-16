@@ -215,8 +215,9 @@ export const incidentSchema = z.object({
   createdAt: iso,
 });
 export const incidentBodySchema = z.object({
+  // Only some languages are given (English and Hindi required): a full record would demand all.
   message: z
-    .record(z.enum(LOCALE_CODES), z.string().max(500))
+    .partialRecord(z.enum(LOCALE_CODES), z.string().trim().max(500))
     .refine((m) => Boolean(m.en && m.hi), "English and Hindi are required"),
   severity: z.enum(["INFO", "WARNING", "SERIOUS"]).default("WARNING"),
 });
