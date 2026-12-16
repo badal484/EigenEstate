@@ -7,6 +7,7 @@ import {
   calendarDateToDb,
   formatCalendarDate,
   formatDateTime,
+  formatDayOf,
   formatNumber,
   isCalendarDate,
   todayIn,
@@ -41,6 +42,8 @@ describe("time", () => {
 
   it("shows UTC moments in Asia/Kolkata", () => {
     expect(formatDateTime("2026-12-04T10:45:00Z")).toBe("4 Dec 2026, 4:15 pm");
+    // The India day, even late in the UTC evening.
+    expect(formatDayOf("2030-12-31T18:29:59Z")).toBe("31 Dec 2030");
     expect(formatDateTime("2026-12-04T10:45:00Z", { locale: "hi" })).toContain("4:15");
   });
 

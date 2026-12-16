@@ -95,6 +95,7 @@
     "platformHelp": "सहायता केंद्र",
     "platformIncident": "घटना सूचना",
     "platformSystemHealth": "सिस्टम स्वास्थ्य",
+    "platformToday": "आज",
     "platformVoiceLab": "वॉइस लैब",
     "platformTranslations": "अनुवाद समीक्षा",
     "platformDashboard": "प्लेटफ़ॉर्म आंकड़े",
@@ -4439,6 +4440,113 @@
       "metric": "माप",
       "dimension": "बँटवारा",
       "value": "मान"
+    }
+  },
+  "platformToday": {
+    "title": "आज",
+    "date": "{{date}} · भारत का समय",
+    "healthLabel": "सर्वर की स्थिति",
+    "healthAllGood": "सभी जाँच ठीक हैं",
+    "healthNeedsLook": "देखना ज़रूरी: {{total}} में से {{count}} जाँच",
+    "healthLink": "पूरा स्थिति पेज",
+    "numbersLabel": "आज के आँकड़े",
+    "callsToday": "आज की कॉल",
+    "reachedSub": "{{count}} में किसी व्यक्ति से बात हुई",
+    "callCost": "आज कॉल का खर्च",
+    "callCostSub": "फ़ोन लाइन और AI आवाज़, सभी कंपनियाँ",
+    "aiCost": "आज AI का खर्च",
+    "aiCostSub": "कॉल और चैट",
+    "moneyIn": "इस महीने आया पैसा",
+    "moneyInSub": "इस महीने {{count}} इनवॉइस",
+    "liveNow": "अभी चल रही कॉल",
+    "liveNowSafe": "अपडेट करना सुरक्षित है",
+    "liveNowBusy": "अपडेट से पहले रुकें",
+    "needsTitle": "आपका ध्यान चाहिए",
+    "needsIntro": "सबसे ज़रूरी पहले। हर पंक्ति सीधे समाधान पर ले जाती है।",
+    "needsEmpty": "अभी कुछ भी आपका इंतज़ार नहीं कर रहा।",
+    "severity": {
+      "urgent": "तुरंत",
+      "today": "आज",
+      "info": "नया"
+    },
+    "needs": {
+      "invoiceDetails": "आपके इनवॉइस विवरण अभी नमूना हैं। पहले इनवॉइस से पहले इन्हें ठीक करें।",
+      "ticketsWaiting": "{{count}} सपोर्ट टिकट 4 घंटे से ज़्यादा से इंतज़ार में हैं।",
+      "lowWallet": "{{company}} के वॉलेट में {{amount}} बचे हैं।",
+      "unpaid": "{{company}} का {{amount}} बकाया है।",
+      "awaitingPayment": "{{company}} ने साइन अप किया है और भुगतान बाकी है।",
+      "health": "{{check}} को देखना ज़रूरी है।"
+    },
+    "fix": "अभी ठीक करें",
+    "open": "खोलें",
+    "answer": "जवाब दें",
+    "callsTitle": "आज की कॉल, सभी कंपनियाँ",
+    "reached": "व्यक्ति से बात हुई",
+    "machine": "वॉइसमेल या मशीन",
+    "noAnswer": "जवाब नहीं मिला",
+    "failed": "विफल",
+    "callbacksVisits": "{{callbacks}} कॉलबैक बुक · {{visits}} साइट विज़िट बुक",
+    "companiesTitle": "कंपनियाँ",
+    "filter": {
+      "all": "सभी",
+      "active": "सक्रिय",
+      "waiting": "भुगतान बाकी",
+      "late": "देर से भुगतान",
+      "paused": "रुकी हुई"
+    },
+    "col": {
+      "company": "कंपनी",
+      "status": "स्थिति",
+      "plan": "प्लान",
+      "calls7d": "कॉल, 7 दिन",
+      "wallet": "वॉलेट",
+      "lastActive": "आखिरी बार सक्रिय"
+    },
+    "never": "कभी नहीं"
+  },
+  "platformCompany": {
+    "meta": "{{type}} · {{city}} · {{date}} को जुड़ी",
+    "tabsLabel": "कंपनी के हिस्से",
+    "tabs": {
+      "overview": "सारांश",
+      "calls": "कॉल",
+      "money": "पैसा",
+      "account": "खाता"
+    },
+    "facts": {
+      "wallet": "वॉलेट",
+      "walletSub": "बकाया {{amount}}",
+      "calls": "कॉल, पिछले 30 दिन",
+      "callsSub": "आज {{count}}",
+      "contacts": "संपर्क",
+      "team": "टीम",
+      "teamCount": "{{count}} लोग",
+      "teamSub": "आखिरी साइन-इन {{when}}"
+    },
+    "setupTitle": "सेटअप सूची",
+    "setup": {
+      "plan": "प्लान का भुगतान या शुरुआत",
+      "number": "कॉलिंग नंबर जुड़ा",
+      "a2p": "कॉलिंग नंबर AI कॉल के लिए घोषित",
+      "whatsapp": "WhatsApp जुड़ा",
+      "email": "अपना ईमेल भेजने वाला"
+    },
+    "done": "हो गया",
+    "notYet": "अभी नहीं",
+    "usesEigen": "Eigen का भेजने वाला इस्तेमाल करता है",
+    "callsTitle": "कॉल, पिछले 30 दिन",
+    "callsNote": "सिर्फ़ गिनती। खरीदारों के नाम और बातचीत के लिए कंपनी की अनुमति चाहिए (सपोर्ट व्यू)।",
+    "callbacks": "कॉलबैक बुक",
+    "visits": "साइट विज़िट बुक",
+    "lastCall": "आखिरी कॉल",
+    "money": {
+      "plan": "प्लान",
+      "status": "बिलिंग स्थिति",
+      "wallet": "वॉलेट",
+      "unpaid": "बकाया",
+      "phoneCost": "फ़ोन लाइन खर्च, पिछले 30 दिन",
+      "aiCost": "AI खर्च, पिछले 30 दिन",
+      "manage": "बिलिंग संभालें"
     }
   }
 }

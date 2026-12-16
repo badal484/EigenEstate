@@ -95,6 +95,7 @@
     "platformHelp": "Help centre",
     "platformIncident": "Incident banner",
     "platformSystemHealth": "System health",
+    "platformToday": "Today",
     "platformVoiceLab": "Voice Lab",
     "platformTranslations": "Translations",
     "platformDashboard": "Platform numbers",
@@ -4439,6 +4440,113 @@
       "metric": "Metric",
       "dimension": "Split",
       "value": "Value"
+    }
+  },
+  "platformToday": {
+    "title": "Today",
+    "date": "{{date}} · India time",
+    "healthLabel": "Server health",
+    "healthAllGood": "All checks fine",
+    "healthNeedsLook": "Needs a look: {{count}} of {{total}} checks",
+    "healthLink": "Full health page",
+    "numbersLabel": "Numbers today",
+    "callsToday": "Calls today",
+    "reachedSub": "{{count}} reached a person",
+    "callCost": "Call cost today",
+    "callCostSub": "Phone line and AI voice, all companies",
+    "aiCost": "AI cost today",
+    "aiCostSub": "Calls and chat",
+    "moneyIn": "Money in this month",
+    "moneyInSub": "{{count}} invoices this month",
+    "liveNow": "Live calls now",
+    "liveNowSafe": "Safe to update",
+    "liveNowBusy": "Wait before updating",
+    "needsTitle": "Needs you",
+    "needsIntro": "Most important first. Each line goes straight to the fix.",
+    "needsEmpty": "Nothing needs you right now.",
+    "severity": {
+      "urgent": "Urgent",
+      "today": "Today",
+      "info": "New"
+    },
+    "needs": {
+      "invoiceDetails": "Your invoice details are placeholders. Fix them before the first invoice.",
+      "ticketsWaiting": "{{count}} support tickets have waited more than 4 hours.",
+      "lowWallet": "{{company}} has {{amount}} left in its wallet.",
+      "unpaid": "{{company}} has {{amount}} unpaid.",
+      "awaitingPayment": "{{company}} signed up and is waiting to pay.",
+      "health": "{{check}} needs a look."
+    },
+    "fix": "Fix now",
+    "open": "Open",
+    "answer": "Answer",
+    "callsTitle": "Calls today, all companies",
+    "reached": "Reached a person",
+    "machine": "Voicemail or machine",
+    "noAnswer": "No answer",
+    "failed": "Failed",
+    "callbacksVisits": "{{callbacks}} callbacks booked · {{visits}} site visits booked",
+    "companiesTitle": "Companies",
+    "filter": {
+      "all": "All",
+      "active": "Active",
+      "waiting": "Waiting to pay",
+      "late": "Late payment",
+      "paused": "Paused"
+    },
+    "col": {
+      "company": "Company",
+      "status": "Status",
+      "plan": "Plan",
+      "calls7d": "Calls, 7 days",
+      "wallet": "Wallet",
+      "lastActive": "Last active"
+    },
+    "never": "Never"
+  },
+  "platformCompany": {
+    "meta": "{{type}} · {{city}} · joined {{date}}",
+    "tabsLabel": "Company sections",
+    "tabs": {
+      "overview": "Overview",
+      "calls": "Calls",
+      "money": "Money",
+      "account": "Account"
+    },
+    "facts": {
+      "wallet": "Wallet",
+      "walletSub": "Unpaid {{amount}}",
+      "calls": "Calls, last 30 days",
+      "callsSub": "{{count}} today",
+      "contacts": "Contacts",
+      "team": "Team",
+      "teamCount": "{{count}} people",
+      "teamSub": "Last sign-in {{when}}"
+    },
+    "setupTitle": "Setup checklist",
+    "setup": {
+      "plan": "Plan paid or started",
+      "number": "Calling number connected",
+      "a2p": "Calling number declared for AI calls",
+      "whatsapp": "WhatsApp connected",
+      "email": "Own email sender"
+    },
+    "done": "Done",
+    "notYet": "Not yet",
+    "usesEigen": "Uses the Eigen sender",
+    "callsTitle": "Calls, last 30 days",
+    "callsNote": "Counts only. Buyers' names and what was said need the company's permission (support view).",
+    "callbacks": "Callbacks booked",
+    "visits": "Site visits booked",
+    "lastCall": "Last call",
+    "money": {
+      "plan": "Plan",
+      "status": "Billing status",
+      "wallet": "Wallet",
+      "unpaid": "Unpaid",
+      "phoneCost": "Phone line cost, last 30 days",
+      "aiCost": "AI cost, last 30 days",
+      "manage": "Manage billing"
     }
   }
 }

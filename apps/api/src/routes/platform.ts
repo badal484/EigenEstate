@@ -1,11 +1,14 @@
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import {
+  platformCompanyStats,
   platformFailedEvents,
   platformListOrganizations,
   platformOrganizationSummary,
   platformRecentSignups,
   platformSetOrganizationStatus,
+  platformToday,
+  type PlatformCompanyStats,
 } from "@eigen/db";
 import {
   AppError,
@@ -27,10 +30,24 @@ import {
   overallStatus,
   planHealthChecks,
 } from "../lib/system-health.ts";
+import { planNeedsYou } from "../lib/needs-you.ts";
+
+const iso = (d: Date | null) => d?.toISOString() ?? null;
+/** One company's numbers as JSON (money as paise strings). */
+const statsJson = (s: PlatformCompanyStats) => ({
+  ...s,
+  createdAt: s.createdAt.toISOString(),
+  trialEndsAt: iso(s.trialEndsAt),
+  lastActiveAt: iso(s.lastActiveAt),
+  lastCallAt: iso(s.lastCallAt),
+  walletPaise: String(s.walletPaise),
+  unpaidPaise: String(s.unpaidPaise),
+  phoneCostPaise30d: String(s.phoneCostPaise30d),
+  aiCostPaise30d: String(s.aiCostPaise30d),
+});
 
 const tags = ["platform"];
 const idParams = z.object({ id: z.uuid() });
-const iso = (d: Date | null) => d?.toISOString() ?? null;
 
 /**
  * Platform area for Eigen Estate staff. Every cross-company read goes through a narrow,
@@ -288,6 +305,76 @@ export const platformRoutes =
       },
     );
 
+    /** The health checks and today's totals behind System health and Today. */
+    const healthReport = async (userId: string) => {
+      // Totals across companies come only from platform_health_snapshot() (counts and times,
+      // never a company's rows): read directly, row-level security shows staff nothing.
+      const [snap, dbStats, billing] = await Promise.all([
+        db.prisma.$queryRaw<
+          Array<{
+            outbox_pending: bigint;
+            outbox_oldest_seconds: number;
+            outbox_failed_day: bigint;
+            webhook_failed_hour: bigint;
+            ai_cost_paise_hour: bigint;
+            calls_hour: bigint;
+            calls_failed_hour: bigint;
+            calls_speech_failed_hour: bigint;
+            calls_stuck: bigint;
+            calls_today: bigint;
+            voice_cost_paise_today: bigint;
+            last_call_at: Date | null;
+          }>
+        >`SELECT * FROM platform_health_snapshot()`.then((r) => r[0]!),
+        db.prisma.$queryRaw<Array<{ active: number; max_conn: number }>>`
+            SELECT (SELECT count(*)::int FROM pg_stat_activity) AS active,
+                   current_setting('max_connections')::int AS max_conn`.then(
+          (r) => r[0] ?? { active: 0, max_conn: 100 },
+        ),
+        db.withUser(userId, (tx) =>
+          tx.platformBillingConfig.findUnique({
+            where: { id: 1 },
+            select: { legalName: true, address: true, email: true },
+          }),
+        ),
+      ]);
+      const statusDir = ctx.env.OPS_STATUS_DIR;
+      const dbPct =
+        dbStats.max_conn > 0 ? Math.round((dbStats.active / dbStats.max_conn) * 100) : 0;
+      const checks = planHealthChecks({
+        now: new Date(),
+        backup: statusDir ? await readBackupStatus(statusDir) : "not here",
+        diskUsedPct: statusDir ? await diskUsedPct(statusDir) : null,
+        outboxPending: Number(snap.outbox_pending),
+        outboxOldestSeconds: snap.outbox_oldest_seconds,
+        outboxFailedDay: Number(snap.outbox_failed_day),
+        outboxLagLimitSeconds: ctx.env.ALERT_OUTBOX_LAG_SECONDS,
+        webhookFailedHour: Number(snap.webhook_failed_hour),
+        callsHour: Number(snap.calls_hour),
+        callsFailedHour: Number(snap.calls_failed_hour),
+        callsSpeechFailedHour: Number(snap.calls_speech_failed_hour),
+        callsStuck: Number(snap.calls_stuck),
+        dbUsedPct: dbPct,
+        dbLimitPct: ctx.env.ALERT_DB_CONN_PCT,
+        invoiceDetailsPlaceholder: billing ? invoiceDetailsArePlaceholder(billing) : true,
+      });
+      return {
+        status: overallStatus(checks),
+        release: ctx.env.APP_RELEASE,
+        checks,
+        today: {
+          calls: Number(snap.calls_today),
+          voiceCostPaise: Number(snap.voice_cost_paise_today),
+          lastCallAt: snap.last_call_at?.toISOString() ?? null,
+          aiCostPaiseLastHour: Number(snap.ai_cost_paise_hour),
+        },
+        uptimeTargets: [
+          { name: "Web App", url: ctx.env.APP_BASE_URL },
+          { name: "API Health", url: `${ctx.env.API_PUBLIC_URL}/api/v1/health` },
+        ],
+      };
+    };
+
     app.get(
       "/platform/system-health",
       {
@@ -299,72 +386,67 @@ export const platformRoutes =
       },
       async (req) => {
         const auth = requirePlatformAdmin(req);
-        // Totals across companies come only from platform_health_snapshot() (counts and times,
-        // never a company's rows): read directly, row-level security shows staff nothing.
-        const [snap, dbStats, billing] = await Promise.all([
-          db.prisma.$queryRaw<
-            Array<{
-              outbox_pending: bigint;
-              outbox_oldest_seconds: number;
-              outbox_failed_day: bigint;
-              webhook_failed_hour: bigint;
-              ai_cost_paise_hour: bigint;
-              calls_hour: bigint;
-              calls_failed_hour: bigint;
-              calls_speech_failed_hour: bigint;
-              calls_stuck: bigint;
-              calls_today: bigint;
-              voice_cost_paise_today: bigint;
-              last_call_at: Date | null;
-            }>
-          >`SELECT * FROM platform_health_snapshot()`.then((r) => r[0]!),
-          db.prisma.$queryRaw<Array<{ active: number; max_conn: number }>>`
-            SELECT (SELECT count(*)::int FROM pg_stat_activity) AS active,
-                   current_setting('max_connections')::int AS max_conn`.then(
-            (r) => r[0] ?? { active: 0, max_conn: 100 },
-          ),
+        return healthReport(auth.user.id);
+      },
+    );
+
+    app.get(
+      "/platform/today",
+      {
+        schema: {
+          tags,
+          summary: "Staff home: health, today's totals, what needs staff, companies (numbers only)",
+        },
+      },
+      async (req) => {
+        const auth = requirePlatformAdmin(req);
+        const [health, today, companies, config] = await Promise.all([
+          healthReport(auth.user.id),
+          db.withUser(auth.user.id, (tx) => platformToday(tx)),
+          db.withUser(auth.user.id, (tx) => platformCompanyStats(tx, null)),
           db.withUser(auth.user.id, (tx) =>
             tx.platformBillingConfig.findUnique({
               where: { id: 1 },
-              select: { legalName: true, address: true, email: true },
+              select: { lowBalanceMinor: true },
             }),
           ),
         ]);
-        const statusDir = ctx.env.OPS_STATUS_DIR;
-        const dbPct =
-          dbStats.max_conn > 0 ? Math.round((dbStats.active / dbStats.max_conn) * 100) : 0;
-        const checks = planHealthChecks({
-          now: new Date(),
-          backup: statusDir ? await readBackupStatus(statusDir) : "not here",
-          diskUsedPct: statusDir ? await diskUsedPct(statusDir) : null,
-          outboxPending: Number(snap.outbox_pending),
-          outboxOldestSeconds: snap.outbox_oldest_seconds,
-          outboxFailedDay: Number(snap.outbox_failed_day),
-          outboxLagLimitSeconds: ctx.env.ALERT_OUTBOX_LAG_SECONDS,
-          webhookFailedHour: Number(snap.webhook_failed_hour),
-          callsHour: Number(snap.calls_hour),
-          callsFailedHour: Number(snap.calls_failed_hour),
-          callsSpeechFailedHour: Number(snap.calls_speech_failed_hour),
-          callsStuck: Number(snap.calls_stuck),
-          dbUsedPct: dbPct,
-          dbLimitPct: ctx.env.ALERT_DB_CONN_PCT,
-          invoiceDetailsPlaceholder: billing ? invoiceDetailsArePlaceholder(billing) : true,
-        });
         return {
-          status: overallStatus(checks),
-          release: ctx.env.APP_RELEASE,
-          checks,
-          today: {
-            calls: Number(snap.calls_today),
-            voiceCostPaise: Number(snap.voice_cost_paise_today),
-            lastCallAt: snap.last_call_at?.toISOString() ?? null,
-            aiCostPaiseLastHour: Number(snap.ai_cost_paise_hour),
+          health: { status: health.status, checks: health.checks },
+          numbers: {
+            ...today,
+            callsToday: health.today.calls,
+            callCostPaiseToday: String(health.today.voiceCostPaise),
+            aiCostPaiseToday: String(today.aiCostPaiseToday),
+            moneyInPaiseMonth: String(today.moneyInPaiseMonth),
           },
-          uptimeTargets: [
-            { name: "Web App", url: ctx.env.APP_BASE_URL },
-            { name: "API Health", url: `${ctx.env.API_PUBLIC_URL}/api/v1/health` },
-          ],
+          needsYou: planNeedsYou({
+            checks: health.checks,
+            ticketsWaiting: today.ticketsWaiting,
+            lowBalancePaise: config?.lowBalanceMinor ?? 0n,
+            companies,
+          }),
+          companies: companies.map(statsJson),
         };
+      },
+    );
+
+    app.get(
+      "/platform/companies/:id/stats",
+      {
+        schema: {
+          tags,
+          summary: "One company's numbers for staff (counts and money only, never its records)",
+          params: idParams,
+        },
+      },
+      async (req) => {
+        const auth = requirePlatformAdmin(req);
+        const rows = await db.withUser(auth.user.id, (tx) =>
+          platformCompanyStats(tx, req.params.id),
+        );
+        if (!rows[0]) throw new AppError(ErrorCode.NOT_FOUND);
+        return statsJson(rows[0]);
       },
     );
 

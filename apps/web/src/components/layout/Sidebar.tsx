@@ -38,6 +38,7 @@ import {
   Users,
   Wrench,
   AudioLines,
+  Gauge,
 } from "lucide-react";
 import type { TranslationShape } from "../../i18n/index.ts";
 import { cn } from "../../lib/cn.ts";
@@ -190,7 +191,7 @@ export const NAV_GROUPS: NavGroupDef[] = [
   {
     heading: "platform",
     items: [
-      { key: "companies", to: "/platform", icon: Building2, platform: true },
+      { key: "platformToday", to: "/platform", icon: Gauge, platform: true },
       { key: "platformBilling", to: "/platform/billing", icon: CreditCard, platform: true },
       { key: "platformSupport", to: "/platform/support", icon: LifeBuoy, platform: true },
       { key: "platformHelp", to: "/platform/help", icon: BookOpen, platform: true },

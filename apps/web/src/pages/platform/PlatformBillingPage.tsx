@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BILLING_METERS, INDIAN_STATES, PLAN_FEATURES } from "@eigen/shared";
+import { BILLING_METERS, formatDayOf, INDIAN_STATES, PLAN_FEATURES } from "@eigen/shared";
 import {
   Alert,
   Button,
@@ -193,7 +193,9 @@ function Companies() {
             header: t("platformBilling.status"),
             cell: (r) =>
               r.status === "TRIALING" && r.trialEndsAt
-                ? t("platformBilling.freeUntil", { date: fmt.date(r.trialEndsAt) })
+                ? t("platformBilling.freeUntil", {
+                    date: formatDayOf(r.trialEndsAt, { locale: currentLocale() }),
+                  })
                 : dt(`billing.status.${r.status}`, r.status),
           },
           {

@@ -26,7 +26,8 @@ import { HomePage } from "./pages/HomePage.tsx";
 import { DevUiPage } from "./pages/DevUiPage.tsx";
 import { NotFoundPage } from "./pages/NotFoundPage.tsx";
 import { OnboardingPage } from "./pages/OnboardingPage.tsx";
-import { PlatformCompanyPage, PlatformHomePage } from "./pages/platform/PlatformPages.tsx";
+import { PlatformCompanyPage } from "./pages/platform/PlatformPages.tsx";
+import { TodayPage } from "./pages/platform/TodayPage.tsx";
 import { AuditLogPage } from "./pages/settings/AuditLogPage.tsx";
 import { CompanySettingsPage } from "./pages/settings/CompanySettingsPage.tsx";
 import { PrivacyPage } from "./pages/settings/PrivacyPage.tsx";
@@ -293,7 +294,7 @@ export const routes = [
             path: "platform",
             element: <RequirePlatformAdmin />,
             children: [
-              { index: true, element: <PlatformHomePage /> },
+              { index: true, element: <TodayPage /> },
               { path: "companies/:id", element: <PlatformCompanyPage /> },
               { path: "billing", element: <PlatformBillingPage /> },
               { path: "support", element: <PlatformSupportPage /> },

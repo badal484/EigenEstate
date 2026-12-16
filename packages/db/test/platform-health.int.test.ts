@@ -30,3 +30,38 @@ describe("platform_health_snapshot", () => {
     expect(Object.keys(row)).not.toContain("payload");
   });
 });
+
+describe("platform_today and platform_company_stats", () => {
+  it("refuse anyone who is not staff, and give staff numbers per company", async () => {
+    const { createTestUser } = await import("../src/testing.ts");
+    const { platformCompanyStats, platformToday } = await import("../src/platform.ts");
+    const { ownerRoleClient } = await import("./helpers.ts");
+    const a = await createTestOrganization(db, "Stats A");
+    const b = await createTestOrganization(db, "Stats B");
+    await expect(db.withUser(a.owner.id, (tx) => platformToday(tx))).rejects.toThrow(
+      /platform admin required/,
+    );
+    await expect(db.withUser(a.owner.id, (tx) => platformCompanyStats(tx, null))).rejects.toThrow(
+      /platform admin required/,
+    );
+    const staff = await createTestUser(db, "Stats staff");
+    const owner = await ownerRoleClient();
+    try {
+      await owner.query("INSERT INTO platform_admins (user_id, created_by) VALUES ($1, 'test')", [
+        staff.id,
+      ]);
+      const today = await db.withUser(staff.id, (tx) => platformToday(tx));
+      expect(today.liveNow).toBeGreaterThanOrEqual(0);
+      const all = await db.withUser(staff.id, (tx) => platformCompanyStats(tx, null));
+      const ids = all.map((r) => r.organizationId);
+      expect(ids).toEqual(expect.arrayContaining([a.organization.id, b.organization.id]));
+      const one = await db.withUser(staff.id, (tx) => platformCompanyStats(tx, a.organization.id));
+      expect(one).toHaveLength(1);
+      expect(one[0]).toMatchObject({ members: 1, contacts: 0, calls30d: 0 });
+      // Numbers only: no contact, call or message rows come back.
+      expect(Object.keys(one[0]!)).not.toContain("phone");
+    } finally {
+      await owner.end();
+    }
+  });
+});

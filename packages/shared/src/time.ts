@@ -91,6 +91,17 @@ export function formatDateTime(
   );
 }
 
+/** Shows only the day of a moment in time (default Asia/Kolkata), e.g. "31 Dec 2030". */
+export function formatDayOf(
+  value: Date | string,
+  options: { locale?: Locale; timeZone?: string } = {},
+): string {
+  const { locale = "en", timeZone = DEFAULT_TIMEZONE } = options;
+  return new Intl.DateTimeFormat(intlLocale(locale), { dateStyle: "medium", timeZone }).format(
+    typeof value === "string" ? new Date(value) : value,
+  );
+}
+
 /** Formats a plain number with Indian grouping in the given language, e.g. 12,50,000. */
 export function formatNumber(value: number | bigint, locale: Locale = "en"): string {
   return new Intl.NumberFormat(intlLocale(locale)).format(value);

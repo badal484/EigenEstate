@@ -165,3 +165,114 @@ export async function platformFailedEvents(tx: Tx, limit = 20) {
     failedAt: r.failed_at,
   }));
 }
+
+/** Staff "Today" totals across companies (numbers only; test calls left out). */
+export interface PlatformToday {
+  reachedToday: number;
+  machineToday: number;
+  noAnswerToday: number;
+  failedToday: number;
+  callbacksToday: number;
+  visitsToday: number;
+  liveNow: number;
+  aiCostPaiseToday: bigint;
+  moneyInPaiseMonth: bigint;
+  invoicesMonth: number;
+  ticketsWaiting: number;
+}
+
+export async function platformToday(tx: Tx): Promise<PlatformToday> {
+  const rows = await tx.$queryRaw<Array<Record<string, bigint>>>`SELECT * FROM platform_today()`;
+  const r = rows[0] ?? {};
+  const n = (k: string) => Number(r[k] ?? 0n);
+  return {
+    reachedToday: n("reached_today"),
+    machineToday: n("machine_today"),
+    noAnswerToday: n("no_answer_today"),
+    failedToday: n("failed_today"),
+    callbacksToday: n("callbacks_today"),
+    visitsToday: n("visits_today"),
+    liveNow: n("live_now"),
+    aiCostPaiseToday: r.ai_cost_paise_today ?? 0n,
+    moneyInPaiseMonth: r.money_in_paise_month ?? 0n,
+    invoicesMonth: n("invoices_month"),
+    ticketsWaiting: n("tickets_waiting"),
+  };
+}
+
+/** One company's numbers for staff (counts and money only, never its records). */
+export interface PlatformCompanyStats {
+  organizationId: string;
+  name: string;
+  type: string;
+  city: string | null;
+  status: string;
+  createdAt: Date;
+  billingStatus: string | null;
+  trialEndsAt: Date | null;
+  planName: Record<string, string> | null;
+  walletPaise: bigint;
+  unpaidPaise: bigint;
+  callsToday: number;
+  calls7d: number;
+  calls30d: number;
+  reached30d: number;
+  machine30d: number;
+  noAnswer30d: number;
+  failed30d: number;
+  callbacks30d: number;
+  visits30d: number;
+  phoneCostPaise30d: bigint;
+  aiCostPaise30d: bigint;
+  contacts: number;
+  members: number;
+  lastActiveAt: Date | null;
+  lastCallAt: Date | null;
+  numbersActive: number;
+  numbersDeclared: number;
+  whatsappConnected: boolean;
+  emailConnected: boolean;
+}
+
+/** Every company (orgId null, at most 500) or one company, with its numbers. Audited. */
+export async function platformCompanyStats(
+  tx: Tx,
+  orgId: string | null,
+): Promise<PlatformCompanyStats[]> {
+  const rows = await tx.$queryRaw<Array<Record<string, unknown>>>`
+    SELECT * FROM platform_company_stats(${orgId}::uuid)`;
+  const n = (v: unknown) => Number((v as bigint | null) ?? 0n);
+  const b = (v: unknown) => (v as bigint | null) ?? 0n;
+  return rows.map((r) => ({
+    organizationId: r.organization_id as string,
+    name: r.name as string,
+    type: r.type as string,
+    city: (r.city as string | null) ?? null,
+    status: r.status as string,
+    createdAt: r.created_at as Date,
+    billingStatus: (r.billing_status as string | null) ?? null,
+    trialEndsAt: (r.trial_ends_at as Date | null) ?? null,
+    planName: (r.plan_name as Record<string, string> | null) ?? null,
+    walletPaise: b(r.wallet_paise),
+    unpaidPaise: b(r.unpaid_paise),
+    callsToday: n(r.calls_today),
+    calls7d: n(r.calls_7d),
+    calls30d: n(r.calls_30d),
+    reached30d: n(r.reached_30d),
+    machine30d: n(r.machine_30d),
+    noAnswer30d: n(r.no_answer_30d),
+    failed30d: n(r.failed_30d),
+    callbacks30d: n(r.callbacks_30d),
+    visits30d: n(r.visits_30d),
+    phoneCostPaise30d: b(r.phone_cost_paise_30d),
+    aiCostPaise30d: b(r.ai_cost_paise_30d),
+    contacts: n(r.contacts),
+    members: n(r.members),
+    lastActiveAt: (r.last_active_at as Date | null) ?? null,
+    lastCallAt: (r.last_call_at as Date | null) ?? null,
+    numbersActive: n(r.numbers_active),
+    numbersDeclared: n(r.numbers_declared),
+    whatsappConnected: Boolean(r.whatsapp_connected),
+    emailConnected: Boolean(r.email_connected),
+  }));
+}
