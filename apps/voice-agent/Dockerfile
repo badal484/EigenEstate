@@ -3,10 +3,13 @@ WORKDIR /app
 COPY apps/voice-agent/pyproject.toml apps/voice-agent/uv.lock ./
 RUN uv sync --locked --no-dev
 
-FROM python:3.12.9-slim-bookworm AS runtime
+FROM python:3.12.16-slim-bookworm AS runtime
 ENV PYTHONUNBUFFERED=1 PATH="/app/.venv/bin:$PATH"
 WORKDIR /app
-RUN useradd --create-home --shell /bin/false eigen
+# Security fixes released after the base image.
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+  && rm -rf /var/lib/apt/lists/* \
+  && useradd --create-home --shell /bin/false eigen
 COPY --from=build /app/.venv /app/.venv
 COPY apps/voice-agent/eigen_voice ./eigen_voice
 COPY apps/voice-agent/assets ./assets
