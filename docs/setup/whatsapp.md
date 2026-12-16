@@ -65,8 +65,10 @@ links shortened with URL shorteners, and every `{{variable}}` with text around i
 
 ## Good to know
 
-- **Costs:** Meta charges per conversation, depending on the template category (Marketing costs
-  the most). The message log shows an estimate per message.
+- **Costs:** Meta bills your own Meta account per template message, by category (in India about
+  ₹0.86 for Marketing and ₹0.12 for Utility and Authentication, GST extra); replies inside the
+  24-hour window are free. Eigen Estate does not add anything to Meta's charge. The message log
+  shows an estimate per message.
 - **Quality rating:** if many customers block or report your number, Meta lowers its quality
   and may limit sending. The channel card shows the current rating.
 - **Opt-outs:** when a customer replies STOP (or बंद, बंद करो, रोको and similar words in Indian languages), marketing

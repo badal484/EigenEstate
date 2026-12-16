@@ -301,7 +301,7 @@ export const homeEn: HomeContent = {
   pricing: {
     overline: "PRICING",
     title: "Plans for brokerages, channel partners and developers",
-    body: "Every plan starts with a demo and a pilot on your own leads. Prices exclude GST; AI call minutes and WhatsApp marketing messages are paid from a prepaid wallet.",
+    body: "Every plan starts with a demo and a pilot on your own leads. Prices exclude GST; extra AI call minutes and AI replies are paid from a prepaid wallet. WhatsApp and SMS go out from your own accounts, so Meta and your SMS provider bill you directly.",
     placeholderPrice: "[YOUR PRICE]",
     fromPrefix: "From ",
     hiddenPriceLabel: "Talk to us",

@@ -257,7 +257,7 @@ export const en = {
     badge: "Pricing",
     headline: "Plans for brokerages, channel partners and developers",
     subheadline:
-      "Every plan starts with a demo and a pilot on your own leads. Prices exclude GST; AI call minutes and WhatsApp marketing messages are paid from a prepaid wallet.",
+      "Every plan starts with a demo and a pilot on your own leads. Prices exclude GST; extra AI call minutes and AI replies are paid from a prepaid wallet. WhatsApp and SMS go out from your own accounts, so Meta and your SMS provider bill you directly.",
     placeholderBanner:
       "Placeholder pricing: These starting figures match our internal billing catalogue and are subject to final confirmation before commercial launch. All prices are exclusive of 18% GST.",
     fromPrefix: "From ",
@@ -289,7 +289,7 @@ export const en = {
       },
       {
         q: "How are AI calls and WhatsApp messages charged?",
-        a: "Growth includes 400 AI call minutes a month and Enterprise 1,200. After that, and on Starter, each minute is taken from your prepaid wallet: ₹11 on Starter, ₹10 on Growth, ₹9 on Enterprise. Only answered calls are charged, rounded up to the next whole minute; a call nobody picks up costs nothing. WhatsApp and SMS charges from Meta and the carriers are taken from the wallet at cost. You top up the wallet yourself, so there are no surprise bills.",
+        a: "Growth includes 400 AI call minutes a month and Enterprise 1,200. After that, and on Starter, each minute is taken from your prepaid wallet: ₹11 on Starter, ₹10 on Growth, ₹9 on Enterprise. Only answered calls are charged, rounded up to the next whole minute; a call nobody picks up costs nothing. WhatsApp and SMS go out from your own WhatsApp Business and SMS accounts, so Meta and your SMS provider bill you directly at their own rates. You top up the wallet yourself, so there are no surprise bills.",
       },
       {
         q: "What counts as an AI advisor turn?",
@@ -297,7 +297,7 @@ export const en = {
       },
       {
         q: "What counts as a document page or a campaign send?",
-        a: "A document page is one page the system reads, checks and pulls facts from (₹2 a page after your allowance). A campaign send is one campaign or journey message to one contact (₹0.40 after your allowance, ₹0.30 on Enterprise), plus Meta's or the carrier's own charge for that message at cost.",
+        a: "A document page is one page the system reads, checks and pulls facts from (₹2 a page after your allowance). A campaign send is one campaign or journey message to one contact (₹0.40 after your allowance, ₹0.30 on Enterprise), and Meta or your SMS provider bills you directly for the message itself.",
       },
       {
         q: "Can we make unlimited AI calls?",
