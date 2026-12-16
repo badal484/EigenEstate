@@ -56,7 +56,10 @@ export default defineConfig({
     },
     {
       name: "site",
-      command: `pnpm --filter @eigen/site exec astro dev --port ${SITE_PORT}`,
+      // --ignore-lock: Astro 7 moves `astro dev` into the background when a coding agent runs
+      // it (Playwright then sees the server "exit early") and refuses a second dev server for
+      // the same folder; the test server must stay in the foreground and run beside yours.
+      command: `pnpm --filter @eigen/site exec astro dev --port ${SITE_PORT} --ignore-lock`,
       cwd: "..",
       url: `${SITE_URL}/en`,
       env: env({

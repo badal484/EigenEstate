@@ -58,7 +58,8 @@ export default defineConfig({
     },
     {
       name: "site",
-      command: `pnpm --filter @eigen/site exec astro dev --port ${SITE_PORT}`,
+      // --ignore-lock: see playwright.config.ts (Astro 7 backgrounds `astro dev` under agents).
+      command: `pnpm --filter @eigen/site exec astro dev --port ${SITE_PORT} --ignore-lock`,
       cwd: "..",
       url: `${SITE_URL}/en`,
       env: env({

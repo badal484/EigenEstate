@@ -24,6 +24,12 @@ test(
     await ownerWithCompany(page, "Voice");
     await projectWithUnits(page, "Palm Meadows (Test)");
     await turnOnAdvisor(page, {});
+    // Calls take only the requirement unless the company lets the AI talk about homes (ADR
+    // 0079); this test is about property talk, so it turns that on as a company would.
+    await page.goto("/settings/voice");
+    await page.getByLabel("The AI may talk about projects, prices and homes on calls").check();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Voice settings saved.")).toBeVisible();
     const buyer = "Meera Voice Buyer";
     await page.goto("/contacts");
     await page.getByRole("button", { name: "+ Add a contact" }).click();
