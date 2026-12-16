@@ -92,6 +92,7 @@ export const platformBillingRoutes =
             ...i,
             unpaidMinor: i.unpaidMinor.toString(),
             walletMinor: i.walletMinor.toString(),
+            trialEndsAt: i.trialEndsAt?.toISOString() ?? null,
           })),
         };
       },

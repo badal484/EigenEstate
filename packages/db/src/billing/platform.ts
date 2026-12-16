@@ -17,6 +17,9 @@ export interface PlatformBillingRow {
   unpaidCount: number;
   unpaidMinor: bigint;
   walletMinor: bigint;
+  /** { "<locale>": "<name>" } */
+  planName: Record<string, string>;
+  trialEndsAt: Date | null;
 }
 
 export async function platformBillingAccounts(
@@ -34,6 +37,8 @@ export async function platformBillingAccounts(
       unpaid_minor: bigint;
       wallet_minor: bigint;
       total: bigint;
+      plan_name: Record<string, string>;
+      trial_ends_at: Date | null;
     }>
   >`SELECT * FROM billing_platform_accounts(${input.limit}::int, ${input.offset}::int)`;
   return {
@@ -46,6 +51,8 @@ export async function platformBillingAccounts(
       unpaidCount: Number(r.unpaid_count),
       unpaidMinor: r.unpaid_minor,
       walletMinor: r.wallet_minor,
+      planName: r.plan_name,
+      trialEndsAt: r.trial_ends_at,
     })),
     total: Number(rows[0]?.total ?? 0),
   };

@@ -29,6 +29,8 @@ interface Row {
   unpaidCount: number;
   unpaidMinor: string;
   walletMinor: string;
+  planName: Record<string, string>;
+  trialEndsAt: string | null;
 }
 interface Plan {
   id: string;
@@ -175,6 +177,7 @@ function Companies() {
     <div className="flex flex-col gap-4">
       <Table<Row>
         caption={t("platformBilling.companies")}
+        captionHidden
         rowKey={(r) => r.organizationId}
         rows={q.data.items}
         empty={t("platformBilling.empty")}
@@ -183,12 +186,15 @@ function Companies() {
           {
             key: "plan",
             header: t("platformBilling.plan"),
-            cell: (r) => `${r.planCode} v${r.planVersion}`,
+            cell: (r) => r.planName[currentLocale()] ?? r.planName.en ?? r.planCode,
           },
           {
             key: "status",
             header: t("platformBilling.status"),
-            cell: (r) => dt(`billing.status.${r.status}`, r.status),
+            cell: (r) =>
+              r.status === "TRIALING" && r.trialEndsAt
+                ? t("platformBilling.freeUntil", { date: fmt.date(r.trialEndsAt) })
+                : dt(`billing.status.${r.status}`, r.status),
           },
           {
             key: "unpaid",
@@ -346,18 +352,34 @@ function Plans() {
   const { t } = useTranslation();
   const fmt = useFmt();
   const [editing, setEditing] = useState<Plan | null>(null);
+  const [showOld, setShowOld] = useState(false);
   const q = useQuery({
     queryKey: [...KEY, "plans"],
     queryFn: () => api.get<{ items: Plan[] }>("/platform/billing/plans"),
   });
   if (q.isPending) return <Spinner />;
   if (q.isError) return <ErrorState error={q.error} />;
+  // An old version is one replaced by a newer version of the same plan.
+  const newest = new Map<string, number>();
+  for (const p of q.data.items) newest.set(p.code, Math.max(newest.get(p.code) ?? 0, p.version));
+  const oldCount = q.data.items.filter((p) => p.version < (newest.get(p.code) ?? 0)).length;
+  const rows = showOld
+    ? q.data.items
+    : q.data.items.filter((p) => p.version === newest.get(p.code));
   return (
     <div className="flex flex-col gap-4">
+      {oldCount > 0 && (
+        <Checkbox
+          label={t("platformBilling.showOldVersions", { count: oldCount })}
+          checked={showOld}
+          onChange={(e) => setShowOld(e.target.checked)}
+        />
+      )}
       <Table<Plan>
         caption={t("platformBilling.plans")}
+        captionHidden
         rowKey={(p) => p.id}
-        rows={q.data.items}
+        rows={rows}
         columns={[
           {
             key: "code",

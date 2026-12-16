@@ -4044,6 +4044,8 @@
     }
   },
   "platformBilling": {
+    "freeUntil": "Free until {{date}}",
+    "showOldVersions": "Show old versions too ({{count}})",
     "title": "Billing (staff)",
     "intro": "Every action here is recorded in the audit log.",
     "companies": "Companies",

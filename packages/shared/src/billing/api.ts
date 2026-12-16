@@ -214,6 +214,8 @@ export const platformBillingRowSchema = z.object({
   unpaidCount: z.number().int(),
   unpaidMinor: minor,
   walletMinor: minor,
+  planName: z.record(z.string(), z.string()),
+  trialEndsAt: z.iso.datetime().nullable(),
 });
 export const platformBillingListSchema = z.object({
   total: z.number().int(),

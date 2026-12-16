@@ -40,7 +40,10 @@ export function RequireCompany({
   const location = useLocation();
   const org = session?.activeOrganization;
   const membership = session?.memberships.find((m) => m.organizationId === org?.id);
-  if (!org) return <Navigate to="/onboarding" replace />;
+  if (!org) {
+    // Staff with no company of their own start in the staff pages, not company setup.
+    return <Navigate to={session?.user.isPlatformAdmin ? "/platform" : "/onboarding"} replace />;
+  }
   if (org.status !== "ACTIVE") {
     return (
       <div className="mx-auto flex max-w-2xl flex-col gap-4">

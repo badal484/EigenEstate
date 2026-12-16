@@ -264,11 +264,15 @@ export const COMMAND_EXTRA_ITEMS: NavItemDef[] = [
 
 export function useVisibleNavItems() {
   const { session, can } = useSession();
+  // Staff who belong to no company see only the staff menu (company pages would ask them to
+  // set up a new company).
+  const staffOnly = !session?.activeOrganization && !!session?.user.isPlatformAdmin;
   const visible = (i: NavItemDef) =>
     (!i.devOnly || import.meta.env.DEV) &&
     (i.platform
       ? !!session?.user.isPlatformAdmin
-      : (!i.permission || can(i.permission)) &&
+      : !staffOnly &&
+        (!i.permission || can(i.permission)) &&
         (!i.anyOf || i.anyOf.some((p) => can(p))) &&
         (!i.notWith || !can(i.notWith)));
   return visible;

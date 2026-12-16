@@ -4044,6 +4044,8 @@
     }
   },
   "platformBilling": {
+    "freeUntil": "{{date}} तक मुफ़्त",
+    "showOldVersions": "पुराने संस्करण भी दिखाएँ ({{count}})",
     "title": "बिलिंग (स्टाफ़)",
     "intro": "यहाँ की हर कार्रवाई ऑडिट लॉग में दर्ज होती है।",
     "companies": "कंपनियाँ",

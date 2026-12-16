@@ -556,7 +556,10 @@ export function HomePage() {
   const { session } = useSession();
   const org = session?.activeOrganization;
   if (!session) return null;
-  if (!org) return <Navigate to="/onboarding" replace />;
+  if (!org) {
+    // Staff with no company of their own start in the staff pages, not company setup.
+    return <Navigate to={session?.user.isPlatformAdmin ? "/platform" : "/onboarding"} replace />;
+  }
   if (
     org.status === "ACTIVE" &&
     org.onboardingStep !== "DONE" &&
