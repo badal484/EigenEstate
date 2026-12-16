@@ -1085,7 +1085,7 @@ export const voiceInternalRoutes =
             isNew: "no",
             verified: session?.verifiedAt ? "yes" : "no",
             // Named in full and said as a rule: "en" alone lost to a Hindi briefing (10 Dec).
-            languageStyle: `${languageName(locale)}${detected.mixed ? " (mixed with English)" : ""}, spoken. Answer only in ${languageName(locale)}${locale !== "en" && locale !== "hi" ? `, in ${languageName(locale)} script, never in Hindi, even if they say they do not understand` : ""}`,
+            languageStyle: `${languageName(locale)}${detected.mixed ? " (mixed with English)" : ""}, spoken. Answer only in ${languageName(locale)}${locale !== "en" && locale !== "hi" ? `, in ${languageName(locale)} script, never in Hindi, even if they say they do not understand` : locale === "en" ? ", even if earlier replies were in Hindi" : ""}`,
             requirement: enquiry ? JSON.stringify(enquiry.requirement ?? {}) : "nothing yet",
             notes: [
               call.contactId ? "" : "The caller is not identified yet.",

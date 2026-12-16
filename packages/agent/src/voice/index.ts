@@ -835,7 +835,10 @@ const SCRIPT_OF: Record<string, number> = {
  * The sentence is written again in the call's language. English words are always fine.
  */
 export function wrongLanguage(sentence: string, locale: string | null): string[] {
-  const want = locale ? SCRIPT_OF[locale] : undefined;
+  // An English call wants no Indian script at all (-1 matches no block): 214 of 2,916 advisor
+  // lines in English calls in 7 days were Hindi ("कोई बात नहीं, राजेश जी।" to "No, I'm not
+  // interested").
+  const want = locale === "en" ? -1 : locale ? SCRIPT_OF[locale] : undefined;
   if (want === undefined) return [];
   const count = new Map<number, number>();
   for (const w of sentence.split(/\s+/)) {
@@ -1084,6 +1087,17 @@ function wordsFor(text: string, detected: DetectedLanguage): number {
 /** Share of a Latin-letter turn's words that must be Hindi (Marathi, Tamil) to count for it. */
 export const ROMAN_SWITCH_SHARE = 0.4;
 
+/** Real words that move a call between English and Hindi (both written plainly by the speech
+ * engine, so a misheard word in another script is not a risk here). */
+export const SWITCH_EN_HI_WORDS = 3;
+
+/** Words Hindi speakers say in English all the time: they say nothing about the language. */
+const SHARED_WORDS =
+  /^(bhk|rk|budget|lakh|lakhs|lac|lacs|crore|crores|cr|ready|move|to|under|construction|flat|flats|plot|plots|villa|villas|apartment|property|properties|investment|self|use|site|visit|loan|option|options|area|team|call|ok|okay|yes|yeah|yep|no|sir|madam|maam|hello|hi|thank|thanks|sq|ft|square|feet|east|west|north|south|road|layout|nagar|city|bangalore|bengaluru|whitefield|one|two|three|four|five|and|or|the|a)$/i;
+function realEnglishWords(text: string): number {
+  return (text.toLowerCase().match(/[a-z']+/g) ?? []).filter((w) => !SHARED_WORDS.test(w)).length;
+}
+
 /** A turn long enough to change the call's language on its own. */
 export const SWITCH_ALONE_WORDS = 5;
 /** Two turns in a row, each with at least this many words, change it too. */
@@ -1221,7 +1235,27 @@ export function chooseCallLocale(input: {
       input.fallback;
     return { locale, detected };
   }
+  // Three Hindi words in Devanagari make a Hindi sentence, whatever English names are around
+  // them ("Fixture Heights में 2 BHK कितने का है?": its letters are mostly English).
+  if (established === "en") {
+    const dev = input.text.split(/\s+/).filter((w) => /\p{Script=Devanagari}/u.test(w));
+    if (dev.length >= SWITCH_EN_HI_WORDS) {
+      const l = detectLanguage(dev.join(" ")).locale;
+      // Hindi only: Marathi in Devanagari was heard for English words (10 Dec, "हो बरोबर आहे").
+      if (l === "hi") return { locale: l, detected };
+    }
+  }
   if (!confident || detected.locale === established) return { locale: established, detected };
+  // English and Hindi: follow the language the caller speaks now, on three real words (owner,
+  // 16 Dec: "Yeah, who is this?" got "मैं Ram हूँ, PinClick से।"; a person follows whichever
+  // language the buyer is using right now). Words both languages use (BHK, budget, ready to
+  // move, lakh) do not count, so "Budget 80 lakhs" never moves a Hindi call to English.
+  if (established === "hi" && detected.locale === "en" && detected.script !== "native") {
+    if (realEnglishWords(input.text) >= SWITCH_EN_HI_WORDS) return { locale: "en", detected };
+  }
+  if (established === "en" && detected.locale === "hi") {
+    if (wordsFor(input.text, detected) >= SWITCH_EN_HI_WORDS) return { locale: "hi", detected };
+  }
   const own = wordsFor(input.text, detected);
   // The caller's first reply to an English opening: a plain sentence (3 words or more) in their
   // language switches the call; "हाँ जी" does not (owner, 10 Dec: start in English).

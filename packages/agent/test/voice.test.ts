@@ -440,14 +440,15 @@ describe("the call's language (10 Dec: an English call went Kannada, then Marath
     expect(r.locale).toBe("hi");
   });
   it("follows two short turns in a row in the same new language, not one", () => {
-    const first = chooseCallLocale({ text: "पुणे में चाहिए", previous: en, fallback: "en" });
+    // Kannada (English and Hindi follow three real words at once, owner 16 Dec).
+    const first = chooseCallLocale({ text: "ಬೆಂಗಳೂರು ಅಲ್ಲಿ ಬೇಕು", previous: en, fallback: "en" });
     expect(first.locale).toBe("en");
     const second = chooseCallLocale({
-      text: "बानेर में चाहिए",
-      previous: { text: "पुणे में चाहिए", locale: first.locale },
+      text: "ಮನೆ ನೋಡ್ತಾ ಇದೀನಿ",
+      previous: { text: "ಬೆಂಗಳೂರು ಅಲ್ಲಿ ಬೇಕು", locale: first.locale },
       fallback: "en",
     });
-    expect(second.locale).toBe("hi");
+    expect(second.locale).toBe("kn");
   });
   it("does not switch on two short turns in two different languages", () => {
     const r = chooseCallLocale({
@@ -1113,8 +1114,10 @@ describe("the caller's language is honoured (owner, 16 Dec: 'someone asking in t
     expect(wrongLanguage("Okay, sure.", "kn")).toEqual([]);
     expect(wrongLanguage("ठीक है, budget कितना है?", "hi")).toEqual([]);
     expect(wrongLanguage("ठीक आहे, बजेट किती आहे?", "mr")).toEqual([]);
-    // English calls keep their own rules; one stray word is the mixed-script check's job.
-    expect(wrongLanguage("ठीक है, budget कितना है?", "en")).toEqual([]);
+    // An English call: Hindi is written again in English (owner, 16 Dec); English words pass.
+    expect(wrongLanguage("ठीक है, budget कितना है?", "en")).toHaveLength(1);
+    expect(wrongLanguage("कोई बात नहीं, राजेश जी।", "en")).toHaveLength(1);
+    expect(wrongLanguage("No problem, Rajesh ji.", "en")).toEqual([]);
     expect(wrongLanguage("ಸರಿ, ठीक", "kn")).toEqual([]);
     const report = checkSpokenSentence("Sir, कोई बात नहीं।", {
       toolResults: [],
@@ -1164,5 +1167,27 @@ describe("a 'go ahead' in the caller's language (owner, 16 Dec: 'Haan ji boliye'
     // A Kannada call is never moved to Hindi by "bolo".
     const kn = { text: "ಹೌದು ಸರ್ ನಾನು ಮನೆ ನೋಡ್ತಾ ಇದೀನಿ", locale: "kn" };
     expect(chooseCallLocale({ text: "Haan bolo", previous: kn, fallback: "en" }).locale).toBe("kn");
+  });
+});
+
+describe("English and Hindi follow the buyer's language now (owner, 16 Dec)", () => {
+  const hi = { text: "हाँ मुझे flat चाहिए बानेर में", locale: "hi" };
+  const en = { text: "I am looking for a flat", locale: "en" };
+  const pick = (text: string, previous: { text: string; locale: string }) =>
+    chooseCallLocale({ text, previous, fallback: "en" }).locale;
+  it("answers an English sentence in English, even in a Hindi call", () => {
+    expect(pick("Yeah, who is this?", hi)).toBe("en");
+    expect(pick("Building, stand alone building, a plot is also okay", hi)).toBe("en");
+    expect(pick("I am looking for 2 BHK", hi)).toBe("en");
+  });
+  it("keeps Hindi on words Hindi speakers say in English", () => {
+    for (const t of ["Ready to move", "Budget around 80 lakhs", "Yes ok", "2 BHK", "Whitefield"])
+      expect(pick(t, hi), t).toBe("hi");
+  });
+  it("answers a short Hindi sentence in Hindi, even in an English call", () => {
+    expect(pick("किस area में चाहिए", en)).toBe("hi");
+    expect(pick("Haan, 2 BHK chahiye bhai", en)).toBe("hi");
+    expect(pick("हाँ जी", en)).toBe("en");
+    expect(pick("Ok sir", en)).toBe("en");
   });
 });
