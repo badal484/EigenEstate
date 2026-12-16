@@ -1192,6 +1192,28 @@ describe("call screening gateway", () => {
     expect(t2.sayFirst).toEqual([]);
   });
 
+  it("hangs up on a voicemail or network message heard later in the call, saying nothing (16 Dec)", async () => {
+    const { callId, callToken } = await startOutboundCall({ testMode: true });
+    const h = { "x-call-token": callToken };
+    const first = expectStatus(
+      await internal(`/calls/${callId}/caller`, { text: "Hello." }, h),
+      200,
+    );
+    expect(first.action).not.toBe("END_VOICEMAIL");
+    const later = expectStatus(
+      await internal(
+        `/calls/${callId}/caller`,
+        {
+          text: "At the tone. Please record your message. When you have finished recording, you may hang up.",
+        },
+        h,
+      ),
+      200,
+    );
+    expect(later.action).toBe("END_VOICEMAIL");
+    expect(later.sayFirst).toEqual([]);
+  });
+
   it("inbound calls never enter hold mode", async () => {
     const num = expectStatus(
       await addNumber(a, { e164: fakePhone(), purpose: "INBOUND_ADVISOR", series: "MOBILE" }),

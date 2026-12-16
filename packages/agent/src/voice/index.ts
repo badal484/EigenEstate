@@ -398,6 +398,7 @@ const VOICEMAIL: RegExp[] = [
   /\b(after|at) the (tone|beep)\b/i,
   /\bvoice ?mail\b/i,
   /\b(is |are )?(not available|unavailable) (right now|at the moment|to take your call)\b/i,
+  /\b(trying to reach|you'?re calling|you are calling) is (not available|unavailable|busy)\b/i,
   /\b(switched off|not reachable|out of (the )?coverage area|does not exist|is busy on another call)\b/i,
   /\bthe (number|subscriber) you (have )?(dialled|dialed|called)\b/i,
   /(बीप|टोन)\s+के\s+बाद/,
@@ -406,6 +407,25 @@ const VOICEMAIL: RegExp[] = [
   /(स्विच\s+ऑफ|पहुँच\s+से\s+बाहर|कवरेज\s+क्षेत्र\s+से\s+बाहर)/,
 ];
 export const detectVoicemail = (text: string) => any(VOICEMAIL, text);
+
+/**
+ * Words only a machine says, checked at any point of an outgoing call (16 Dec: greetings split
+ * over several turns, and network messages after a person's "hello", were answered with "Okay,
+ * sure." and "I see." because only the first words were checked). A person never says these.
+ */
+const MACHINE_ANYTIME: RegExp[] = [
+  /\b(after|at) the (tone|beep)\b/i,
+  /\brecord (a |your )?(message|voicemail)\b/i,
+  /\b(please leave|would you like to leave|if you would like to leave) (a |your |an additional )?message\b/i,
+  /\bwhen you (have )?finish(ed)? recording\b/i,
+  /\bvoice ?mail\b/i,
+  /\b(person|subscriber|number) you('re| are)? (trying to reach|calling|have called|dialled|dialed)\b/i,
+  /\bi'?ll let (them|him|her) know you called\b/i,
+  /\b(press|then press) (hash|pound|the hash key|star)\b/i,
+  /(बीप|टोन)\s+के\s+बाद/,
+  /(संदेश|मैसेज)\s+(छोड़ें|छोड़िए|रिकॉर्ड\s+करें)/,
+];
+export const detectMachineAnytime = (text: string) => any(MACHINE_ANYTIME, text);
 
 /**
  * Call-screening assistants on outgoing calls (iPhone Call Screening, Google Pixel Call Screen,
@@ -726,7 +746,11 @@ export function checkSpokenSentence(sentence: string, sources: VoiceFactSources)
   });
   const digitized = digitizeSpoken(sentence);
   const g = checkGrounding(digitized, facts);
-  const claims = [...forbiddenInReply(sentence), ...mixedScriptWords(sentence)];
+  const claims = [
+    ...forbiddenInReply(sentence),
+    ...mixedScriptWords(sentence),
+    ...instructionLeak(sentence),
+  ];
   return claims.length
     ? {
         ok: false,
@@ -734,6 +758,21 @@ export function checkSpokenSentence(sentence: string, sources: VoiceFactSources)
         misses: [...g.misses, ...claims.map((c) => ({ kind: "CLAIM" as const, text: c }))],
       }
     : g;
+}
+
+/**
+ * Text that is the model's instructions or notes, never words for the caller (16 Dec call: "*(The
+ * call system detects an answering machine / voicemail. Never leave a message." was spoken).
+ * Not softened by "never"/"not" like forbiddenInReply: the whole sentence is written again.
+ */
+const INSTRUCTION_LEAK: RegExp[] = [
+  /[*#`{}<>]|\[(?!UNSURE\])|^\s*\(/,
+  /\b(call system|the caller|the advisor|system prompt|my instructions|the briefing|tool call)\b/i,
+  /\b(answering machine|voice ?mail)\b/i,
+  /\b(update_requirements|schedule_callback|handoff_to_human|search_properties)\b/i,
+];
+export function instructionLeak(sentence: string): string[] {
+  return INSTRUCTION_LEAK.some((p) => p.test(sentence)) ? ["instructions, not speech"] : [];
 }
 
 /** Indian scripts by Unicode block (Devanagari, Bengali, Gurmukhi... Malayalam). */

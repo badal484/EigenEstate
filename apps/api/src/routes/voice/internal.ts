@@ -10,6 +10,7 @@ import {
   detectDontCall,
   detectObjection,
   detectScreenerUnavailable,
+  detectMachineAnytime,
   detectVoicemail,
   detectRecordingObjection,
   emptyEffects,
@@ -851,7 +852,10 @@ export const voiceInternalRoutes =
               speaker: "SYSTEM",
               text: "A call-screening assistant answered; the advisor introduced itself and waited.",
             });
-          } else if (firstWords && detectVoicemail(text)) {
+          } else if (
+            (firstWords && detectVoicemail(text)) ||
+            (call.direction === "OUTBOUND" && detectMachineAnytime(text))
+          ) {
             action = "END_VOICEMAIL";
             reason = "VOICEMAIL";
           } else if (detectDontCall(text)) {

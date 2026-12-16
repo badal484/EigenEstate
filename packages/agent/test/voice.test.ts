@@ -20,7 +20,9 @@ import {
   detectDontCall,
   detectRecordingObjection,
   detectScreenerUnavailable,
+  detectMachineAnytime,
   detectVoicemail,
+  instructionLeak,
   digitizeSpoken,
   bhkOf,
   leadOpening,
@@ -1027,5 +1029,47 @@ describe("v23: 'just exploring' is not a no; options on WhatsApp (owner, 16 Dec)
     expect(names.length).toBeLessThanOrEqual(5);
     const spec = voiceToolSpecs().find((t) => t.name === "update_requirements")!;
     expect(JSON.stringify(spec)).toContain("optionsOnWhatsApp");
+  });
+});
+
+describe("machines and instructions are never answered or spoken (16 Dec calls)", () => {
+  it("knows a voicemail or network message at any point of the call", () => {
+    for (const machine of [
+      "At the tone. Please record your message. When you have finished recording, you may hang up.",
+      "Please leave a message at the tone.",
+      "If you would like to leave an additional message. Please repeat.",
+      "The person you're trying to reach is not available.",
+      "The first. Person you're calling is busy now.",
+      "I'll let them know you called.",
+    ])
+      expect(detectMachineAnytime(machine), machine).toBe(true);
+    for (const person of [
+      "You can leave a message on WhatsApp, I will check.",
+      "I am not available right now, call me in the evening.",
+      "Hello, who is this?",
+      "Busy hoon abhi, baad mein call karo.",
+      "Tell me, which project are you calling about?",
+    ])
+      expect(detectMachineAnytime(person), person).toBe(false);
+    expect(detectVoicemail("The person you're trying to reach is not available.")).toBe(true);
+  });
+
+  it("never speaks its instructions, notes or tool names", () => {
+    for (const leak of [
+      "*(The call system detects an answering machine / voicemail. Never leave a message.",
+      "(Waiting for the caller to answer.)",
+      "I will call update_requirements now.",
+      "It looks like we reached your voicemail.",
+      "Let me check the briefing.",
+    ])
+      expect(instructionLeak(leak), leak).toEqual(["instructions, not speech"]);
+    for (const speech of [
+      "Which area in Bengaluru are you looking at?",
+      "1.5 crore, okay. And the most you'd go up to?",
+      "किस area में देख रहे हैं?",
+      "Done, the team will share them on WhatsApp.",
+      "Hello, am I speaking with Roshan__Rohi ji?",
+    ])
+      expect(instructionLeak(speech), speech).toEqual([]);
   });
 });
