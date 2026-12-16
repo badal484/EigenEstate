@@ -411,6 +411,10 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       `billing_plans` catalogue and remove the `isPlaceholder` banner.
 - [ ] **Final copy review** of all English pages in `apps/site/src/i18n/en.ts` and
       `apps/site/src/content/home.en.ts` (the public website is English only).
+- [ ] **Add the website to Google Search Console** (free): sign in with your Google account, add
+      `eigenestate.com`, prove you own it with the DNS record it shows, then submit
+      `https://eigenestate.com/sitemap.xml`. It tells you whether Google lists your pages and
+      what people search to find you. → [Search Console](https://search.google.com/search-console)
 - [ ] **Real testimonials & customer logos only with written permission**: replace the empty
       placeholder slots on the Home page only after obtaining written approval from real customers.
 - [ ] **Choose and configure the marketing domain** (e.g. `eigenestate.com` / `www.eigenestate.com` for
