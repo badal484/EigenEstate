@@ -32,7 +32,9 @@ STEP="start"
 OFFSITE="not configured"
 write_status() {
   local ok=$1 tmp
-  mkdir -p "$STATUS_DIR"
+  # Readable by the worker (it runs as an unprivileged user); the backups themselves stay root-only.
+  install -d -m 755 "$STATUS_DIR"
+  chmod 755 "$STATUS_DIR"
   tmp=$(mktemp "$STATUS_DIR/.backup.XXXXXX")
   if [ "$ok" = true ]; then
     printf '{"ok":true,"finishedAt":"%s","offsite":"%s","dbBytes":%s,"filesBytes":%s}\n' \
