@@ -1,0 +1,11 @@
+[Unit]
+Description=Eigen Estate nightly backup (database, files, restore check)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/eigen/infra/vultr/backup.sh
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=2h

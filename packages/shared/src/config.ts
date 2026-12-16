@@ -482,6 +482,11 @@ export const workerEnvSchema = z
     ...documents,
     /** How often (ms) the worker runs queued AI turns (WhatsApp). */
     ADVISOR_POLL_INTERVAL_MS: z.coerce.number().int().min(250).default(2000),
+    /**
+     * Server health (one-server production): the folder where the nightly backup writes its
+     * result, mounted read-only from the host. Unset = no server health emails.
+     */
+    OPS_STATUS_DIR: z.string().optional(),
   })
   .superRefine((env, ctx) => {
     refineDemoLogin(env, ctx);

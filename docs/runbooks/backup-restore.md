@@ -47,3 +47,57 @@ pnpm restore:check   # Restores latest backup into scratch DB, verifies migratio
 1. Restore the RDS snapshot or PITR into a **temporary scratch instance** (never overwrite production).
 2. Export the single company's rows (`WHERE organization_id = '<orgId>'`) using `pg_dump` or `buildCompanyExport`, or copy the missing records into production inside `withOrg(orgId, ...)`.
 3. Terminate the temporary scratch instance once verified.
+
+## 5. The Vultr server today
+
+Until production moves to the AWS setup above, it runs on one Vultr server
+([infra/vultr/README.md](../../infra/vultr/README.md), ADR 0091). Backups there:
+
+- **What and when:** every night at 03:30 India time `infra/vultr/backup.sh` saves the database
+  (`db-<time>.dump.enc`, pg_dump custom format), the database roles without passwords
+  (`roles-<time>.sql.enc`) and the stored files (`files-<time>.tar.enc`, the object storage
+  volume) to `/root/backups/nightly`, encrypted with `/root/.eigen-backup-key`. Database copies
+  are kept 14 nights, file copies the 3 newest; off the server when `/root/.eigen-backup-offsite`
+  is set up.
+- **Proof it works:** each night the dump is restored into a scratch database and must have the
+  same migrations and companies as the live one with row-level security forced, or the night
+  counts as failed.
+- **Alerts:** the worker emails platform support (staff Support settings) when the last backup
+  failed, is more than 26 hours old, could not be copied off the server, or the disk is 85% full.
+- **RPO / RTO here:** up to 24 hours of data (one night), about 1 hour to restore.
+
+### Restore the database (as root on the server, or a new server with the same compose file)
+
+```sh
+cd /opt/eigen
+C="docker compose -f docker-compose.vultr.yml --env-file .env.prod"
+KEY=/root/.eigen-backup-key
+F=/root/backups/nightly/db-<time>.dump.enc        # newest: ls -t /root/backups/nightly | head
+# 1. Always try it in a scratch database first and look at the data:
+$C exec -T postgres psql -U postgres -c "CREATE DATABASE eigen_restore"
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:$KEY < $F \
+  | $C exec -T postgres pg_restore -U postgres -d eigen_restore --exit-on-error
+# 2. To replace production: stop the apps, swap the database, start them again.
+$C stop api worker voice-agent
+$C exec -T postgres psql -U postgres -c "ALTER DATABASE eigen_dev RENAME TO eigen_broken" \
+  -c "ALTER DATABASE eigen_restore RENAME TO eigen_dev"
+$C up -d api worker voice-agent
+```
+
+On a brand-new server, first restore the roles (`roles-<time>.sql.enc`, decrypted the same way,
+into `psql -U postgres`) and set their passwords from `.env.prod`
+(`ALTER ROLE eigen_app PASSWORD '...'`, the same for `eigen_owner`).
+
+### Restore the stored files
+
+```sh
+$C stop api worker minio
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:$KEY < /root/backups/nightly/files-<time>.tar.enc \
+  | docker run --rm -i --entrypoint tar -v eigen_minio-data:/data redis:7-alpine -C /data -xf -
+$C up -d minio api worker
+```
+
+### Restore one company only
+
+Restore into the scratch database (step 1), then copy the company's missing rows back as in
+section 4C. Never overwrite production to bring back one company.

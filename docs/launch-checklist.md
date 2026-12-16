@@ -7,7 +7,7 @@ The software already enforces its rules; these items are what it cannot do for y
 Tick an item (`[x]`) when it is done. **Every new prompt (Prompt 7 onwards) must add its own
 owner items here** (rule in `CLAUDE.md`).
 
-Last updated: 5 December 2026 (Prompts 1 to 7).
+Last updated: 16 December 2026 (server backups, alerts and deploys added to section 6).
 
 ## 1. Accounts and KYC
 
@@ -179,6 +179,21 @@ repository. `.env.example` lists every setting with a safe placeholder.
       start otherwise). → [.env.example](../.env.example)
 - [ ] **Create the first platform staff account** with `pnpm platform:create-admin` (there is no
       way to do it from the website). → [README: staff](../README.md#15-eigen-estate-staff-platform-admin)
+
+- [ ] **Save the backup key off the server.** On the server, `cat /root/.eigen-backup-key`, and
+      keep that line in your password manager. Without it no backup can be read, not even ours.
+      → [Server README](../infra/vultr/README.md#files-on-the-server-that-are-not-in-the-repository)
+- [ ] **Create a storage bucket for off-server backups** (for example Vultr Object Storage in an
+      India region, with a 30-day delete rule) and send the access key to the developer to put
+      in `/root/.eigen-backup-offsite`. Until then backups live only on the server's own disk.
+      → [Copying backups off the server](../infra/vultr/README.md#copying-backups-off-the-server)
+- [ ] **Set up a free uptime check** (for example UptimeRobot or Better Stack) on
+      `https://eigenestate.com/api/v1/health` and `https://eigenestate.com/`, every 5 minutes,
+      alerting your phone. It is the only alarm when the whole server is down.
+      → [ADR 0091](adr/0091-one-server-backups-alerts-deploys.md)
+- [ ] **Try a restore once** with the developer (into a scratch database, never over
+      production), so you know it works before you need it.
+      → [Restore steps](runbooks/backup-restore.md#5-the-vultr-server-today)
 
 ## 7. Campaigns and follow-up journeys (Prompt 7)
 

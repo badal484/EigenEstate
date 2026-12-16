@@ -18,7 +18,8 @@ const app = await buildApp({
   logger,
   db,
   storage: createS3Storage(env),
-  version: process.env.npm_package_version,
+  // The commit the image was built from (APP_RELEASE, set by infra/vultr/deploy.sh), else the package version.
+  version: env.APP_RELEASE !== "dev" ? env.APP_RELEASE : process.env.npm_package_version,
 });
 
 let closing = false;

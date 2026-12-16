@@ -20,6 +20,9 @@ RUN pnpm --filter @eigen/db exec prisma generate && pnpm --filter @eigen/worker.
 
 FROM node:22.14.0-alpine AS runtime
 ENV NODE_ENV=production
+# The commit this image was built from (infra/vultr/deploy.sh); shown by /api/v1/health.
+ARG APP_RELEASE=unknown
+ENV APP_RELEASE=$APP_RELEASE
 WORKDIR /app
 RUN apk add --no-cache tesseract-ocr tesseract-ocr-data-eng tesseract-ocr-data-hin
 COPY --from=build /app/node_modules ./node_modules

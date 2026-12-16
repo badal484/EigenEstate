@@ -63,6 +63,7 @@ import {
   WEEKLY_REPORT_CRON,
   WEEKLY_REPORT_QUEUE,
 } from "./support.ts";
+import { createServerHealth, SERVER_HEALTH_MS } from "./server-health.ts";
 
 /** New uploads are picked up within a few seconds. */
 const DOCUMENT_TICK_MS = 3000;
@@ -348,6 +349,15 @@ export async function startWorker(deps: {
   every(SUPPORT_CLOCK_MS, "support clock", () => runSupportClock(support));
   every(SUPPORT_HEALTH_MS, "health alerts", () => runSupportHealth(support));
   every(SUPPORT_SCAN_MS, "attachment scan", () => runAttachmentScan(support));
+  if (env.OPS_STATUS_DIR) {
+    const serverHealth = createServerHealth({
+      db,
+      platform: notify.platform,
+      statusDir: env.OPS_STATUS_DIR,
+      logger: logger.child({ module: "server-health" }),
+    });
+    every(SERVER_HEALTH_MS, "server health", () => serverHealth());
+  }
   let relaying: Promise<unknown> = Promise.resolve();
   const timer =
     deps.pollOutbox === false
