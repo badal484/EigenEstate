@@ -52,6 +52,13 @@ SCENARIOS: dict[str, list[str]] = {
     ],
     "busy": ["Yes.", "I'm driving right now, call me later.", "Evening 7 pm.", "Okay bye."],
     "not_interested": ["Yes.", "I'm not looking for any property now.", "No, thanks."],
+    # 17 Dec call: the caller never enquired; the advisor kept offering the 3 BHK.
+    "never_enquired": [
+        "Yes.",
+        "Yes, yes.",
+        "I haven't inquired, sir. Why are you asking me?",
+        "No no, I am not interested.",
+    ],
     "wants_person": [
         "Yes.",
         "Can I talk to someone from your team?",
@@ -168,7 +175,22 @@ def checks(name: str, lines: list[tuple[str, str]], saved: str) -> list[str]:
     ]
     if len(qs) != len(set(qs)):
         issues.append("asked the same question twice")
-    english = ("english", "busy", "not_interested", "wants_person", "robot_brochure", "misheard")
+    english = (
+        "english",
+        "busy",
+        "not_interested",
+        "never_enquired",
+        "wants_person",
+        "robot_brochure",
+        "misheard",
+    )
+    if name == "never_enquired":
+        denial = next(i for i, (_, t) in enumerate(lines) if "haven't inquired" in t)
+        after = " ".join(t for who, t in lines[denial:] if who == "AI").lower()
+        if re.search(r"bhk|still help|whatsapp|when are you free|options|which (city|area)|what kind of property", after):
+            issues.append("kept pitching after 'I haven't inquired'")
+        if "sorry" not in after and "apolog" not in after:
+            issues.append("did not say sorry after 'I haven't inquired'")
     if name in english and any(DEVANAGARI.search(a) for a in agent):
         issues.append("answered an English caller in Hindi")
     if name in ("asks_english", "why_hindi"):

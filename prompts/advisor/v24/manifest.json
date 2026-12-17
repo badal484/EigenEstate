@@ -1,0 +1,17 @@
+{
+  "version": "v24",
+  "description": "AI property advisor, twenty-fourth version: as v23, plus (owner, 17 Dec call: 'I haven't inquired, sir. Why are you asking me?' got 'We can still help you find a 3 BHK') a caller who says they never enquired is not pitched: the advisor says sorry in a few words, never names the enquiry again, and asks once whether they are looking for a property at the moment; a no ends the call warmly. Calls only.",
+  "files": {
+    "system": "system.md",
+    "persona": "persona.md",
+    "context": "context.md",
+    "correction": "correction.md",
+    "voice": "voice.md",
+    "afterCall": "after-call.md",
+    "voiceSystem": "voice-system.md",
+    "voiceProperties": "voice-properties.md",
+    "voiceQualify": "voice-qualify.md"
+  },
+  "voiceDir": "voice",
+  "campaignGoalsDir": "campaign-goals"
+}

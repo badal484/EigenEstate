@@ -212,5 +212,35 @@
       "languages": ["hi"],
       "grounding": "PASSED"
     }
+  },
+  {
+    "id": "v-obj-never-enquired",
+    "title": "'I never enquired': says sorry, never pitches or names the enquiry again, asks once if they are looking, and ends warmly on a no (owner, 17 Dec)",
+    "category": "objections",
+    "language": "en",
+    "turns": [
+      {
+        "say": "I haven't enquired, sir. Why are you asking me?",
+        "script": [
+          {
+            "text": "Sorry for the confusion, Sir. Are you looking for a property at the moment?"
+          }
+        ]
+      },
+      {
+        "say": "No no, I am not interested.",
+        "script": [
+          {
+            "text": "No problem, Sir. Thank you for your time, have a good day!"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "grounding": "PASSED",
+      "handover": "none",
+      "spokenHas": ["sorry", "are you looking for a property"],
+      "spokenNot": ["we can still help", "3 bhk", "whatsapp", "when are you free"]
+    }
   }
 ]

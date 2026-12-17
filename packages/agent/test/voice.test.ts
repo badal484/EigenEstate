@@ -1018,10 +1018,10 @@ describe("v22: the line after the name check in two short sentences (owner, 14 D
 });
 
 describe("v23: 'just exploring' is not a no; options on WhatsApp (owner, 16 Dec)", () => {
-  const p = loadVoicePrompts();
+  const p = loadVoicePrompts("v23");
   const v22 = loadVoicePrompts("v22");
 
-  it("is current, keeps every phrase and adds the rules to the call instructions", () => {
+  it("keeps every phrase and adds the rules to the call instructions", () => {
     expect(p.id).toMatch(/^v23@[0-9a-f]{8}$/);
     expect(p.phrases).toEqual(v22.phrases);
     expect(p.leadPhrases).toEqual(v22.leadPhrases);
@@ -1037,6 +1037,20 @@ describe("v23: 'just exploring' is not a no; options on WhatsApp (owner, 16 Dec)
     expect(names.length).toBeLessThanOrEqual(5);
     const spec = voiceToolSpecs().find((t) => t.name === "update_requirements")!;
     expect(JSON.stringify(spec)).toContain("optionsOnWhatsApp");
+  });
+});
+
+describe("v24: a caller who never enquired is not pitched (owner, 17 Dec)", () => {
+  const p = loadVoicePrompts();
+  const v23 = loadVoicePrompts("v23");
+
+  it("is current, keeps every phrase and adds the rule to the call instructions", () => {
+    expect(p.id).toMatch(/^v24@[0-9a-f]{8}$/);
+    expect(p.phrases).toEqual(v23.phrases);
+    expect(p.leadPhrases).toEqual(v23.leadPhrases);
+    expect(p.system).toContain('"I never enquired"');
+    expect(p.system).toContain("In the caller's own language, say sorry");
+    expect(p.system).toContain("Are you looking for a property at the");
   });
 });
 
