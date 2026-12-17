@@ -1,7 +1,7 @@
 import itertools
 import random
 
-from eigen_voice.fillers import FILLER_AFTER_S, FillerPicker
+from eigen_voice.fillers import FILLER_AFTER_S, FillerPicker, is_bare_ack
 
 from .fakes import load_fillers
 
@@ -39,3 +39,10 @@ def test_a_single_filler_may_repeat_rather_than_go_silent() -> None:
 def test_filler_threshold_is_550_ms() -> None:
     # Same as FILLER_AFTER_MS in packages/agent/src/voice/index.ts.
     assert FILLER_AFTER_S == 0.55
+
+
+def test_a_bare_acknowledgement_is_recognised_and_a_real_sentence_is_not() -> None:
+    for ack in ("Great, Sir.", "Got it.", "Okay.", "Perfect, ma'am!", "ठीक है जी।", "Achha ji."):
+        assert is_bare_ack(ack), ack
+    for real in ("No worries at all, Sir.", "Great, a 3 BHK then.", "When are you free?", ""):
+        assert not is_bare_ack(real), real

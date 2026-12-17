@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+import re
 from collections.abc import Callable
 
 #: A tool that takes longer than this gets a filler (same as FILLER_AFTER_MS in TS). A short
@@ -28,3 +29,26 @@ class FillerPicker:
         choice = options[min(int(self._rand() * len(options)), len(options) - 1)]
         self.last = choice
         return choice
+
+
+#: Words of a bare acknowledgement ("Great, Sir.", "Okay.", "Achha ji.") and the forms of
+#: address that may come with it. Never "no", "not" or a question word: those carry meaning.
+_ACK_WORDS = {
+    "great", "okay", "ok", "sure", "right", "alright", "perfect", "wonderful", "excellent",
+    "fine", "good", "got", "it", "i", "see", "understood", "noted", "absolutely", "lovely",
+    "sir", "ma'am", "maam", "madam", "ji", "achha", "accha", "acha", "theek", "thik", "hai",
+    "bilkul", "badhiya", "haan", "samajh", "gaya", "gayi",
+    "अच्छा", "ठीक", "है", "जी", "बिल्कुल", "बढ़िया", "हाँ", "हां", "समझ", "गया", "गई", "गयी",
+}  # fmt: skip
+
+_ACK_SPLIT = re.compile(r"[\s,.!?।;:…\-]+")
+
+
+def is_bare_ack(sentence: str) -> bool:
+    """True for a sentence that only acknowledges ("Great, Sir.", "Got it.", "ठीक है जी।").
+
+    Said right after a filler it is a second "got it" in a row (17 Dec call: "Got it." then
+    "Great, Sir."), so the reply drops it and goes straight to its point.
+    """
+    words = [w for w in _ACK_SPLIT.split(sentence.strip().lower()) if w]
+    return 0 < len(words) <= 4 and all(w in _ACK_WORDS for w in words)

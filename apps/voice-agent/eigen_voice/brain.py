@@ -21,7 +21,7 @@ from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from .fillers import FILLER_AFTER_S, FillerPicker
+from .fillers import FILLER_AFTER_S, FillerPicker, is_bare_ack
 from .gateway import (
     CallerResult,
     EndStatus,
@@ -524,6 +524,10 @@ class CallBrain:
             return re.sub(r"[^\w]+", " ", sentence.lower()).strip()
 
         def repeated(sentence: str) -> bool:
+            # A bare "Great, Sir." right after the filler ("Got it.") would be a second
+            # acknowledgement in a row: the model does not know the filler was said.
+            if self._filler_this_turn and not heard and is_bare_ack(sentence):
+                return True
             return key_of(sentence) in said_before
 
         tools_run: set[str] = set()

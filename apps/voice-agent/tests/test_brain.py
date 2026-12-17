@@ -114,6 +114,34 @@ async def test_a_lookup_gets_a_waiting_line_before_the_next_model_round() -> Non
     assert kinds.index("filler") < kinds.index("speech")
 
 
+async def test_no_second_acknowledgement_right_after_the_waiting_line() -> None:
+    # 17 Dec call: the filler "Got it." and then the model's own "Great, Sir." The bare
+    # acknowledgement is dropped; the rest of the reply is said.
+    gw = FakeGateway(
+        model_script=[
+            {
+                "content": [
+                    {"type": "tool_use", "id": "t1", "name": "search_properties", "input": {}}
+                ]
+            },
+            {"content": [{"type": "text", "text": "Great, Sir. When are you free today?"}]},
+        ]
+    )
+    brain, _ = make(gw)
+    out = await said(brain, "Yes, yes")
+    assert [s.kind for s in out] == ["filler", "speech"]
+    assert out[1].text == "When are you free today?"
+
+
+async def test_an_acknowledgement_without_a_waiting_line_is_kept() -> None:
+    gw = FakeGateway(
+        model_script=[{"content": [{"type": "text", "text": "Great, Sir. Which city?"}]}]
+    )
+    brain, _ = make(gw)
+    out = await said(brain, "I want a flat")
+    assert [s.text for s in out] == ["Great, Sir.", "Which city?"]
+
+
 async def test_no_waiting_line_without_a_lookup() -> None:
     brain, _ = make()
     out = await said(brain, "Hello, I want a flat")
