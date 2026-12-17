@@ -21,7 +21,15 @@ import {
   Upload,
   UserPlus,
 } from "lucide-react";
-import { Button, Card, ErrorState, PageHeader, Spinner, useToast } from "../components/ui/index.ts";
+import {
+  Alert,
+  Button,
+  Card,
+  ErrorState,
+  PageHeader,
+  Spinner,
+  useToast,
+} from "../components/ui/index.ts";
 import { currentLocale } from "../i18n/index.ts";
 import { api, getHealth } from "../lib/api.ts";
 import { cn } from "../lib/cn.ts";
@@ -559,6 +567,15 @@ export function HomePage() {
   if (!org) {
     // Staff with no company of their own start in the staff pages, not company setup.
     return <Navigate to={session?.user.isPlatformAdmin ? "/platform" : "/onboarding"} replace />;
+  }
+  // No plan paid for yet (ADR 0075): the person who can pay goes to the plans; others are told why.
+  if (org.status === "ACTIVE" && org.awaitingPayment) {
+    if (org.permissions.includes("billing.manage")) return <Navigate to="/billing/plans" replace />;
+    return (
+      <Alert tone="warning">
+        {t("billing.banner.awaitingPaymentMember", { company: org.name })}
+      </Alert>
+    );
   }
   if (
     org.status === "ACTIVE" &&

@@ -20,7 +20,13 @@ import { useSession } from "../../lib/session.tsx";
 import { useTheme } from "../../lib/theme.tsx";
 import { Button } from "../ui/Button.tsx";
 import { CompanySwitcher } from "./CompanySwitcher.tsx";
-import { COMMAND_EXTRA_ITEMS, NAV_GROUPS, Sidebar, useVisibleNavItems } from "./Sidebar.tsx";
+import {
+  COMMAND_EXTRA_ITEMS,
+  NAV_GROUPS,
+  Sidebar,
+  useAwaitingPayment,
+  useVisibleNavItems,
+} from "./Sidebar.tsx";
 import { UserMenu } from "./UserMenu.tsx";
 import { NotificationBell } from "../../notify/NotificationBell.tsx";
 import { BillingBanner } from "../../pages/billing/BillingPages.tsx";
@@ -72,6 +78,9 @@ export function AppLayout() {
   const { theme } = useTheme();
   const navigate = useNavigate();
   const visible = useVisibleNavItems();
+  // Before the first plan is paid for only billing and the account open (ADR 0075), so the top
+  // bar and the phone menu show nothing that would bounce back to the plans page.
+  const awaitingPayment = useAwaitingPayment();
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -211,7 +220,7 @@ export function AppLayout() {
             </div>
 
             <div className="flex items-center gap-space-2">
-              {can("voice.test") ? (
+              {can("voice.test") && !awaitingPayment ? (
                 <span className="hidden sm:inline-flex">
                   <Button variant="brand" size="sm" onClick={() => navigate("/voice/talk")}>
                     <Sparkles className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
@@ -220,7 +229,7 @@ export function AppLayout() {
                 </span>
               ) : null}
               <HelpButton />
-              <NotificationBell />
+              {awaitingPayment ? null : <NotificationBell />}
               <UserMenu />
             </div>
           </header>
@@ -260,7 +269,7 @@ export function AppLayout() {
             <Home className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
             <span>{t("nav.home")}</span>
           </NavLink>
-          {can("inbox.view") ? (
+          {can("inbox.view") && !awaitingPayment ? (
             <NavLink
               to="/inbox"
               className={({ isActive }) =>
@@ -274,7 +283,7 @@ export function AppLayout() {
               <span>{t("nav.inbox")}</span>
             </NavLink>
           ) : null}
-          {can("crm.contacts.view") ? (
+          {can("crm.contacts.view") && !awaitingPayment ? (
             <NavLink
               to="/contacts"
               className={({ isActive }) =>
@@ -288,7 +297,7 @@ export function AppLayout() {
               <span>{t("nav.contacts")}</span>
             </NavLink>
           ) : null}
-          {can("crm.deals.view") ? (
+          {can("crm.deals.view") && !awaitingPayment ? (
             <NavLink
               to="/deals"
               className={({ isActive }) =>

@@ -50,3 +50,12 @@ for now; a company pays before it can use the product.
   period. If GST settings or the company's state change between choosing and paying, the
   invoice is worked out again at payment time (a rare case; staff can correct it with a credit
   note).
+
+## Update (17 Dec 2026): the menu matches what is open
+
+Before the first payment the app showed the full menu, the "Talk to the advisor" button and the
+notification bell, although every page except billing bounced back to the plans. Now an unpaid
+company sees a short menu (Billing, Profile, My sessions, Two-step sign-in), no advisor button or
+bell, no Inbox/Contacts/Deals in the phone menu and no locked pages in "Jump to screen"; Home sends
+the person who can pay to the plans and tells others why the company is waiting. The guard and the
+API still enforce the rule; the menu only stops offering links that cannot open.

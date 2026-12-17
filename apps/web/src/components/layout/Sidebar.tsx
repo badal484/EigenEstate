@@ -263,16 +263,45 @@ export const COMMAND_EXTRA_ITEMS: NavItemDef[] = [
   { key: "twoStep", to: "/account/two-step", icon: Shield },
 ];
 
+/**
+ * Pages a company can open before its first plan is paid for (ADR 0075): billing and the
+ * person's own account. The guard (RequireCompany) and the API enforce this; the menu only
+ * stops showing links that would bounce back to the plans page.
+ */
+export function openBeforePayment(to: string | undefined): boolean {
+  if (!to) return false;
+  return ["/billing", "/account"].some((p) => to === p || to.startsWith(`${p}/`));
+}
+
+/** The short menu shown while a company has not paid yet: billing first, then the account. */
+const BEFORE_PAYMENT_KEYS: NavKey[] = ["billing", "profile", "sessions", "twoStep"];
+
+export function navGroupsFor(awaitingPayment: boolean): NavGroupDef[] {
+  if (!awaitingPayment) return NAV_GROUPS;
+  const all = [...NAV_GROUPS.flatMap((g) => g.items), ...COMMAND_EXTRA_ITEMS];
+  const items = BEFORE_PAYMENT_KEYS.map((k) => all.find((i) => i.key === k)).filter(
+    (i): i is NavItemDef => !!i,
+  );
+  return [{ items }, ...NAV_GROUPS.filter((g) => g.items.every((i) => i.platform))];
+}
+
+export function useAwaitingPayment(): boolean {
+  const { session } = useSession();
+  return !!session?.activeOrganization?.awaitingPayment;
+}
+
 export function useVisibleNavItems() {
   const { session, can } = useSession();
   // Staff who belong to no company see only the staff menu (company pages would ask them to
   // set up a new company).
   const staffOnly = !session?.activeOrganization && !!session?.user.isPlatformAdmin;
+  const awaitingPayment = !!session?.activeOrganization?.awaitingPayment;
   const visible = (i: NavItemDef) =>
     (!i.devOnly || import.meta.env.DEV) &&
     (i.platform
       ? !!session?.user.isPlatformAdmin
       : !staffOnly &&
+        (!awaitingPayment || openBeforePayment(i.to)) &&
         (!i.permission || can(i.permission)) &&
         (!i.anyOf || i.anyOf.some((p) => can(p))) &&
         (!i.notWith || !can(i.notWith)));
@@ -288,6 +317,7 @@ export function Sidebar({
 }) {
   const { t } = useTranslation();
   const visible = useVisibleNavItems();
+  const groups = navGroupsFor(useAwaitingPayment());
   const [groupCollapsed, setGroupCollapsed] =
     useState<Record<string, boolean>>(loadCollapsedGroups);
 
@@ -305,7 +335,7 @@ export function Sidebar({
 
   return (
     <nav aria-label={t("nav.label")} className="flex flex-col gap-space-3 p-space-2">
-      {NAV_GROUPS.map((group, gi) => {
+      {groups.map((group, gi) => {
         const items = group.items.filter(visible);
         if (!items.length) return null;
         const groupKey = group.heading ?? String(gi);

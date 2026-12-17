@@ -24,6 +24,11 @@ test("a new company must choose a plan and pay before it can use the product", a
   // Every other page sends the owner back to the plans.
   await page.goto("/contacts");
   await expect(page).toHaveURL(/\/billing\/plans$/);
+  // ...and the menu shows only billing and the account, not pages that would bounce back.
+  const menu = page.getByRole("navigation", { name: "Main navigation" });
+  await expect(menu.getByRole("link", { name: "Billing" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Contacts" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Talk to the advisor" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Choose Growth" }).click();
   await expect(page).toHaveURL(/\/billing\/pay\//);
