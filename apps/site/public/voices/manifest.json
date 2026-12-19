@@ -29,15 +29,15 @@
       "seconds": 19.2,
       "male": {
         "file": "gu-shubh.m4a",
-        "seconds": 16.7
+        "seconds": 13.7
       }
     },
     "ta": {
       "file": "ta.m4a",
-      "seconds": 18.0,
+      "seconds": 21.6,
       "male": {
         "file": "ta-shubh.m4a",
-        "seconds": 14.0
+        "seconds": 16.6
       }
     },
     "te": {
@@ -77,7 +77,7 @@
       "seconds": 19.2,
       "male": {
         "file": "pa-shubh.m4a",
-        "seconds": 17.3
+        "seconds": 13.9
       }
     },
     "or": {

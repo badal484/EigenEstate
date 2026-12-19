@@ -1,5 +1,5 @@
 {
-  "note": "Text of the four 'Hear the advisor' samples on the home page. Fake demo data only; the lines follow how the advisor really talks (takes the requirement, the team calls back at the buyer's time, ADR 0078). Every line except English needs a native speaker's review. Regenerate with: pnpm site:voices textMale is the same line in masculine grammar, for the male voice (Shubh).",
+  "note": "Text of the 'Hear the advisor' samples on the home page. Fake demo data only; the lines follow how the advisor really talks (takes the requirement, the team calls back at the buyer's time, ADR 0078). Every line except English needs a native speaker's review. Regenerate with: pnpm site:voices, then listen to every clip (or transcribe it) before publishing: the speech tool sometimes repeats a phrase. textMale is the same line in masculine grammar, for the male voice (Shubh).",
   "samples": [
     {
       "id": "hi",
@@ -21,12 +21,13 @@
     {
       "id": "gu",
       "locale": "gu",
-      "text": "નમસ્તે, હું Riverside Greens ની AI સહાયક છું. તમે વાકડમાં ઘર વિશે પૂછપરછ કરી હતી. તમે 2 BHK જોઈ રહ્યા છો કે 3 BHK? અને ઘર પોતાના રહેવા માટે છે કે રોકાણ માટે? સરસ, અમારી ટીમ તમને યોગ્ય વિકલ્પો સાથે ફોન કરશે. તમને કયો સમય અનુકૂળ રહેશે?"
+      "text": "નમસ્તે, હું Riverside Greens ની AI સહાયક છું. તમે વાકડમાં ઘર વિશે પૂછપરછ કરી હતી. તમે 2 BHK જોઈ રહ્યા છો કે 3 BHK? અને ઘર પોતાના રહેવા માટે છે કે રોકાણ માટે? સરસ, અમારી ટીમ તમને યોગ્ય વિકલ્પો સાથે ફોન કરશે. તમને કયો સમય અનુકૂળ રહેશે?",
+      "textMale": "નમસ્તે, હું Riverside Greens નો AI સહાયક છું. તમે વાકડમાં ઘર વિશે પૂછપરછ કરી હતી. તમે 2 BHK જોઈ રહ્યા છો કે 3 BHK? અને ઘર પોતાના રહેવા માટે છે કે રોકાણ માટે? સરસ, અમારી ટીમ તમને યોગ્ય વિકલ્પો સાથે ફોન કરશે. તમને કયો સમય અનુકૂળ રહેશે?"
     },
     {
       "id": "ta",
       "locale": "ta",
-      "text": "வணக்கம், நான் Riverside Greens இன் AI உதவியாளர். உங்கள் அடுத்த தவணை ஜனவரி பன்னிரண்டு அன்று, இரண்டு லட்சத்து ஐம்பதாயிரம் ரூபாய். இது உங்கள் ஒப்பந்தத்தின் பதினான்காம் பக்கத்தில் உள்ளது. ரசீது வந்தவுடன் நினைவூட்டல்கள் நின்றுவிடும்."
+      "text": "வணக்கம், நான் Riverside Greens இன் AI உதவியாளர். நீங்கள் வாகட்டில் ஒரு வீடு பற்றி விசாரித்திருந்தீர்கள். நீங்கள் 2 BHK பார்க்கிறீர்களா அல்லது 3 BHK பார்க்கிறீர்களா? வீடு நீங்கள் குடியிருக்கவா அல்லது முதலீட்டுக்கா? சரி, எங்கள் குழு பொருத்தமான விருப்பங்களுடன் உங்களை அழைக்கும். உங்களுக்கு எந்த நேரம் வசதியாக இருக்கும்?"
     },
     {
       "id": "te",
@@ -53,7 +54,8 @@
     {
       "id": "pa",
       "locale": "pa",
-      "text": "ਸਤ ਸ੍ਰੀ ਅਕਾਲ, ਮੈਂ Riverside Greens ਦੀ AI ਸਹਾਇਕ ਹਾਂ। ਤੁਸੀਂ ਵਾਕਡ ਵਿੱਚ ਘਰ ਬਾਰੇ ਪੁੱਛਿਆ ਸੀ। ਤੁਸੀਂ 2 BHK ਦੇਖ ਰਹੇ ਹੋ ਜਾਂ 3 BHK? ਅਤੇ ਘਰ ਆਪਣੇ ਰਹਿਣ ਲਈ ਹੈ ਜਾਂ ਨਿਵੇਸ਼ ਲਈ? ਠੀਕ ਹੈ, ਸਾਡੀ ਟੀਮ ਸਹੀ ਵਿਕਲਪਾਂ ਨਾਲ ਤੁਹਾਨੂੰ ਫ਼ੋਨ ਕਰੇਗੀ। ਤੁਹਾਨੂੰ ਕਿਹੜਾ ਸਮਾਂ ਠੀਕ ਲੱਗੇਗਾ?"
+      "text": "ਸਤ ਸ੍ਰੀ ਅਕਾਲ, ਮੈਂ Riverside Greens ਦੀ AI ਸਹਾਇਕ ਹਾਂ। ਤੁਸੀਂ ਵਾਕਡ ਵਿੱਚ ਘਰ ਬਾਰੇ ਪੁੱਛਿਆ ਸੀ। ਤੁਸੀਂ 2 BHK ਦੇਖ ਰਹੇ ਹੋ ਜਾਂ 3 BHK? ਅਤੇ ਘਰ ਆਪਣੇ ਰਹਿਣ ਲਈ ਹੈ ਜਾਂ ਨਿਵੇਸ਼ ਲਈ? ਠੀਕ ਹੈ, ਸਾਡੀ ਟੀਮ ਸਹੀ ਵਿਕਲਪਾਂ ਨਾਲ ਤੁਹਾਨੂੰ ਫ਼ੋਨ ਕਰੇਗੀ। ਤੁਹਾਨੂੰ ਕਿਹੜਾ ਸਮਾਂ ਠੀਕ ਲੱਗੇਗਾ?",
+      "textMale": "ਸਤ ਸ੍ਰੀ ਅਕਾਲ, ਮੈਂ Riverside Greens ਦਾ AI ਸਹਾਇਕ ਹਾਂ। ਤੁਸੀਂ ਵਾਕਡ ਵਿੱਚ ਘਰ ਬਾਰੇ ਪੁੱਛਿਆ ਸੀ। ਤੁਸੀਂ 2 BHK ਦੇਖ ਰਹੇ ਹੋ ਜਾਂ 3 BHK? ਅਤੇ ਘਰ ਆਪਣੇ ਰਹਿਣ ਲਈ ਹੈ ਜਾਂ ਨਿਵੇਸ਼ ਲਈ? ਠੀਕ ਹੈ, ਸਾਡੀ ਟੀਮ ਸਹੀ ਵਿਕਲਪਾਂ ਨਾਲ ਤੁਹਾਨੂੰ ਫ਼ੋਨ ਕਰੇਗੀ। ਤੁਹਾਨੂੰ ਕਿਹੜਾ ਸਮਾਂ ਠੀਕ ਲੱਗੇਗਾ?"
     },
     {
       "id": "or",
