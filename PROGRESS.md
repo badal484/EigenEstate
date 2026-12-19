@@ -261,6 +261,7 @@ into `main` only when the owner says so.
   - OpenID Connect with PKCE, state and nonce; ID token checked against Google's keys; accounts linked by Google id; FAKE Google page for local work and tests; production refuses the FAKE
   - Passwords, reset links, email confirmation and "change password" removed; two-step login kept; ownership transfer needs a fresh Google sign-in or a two-step code
 - [x] **App screens in English only** (ADR 0064): no language menus; customers keep their 11 languages
+- [ ] **Call tracking and the short phone prompt v25** (branch `phase-14-voice-listening`, ADR 0096): built and tested; waits for a new measurement, the replay test and the owner
 - [ ] **Prompt 13: Full test, staging in AWS Mumbai & go-live readiness** (branch `phase-13-launch`)
 - [ ] Prompt 10: Site visits, follow-ups and tasks
 - [ ] Prompt 11: Deals, bookings and commissions

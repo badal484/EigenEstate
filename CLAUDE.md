@@ -227,6 +227,9 @@ docs/            architecture.md, permissions.md, events.md (every outbox event)
   enforced by the gateway); property tools only with `voice_settings.property_talk`. Every tool
   description and prompt line is sent with every model request: keep the phone prompt
   (`voice-system.md`) short and never add a tool to every call.
+- **Code keeps count, the model talks** (ADR 0096, prompt v25+): repeated questions, what may be
+  saved and the budget heard back belong in `packages/agent/src/voice/tracker.ts` with a test;
+  don't add prompt rules for what code can check.
 - New voice behaviour gets cases in `evals/voice/` (fake model in CI) and, for speech timing,
   Python tests in `apps/voice-agent/tests`.
 - **Voice tuning rules**: measure caller-side latency (end of caller's last audible word to start of

@@ -316,6 +316,9 @@ the hub sealed with the company key and are erased once sent (ADR 0031).
 Phone calls and microphone test calls use the **same brain** through the API's voice gateway
 (ADR 0033 to 0038). The Python agent only moves speech; every rule runs in the API.
 
+From prompt v25 the gateway also keeps count of each call (`packages/agent/src/voice/tracker.ts`, ADR 0096): which
+questions were heard and answered, what may be saved, and a budget that waits until it is heard back.
+
 ```mermaid
 flowchart LR
   Caller["Caller"] --> Plivo["Plivo (India numbers)"] --> LK["LiveKit room<br/>(metadata: call id only)"]
