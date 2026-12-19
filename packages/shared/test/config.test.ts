@@ -208,3 +208,12 @@ describe("worker config", () => {
     expect(parseEnv(workerEnvSchema, base).RECONCILE_TZ).toBe("Asia/Kolkata");
   });
 });
+
+describe("ADVISOR_PROMPT_VERSION", () => {
+  const version = (v: string) => parseEnv(apiEnvSchema, { ...base, ADVISOR_PROMPT_VERSION: v });
+  it("is the live version when left empty, and must look like a version", () => {
+    expect(version("").ADVISOR_PROMPT_VERSION).toBeUndefined();
+    expect(version("v25").ADVISOR_PROMPT_VERSION).toBe("v25");
+    expect(() => version("latest")).toThrow();
+  });
+});

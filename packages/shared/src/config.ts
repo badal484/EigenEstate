@@ -151,7 +151,8 @@ const advisor = {
    * a version goes live only through CURRENT_PROMPT_VERSION and its replay (ADR 0089). */
   ADVISOR_PROMPT_VERSION: z
     .string()
-    .regex(/^v\d+[a-z]*$/)
+    .regex(/^(v\d+)?$/)
+    .transform((v) => v || undefined)
     .optional(),
   /** low | medium | high: how much the model thinks before replying (chat: low). */
   ADVISOR_EFFORT: z.enum(["low", "medium", "high"]).default("low"),
