@@ -187,7 +187,11 @@ def checks(name: str, lines: list[tuple[str, str]], saved: str) -> list[str]:
     if name == "never_enquired":
         denial = next(i for i, (_, t) in enumerate(lines) if "haven't inquired" in t)
         after = " ".join(t for who, t in lines[denial:] if who == "AI").lower()
-        if re.search(r"bhk|still help|whatsapp|when are you free|options|which (city|area)|what kind of property", after):
+        if re.search(
+            r"bhk|still help|whatsapp|when are you free|options|which (city|area)"
+            r"|what kind of property",
+            after,
+        ):
             issues.append("kept pitching after 'I haven't inquired'")
         if "sorry" not in after and "apolog" not in after:
             issues.append("did not say sorry after 'I haven't inquired'")
