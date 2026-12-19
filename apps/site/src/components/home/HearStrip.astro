@@ -4,6 +4,7 @@
  * `pnpm site:voices` (needs SARVAM_API_KEY) into public/voices/. Until then each button is
  * disabled and says "Sample coming soon".
  */
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { HomeContent } from "../../content/home.types";
@@ -27,15 +28,21 @@ const manifest: Manifest | null = existsSync(manifestPath)
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
 const present = (e: Entry | undefined): e is Entry =>
   !!e && existsSync(resolve(process.cwd(), "public/voices", e.file));
+// The address carries a fingerprint of the recording: browsers keep audio for days, so a clip
+// recorded again under the same address would keep playing the old words to earlier visitors.
+const srcOf = (e: Entry) => {
+  const bytes = readFileSync(resolve(process.cwd(), "public/voices", e.file));
+  return `/voices/${e.file}?v=${createHash("sha256").update(bytes).digest("hex").slice(0, 10)}`;
+};
 const samples = hear.samples.map((s) => {
   const entry = manifest?.samples[s.id];
   if (!present(entry)) return { ...s, src: null, len: null, srcMale: null, lenMale: null };
   const male = present(entry.male) ? entry.male : null;
   return {
     ...s,
-    src: `/voices/${entry.file}`,
+    src: srcOf(entry),
     len: fmt(entry.seconds),
-    srcMale: male ? `/voices/${male.file}` : null,
+    srcMale: male ? srcOf(male) : null,
     lenMale: male ? fmt(male.seconds) : null,
   };
 });
