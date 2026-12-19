@@ -108,7 +108,7 @@ class _StubGateway:
             modelMessage=text,
         )
 
-    async def check(self, text: str) -> CheckResult:
+    async def check(self, text: str, retried: bool = False) -> CheckResult:
         return CheckResult(ok=True, checked=True, misses=[], ms=5)
 
     async def tool(self, name: str, args: dict[str, Any], locale: str | None) -> ToolResult:

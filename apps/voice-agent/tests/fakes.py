@@ -243,7 +243,7 @@ class FakeGateway:
         self.tool_outputs.append(out)
         return ToolResult(ok=True, result=out, ms=int(self.tool_delay_s * 1000))
 
-    async def check(self, text: str) -> CheckResult:
+    async def check(self, text: str, retried: bool = False) -> CheckResult:
         known = json.dumps(self.tool_outputs, ensure_ascii=False).lower() + " ".join(
             self.caller_lines
         )

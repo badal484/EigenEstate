@@ -23,6 +23,7 @@ export * from "./voice/rooms.ts";
 export * from "./voice/after-call.ts";
 export * from "./voice/briefing.ts";
 export * from "./voice/memory.ts";
+export * from "./voice/tracker.ts";
 export * from "./voice/playbook.ts";
 export * from "./voice/quality.ts";
 export * from "./voice/flags.ts";

@@ -786,7 +786,7 @@ class CallBrain:
         clean = sentence.replace("[UNSURE]", "").strip()
         if not clean:
             return None
-        report = await self.gateway.check(clean)
+        report = await self.gateway.check(clean, retried)
         self.report.check_ms.append(report.ms)
         if not report.ok:
             return [m.text for m in report.misses] or ["?"]

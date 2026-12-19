@@ -42,6 +42,14 @@ import {
   chooseCallLocale,
   languageToOffer,
   looksMisheard,
+  guardFacts,
+  madeUpAnswer,
+  type PendingBudget,
+  repeatedQuestion,
+  saveCallFacts,
+  settleBudget,
+  trackCall,
+  trackerNotes,
   declinesCallback,
   mentionsCallTime,
   leadWhoLine,
@@ -78,7 +86,9 @@ import {
   speakingName,
   voiceGender,
   ErrorCode,
+  formatIndianWords,
   isSupportedLocale,
+  money,
   normalizePhone,
   okSchema,
   transferTargetSchema,
@@ -808,8 +818,31 @@ export const voiceInternalRoutes =
             screened?: boolean;
             languageOffer?: LanguageOffer;
             languageAsked?: boolean;
+            pendingBudget?: PendingBudget;
           };
           let briefingChanged = false;
+          // What was heard, asked and answered so far, kept by code (ADR 0096).
+          const callLines = prompts.callTracking
+            ? await tx.callTurn.findMany({
+                where: { callId: call.id },
+                orderBy: { seq: "asc" },
+                select: { speaker: true, text: true },
+              })
+            : [];
+          const waiting = prompts.callTracking ? briefingData.pendingBudget : undefined;
+          if (waiting) {
+            const verdict = settleBudget(waiting, callLines.slice(0, -1), text, req.body.unheard);
+            if (verdict !== "KEEP") {
+              delete briefingData.pendingBudget;
+              briefingChanged = true;
+            }
+            if (verdict === "SAVE" && call.contactId && !call.testMode) {
+              await saveCallFacts(tx, c.orgId, call.contactId, waiting, {
+                actor: ACTOR,
+                lead: { source: "CALL", sourceDetail: "AI advisor" },
+              });
+            }
+          }
           if (briefingData.languageOffer) {
             delete briefingData.languageOffer;
             briefingChanged = true;
@@ -1114,6 +1147,14 @@ export const voiceInternalRoutes =
                 ? `The caller wants ${languageName(locale)}: from this reply on, answer only in ${languageName(locale)} ("Why are you talking in Hindi?" means they want English).`
                 : "",
               cutOff.note,
+              ...(prompts.callTracking
+                ? trackerNotes(
+                    trackCall(callLines, req.body.unheard),
+                    text,
+                    locale,
+                    briefingData.pendingBudget ? budgetWords(briefingData.pendingBudget) : null,
+                  )
+                : []),
               whichProjectNote(text, call.briefing),
               recordingTruthNote(
                 text,
@@ -1225,6 +1266,26 @@ export const voiceInternalRoutes =
         const locale = isSupportedLocale(req.body.locale)
           ? req.body.locale
           : (session.locale ?? "en");
+        // Saved only if the caller said it, and a budget only once they heard it back (ADR
+        // 0096): the first amount saved stays, so a misheard one could not be put right.
+        let toolInput: Record<string, unknown> = req.body.input;
+        let saveNote: string | null = null;
+        if (req.params.name === "update_requirements" && voicePrompts().callTracking) {
+          const kept = await db.withContext(sys(c.orgId), (tx) =>
+            keepWhatWasSaid(tx, call.id, toolInput, locale),
+          );
+          toolInput = kept.input;
+          saveNote = kept.note;
+          if (saveNote && !Object.keys(toolInput).length) {
+            return {
+              ok: true,
+              result: { savedFields: [], note: saveNote },
+              errorCode: null,
+              handover: null,
+              ms: 0,
+            };
+          }
+        }
         const effects = emptyEffects();
         const now = new Date();
         const result = await executeTool(
@@ -1250,7 +1311,7 @@ export const voiceInternalRoutes =
             effects,
           },
           req.params.name,
-          req.body.input,
+          toolInput,
         );
         if (effects.injectedSources.length) {
           req.log.warn(
@@ -1262,7 +1323,10 @@ export const voiceInternalRoutes =
           req.log.error({ tool: result.name, callId: call.id }, "voice tool failed");
         }
         const output = result.ok
-          ? addSpeakable(result.output, locale, now)
+          ? {
+              ...(addSpeakable(result.output, locale, now) as Record<string, unknown>),
+              ...(saveNote ? { note: saveNote } : {}),
+            }
           : JSON.parse(result.content);
         await db.withContext(sys(c.orgId), async (tx) => {
           await tx.callToolUse.create({
@@ -1303,7 +1367,12 @@ export const voiceInternalRoutes =
           summary:
             "Voice agent: grounding check of one sentence before it is spoken (target < 50 ms)",
           params: z.object({ callId: z.uuid() }),
-          body: z.object({ text: z.string().min(1).max(2000) }),
+          body: z.object({
+            text: z.string().min(1).max(2000),
+            /** The second try of this turn: a repeated question is let through rather than
+             * leave the caller in silence (facts are checked just the same). */
+            retried: z.boolean().default(false),
+          }),
           response: {
             200: z.object({
               ok: z.boolean(),
@@ -1326,7 +1395,7 @@ export const voiceInternalRoutes =
           const [tools, callerLines, settings] = await Promise.all([
             tx.callToolUse.findMany({
               where: { callId: c.callId, ok: true },
-              select: { output: true },
+              select: { name: true, output: true },
             }),
             tx.callTurn.findMany({
               where: { callId: c.callId, speaker: "CALLER" },
@@ -1337,6 +1406,29 @@ export const voiceInternalRoutes =
           ]);
           lastCaller = callerLines.at(-1)?.text ?? null;
           const locale = callerLines.at(-1)?.locale ?? null;
+          const tracked =
+            voicePrompts().callTracking && !req.body.retried && req.body.text.includes("?")
+              ? repeatedQuestion(
+                  req.body.text,
+                  await tx.callTurn.findMany({
+                    where: { callId: c.callId },
+                    select: { speaker: true, text: true },
+                    orderBy: { seq: "asc" },
+                  }),
+                  lastCaller,
+                )
+              : null;
+          if (tracked) {
+            return { ok: false, checked: 0, misses: [{ kind: "REPEATED", text: tracked }] };
+          }
+          // "Yes, the water is good": only a property tool could know that (ADR 0096).
+          const madeUp =
+            voicePrompts().callTracking && !tools.some((t) => PROPERTY_TOOLS.has(t.name))
+              ? madeUpAnswer(req.body.text, lastCaller)
+              : null;
+          if (madeUp) {
+            return { ok: false, checked: 0, misses: [{ kind: "CLAIM", text: madeUp }] };
+          }
           return checkSpokenSentence(req.body.text, {
             toolResults: tools.map((t) => t.output),
             callerText: callerLines.map((l) => l.text).join("\n"),
@@ -1978,6 +2070,73 @@ export const voiceInternalRoutes =
       },
     );
   };
+
+/** Tools whose results can answer a question about a home. */
+const PROPERTY_TOOLS = new Set([
+  "search_properties",
+  "get_project_details",
+  "get_price_quote",
+  "search_knowledge",
+  "get_my_booking_summary",
+  "get_my_document_answer",
+  "get_next_payment",
+]);
+
+/** "4.5 crore" or "70 lakh to 80 lakh": a waiting budget in words for the model. */
+function budgetWords(b: PendingBudget): string {
+  return [b.budgetMinRupees, b.budgetMaxRupees]
+    .filter((v): v is number => v !== undefined)
+    .map((v) => formatIndianWords(money(BigInt(Math.round(v)) * 100n)).replace("₹", ""))
+    .join(" to ");
+}
+
+/**
+ * The part of an update_requirements call that may be saved now: only what the caller said
+ * (guardFacts), with a budget set aside on the call until they have heard it back.
+ */
+async function keepWhatWasSaid(
+  tx: TenantTx,
+  callId: string,
+  raw: Record<string, unknown>,
+  locale: string,
+): Promise<{ input: Record<string, unknown>; note: string | null }> {
+  const lines = await tx.callTurn.findMany({
+    where: { callId },
+    orderBy: { seq: "asc" },
+    select: { speaker: true, text: true },
+  });
+  const guarded = guardFacts(raw as Parameters<typeof guardFacts>[0], lines, locale);
+  const input: Record<string, unknown> = { ...guarded.input };
+  const notes: string[] = [];
+  if (guarded.dropped.length) {
+    notes.push(
+      `Not saved, the caller did not say it: ${guarded.dropped.join(", ")}. Do not speak as if they had.`,
+    );
+  }
+  const pending: PendingBudget = {};
+  for (const f of ["budgetMinRupees", "budgetMaxRupees"] as const) {
+    if (typeof input[f] === "number") pending[f] = input[f];
+    delete input[f];
+  }
+  if (Object.keys(pending).length) {
+    // The latest briefing, with the row locked: a turn may be writing it too.
+    await tx.$queryRaw`SELECT id FROM calls WHERE id = ${callId}::uuid FOR UPDATE`;
+    const call = await tx.call.findUniqueOrThrow({ where: { id: callId } });
+    await tx.call.update({
+      where: { id: callId },
+      data: {
+        briefing: {
+          ...((call.briefing ?? {}) as Record<string, unknown>),
+          pendingBudget: pending,
+        } as unknown as Prisma.InputJsonValue,
+      },
+    });
+    notes.push(
+      `Budget noted (${budgetWords(pending)}). It is saved once they have heard it back: say it in your reply.`,
+    );
+  }
+  return { input, note: notes.join(" ") || null };
+}
 
 /** The project's name, only on the turn the caller asks which project (owner, 13 Dec). */
 function whichProjectNote(text: string, briefing: unknown): string {

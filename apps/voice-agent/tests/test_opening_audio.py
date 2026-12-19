@@ -64,6 +64,7 @@ def _caller(wait_for_hello: bool) -> SimpleNamespace:
 
     rt = SimpleNamespace(
         opened=False,
+        record_played_speech=lambda: None,
         text_mode=False,
         room=_room(SimpleNamespace(kind=rtc.TrackKind.KIND_AUDIO, subscribed=True)),
         brain=SimpleNamespace(opening=opening),

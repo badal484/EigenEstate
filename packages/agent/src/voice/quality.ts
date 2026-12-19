@@ -1,4 +1,5 @@
 import type { QualityBreakdown } from "@eigen/shared";
+import { extraAsks } from "./tracker.ts";
 
 export interface ScoreCallInput {
   direction: string;
@@ -56,6 +57,11 @@ export function scoreCallQuality(input: ScoreCallInput): CallQualityResult {
   ) {
     repeatPenalty += 5;
     notes.push("Re-asked location even though it was already known.");
+  }
+  const asked = extraAsks(input.turns);
+  if (asked) {
+    repeatPenalty += 5 * asked;
+    notes.push("Asked the same question more than twice.");
   }
   const noRepeatQuestions = Math.max(0, 15 - repeatPenalty);
 

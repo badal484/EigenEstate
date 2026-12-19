@@ -76,3 +76,20 @@ async def test_a_transcript_line_cut_off_mid_save_does_not_break_later_turns() -
     await brain._line("Second reply.")  # pyright: ignore[reportPrivateUsage]
     await brain.end_turn()  # used to raise KeyError: 'text'
     assert [line["text"] for line in gw.lines][-1:] == ["Second reply."]
+
+
+async def test_the_whole_question_is_said_again_not_its_missing_end() -> None:
+    """18 Dec call: "Yes, I'm here. looking at?"."""
+    rt = runtime(FakeGateway())
+    rt.text_mode = False
+    spoken: list[str] = []
+
+    async def speak(says: Any, interruptible: bool = True) -> None:
+        spoken.extend(s.text for s in says)
+
+    rt.speak = speak  # type: ignore[method-assign]
+    rt._last_said = "I'm Ram. Which area are you looking at?"  # pyright: ignore[reportPrivateUsage]
+    rt.brain.unheard = "looking at?"
+    assert rt.answers_line_check("Hello?")
+    await asyncio.sleep(0.05)
+    assert spoken == ["Yes, I'm here. Which area are you looking at?"]

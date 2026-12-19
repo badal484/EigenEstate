@@ -20,6 +20,7 @@ import {
   redactForTranscript,
 } from "./index.ts";
 import { updateRelationshipSummary } from "./memory.ts";
+import { budgetConfirmed, guardFacts } from "./tracker.ts";
 
 /**
  * After-call work (Prompt 6): a summary, the outcome, requirement updates (add-only, conflicts
@@ -239,6 +240,11 @@ export async function runAfterCall(
     }
   }
 
+  if (loadVoicePrompts(engine.promptVersion).callTracking) {
+    const locale = turns.findLast((t) => t.speaker === "CALLER")?.locale ?? "en";
+    record = onlyWhatWasSaid(record, lines, locale);
+  }
+
   return db.withContext(sys, async (tx) => {
     // Claim the call: a second run (retry, two workers) stops here.
     const claimed = await tx.call.updateMany({
@@ -276,6 +282,32 @@ export async function runAfterCall(
     });
     return "DONE";
   });
+}
+
+/**
+ * The record keeps only what the caller said (ADR 0096), and a budget only when they confirmed
+ * it: the first one saved stays, so a misheard amount goes into the summary for a person.
+ */
+export function onlyWhatWasSaid(
+  record: AfterCallOutput,
+  lines: Line[],
+  locale: string,
+): AfterCallOutput {
+  const requirement = { ...guardFacts(record.requirement, lines, locale).input };
+  const { budgetMinRupees, budgetMaxRupees } = requirement;
+  if (budgetMinRupees === undefined && budgetMaxRupees === undefined) {
+    return { ...record, requirement };
+  }
+  if (budgetConfirmed({ budgetMinRupees, budgetMaxRupees }, lines)) {
+    return { ...record, requirement };
+  }
+  delete requirement.budgetMinRupees;
+  delete requirement.budgetMaxRupees;
+  return {
+    ...record,
+    requirement,
+    summary: `${record.summary} The budget was heard once and not confirmed: please check it with them.`,
+  };
 }
 
 async function writeCrm(

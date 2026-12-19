@@ -258,7 +258,7 @@ export function createTextAgent(app: FastifyInstance, serviceToken: string, mode
           if (saidBefore.has(keyOf(sentence))) continue;
           const report = await call<{ ok: boolean; misses: Array<{ text: string }>; ms: number }>(
             `/calls/${callId}/check`,
-            { text: sentence },
+            { text: sentence, retried },
             s.start.callToken,
           );
           checkMs.push(report.ms);

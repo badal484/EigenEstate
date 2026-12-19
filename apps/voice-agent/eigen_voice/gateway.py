@@ -191,7 +191,7 @@ class Gateway(Protocol):
         draft: bool = False,
     ) -> CallerResult: ...
     async def tool(self, name: str, tool_input: dict[str, Any], locale: str) -> ToolResult: ...
-    async def check(self, text: str) -> CheckResult: ...
+    async def check(self, text: str, retried: bool = False) -> CheckResult: ...
     async def agent_line(
         self,
         text: str,
@@ -342,9 +342,9 @@ class HttpGateway:
             await self._post(self._call(f"/tools/{name}"), {"input": tool_input, "locale": locale})
         )
 
-    async def check(self, text: str) -> CheckResult:
+    async def check(self, text: str, retried: bool = False) -> CheckResult:
         return CheckResult.model_validate(
-            await self._post(self._call("/check"), {"text": text[:2000]})
+            await self._post(self._call("/check"), {"text": text[:2000], "retried": retried})
         )
 
     async def agent_line(

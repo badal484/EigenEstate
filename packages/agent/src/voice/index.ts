@@ -99,6 +99,8 @@ export interface VoicePromptSet {
   /** Why an outgoing campaign or journey call is made: the frame and one block per goal. */
   campaignFrame: string;
   campaignGoals: Record<string, string>;
+  /** v25+: code keeps count of questions and answers (tracker.ts, ADR 0096). */
+  callTracking: boolean;
 }
 
 const cache = new Map<string, VoicePromptSet>();
@@ -118,6 +120,7 @@ export function loadVoicePrompts(version = CURRENT_PROMPT_VERSION): VoicePromptS
     };
     voiceDir: string;
     campaignGoalsDir?: string;
+    callTracking?: boolean;
   };
   const read = (f: string) => readFileSync(path.join(dir, f), "utf8");
   const voice = read(manifest.files.voice);
@@ -197,6 +200,7 @@ export function loadVoicePrompts(version = CURRENT_PROMPT_VERSION): VoicePromptS
     review,
     campaignFrame,
     campaignGoals,
+    callTracking: manifest.callTracking ?? false,
   };
   cache.set(version, set);
   return set;
@@ -632,8 +636,63 @@ function wordValue(token: string): number | null {
   return null;
 }
 
+/** Hindi numbers in English letters; only read as numbers next to "point", lakh or crore. */
+const ROMAN_HINDI: Record<string, number> = {
+  ek: 1,
+  do: 2,
+  teen: 3,
+  char: 4,
+  chaar: 4,
+  paanch: 5,
+  panch: 5,
+  chhe: 6,
+  chhah: 6,
+  saat: 7,
+  aath: 8,
+  nau: 9,
+  das: 10,
+  pandrah: 15,
+  bees: 20,
+  pachees: 25,
+  pachis: 25,
+  tees: 30,
+  paintees: 35,
+  chalis: 40,
+  chalees: 40,
+  pachas: 50,
+  pachaas: 50,
+  saath: 60,
+  sattar: 70,
+  pachhattar: 75,
+  assi: 80,
+  nabbe: 90,
+};
+const UNIT = "crores?|cr|karod|karor|lakhs?|lacs?|करोड़|करोड़|करोड|लाख";
+const NUMBER = "[\\p{L}\\p{M}]+|\\d+";
+const DECIMAL = new RegExp(
+  `(?<![\\p{L}\\p{M}\\d.])(${NUMBER})\\s+(?:point|पॉइंट|पॉइन्ट|दशमलव)\\s+(${NUMBER})(?:\\s+(${NUMBER}))?(?=\\s+(?:${UNIT})(?![\\p{L}\\p{M}]))`,
+  "giu",
+);
+const ROMAN_AMOUNT = new RegExp(
+  `(?<![\\p{L}\\p{M}])(${Object.keys(ROMAN_HINDI).join("|")})(?=\\s+(?:(?:se|to|ya)\\s+[a-z]+\\s+)?(?:${UNIT})(?![\\p{L}\\p{M}]))`,
+  "giu",
+);
+
+/** "ek point eight crore" is "1.8 crore"; "do crore" is "2 crore". */
+function joinDecimals(text: string): string {
+  const value = (w: string) =>
+    /^\d+$/.test(w) ? Number(w) : (ROMAN_HINDI[w.toLowerCase()] ?? wordValue(w));
+  return text
+    .replace(DECIMAL, (all, whole: string, first: string, second?: string) => {
+      const digits = [whole, first, ...(second ? [second] : [])].map(value);
+      return digits.some((d) => d === null) ? all : `${digits[0]}.${digits.slice(1).join("")}`;
+    })
+    .replace(ROMAN_AMOUNT, (w) => String(ROMAN_HINDI[w.toLowerCase()]));
+}
+
 /** Replaces runs of number words ("one crore twenty-five lakh") with digits ("12500000"). */
-export function digitizeSpoken(text: string): string {
+export function digitizeSpoken(spoken: string): string {
+  const text = joinDecimals(spoken);
   const tokens = text.split(/(\s+|[,.;:!?।])/);
   const out: string[] = [];
   let total = 0;

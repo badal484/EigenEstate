@@ -20,6 +20,7 @@ export interface AdvisorConfig {
   GEMINI_API_KEY?: string;
   ADVISOR_MODEL_PROVIDER: "auto" | AdvisorProvider;
   ADVISOR_MODEL: string;
+  ADVISOR_PROMPT_VERSION?: string;
   ADVISOR_EFFORT: "low" | "medium" | "high";
   ADVISOR_MAX_TOKENS: number;
   ADVISOR_USD_INR_RATE: number;
@@ -165,6 +166,8 @@ export function engineFromConfig(
   return {
     db,
     model: options.model ?? modelFromConfig(config),
+    promptVersion:
+      process.env.NODE_ENV === "production" ? undefined : config.ADVISOR_PROMPT_VERSION,
     services: servicesFromConfig(config, db, options.encryption),
     usdToInr: config.ADVISOR_USD_INR_RATE,
     maxTokens: config.ADVISOR_MAX_TOKENS,

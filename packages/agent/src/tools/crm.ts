@@ -266,6 +266,8 @@ export const scheduleCallbackTool = defineTool({
       const why: Record<string, string> = {
         NO_HOUR_GIVEN:
           "the customer has not said an hour yet; ask them what time suits them, never suggest one",
+        LATER_THAN_THEY_SAID:
+          "they said BEFORE that hour: book half an hour earlier than it and tell them that time",
         INVALID_TIME: "not a valid time",
         TOO_SOON: "too soon: the team needs at least 10 minutes; ask for a later time",
         TOO_FAR: "more than 14 days away; ask for a time in the next two weeks",
@@ -496,6 +498,18 @@ const MINUTE_WORDS: Record<number, RegExp> = {
   45: /\b(quarter to|paune|pone)\b|पौने/iu,
 };
 
+/** The hour in "before 4", "4 se pehle", "चार बजे से पहले"; null when they gave no such limit. */
+function hourBefore(words: string): number | null {
+  const m =
+    /\bbefore\s+(?:about\s+|around\s+)?([\p{L}\p{M}]+|\d{1,2})/iu.exec(words) ??
+    /(\d{1,2}|[\p{L}\p{M}]+)\s*(?:baje|बजे|o'?clock|pm)?\s*(?:se|ke|से|के)\s*(?:pehle|pahle|पहले)/iu.exec(
+      words,
+    );
+  if (!m) return null;
+  const n = /^\d/.test(m[1]!) ? Number(m[1]) : HOUR_WORDS[m[1]!];
+  return n && n <= 24 ? n : null;
+}
+
 /**
  * NO_HOUR_GIVEN unless the customer's own words name the booked time ("7", "seven", "सात
  * बजे", "6:30", "saade 6"). Owner, 11 Dec (Vinod's call): "coming back to Ahmedabad after 6.
@@ -503,7 +517,10 @@ const MINUTE_WORDS: Record<number, RegExp> = {
  * :00 must be said too, and when they give a date without any time word, a bare number is not
  * taken as the hour (the advisor asks what time instead).
  */
-export function callbackHourProblem(callerWords: string, at: Date): "NO_HOUR_GIVEN" | null {
+export function callbackHourProblem(
+  callerWords: string,
+  at: Date,
+): "NO_HOUR_GIVEN" | "LATER_THAN_THEY_SAID" | null {
   const parts = new Intl.DateTimeFormat("en-GB", {
     hour: "numeric",
     minute: "numeric",
@@ -517,6 +534,13 @@ export function callbackHourProblem(callerWords: string, at: Date): "NO_HOUR_GIV
   const hadDate = new RegExp(DATE_NUMBER.source, "iu").test(words);
   const timeWords = words.replace(DATE_NUMBER, " ");
   if (hadDate && !TIME_CUE.test(timeWords)) return "NO_HOUR_GIVEN";
+  // "Before 4": any time that day up to then is theirs; 4 itself is too late (18 Dec: "before
+  // four o'clock, I need to go to yoga class" was booked at 4:00).
+  const limit = hourBefore(timeWords);
+  if (limit !== null) {
+    const limit24 = limit <= 12 && limit < 9 ? limit + 12 : limit;
+    return hour24 + minute / 60 < limit24 ? null : "LATER_THAN_THEY_SAID";
+  }
   const said = new Set<number>();
   for (const d of timeWords.match(/\d{1,2}/g) ?? []) said.add(Number(d));
   for (const w of timeWords.split(/[^\p{L}\p{M}]+/u)) {

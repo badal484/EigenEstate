@@ -147,6 +147,12 @@ const advisor = {
   /** "anthropic" or "gemini" when a key is set, otherwise "fake". Force "fake" in tests. */
   ADVISOR_MODEL_PROVIDER: z.enum(["auto", "anthropic", "gemini", "fake"]).default("auto"),
   ADVISOR_MODEL: z.string().default("claude-opus-5-5"),
+  /** Local only: run another prompt version to compare it (ADR 0096). Production ignores it:
+   * a version goes live only through CURRENT_PROMPT_VERSION and its replay (ADR 0089). */
+  ADVISOR_PROMPT_VERSION: z
+    .string()
+    .regex(/^v\d+[a-z]*$/)
+    .optional(),
   /** low | medium | high: how much the model thinks before replying (chat: low). */
   ADVISOR_EFFORT: z.enum(["low", "medium", "high"]).default("low"),
   ADVISOR_MAX_TOKENS: z.coerce.number().int().min(256).max(64000).default(4096),

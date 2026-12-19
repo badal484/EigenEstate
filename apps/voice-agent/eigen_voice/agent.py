@@ -27,6 +27,7 @@ from .hearing import compare
 from .koyal import SpeechRouter
 from .overlap import current_speech_handle, unheard_part
 from .phrase_cache import AudioCache
+from .played import record_played
 from .recorder import CallRecorder
 from .redaction import looks_like_sensitive_number, redact_live
 from .rescue import Heard, SpeechRescue
@@ -199,7 +200,6 @@ class CallRuntime:
         self.tts_characters = 0
         self.stt_seconds = 0.0
         self._user_speaking_since: float | None = None
-        self.agent_cursor = 0.0
         self.last_stt_language: str | None = None
         # The final words of the caller's turn so far, for the head start (CallBrain.head_start).
         self._finals: list[str] = []
@@ -384,6 +384,18 @@ class CallRuntime:
         except Exception:
             log.warning("recording upload failed for this call")
 
+    def record_played_speech(self) -> None:
+        """The advisor's side of the recording: what the caller heard (played.py)."""
+        rec = self.recorder
+        if rec is None or self.session is None:
+            return
+
+        def played(pcm: bytes, started_at: float) -> None:
+            if not rec.stopped and self.brain.recording_allowed:
+                rec.add("agent", pcm, started_at)
+
+        record_played(self.session, played)
+
     def stop_recording_if_objected(self) -> None:
         if self.recorder and not self.brain.recording_allowed and not self.recorder.stopped:
             self.recorder.stop_and_discard()
@@ -497,7 +509,11 @@ class CallRuntime:
             return False
         self.brain.unheard = None
         log.info("line check after a cut-off reply: answering at once")
-        self.spawn(self._answer_line_check(last_sentence(unheard)))
+        # The whole question again, not its missing end (18 Dec: "Yes, I'm here. looking at?").
+        missed = last_sentence(unheard)
+        whole = last_sentence(self._last_said)
+        repeat = whole if missed and whole.endswith(missed) else missed
+        self.spawn(self._answer_line_check(repeat))
         return True
 
     async def _answer_line_check(self, repeat: str) -> None:
@@ -818,6 +834,7 @@ class AdvisorAgent(Agent):
         if self.rt.opened:
             return
         self.rt.opened = True
+        self.rt.record_played_speech()
         # Wait until the caller's audio is really flowing: right after "answered" the phone
         # line may not carry sound yet, and a greeting said then is lost (10 Dec: the caller
         # heard the first words about 8 seconds after answering).
@@ -1037,25 +1054,12 @@ class AdvisorAgent(Agent):
         if cached:
             log.info("fixed line played from the audio cache")
         heard = False
-        resampler: rtc.AudioResampler | None = None
         async for frame in source:
             if keep is not None:
                 keep.append(frame)
             if not heard:
                 heard = True
                 rt.spawn(rt.brain.first_audio())
-            rec = rt.recorder
-            if rec and not rec.stopped and rt.brain.recording_allowed:
-                at = max(time.time(), rt.agent_cursor)
-                if frame.sample_rate != 16000 or frame.num_channels != 1:
-                    resampler = resampler or rtc.AudioResampler(
-                        frame.sample_rate, 16000, num_channels=frame.num_channels
-                    )
-                    for f in resampler.push(frame):
-                        rec.add("agent", _mono(f), at)
-                else:
-                    rec.add("agent", bytes(frame.data), at)
-                rt.agent_cursor = at + frame.duration
             yield frame
         # Generated in full (not cut off): keep it for the next call.
         if keep and cache_key and rt.audio_cache is not None:

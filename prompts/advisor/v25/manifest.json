@@ -1,0 +1,18 @@
+{
+  "version": "v25",
+  "description": "AI property advisor, twenty-fifth version (owner, 19 Dec: 'we have made a rule book for the AI, that's why it is not performing well'): the phone prompt is a goal and a few principles instead of 53 rules, about a third as long; what code can keep count of (questions heard, asked and answered, what may be saved, the budget heard back) is no longer asked of the model but given to it each turn and enforced (callTracking, ADR 0096). Calls only.",
+  "files": {
+    "system": "system.md",
+    "persona": "persona.md",
+    "context": "context.md",
+    "correction": "correction.md",
+    "voice": "voice.md",
+    "afterCall": "after-call.md",
+    "voiceSystem": "voice-system.md",
+    "voiceProperties": "voice-properties.md",
+    "voiceQualify": "voice-qualify.md"
+  },
+  "voiceDir": "voice",
+  "campaignGoalsDir": "campaign-goals",
+  "callTracking": true
+}
