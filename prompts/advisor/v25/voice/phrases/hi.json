@@ -29,6 +29,8 @@
   "leadHelloConfirmed": "मैं {{company}} से {{name}} बोल रही हूँ।",
   "leadConfirmedCity": "मैं {{company}} से {{name}} बोल रही हूँ, {{city}} में आपकी property enquiry के बारे में।",
   "leadWho": "Hello, क्या मेरी बात {{firstName}} जी से हो रही है?",
+  "leadTestCity": "मैं {{company}} से {{name}}, {{city}} में जिस घर के लिए आपने enquiry की थी, उसी के बारे में।",
+  "leadTestAsk": "क्या आप अभी भी घर देख रहे हैं?",
   "leadAskTime": "अभी दो मिनट बात हो सकती है?",
   "teamCallsBack": "जी, मैं हमारी team से आपको call करवा देती हूँ। आपको किस time पर call करें?",
   "screenerIntro": "नमस्ते, मैं {{company}} से AI assistant {{name}} बोल रही हूँ, आपकी property enquiry के बारे में call किया है। मैं hold कर रही हूँ।",

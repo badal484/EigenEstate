@@ -425,6 +425,11 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       `VOICE_GEMINI_MODEL=gemini-2.5-flash-lite` if it is there (Google no longer offers that model
       to new keys); the default is now `gemini-3.1-flash-lite` (cheaper, ADR 0079). → [Gemini models](https://ai.google.dev/gemini-api/docs/models)
 
+- [ ] **Decide when to try the new call opening** ("Are you still looking?" instead of "Is this a good
+      time to talk?"), half and half. It is built and off; it needs prompt v25 live and Gemini
+      credit first. To start, put the company's id in `VOICE_OPENING_TEST_ORGS` on the server. →
+      [ADR 0097](adr/0097-two-call-openings-half-and-half.md)
+
 ## 11B. Public marketing website (`apps/site`)
 
 - [ ] **Set real pricing** in `apps/site/src/config/site.ts` (`PRICING_CONFIG`) to match the final

@@ -214,6 +214,8 @@ docs/            architecture.md, permissions.md, events.md (every outbox event)
 - Test calls (`testMode`) never send, never write to the CRM and never change consent.
 - Calling rules and their sources live in `docs/setup/calling-rules-india.md`; when TRAI changes
   them, update that page, `ALLOWED_SERIES` and the database check together.
+- **Two openings can be tried half and half** (ADR 0097, v25+): off unless the company is in
+  `VOICE_OPENING_TEST_ORGS`; opening B asks "are you still looking?" instead of "is this a good time?".
 - **Taking the requirement** (ADR 0076): ask "is this a good time?" first, then location,
   configuration, ready or under construction, budget, self use or investment; save each answer
   with `update_requirements`. Sir or Ma'am only from `contacts.form_of_address` or the caller's

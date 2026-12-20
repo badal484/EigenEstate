@@ -35,6 +35,8 @@ import {
   verifyToken,
   voicePhrase,
   leadOpening,
+  leadTestOpening,
+  openingArm,
   closingOf,
   askedLanguage,
   askedWhichProject,
@@ -306,37 +308,50 @@ export const voiceInternalRoutes =
       });
       let opening = baseOpening;
       const lead = briefing.knownRequirements[0];
-      const leadLineFor = (confirmed: boolean, l: string = locale) =>
+      // Two openings half and half, only for companies in VOICE_OPENING_TEST_ORGS (ADR 0097).
+      // Test calls always hear today's opening and are never counted.
+      const arm =
+        call.direction === "OUTBOUND" &&
+        !call.testMode &&
+        call.contactId &&
+        env.VOICE_OPENING_TEST_ORGS.includes(orgId)
+          ? openingArm(call.contactId)
+          : null;
+      const isLeadCall =
         !customOk &&
         (call.direction === "OUTBOUND" || leadPreview) &&
-        briefing.contact &&
-        (briefing.playbookGoal === "callback" || briefing.playbookGoal === "reengage_enquiry")
-          ? leadOpening(
-              prompts,
-              l,
-              names,
-              {
-                firstName: realFirstName(briefing.contact.name),
-                // Never the project's name up front (owner, 11 Dec: "don't tell them the
-                // property name in advance, only if they ask"); the briefing still has it, so
-                // the advisor names it when asked which property (prompt v17).
-                project: null,
-                lookingFor: lead ? spokenLookingFor(lead, l) : null,
-                // Never where the enquiry came from (owner, 9 Dec: the opening said "you'd
-                // enquired on AI advisor"); the caller may ask, and the briefing has it.
-                source: null,
-                formOfAddress: briefing.contact.formOfAddress,
-                // Only a company in one city says it ("a property in Bengaluru"); with more,
-                // the city of this enquiry is not known.
-                city:
-                  advisor.serviceCities.length === 1
-                    ? safeSetting(advisor.serviceCities[0]!, 40)
-                    : null,
-              },
-              notice,
-              confirmed,
-            )
+        (briefing.playbookGoal === "callback" || briefing.playbookGoal === "reengage_enquiry");
+      const leadFactsFor = (l: string) =>
+        isLeadCall && briefing.contact
+          ? {
+              firstName: realFirstName(briefing.contact.name),
+              // Never the project's name up front (owner, 11 Dec: "don't tell them the
+              // property name in advance, only if they ask"); the briefing still has it, so
+              // the advisor names it when asked which property (prompt v17).
+              project: null,
+              lookingFor: lead ? spokenLookingFor(lead, l) : null,
+              // Never where the enquiry came from (owner, 9 Dec: the opening said "you'd
+              // enquired on AI advisor"); the caller may ask, and the briefing has it.
+              source: null,
+              formOfAddress: briefing.contact.formOfAddress,
+              // Only a company in one city says it ("a property in Bengaluru"); with more,
+              // the city of this enquiry is not known.
+              city:
+                advisor.serviceCities.length === 1
+                  ? safeSetting(advisor.serviceCities[0]!, 40)
+                  : null,
+            }
           : null;
+      const testLineFor = (l: string) => {
+        const facts = arm ? leadFactsFor(l) : null;
+        return facts ? leadTestOpening(prompts, l, names, facts, notice) : null;
+      };
+      const leadLineFor = (confirmed: boolean, l: string = locale) => {
+        const facts = leadFactsFor(l);
+        if (!facts) return null;
+        const testLine = confirmed && arm === "B" ? testLineFor(l) : null;
+        return testLine ?? leadOpening(prompts, l, names, facts, notice, confirmed);
+      };
       const leadLine = leadLineFor(false);
       // A known name: first only "Hello, am I speaking with Manan?", the way a person rings;
       // the lead line follows once they answer (the caller endpoint, "leadFollowUp").
@@ -366,6 +381,9 @@ export const voiceInternalRoutes =
         }
       }
       if (leadLine) opening = whoLine ?? asSpeaker(leadLine, locale);
+      // Kept on the call, so the results compare like with like: only calls that could have
+      // heard either opening are in the test.
+      const openingTest = leadFollowUp && testLineFor(locale) ? arm : null;
       // Lines with no customer details (no first name, no requirement): the voice agent may keep
       // their audio and replay it on later calls (cost and speed, owner 13 Dec). Lines built
       // from the customer's facts are never listed, so their voice is never stored.
@@ -429,6 +447,7 @@ export const voiceInternalRoutes =
             toolNames: tools.map((t) => t.name),
             opening,
             ...(leadFollowUp ? { leadFollowUp, leadFollowUps } : {}),
+            ...(openingTest ? { openingTest } : {}),
             speaker: { name: names.name, gender },
           } as unknown as Prisma.InputJsonValue,
         },

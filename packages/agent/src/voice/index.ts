@@ -69,12 +69,14 @@ export const LEAD_PHRASE_KEYS = [
 ] as const;
 /** Lead pieces a version may add (v5: "is this a good time to talk?", ADR 0076; v17: "a
  * property in <city>" when nothing else is known; v18: the shorter line once the caller has
- * confirmed their name). */
+ * confirmed their name; v25: the second opening of the half-and-half test, ADR 0097). */
 const OPTIONAL_LEAD_KEYS = [
   "leadAskTime",
   "leadGenericCity",
   "leadHelloConfirmed",
   "leadConfirmedCity",
+  "leadTestCity",
+  "leadTestAsk",
 ] as const;
 export type LeadPhraseKey = (typeof LEAD_PHRASE_KEYS)[number] | (typeof OPTIONAL_LEAD_KEYS)[number];
 export type VoicePhrases = Record<VoicePhraseKey, string>;
@@ -302,6 +304,37 @@ export function leadOpening(
     parts.push(generic, askTime || p.leadAskWhat);
   }
   return parts.join(" ").replace(/\s+/g, " ").trim();
+}
+
+/** The two openings of the half-and-half test (ADR 0097): A is today's, B the new one. */
+export type OpeningArm = "A" | "B";
+
+/** The same person always hears the same opening; over many people it is half and half. */
+export function openingArm(contactId: string): OpeningArm {
+  return createHash("sha256").update(`opening-test-1:${contactId}`).digest()[0]! % 2 ? "B" : "A";
+}
+
+/**
+ * Opening B, once the caller has confirmed their name: who, which enquiry and "are you still
+ * looking?" instead of "is this a good time?". Null when the version or language has no such
+ * line or the company's one city is not known; the call is then not part of the test.
+ */
+export function leadTestOpening(
+  set: VoicePromptSet,
+  locale: string,
+  names: { name: string; company: string },
+  facts: LeadOpeningFacts,
+  recording: boolean,
+): string | null {
+  const p = set.leadPhrases[locale];
+  if (!p?.leadTestCity || !p.leadTestAsk) return null;
+  if (!facts.city || facts.project || facts.lookingFor) return null;
+  const values: Record<string, string> = { ...names, city: facts.city };
+  const who = p.leadTestCity.replace(/\{\{(\w+)\}\}/g, (_m, k: string) => values[k] ?? "");
+  return [who, recording ? p.leadRecording : "", p.leadTestAsk]
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /**

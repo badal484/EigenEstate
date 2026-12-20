@@ -154,6 +154,18 @@ const advisor = {
     .regex(/^(v\d+)?$/)
     .transform((v) => v || undefined)
     .optional(),
+  /** Companies (ids, comma separated) whose outgoing lead calls try two openings, half and half
+   * (ADR 0097). Empty, the default: off for everyone. */
+  VOICE_OPENING_TEST_ORGS: z
+    .string()
+    .default("")
+    .transform((v) =>
+      v
+        .split(",")
+        .map((id) => id.trim())
+        .filter(Boolean),
+    )
+    .pipe(z.array(z.uuid())),
   /** low | medium | high: how much the model thinks before replying (chat: low). */
   ADVISOR_EFFORT: z.enum(["low", "medium", "high"]).default("low"),
   ADVISOR_MAX_TOKENS: z.coerce.number().int().min(256).max(64000).default(4096),

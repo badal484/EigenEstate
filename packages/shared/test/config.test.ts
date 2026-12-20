@@ -217,3 +217,16 @@ describe("ADVISOR_PROMPT_VERSION", () => {
     expect(() => version("latest")).toThrow();
   });
 });
+
+describe("VOICE_OPENING_TEST_ORGS", () => {
+  const orgs = (v?: string) =>
+    parseEnv(apiEnvSchema, { ...base, ...(v === undefined ? {} : { VOICE_OPENING_TEST_ORGS: v }) })
+      .VOICE_OPENING_TEST_ORGS;
+  it("is off unless companies are listed, and takes only ids", () => {
+    const id = "3f2504e0-4f89-41d3-9a0c-0305e82c3301";
+    expect(orgs()).toEqual([]);
+    expect(orgs("")).toEqual([]);
+    expect(orgs(` ${id}, `)).toEqual([id]);
+    expect(() => orgs("all")).toThrow();
+  });
+});

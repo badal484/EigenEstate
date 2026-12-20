@@ -29,6 +29,8 @@
   "leadHelloConfirmed": "{{name}} here from {{company}}.",
   "leadConfirmedCity": "{{name}} here from {{company}}. You enquired about a property in {{city}}.",
   "leadWho": "Hello, am I speaking with {{firstName}} {{honorific}}?",
+  "leadTestCity": "{{name}} from {{company}}, about the home you enquired for in {{city}}.",
+  "leadTestAsk": "Are you still looking?",
   "leadAskTime": "Is this a good time to talk?",
   "teamCallsBack": "Sure, I'll have someone from our team call you. What time suits you?",
   "screenerIntro": "Hi, this is {{name}}, an AI assistant from {{company}}, calling about your property enquiry. I'll hold.",
