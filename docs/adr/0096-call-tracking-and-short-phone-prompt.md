@@ -24,6 +24,10 @@ owner: "we have made a rule book for the AI, that's why it is not performing wel
   - a "yes" about water, parking, schools and so on that no tool gave is never spoken
     (`madeUpAnswer`), also on the second try;
   - "before 4" is booked earlier than 4.
+- **An answer in part may be followed up** (20 Dec). After "tomorrow morning" the hour may be asked,
+  after "Bengaluru" the area, even past two asks. Only new words open it, so it ends by itself; a
+  refusal or "I will call you" opens nothing. Found by replaying 778 answered calls (10 to 18 Dec)
+  through the tracker without a model: 586 questions, 81 stopped before this change, 75 after it.
 - **The model gets short notes each turn** (what was missed, misheard or already told), not rules.
 - **Prompt v25** has the goal and a few principles, about a third of the length. The legal, privacy
   and honesty rules stay.

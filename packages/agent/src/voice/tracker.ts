@@ -231,13 +231,43 @@ export function trackCall(lines: TrackedLine[], unheard?: string | null): CallSt
   return state;
 }
 
-/** Topics that must not be asked again, with why (in words for the model). */
-export function closedTopics(state: CallState): Map<Topic, string> {
+/** Words that answer a question in part: "tomorrow morning" (which hour?), "Bengaluru" (where?). */
+const PART_ANSWER: Partial<Record<Topic, RegExp>> = {
+  callTime:
+    /\b(today|tomorrow|tonight|morning|afternoon|evening|night|noon|weekend|next week|(mon|tues|wednes|thurs|fri|satur|sun)day|(in|after) \w+ (minutes?|hours?|days?)|(around )?(this|same) time|aaj|kal|parso|subah|dopahar|shaa?m|raat|(som|mangal|budh|guru|shukra|shani|ravi)vaa?r)\b|आज|कल|परसों|सुबह|दोपहर|शाम|रात|(सोम|मंगल|बुध|गुरु|शुक्र|शनि|रवि)वार/giu,
+  location:
+    /\b(bengaluru|bangalore|mumbai|pune|delhi|noida|gurgaon|gurugram|hyderabad|chennai|kolkata|ahmedabad|vadodara|baroda|dubai|(north|south|east|west)(?= (bengaluru|bangalore|side|delhi|mumbai)))\b|बेंगलुरु|बैंगलोर|मुंबई|पुणे|दिल्ली|हैदराबाद|चेन्नई/giu,
+};
+const REFUSES = /\b(no|not|don'?t|never|nahi|nahin|mat)\b|नहीं|मत(?![\p{L}\p{M}])/iu;
+
+const partAnswers = (topic: Topic, text: string): string[] =>
+  PART_ANSWER[topic] ? [...text.matchAll(PART_ANSWER[topic])].map((m) => m[0].toLowerCase()) : [];
+
+/**
+ * Their newest words answered part of it with something new, so asking for the rest is a fair
+ * question, not a repeat ("Tomorrow morning." "What time in the morning?"; real calls, 11 to 14
+ * Dec). The same words again open nothing, so this ends by itself.
+ */
+function answeredInPart(topic: Topic, state: CallState, text: string): boolean {
+  if (REFUSES.test(text) || THEY_WILL_CALL.test(text)) return false;
+  const earlier = state.replies.map((r) => r.text);
+  if (earlier.at(-1) === text) earlier.pop();
+  const known = new Set(earlier.flatMap((t) => partAnswers(topic, t)));
+  return partAnswers(topic, text).some((w) => !known.has(w));
+}
+
+/**
+ * Topics that must not be asked again, with why (in words for the model). `text`: the caller's
+ * newest words.
+ */
+export function closedTopics(state: CallState, text?: string | null): Map<Topic, string> {
   const out = new Map<Topic, string>();
   for (const [topic, n] of Object.entries(state.asked) as Array<[Topic, number]>) {
     if (n >= MAX_ASKS) out.set(topic, `already asked ${n} times`);
   }
   if (state.theyWillCall) out.set("callTime", "they said they will come back to you themselves");
+  if (text)
+    for (const topic of [...out.keys()]) if (answeredInPart(topic, state, text)) out.delete(topic);
   return out;
 }
 
@@ -249,7 +279,7 @@ export function repeatedQuestion(
 ): string | null {
   const topic = questionTopic(sentence);
   if (!topic) return null;
-  const why = closedTopics(trackCall(lines)).get(topic);
+  const why = closedTopics(trackCall(lines), callerText).get(topic);
   if (!why) return null;
   // They brought it up themselves just now ("call me", "my budget"): asking is right.
   if (
@@ -346,7 +376,7 @@ export function trackerNotes(
       "They asked about the property and you do not know the answer unless a tool gave it: say so honestly in a few words, the team will tell them. Never yes, never that it is good.",
     );
   }
-  const closed = closedTopics(state);
+  const closed = closedTopics(state, text);
   if (closed.size) {
     notes.push(
       `Do not ask again: ${[...closed].map(([t, why]) => `${TOPIC_WORDS[t]} (${why})`).join("; ")}.`,

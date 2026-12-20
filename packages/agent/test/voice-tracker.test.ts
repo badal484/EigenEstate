@@ -141,6 +141,48 @@ describe("never a third time", () => {
     ).toBeNull();
   });
 
+  describe("an answer in part may be followed up (real calls, 11 to 14 Dec)", () => {
+    const asked = [
+      A("When are you free for our team to call you?"),
+      C("Yes."),
+      A("What time should our team call you?"),
+    ];
+    const verdict = (said: string, next: string, before = asked) =>
+      repeatedQuestion(next, [...before, C(said)], said);
+
+    it("lets the hour be asked after a day or a part of the day", () => {
+      expect(verdict("Tomorrow morning.", "What time in the morning should we call?")).toBeNull();
+      expect(verdict("Shaam ko.", "शाम को किस समय call करें?")).toBeNull();
+      expect(verdict("Call in five minutes.", "What time should our team call you?")).toBeNull();
+    });
+
+    it("lets the area be asked after only the city", () => {
+      const where = [
+        A("Which area are you looking at?"),
+        C("Yes."),
+        A("Which area are you looking at?"),
+      ];
+      expect(
+        verdict("Bengaluru.", "Within Bengaluru, which area are you looking at?", where),
+      ).toBeNull();
+      expect(verdict("Yes.", "Which area are you looking at?", where)).toBeTruthy();
+    });
+
+    it("opens nothing for the same words again, a refusal or someone who will call", () => {
+      const again = [...asked, C("Tomorrow."), A("What time tomorrow shall we call?")];
+      expect(verdict("Tomorrow.", "What time tomorrow shall we call?", again)).toBeTruthy();
+      expect(verdict("No, not today.", "What time should our team call you?")).toBeTruthy();
+      expect(verdict("I will call you tomorrow.", "What time shall we call you?")).toBeTruthy();
+      expect(verdict("Okay.", "What time should our team call you?")).toBeTruthy();
+    });
+
+    it("does not tell the model to leave it either", () => {
+      const lines = [...asked, C("Tomorrow morning.")];
+      const notes = trackerNotes(trackCall(lines), "Tomorrow morning.", "en", null).join(" ");
+      expect(notes).not.toMatch(/Do not ask again/);
+    });
+  });
+
   it("counts the extra ones for the call's score", () => {
     expect(extraAsks(BUDGET_TWICE)).toBe(0);
     expect(
