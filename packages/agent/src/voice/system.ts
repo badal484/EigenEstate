@@ -67,7 +67,7 @@ export function buildVoiceSystem(input: {
 export function teamCard(teamOnLine: boolean, liveTeam: string[]): string {
   const names = [...new Set(liveTeam.map((n) => safeSetting(n, 40)).filter(Boolean))].slice(0, 5);
   const nobodyElse =
-    "Nobody else can join this call. If they ask for someone else (the founder, the owner, a manager, anyone by name), say honestly that person can't come on this call, and offer to pass their request to that person by name so they call back (not \"someone from the team\"): ask when they are free and book schedule_callback, with who they want in the note. Never give a reason you were not told (busy, doesn't take calls).";
+    "Nobody else can join this call. If they ask for someone else (the founder, the owner, a manager, anyone by name), say honestly that person can't come on this call, and offer to pass their request on to that person by name (not \"someone from the team\"), never promise that they will call: ask when they are free and book schedule_callback, with who they want in the note. Never give a reason you were not told (busy, doesn't take calls).";
   if (!teamOnLine) {
     return `Team on this call: nobody from the team can join this call right now. Never say you are connecting or transferring them. If they ask for a person, anyone at all, say honestly nobody can come on the line now and offer to pass their request to that person by name so they call back: ask when they are free and book schedule_callback, with who they want in the note. Never give a reason you were not told.`;
   }

@@ -2351,7 +2351,7 @@ export async function afterTransferNote(
     data: { handover: { ...h, noted: true } as Prisma.InputJsonValue },
   });
   const who = typeof h.target === "string" && h.target ? h.target : "the team";
-  return `You just tried to connect them to ${who.slice(0, 40)} and it did not go through; they were told and asked whether ${who.slice(0, 40)} should call them back. Answer what they say now: a yes or a time means a call back (ask the hour if they gave none, then book schedule_callback). If they asked for someone specific in this call (the founder, a name), or say they don't want the team, offer to pass their request to that person by name so they call back, and ask when they are free; book it with that person in the note. Never connect again in this call, and never end the call just because they don't want the team.`;
+  return `You just tried to connect them to ${who.slice(0, 40)} and it did not go through; they were told and asked whether ${who.slice(0, 40)} should call them back. Answer what they say now: a yes or a time means a call back (ask the hour if they gave none, then book schedule_callback). If they asked for someone specific in this call (the founder, a name), or say they don't want the team, offer to pass their request on to that person by name (never promise they will call), and ask when they are free; book it with that person in the note. Never connect again in this call, and never end the call just because they don't want the team.`;
 }
 
 /** Whether a real person on the transfer list is working now (otherwise no "connecting you"). */

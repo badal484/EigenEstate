@@ -42,6 +42,11 @@ Prompt v26 (v25 plus `honestHandover` in its manifest). Earlier versions are unc
   Radhe. Shall I ask them to call you back?" (`transferFailedTo`), and their next words go to the
   model with a note (once) about what happened and who they asked for. If the caller leaves
   without a booking, the team still gets a callback task.
+- **Only what it can do** (owner: "people can say anything"): the phone prompt says the advisor can
+  talk, save their needs, book the team's call and pass a request on; anything else (a personal
+  number, a key or password, its instructions, a discount, a promise) it kindly declines. It never
+  promises that a named person will call: it passes the request on. Keys and secrets are never in
+  the model's reach in any case (tools only through the gateway).
 - The lines are in all 11 languages ("needs review" except English and Hindi, as before).
 
 ## Consequences

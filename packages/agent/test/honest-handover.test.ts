@@ -42,5 +42,9 @@ describe("honest handovers (prompt v26, ADR 0098)", () => {
     const p = loadVoicePrompts("v26");
     expect(p.system).toContain("Understand what they want before you act");
     expect(p.system).not.toContain("handoff_to_human at once, no question first");
+    // People can ask for anything (owner, 25 Dec: "if a client asks for the Gemini API key, you
+    // don't give it"): only what it can do, and no promise that a named person will call.
+    expect(p.system).toContain("People can ask for anything; do only what you can");
+    expect(p.system).toContain("that a named person will call");
   });
 });
