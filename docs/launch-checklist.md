@@ -434,9 +434,10 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       him to call you back" instead of "connecting you to a team member"). It is built on v25, so
       v25's decision comes with it; it needs `pnpm voice:replay v26` with a paid Gemini key first. →
       [ADR 0098](adr/0098-honest-handovers.md)
-- [ ] **Check Radhe's number on the transfer list and that Plivo allows a second call leg**: on
-      25 December the transfer to Radhe was refused by the line after 7 seconds (his phone may never
-      have rung). Make one test transfer during working hours. →
+- [ ] **Make one test transfer with Radhe**: on 25 December the transfer rang Radhe for 12 seconds,
+      then a second transfer (started because the caller spoke while it rang) cut it off; v26 fixes
+      that. An answered transfer has never been tried: call the advisor, ask for a person once, stay
+      quiet, and have Radhe answer (he hears a short summary, then joins you). →
       [ADR 0098](adr/0098-honest-handovers.md)
 
 ## 11B. Public marketing website (`apps/site`)

@@ -13,8 +13,11 @@ call system took over with fixed lines:
 - its own words were replaced by the same "a team member" line for any request;
 - while the transfer rang, the caller spoke again and a second transfer started; both failed, and
   "Sorry, no one could pick up" was said twice;
-- the transfer failed with a line error after 7 seconds, but the call said "nobody answered within
-  25 seconds", and the log kept only "ServerError";
+- the second transfer killed the first: Plivo's trunk record shows the transfer to Radhe ringing
+  for 12 seconds (11:11:26 to 11:11:38 IST) and then cancelled from our side, and the second never
+  reached Plivo. Both used the same side room and the same participant identity, so starting the
+  second dropped the ringing one. The call then said "nobody answered within 25 seconds", and the
+  log kept only "ServerError";
 - after the failure the caller's next words went to a fixed "callback time" step, not to the model:
   "I don't want to connect with team members" became "no call back" and the call said goodbye,
   although the caller still wanted the founder.
@@ -56,5 +59,6 @@ Prompt v26 (v25 plus `honestHandover` in its manifest). Earlier versions are unc
   calls.
 - Every rule stays in the gateway: the Python agent only speaks the gateway's lines, and every
   sentence of the model still passes the check before it is spoken.
-- Why Radhe's line refused the transfer on 25 December is still unknown; the next failure will log
-  the SIP reason.
+- One transfer per call also removes the cause of the 25 December failure (the duplicate). A
+  transfer that is answered (whisper, then moving Radhe into the call) has still never happened on
+  a real call: test it once with Radhe before relying on it.
