@@ -7,6 +7,7 @@ from __future__ import annotations
 from typing import Any
 
 from eigen_voice.brain import CallBrain, Say
+from eigen_voice.gateway import TransferFailure, TransferPlan
 from eigen_voice.model import GatewayFakeModel
 from eigen_voice.transfer import failure_of
 
@@ -121,3 +122,37 @@ def test_why_a_transfer_failed_is_logged_without_numbers() -> None:
     assert failure_of(_SipError("486", "busy"))[0] == "NO_ANSWER"
     assert failure_of(TimeoutError())[0] == "NO_ANSWER"
     assert failure_of(RuntimeError("trunk"))[0] == "LINE_ERROR"
+
+
+async def test_no_are_you_still_there_while_the_team_member_rings() -> None:
+    # Owner, 25 Dec 12:01: "Hello? Are you still there?" twice while Radhe's phone rang.
+    from eigen_voice.agent import CallRuntime
+    from eigen_voice.brain import Pending
+
+    seen: list[bool] = []
+
+    class Ringing:
+        last_failure: TransferFailure = "NO_ANSWER"
+
+        async def run(self, plan: TransferPlan) -> bool:
+            seen.append(rt.transfer_ringing)
+            return False
+
+    gw = FakeGateway(honest=True)
+    brain = make(gw)
+
+    async def hang_up(leave_only: bool) -> None:
+        return None
+
+    rt = CallRuntime(
+        brain, gw, text_mode=True, transferer=Ringing(), hang_up=hang_up, recorder=None
+    )
+    plan = await gw.transfer("CUSTOMER_ASKED", None, "en")
+    brain.pending = Pending("transfer", reason="CUSTOMER_ASKED", plan=plan)
+    rt.speak = _no_speech  # type: ignore[method-assign]
+    await rt.on_agent_listening()
+    assert seen == [True] and rt.transfer_ringing is False
+
+
+async def _no_speech(*_a: Any, **_k: Any) -> None:
+    return None

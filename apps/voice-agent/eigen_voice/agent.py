@@ -177,6 +177,9 @@ class CallRuntime:
             hold_s=screen_hold_s,
         )
         self.not_heard = NotHeardTracker()
+        #: A transfer is ringing the team member: no "are you still there?" meanwhile (owner,
+        #: 25 Dec: asked twice while Radhe's phone rang).
+        self.transfer_ringing = False
         # The advisor stuck "thinking", or a noisy line holding the caller's turn open.
         self.stuck = StuckWatch()
         # A second listen for short answers the live speech-to-text drops (rescue.py).
@@ -332,7 +335,12 @@ class CallRuntime:
         if pending is None:
             return
         if pending.kind == "transfer" and pending.plan and self.transferer:
-            answered = await self.transferer.run(pending.plan)
+            self.transfer_ringing = True
+            try:
+                answered = await self.transferer.run(pending.plan)
+            finally:
+                self.transfer_ringing = False
+                self.silence.caller_spoke()  # the quiet wait does not count as silence
             if answered:
                 self.transferred = True
                 async for _ in self.brain.transfer_finished(
@@ -426,6 +434,8 @@ class CallRuntime:
                 continue
             if self.text_mode:
                 continue  # typing takes longer than speaking: no silence prompts
+            if self.transfer_ringing:
+                continue  # the caller is waiting for the team member, as they were asked
             if self.brain.closing_wait:
                 # After the advisor's goodbye: no "are you still there?". A few quiet seconds
                 # end the call; if the caller speaks, the conversation simply goes on.
