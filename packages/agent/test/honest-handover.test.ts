@@ -9,11 +9,16 @@ describe("honest handovers (prompt v26, ADR 0098)", () => {
     expect(p.callTracking).toBe(true);
     for (const l of ["en", "hi", "mr", "gu", "ta", "te", "kn", "bn", "ml", "pa", "or"]) {
       for (const k of VOICE_PHRASE_KEYS) expect(p.phrases[l]?.[k], `${l}.${k}`).toBeTruthy();
-      expect(p.phrases[l]!.transferringTo, l).toContain("{{target}}");
-      expect(p.phrases[l]!.transferFailedTo, l).toContain("{{target}}");
+      for (const k of [
+        "transferringTo",
+        "transferBusyTo",
+        "transferNoAnswerTo",
+        "transferFailedTo",
+      ])
+        expect(p.phrases[l]![k as "transferringTo"], `${l}.${k}`).toContain("{{target}}");
     }
     expect(voicePhrase(p, "transferringTo", "en", { target: "Radhe" })).toBe(
-      "Sure, I'm connecting you to Radhe from our team now. Please stay on the line.",
+      "Sure, let me see if Radhe is free. Please stay on the line.",
     );
     expect(voicePhrase(p, "transferFailedTo", "hi", { target: "Radhe" })).toContain("Radhe");
   });
@@ -28,7 +33,8 @@ describe("honest handovers (prompt v26, ADR 0098)", () => {
     const card = teamCard(true, ["Radhe", "Radhe", "Meera"]);
     expect(card).toContain("only Radhe or Meera can join this call live");
     expect(card).toMatch(/the founder, the owner, a manager, anyone by name/);
-    expect(card).toContain("say in your own words whom you are connecting them to");
+    expect(card).toContain("say in your own words that you'll see if that person is free");
+    expect(card).toContain("put it in the schedule_callback note");
     expect(card).toContain("schedule_callback");
   });
 

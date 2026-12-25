@@ -1714,8 +1714,8 @@ export const voiceInternalRoutes =
           params: z.object({ callId: z.uuid() }),
           body: z.object({
             answered: z.boolean(),
-            /** Rang out or busy (NO_ANSWER) or refused by the line (LINE_ERROR). */
-            failure: z.enum(["NO_ANSWER", "LINE_ERROR"]).default("NO_ANSWER"),
+            /** Busy or declined (BUSY), rang out (NO_ANSWER) or refused by the line (LINE_ERROR). */
+            failure: z.enum(["BUSY", "NO_ANSWER", "LINE_ERROR"]).default("NO_ANSWER"),
             locale: z.string().max(10).default("en"),
           }),
           response: {
@@ -1746,7 +1746,9 @@ export const voiceInternalRoutes =
               ? "The team member answered; the caller was connected."
               : req.body.failure === "LINE_ERROR"
                 ? `The transfer${who ? ` to ${who}` : ""} did not go through (the line refused the call).`
-                : "Nobody answered the transfer within 25 seconds.",
+                : req.body.failure === "BUSY"
+                  ? `${who ?? "The team member"}'s phone was busy (on another call or declined).`
+                  : "Nobody answered the transfer within 25 seconds.",
           });
           if (req.body.answered && call.advisorSessionId) {
             await tx.advisorSession.update({
@@ -1763,7 +1765,17 @@ export const voiceInternalRoutes =
             ok: true as const,
             say:
               !req.body.answered && prompts.honestHandover && who
-                ? transferLine(prompts, "transferFailedTo", req.body.locale, call, who)
+                ? transferLine(
+                    prompts,
+                    req.body.failure === "BUSY"
+                      ? "transferBusyTo"
+                      : req.body.failure === "NO_ANSWER"
+                        ? "transferNoAnswerTo"
+                        : "transferFailedTo",
+                    req.body.locale,
+                    call,
+                    who,
+                  )
                 : null,
           };
         });
@@ -2311,7 +2323,7 @@ export function realTargets<T extends { name: string }>(list: T[]): T[] {
 /** v26+: a transfer line naming the person, in the call's voice (male or female forms). */
 function transferLine(
   prompts: ReturnType<typeof loadVoicePrompts>,
-  key: "transferringTo" | "transferFailedTo",
+  key: "transferringTo" | "transferBusyTo" | "transferNoAnswerTo" | "transferFailedTo",
   locale: string,
   call: { briefing: Prisma.JsonValue },
   target: string,
@@ -2333,7 +2345,7 @@ export function liveTeamNames(
 }
 
 /** A transfer that rang and failed: one try per call (ADR 0098). */
-const FAILED_TRANSFER = new Set(["NO_ANSWER", "LINE_ERROR"]);
+const FAILED_TRANSFER = new Set(["BUSY", "NO_ANSWER", "LINE_ERROR"]);
 
 /**
  * v26+: the note for the caller's first words after a failed transfer, once. The caller heard
@@ -2345,13 +2357,23 @@ export async function afterTransferNote(
   call: { id: string; handover: Prisma.JsonValue },
 ): Promise<string> {
   const h = (call.handover ?? {}) as Record<string, unknown>;
+  const name = typeof h.target === "string" && h.target ? h.target.slice(0, 40) : "the team";
+  if (h.result === "DIALLING") {
+    // A person waits with the caller while the phone rings (owner, 25 Dec 12:00 call).
+    return `Right now ${name}'s phone is ringing for this caller; they were asked to stay on the line. Keep them company in a few words: answer what they say, never start another transfer, never say goodbye. Anything they ask for that you can't do yourself (a pickup, a visit): say you'll note it for ${name}.`;
+  }
   if (!FAILED_TRANSFER.has(String(h.result)) || h.noted === true) return "";
   await tx.call.update({
     where: { id: call.id },
     data: { handover: { ...h, noted: true } as Prisma.InputJsonValue },
   });
-  const who = typeof h.target === "string" && h.target ? h.target : "the team";
-  return `You just tried to connect them to ${who.slice(0, 40)} and it did not go through; they were told and asked whether ${who.slice(0, 40)} should call them back. Answer what they say now: a yes or a time means a call back (ask the hour if they gave none, then book schedule_callback). If they asked for someone specific in this call (the founder, a name), or say they don't want the team, offer to pass their request on to that person by name (never promise they will call), and ask when they are free; book it with that person in the note. Never connect again in this call, and never end the call just because they don't want the team.`;
+  const why =
+    h.result === "BUSY"
+      ? "their phone was busy"
+      : h.result === "NO_ANSWER"
+        ? "nobody picked up"
+        : "the line did not connect";
+  return `You just tried to connect them to ${name} and it did not go through (${why}); they were told and asked what time suits for ${name}'s call back. Put everything they asked for in this call (a pickup, a site visit, a question) in the schedule_callback note and tell them it's noted. Answer what they say now: a yes or a time means a call back (ask the hour if they gave none, then book schedule_callback). If they asked for someone specific in this call (the founder, a name), or say they don't want the team, offer to pass their request on to that person by name (never promise they will call), and ask when they are free; book it with that person in the note. Never connect again in this call, and never end the call just because they don't want the team.`;
 }
 
 /** Whether a real person on the transfer list is working now (otherwise no "connecting you"). */

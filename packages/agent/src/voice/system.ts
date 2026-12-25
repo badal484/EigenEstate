@@ -72,5 +72,5 @@ export function teamCard(teamOnLine: boolean, liveTeam: string[]): string {
     return `Team on this call: nobody from the team can join this call right now. Never say you are connecting or transferring them. If they ask for a person, anyone at all, say honestly nobody can come on the line now and offer to pass their request to that person by name so they call back: ask when they are free and book schedule_callback, with who they want in the note. Never give a reason you were not told.`;
   }
   const who = names.length ? names.join(" or ") : "someone from the team";
-  return `Team on this call: only ${who} can join this call live (handoff_to_human connects them, one try per call). Before you hand over, say in your own words whom you are connecting them to. ${nobodyElse}`;
+  return `Team on this call: only ${who} can join this call live (handoff_to_human rings them, one try per call). Before you hand over, say in your own words that you'll see if that person is free; never "connecting you" before they answer. ${nobodyElse} Anything they ask for that you can't do yourself (a pickup, a site visit, a document): say you'll note it for the team, and put it in the schedule_callback note.`;
 }

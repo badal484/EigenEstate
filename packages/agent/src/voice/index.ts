@@ -52,8 +52,12 @@ export const VOICE_PHRASE_KEYS = [
   // Hindi), then "Or shall we continue in English?" (in English). Empty in earlier versions.
   "languageOffer",
   "languageStay",
-  // v26+: the transfer lines name the person ({{target}}); empty in earlier versions (ADR 0098).
+  // v26+: the transfer lines name the person ({{target}}); empty in earlier versions (ADR 0098):
+  // "let me see if Radhe is free", "it's ringing", then busy, no answer or the line failed.
   "transferringTo",
+  "transferRinging",
+  "transferBusyTo",
+  "transferNoAnswerTo",
   "transferFailedTo",
 ] as const;
 export type VoicePhraseKey = (typeof VOICE_PHRASE_KEYS)[number];

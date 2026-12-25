@@ -44,6 +44,14 @@ import {
 
 const now = new Date("2026-12-05T10:00:00Z");
 
+const V26_TRANSFER_LINES = new Set([
+  "transferringTo",
+  "transferRinging",
+  "transferBusyTo",
+  "transferNoAnswerTo",
+  "transferFailedTo",
+]);
+
 describe("voice prompts", () => {
   it("v6 adds the speech rules to the same safety rules as chat", () => {
     const p = loadVoicePrompts("v6");
@@ -75,7 +83,7 @@ describe("voice prompts", () => {
     for (const l of ["en", "hi", "mr", "gu", "ta", "te", "kn", "bn", "ml", "pa", "or"]) {
       for (const k of VOICE_PHRASE_KEYS) {
         // The named transfer lines start with v26 (honest handovers, ADR 0098).
-        if (!p.honestHandover && (k === "transferringTo" || k === "transferFailedTo")) continue;
+        if (!p.honestHandover && V26_TRANSFER_LINES.has(k)) continue;
         expect(p.phrases[l]?.[k], `${l}.${k}`).toBeTruthy();
       }
       expect(p.fillers[l]?.length, l).toBeGreaterThanOrEqual(3);

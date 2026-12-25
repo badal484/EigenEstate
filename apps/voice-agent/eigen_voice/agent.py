@@ -58,6 +58,9 @@ log = logging.getLogger("eigen_voice.agent")
 
 
 #: Speak what is waiting when the next sentence is slower than this (a lookup mid-reply).
+#: While a transfer rings: "it's ringing, just a moment" after this long, in a quiet moment.
+RINGING_NOTE_S = 10.0
+RINGING_QUIET_S = 2.0
 FLUSH_IF_WAITING_S = 0.4
 #: How long a fixed line waits to see that nothing follows it in the same speech, before its
 #: kept audio is used (a `say` ends at once; a model reply goes on).
@@ -336,9 +339,11 @@ class CallRuntime:
             return
         if pending.kind == "transfer" and pending.plan and self.transferer:
             self.transfer_ringing = True
+            note = asyncio.ensure_future(self._ringing_note())
             try:
                 answered = await self.transferer.run(pending.plan)
             finally:
+                note.cancel()
                 self.transfer_ringing = False
                 self.silence.caller_spoke()  # the quiet wait does not count as silence
             if answered:
@@ -363,6 +368,19 @@ class CallRuntime:
             )
             return
         await self.close(status=pending.status, reason=pending.reason)
+
+    async def _ringing_note(self) -> None:
+        """v26+: "It's ringing, just a moment please." once, in a quiet moment after about 10
+        seconds of ringing, so the caller is never left in silence (owner, 25 Dec)."""
+        with contextlib.suppress(asyncio.CancelledError):
+            await asyncio.sleep(RINGING_NOTE_S)
+            while self.transfer_ringing and not self.closing:
+                if self.silence.quiet_for(time.monotonic()) >= RINGING_QUIET_S:
+                    say = await self.brain.ringing_line()
+                    if say:
+                        await self.speak([say])
+                    return
+                await asyncio.sleep(0.5)
 
     async def close(
         self, *, status: Any = "COMPLETED", reason: str | None = None, leave_only: bool = False

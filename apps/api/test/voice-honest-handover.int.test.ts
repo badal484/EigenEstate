@@ -102,14 +102,16 @@ describe("honest handovers (v26)", () => {
     const c = await call();
     const plan = await c.transfer();
     expect(plan.target.name).toBe("Radhe");
-    expect(plan.say).toBe(
-      "Sure, I'm connecting you to Radhe from our team now. Please stay on the line.",
-    );
+    expect(plan.say).toBe("Sure, let me see if Radhe is free. Please stay on the line.");
     // While it rings: no second transfer, and the advisor is told why.
     const again = await c.handoff();
     expect(again.ok).toBe(false);
     expect(again.errorCode).toBe("ALREADY_TRIED");
     expect((await c.transfer()).target).toBeNull();
+    // The advisor keeps the caller company while it rings.
+    const waiting = await c.hears("Can you send someone to pick me up from the airport");
+    expect(waiting.modelMessage).toContain("Radhe's phone is ringing");
+    expect(waiting.modelMessage).toContain("never say goodbye");
 
     const failed = await c.result({ answered: false, failure: "LINE_ERROR" });
     expect(failed.say).toContain("couldn't get through to Radhe");
@@ -125,10 +127,25 @@ describe("honest handovers (v26)", () => {
     const next = await c.hears("I don't want team members, I want the founder");
     expect(next.action).toBe("RESPOND");
     expect(next.modelMessage).toContain("You just tried to connect them to Radhe");
+    expect(next.modelMessage).toContain("in the schedule_callback note");
     expect(next.modelMessage).toContain("never end the call just because they don't want the team");
     const later = await c.hears("Tomorrow at five");
     expect(later.modelMessage).not.toContain("You just tried to connect them");
     // And never a second try after a failure.
     expect((await c.handoff()).errorCode).toBe("ALREADY_TRIED");
+  });
+
+  it("a busy phone gets its own answer", async () => {
+    const c = await call();
+    await c.transfer();
+    const busy = await c.result({ answered: false, failure: "BUSY" });
+    expect(busy.say).toBe(
+      "Sorry, Radhe seems to be on another call. I'll ask them to call you back. What time suits you?",
+    );
+    expect((await c.system()).map((s) => s.text)).toContain(
+      "Radhe's phone was busy (on another call or declined).",
+    );
+    const next = await c.hears("Okay");
+    expect(next.modelMessage).toContain("their phone was busy");
   });
 });

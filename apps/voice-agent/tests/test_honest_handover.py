@@ -119,7 +119,9 @@ def test_why_a_transfer_failed_is_logged_without_numbers() -> None:
     kind, detail = failure_of(_SipError("503", "call to +91 99999 00001 failed"))
     assert kind == "LINE_ERROR"
     assert "sip=503" in detail and "99999" not in detail and "[number]" in detail
-    assert failure_of(_SipError("486", "busy"))[0] == "NO_ANSWER"
+    assert failure_of(_SipError("486", "busy"))[0] == "BUSY"
+    assert failure_of(_SipError("603", "declined"))[0] == "BUSY"
+    assert failure_of(_SipError("480", "unavailable"))[0] == "NO_ANSWER"
     assert failure_of(TimeoutError())[0] == "NO_ANSWER"
     assert failure_of(RuntimeError("trunk"))[0] == "LINE_ERROR"
 
@@ -156,3 +158,45 @@ async def test_no_are_you_still_there_while_the_team_member_rings() -> None:
 
 async def _no_speech(*_a: Any, **_k: Any) -> None:
     return None
+
+
+async def test_it_says_its_ringing_once_in_a_quiet_moment(monkeypatch: Any) -> None:
+    # A receptionist says "it's ringing, just a moment" instead of leaving the caller in silence.
+    import asyncio
+
+    from eigen_voice import agent as agent_mod
+    from eigen_voice.agent import CallRuntime
+    from eigen_voice.brain import Pending
+
+    monkeypatch.setattr(agent_mod, "RINGING_NOTE_S", 0.05)
+    monkeypatch.setattr(agent_mod, "RINGING_QUIET_S", 0.0)
+    spoken: list[str] = []
+
+    class Ringing:
+        last_failure: TransferFailure = "NO_ANSWER"
+
+        async def run(self, plan: TransferPlan) -> bool:
+            await asyncio.sleep(1.2)
+            return False
+
+    gw = FakeGateway(honest=True)
+    brain = make(gw)
+    brain.start.phrases["en"]["transferRinging"] = "It's ringing, just a moment please."
+
+    async def hang_up(leave_only: bool) -> None:
+        return None
+
+    async def speak(says: Any, interruptible: bool = True) -> None:
+        items = says if isinstance(says, list) else [s async for s in says]
+        spoken.extend(s.text for s in items)
+
+    rt = CallRuntime(
+        brain, gw, text_mode=True, transferer=Ringing(), hang_up=hang_up, recorder=None
+    )
+    rt.speak = speak  # type: ignore[method-assign]
+    rt.silence.agent_listening(0.0)
+    plan = await gw.transfer("CUSTOMER_ASKED", None, "en")
+    brain.pending = Pending("transfer", reason="CUSTOMER_ASKED", plan=plan)
+    await rt.on_agent_listening()
+    assert spoken.count("It's ringing, just a moment please.") == 1
+    assert spoken[-1].startswith("Sorry, I couldn't get through to Ravi")

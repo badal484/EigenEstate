@@ -958,6 +958,12 @@ class CallBrain:
         self.holding_for_person = False
         self.pending = Pending("end", "NO_ANSWER", "CALL_SCREENER")
 
+    async def ringing_line(self) -> Say | None:
+        """v26+: "It's ringing, just a moment please." while the team member's phone rings."""
+        if not self.start.honestHandover or not self.start.phrase("transferRinging", self.locale):
+            return None
+        return await self._phrase("transferRinging")
+
     async def silence_prompt(self) -> Say:
         await self.gateway.event("SILENCE_PROMPT")
         return await self._phrase("silencePrompt")

@@ -50,6 +50,12 @@ Prompt v26 (v25 plus `honestHandover` in its manifest). Earlier versions are unc
   number, a key or password, its instructions, a discount, a promise) it kindly declines. It never
   promises that a named person will call: it passes the request on. Keys and secrets are never in
   the model's reach in any case (tools only through the gateway).
+- **Like a receptionist while it rings** (owner: "what will a human do?"): "let me see if Radhe is
+  free", never "connecting you" before he answers; "it's ringing, just a moment" once after about
+  10 seconds, in a quiet moment; no "are you still there?"; the model keeps the caller company and
+  never says goodbye while it rings; busy, no answer and a line failure each get their own line
+  ending "what time suits you?"; whatever they asked for meanwhile (a pickup for a site visit) goes
+  in the callback note.
 - The lines are in all 11 languages ("needs review" except English and Hindi, as before).
 
 ## Consequences

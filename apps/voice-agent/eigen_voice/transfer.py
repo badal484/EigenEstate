@@ -25,9 +25,10 @@ RING_SECONDS = 25
 TARGET_IDENTITY = "transfer-target"
 
 
-#: SIP answers that mean the phone rang out, was busy or was declined: "no answer". Anything
-#: else (a refused number, a trunk or caller ID problem) is the line's fault (LINE_ERROR).
-NO_ANSWER_SIP = frozenset({408, 480, 486, 487, 600, 603})
+#: SIP answers: busy or declined (BUSY, 25 Dec: Plivo "user_busy"), rang out (NO_ANSWER).
+#: Anything else (a refused number, a trunk or caller ID problem) is the line's (LINE_ERROR).
+BUSY_SIP = frozenset({486, 600, 603})
+NO_ANSWER_SIP = frozenset({408, 480, 487})
 
 
 class Transferer(Protocol):
@@ -57,6 +58,8 @@ def failure_of(exc: BaseException) -> tuple[TransferFailure, str]:
         str(getattr(exc, "message", ""))[:160],
     ]
     detail = re.sub(r"\+?\d[\d ]{5,}\d", "[number]", " ".join(p for p in parts if p))
+    if code in BUSY_SIP:
+        return "BUSY", detail
     return ("NO_ANSWER" if code in NO_ANSWER_SIP else "LINE_ERROR"), detail
 
 

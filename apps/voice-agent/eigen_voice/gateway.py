@@ -145,7 +145,7 @@ class TransferTarget(BaseModel):
 
 
 #: Why a transfer failed: it rang out or was busy, or the line refused it.
-TransferFailure = Literal["NO_ANSWER", "LINE_ERROR"]
+TransferFailure = Literal["BUSY", "NO_ANSWER", "LINE_ERROR"]
 
 
 class TransferPlan(BaseModel):
