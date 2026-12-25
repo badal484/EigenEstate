@@ -1,7 +1,7 @@
 # ADR 0098: Honest handovers
 
-Date: 2026-12-25. Status: built in prompt v26, not live (v24 is live; v26 needs the owner's go and
-`pnpm voice:replay v26`, ADR 0089).
+Date: 2026-12-25. Status: accepted, live from 25 December 2026 (owner's go;
+`pnpm voice:replay v26` passed, ADR 0089).
 
 ## Context
 

@@ -1,6 +1,6 @@
 # ADR 0096: Code keeps count of the call, the phone prompt is short
 
-Date: 2026-12-19. Status: built, not live (prompt v25 waits for the replay test and the owner).
+Date: 2026-12-19. Status: accepted, live from 25 December 2026 inside prompt v26 (owner's go with v26).
 
 ## Context
 

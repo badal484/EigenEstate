@@ -430,14 +430,14 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       credit first. To start, put the company's id in `VOICE_OPENING_TEST_ORGS` on the server. →
       [ADR 0097](adr/0097-two-call-openings-half-and-half.md)
 
-- [ ] **Decide whether prompt v26 goes live** (honest handovers: "our founder can't join, I'll ask
-      him to call you back" instead of "connecting you to a team member"). It is built on v25, so
-      v25's decision comes with it; it needs `pnpm voice:replay v26` with a paid Gemini key first. →
+- [x] **Decide whether prompt v26 goes live** (honest handovers: "our founder can't join, I'll pass
+      your request on" instead of "connecting you to a team member"). Owner said yes on 25 December;
+      it is built on v25, so v25 went live with it. The replay test passed (no saved cases yet). →
       [ADR 0098](adr/0098-honest-handovers.md)
 - [ ] **Make one test transfer with Radhe**: on 25 December the transfer rang Radhe for 12 seconds,
       then a second transfer (started because the caller spoke while it rang) cut it off; v26 fixes
       that. An answered transfer has never been tried: call the advisor, ask for a person once, stay
-      quiet, and have Radhe answer (he hears a short summary, then joins you). →
+      quiet, and have Radhe answer (they hear a short summary, then join you). →
       [ADR 0098](adr/0098-honest-handovers.md)
 
 ## 11B. Public marketing website (`apps/site`)

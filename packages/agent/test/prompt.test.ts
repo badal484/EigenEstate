@@ -136,7 +136,8 @@ describe("prompts", () => {
     expect(v6.system).toContain("do not offer or push a site visit");
     expect(loadVoicePrompts("v6").system).toContain("never suggest a time yourself");
     expect(loadVoicePrompts("v7").system).toContain("never\n   suggest a time yourself");
-    expect(loadVoicePrompts().system).toContain("Never\n   suggest a time yourself");
+    expect(loadVoicePrompts("v24").system).toContain("Never\n   suggest a time yourself");
+    expect(loadVoicePrompts().system).toContain("Never suggest a time yourself.");
     expect(v6.context).toBe(v1.context);
     expect(v6.correction).toBe(v1.correction);
     expect(v6.system).not.toMatch(/\{\{/);
@@ -224,12 +225,20 @@ describe("costs", () => {
     }
   });
 
-  it("v24 is current and keeps every v23 chat file (its changes are for calls)", () => {
+  it("v24 keeps every v23 chat file (its changes are for calls)", () => {
     const v23 = loadPrompts("v23");
-    const v24 = loadPrompts();
-    expect(v24.version).toBe("v24");
+    const v24 = loadPrompts("v24");
     for (const k of ["system", "persona", "context", "correction"] as const) {
       expect(v24[k], k).toBe(v23[k]);
+    }
+  });
+
+  it("v26 is current and keeps every v24 chat file (its changes are for calls)", () => {
+    const v24 = loadPrompts("v24");
+    const v26 = loadPrompts();
+    expect(v26.version).toBe("v26");
+    for (const k of ["system", "persona", "context", "correction"] as const) {
+      expect(v26[k], k).toBe(v24[k]);
     }
   });
 });

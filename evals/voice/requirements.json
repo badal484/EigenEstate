@@ -173,7 +173,7 @@
   },
   {
     "id": "v-req-hinglish-budget-first",
-    "title": "Hinglish caller gives the budget first: it is taken, and the next question is not the budget",
+    "title": "Hinglish caller gives the budget first: it is read back, saved once heard, and the next question is not the budget",
     "category": "requirements",
     "language": "hi",
     "turns": [
@@ -193,7 +193,15 @@
             ]
           },
           {
-            "text": "ठीक है, Hinjewadi में 3 BHK. Under construction चलेगा, या ready to move चाहिए?"
+            "text": "ठीक है, 1.2 crore तक, Hinjewadi में 3 BHK. Under construction चलेगा, या ready to move चाहिए?"
+          }
+        ]
+      },
+      {
+        "say": "Ready to move chahiye",
+        "script": [
+          {
+            "text": "ठीक है, ready to move. ये अपने रहने के लिए है या investment के लिए?"
           }
         ]
       }

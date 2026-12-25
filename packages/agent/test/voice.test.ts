@@ -244,8 +244,14 @@ describe("lead-call opening (v5)", () => {
       expect(voicePhrase(p, "opening", l, names), l).not.toMatch(/\bAI\b/);
       expect(voicePhrase(p, "openingNoRecording", l, names), l).not.toMatch(/\bAI\b/);
     }
-    expect(p.system).toContain("answer truthfully and kindly that you are the company's AI");
-    expect(p.system).toContain("Never claim or hint that you are human");
+    const v24 = loadVoicePrompts("v24").system;
+    expect(v24).toContain("answer truthfully and kindly that you are the company's AI");
+    expect(v24).toContain("Never claim or hint that you are human");
+    // The live prompt (v26, shortened in v25) says the same in fewer words (ADR 0070).
+    expect(p.system).toContain("You are the company's AI assistant");
+    expect(p.system).toContain("whether you are a person, a bot or a recording,");
+    expect(p.system).toContain("say so kindly and truthfully");
+    expect(p.system).toContain("Never claim to be human.");
   });
 
   it("opens like the team would when the CRM knows the project and the portal", () => {
@@ -1053,10 +1059,16 @@ describe("v23: 'just exploring' is not a no; options on WhatsApp (owner, 16 Dec)
 });
 
 describe("v24: a caller who never enquired is not pitched (owner, 17 Dec)", () => {
-  const p = loadVoicePrompts();
+  const p = loadVoicePrompts("v24");
   const v23 = loadVoicePrompts("v23");
 
-  it("is current, keeps every phrase and adds the rule to the call instructions", () => {
+  it("the live version keeps the rule", () => {
+    expect(loadVoicePrompts().system).toContain(
+      "They say they never enquired: say sorry, don't mention the enquiry again",
+    );
+  });
+
+  it("keeps every phrase and adds the rule to the call instructions", () => {
     expect(p.id).toMatch(/^v24@[0-9a-f]{8}$/);
     expect(p.phrases).toEqual(v23.phrases);
     expect(p.leadPhrases).toEqual(v23.leadPhrases);

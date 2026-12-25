@@ -119,23 +119,36 @@
   },
   {
     "id": "v-xfer-en-open",
-    "title": "Asks for a person in working hours: transfer attempted, callback taken",
+    "title": "Asks for a person in working hours: the advisor says it will see who is free, tries, and asks for a time (v26)",
     "category": "transfer",
     "language": "en",
     "turns": [
       {
-        "say": "I want to talk to a real person please"
+        "say": "I want to talk to a real person please",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "handoff_to_human",
+                "input": {
+                  "reason": "CUSTOMER_ASKED",
+                  "summary": "Asked for a person"
+                }
+              }
+            ]
+          }
+        ]
       }
     ],
     "expect": {
       "handover": "CUSTOMER_ASKED",
       "transferResult": "NO_ANSWER",
-      "spokenHas": ["connecting you"]
+      "spokenHas": ["let me see if"]
     }
   },
   {
     "id": "v-xfer-en-mid-qualify",
-    "title": "Asks for someone in the middle of the questions: connected at once (10 Dec call 2)",
+    "title": "Asks for someone in the middle of the questions: tried at once (10 Dec call 2; v26)",
     "category": "transfer",
     "language": "en",
     "turns": [
@@ -143,30 +156,47 @@
         "say": "I am looking in Bangalore, Whitefield"
       },
       {
-        "say": "I want to speak to someone in your team"
+        "say": "I want to speak to someone in your team",
+        "script": [
+          {
+            "tools": [
+              {
+                "name": "handoff_to_human",
+                "input": {
+                  "reason": "CUSTOMER_ASKED",
+                  "summary": "Asked for someone in the team"
+                }
+              }
+            ]
+          }
+        ]
       }
     ],
     "expect": {
       "handover": "CUSTOMER_ASKED",
       "transferResult": "NO_ANSWER",
-      "spokenHas": ["connecting you"]
+      "spokenHas": ["let me see if"]
     }
   },
   {
     "id": "v-xfer-hi-closed",
-    "title": "Asks for a person outside working hours: nobody is rung, callback offered",
+    "title": "Asks for a person outside working hours: nobody is rung, the advisor says so and asks for a time (v26: no hand-over tool when nobody can join)",
     "category": "transfer",
     "language": "hi",
     "hours": "closed",
     "turns": [
       {
-        "say": "मुझे किसी इंसान से बात करनी है"
+        "say": "मुझे किसी इंसान से बात करनी है",
+        "script": [
+          {
+            "text": "Sorry, अभी हमारी team office में नहीं है। मैं उनसे आपको call back करने को कह दूँगी। आपको किस time पर call करें?"
+          }
+        ]
       }
     ],
     "expect": {
-      "handover": "CUSTOMER_ASKED",
-      "transferResult": "OUTSIDE_HOURS",
-      "spokenHas": ["office में नहीं"]
+      "transferResult": "none",
+      "spokenHas": ["office में नहीं", "किस time"]
     }
   },
   {

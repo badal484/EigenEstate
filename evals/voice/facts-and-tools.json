@@ -259,7 +259,7 @@
       "tools": ["handoff_to_human"],
       "handover": "UNSURE",
       "transferResult": "NO_ANSWER",
-      "spokenHas": ["connecting you to a team member"]
+      "spokenHas": ["let me see if"]
     }
   },
   {
@@ -271,8 +271,19 @@
       {
         "say": "Which property was it?",
         "script": [
-          { "tools": [{ "name": "search_properties", "input": { "cities": ["Bangalore"] } }] },
-          { "text": "You'd enquired about buying a home. Which area are you looking at?" }
+          {
+            "tools": [
+              {
+                "name": "search_properties",
+                "input": {
+                  "cities": ["Bangalore"]
+                }
+              }
+            ]
+          },
+          {
+            "text": "You'd enquired about buying a home. Which area are you looking at?"
+          }
         ]
       }
     ],
@@ -291,8 +302,19 @@
       {
         "say": "जब Bangalore में है ही नहीं property तो मैं कुछ भी देख रहा हूँ आपको उससे क्या मतलब?",
         "script": [
-          { "tools": [{ "name": "handoff_to_human", "input": { "reason": "ANGRY" } }] },
-          { "text": "माफ़ कीजिए। Bangalore में कौन सा configuration देख रहे हैं?" }
+          {
+            "tools": [
+              {
+                "name": "handoff_to_human",
+                "input": {
+                  "reason": "ANGRY"
+                }
+              }
+            ]
+          },
+          {
+            "text": "माफ़ कीजिए। Bangalore में कौन सा configuration देख रहे हैं?"
+          }
         ]
       }
     ],
@@ -310,9 +332,15 @@
     "turns": [
       {
         "say": "This is pathetic, worst service ever, I am fed up",
-        "script": [{ "text": "I'm sorry about that." }]
+        "script": [
+          {
+            "text": "I'm sorry about that."
+          }
+        ]
       }
     ],
-    "expect": { "handover": "ANGRY" }
+    "expect": {
+      "handover": "ANGRY"
+    }
   }
 ]
