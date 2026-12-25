@@ -40,10 +40,22 @@ class Settings:
     #: Start the reply while the caller pauses and use it if their turn ends with the same
     #: words (owner, 16 Dec: "it should be instant, like a human"). VOICE_HEAD_START=off stops it.
     head_start: bool = True
+    #: How long to wait after the caller stops: "fixed" (today) or "dynamic", which learns each
+    #: caller's own pauses (VOICE_ENDPOINTING=dynamic; off by default, experiments.md #74).
+    endpointing: str = "fixed"
+    #: Barge-in detection: "auto" (LiveKit decides; plain voice activity on our self-hosted
+    #: agent), "vad" or "adaptive" (LiveKit's model; needs LiveKit inference quota, #73).
+    interruption_mode: str = "auto"
 
     @property
     def livekit_http_url(self) -> str:
         return self.livekit_url.replace("ws://", "http://").replace("wss://", "https://")
+
+
+def _choice(raw: str, allowed: tuple[str, ...], default: str) -> str:
+    """An allowed value, or the default for anything else (a typo never changes behaviour)."""
+    v = raw.strip().lower()
+    return v if v in allowed else default
 
 
 def load_settings(env: dict[str, str] | None = None) -> Settings:
@@ -70,4 +82,8 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         not in ("0", "off", "false", "no"),
         head_start=e.get("VOICE_HEAD_START", "on").strip().lower()
         not in ("0", "off", "false", "no"),
+        endpointing=_choice(e.get("VOICE_ENDPOINTING", ""), ("fixed", "dynamic"), "fixed"),
+        interruption_mode=_choice(
+            e.get("VOICE_INTERRUPTION", ""), ("auto", "vad", "adaptive"), "auto"
+        ),
     )

@@ -593,6 +593,12 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       so test calls, simulations and evaluations are on the same bill as real calls (on 19 December
       they used up its credit). Make it in a separate project with its own billing. Put the new
       key in `.env` on your computer only, keep the current one on the server. → [Google AI Studio keys](https://aistudio.google.com/apikey)
+- [ ] **Turn on billing for the new Gemini test key's project**: the key you gave on 21 December is
+      on the free tier (15 requests a minute), so the v24 against v25 comparison stopped after a few
+      calls. Billing on that project (separate from the server's) lets it finish. → [AI Studio billing](https://aistudio.google.com/billing)
+- [ ] **Decide on LiveKit's barge-in model**: it tells "haan ji" from a real interruption, but needs a
+      paid LiveKit plan or hosting the voice agent on LiveKit Cloud (the free quota ran out). Then set
+      `VOICE_INTERRUPTION=adaptive`. → [experiments #73](voice/experiments.md)
 - [ ] **Decide whether prompt v25 goes live**: listen to a few test calls after the measurements and
       the replay test. → [ADR 0096](adr/0096-call-tracking-and-short-phone-prompt.md)
 - [ ] **Check the Bulbul v4 Flash price** on Sarvam's pricing page against your plan (we only

@@ -156,17 +156,25 @@ async def ask(http: httpx.AsyncClient, system: str, text: str, temperature: floa
         "contents": [{"role": "user", "parts": [{"text": text}]}],
         "generationConfig": {"temperature": temperature, "maxOutputTokens": 800},
     }
-    for attempt in range(5):
-        r = await http.post(
-            url, json=body, headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]}
-        )
-        if r.status_code == 200:
-            parts = r.json()["candidates"][0].get("content", {}).get("parts", [])
-            return "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
-        if r.status_code not in (429, 500, 503):
-            raise RuntimeError(f"caller model: HTTP {r.status_code}")
-        await asyncio.sleep(2 * (attempt + 1))
-    raise RuntimeError("caller model: busy")
+    # Google refuses at random when busy ("high demand", 503): wait longer before giving up, so a
+    # busy minute does not drop a call from the comparison.
+    last = "no answer"
+    for attempt in range(8):
+        try:
+            r = await http.post(
+                url, json=body, headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]}
+            )
+        except httpx.TimeoutException:
+            last = "timeout"
+        else:
+            if r.status_code == 200:
+                parts = r.json()["candidates"][0].get("content", {}).get("parts", [])
+                return "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
+            if r.status_code not in (429, 500, 503):
+                raise RuntimeError(f"caller model: HTTP {r.status_code}")
+            last = f"HTTP {r.status_code}"
+        await asyncio.sleep(3 * (attempt + 1))
+    raise RuntimeError(f"caller model: busy ({last})")
 
 
 class Saves(RecordingGateway):

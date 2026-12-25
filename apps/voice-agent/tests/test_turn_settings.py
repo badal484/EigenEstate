@@ -30,3 +30,43 @@ def test_stops_soon_when_the_caller_really_talks() -> None:
     src = inspect.getsource(main.entrypoint)
     assert '"min_duration": 0.5' in src
     assert '"min_words": 2' in src
+
+
+def test_fixed_wait_is_still_the_default() -> None:
+    from eigen_voice.config import load_settings
+
+    s = load_settings({})
+    assert s.endpointing == "fixed" and s.interruption_mode == "auto"
+    assert main.endpointing_options("en", s.endpointing) == {
+        "mode": "fixed",
+        "min_delay": 0.8,
+        "max_delay": 1.2,
+    }
+    assert main.interruption_mode(s.interruption_mode) == {}
+
+
+def test_dynamic_wait_learns_from_a_lower_floor_up_to_the_same_ceiling() -> None:
+    # experiments.md #74: LiveKit only learns the wait upward, so it starts below 0.8 s.
+    opts = main.endpointing_options("hi", "dynamic")
+    assert opts["mode"] == "dynamic"
+    assert opts["min_delay"] == 0.5 and opts["max_delay"] == 1.2
+    assert main.endpointing_options("ta", "dynamic")["max_delay"] == endpointing_delays("ta")[1]
+
+
+def test_typos_never_change_turn_taking() -> None:
+    from eigen_voice.config import load_settings
+
+    s = load_settings({"VOICE_ENDPOINTING": "dynamc", "VOICE_INTERRUPTION": "smart"})
+    assert s.endpointing == "fixed" and s.interruption_mode == "auto"
+    s = load_settings({"VOICE_ENDPOINTING": " Dynamic ", "VOICE_INTERRUPTION": "ADAPTIVE"})
+    assert s.endpointing == "dynamic" and s.interruption_mode == "adaptive"
+    assert main.interruption_mode("adaptive") == {"mode": "adaptive"}
+
+
+def test_dynamic_wait_runs_in_livekit() -> None:
+    # The options must build LiveKit's own dynamic endpointing object (no paid service).
+    from livekit.agents.voice.endpointing import DynamicEndpointing, create_endpointing
+
+    ep = create_endpointing(main.endpointing_options("en", "dynamic"))  # type: ignore[arg-type]
+    assert isinstance(ep, DynamicEndpointing)
+    assert ep.min_delay == 0.5 and ep.max_delay == 1.2

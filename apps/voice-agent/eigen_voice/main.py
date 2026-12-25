@@ -141,6 +141,25 @@ def endpointing_delays(locale: str) -> tuple[float, float]:
     return (0.8, 1.2) if locale in ("en", "hi") else (0.8, 1.6)
 
 
+#: Dynamic waits start here and learn upward from each caller's own pauses (mid-sentence pauses
+#: and replies the caller talked over), never past max_delay. A fixed 0.5 s cut off 1 reply in 4
+#: (11-14 Dec), which is why fixed stays at 0.8 s; dynamic is off until measured (#74).
+DYNAMIC_FLOOR_S = 0.5
+
+
+def endpointing_options(locale: str, mode: str) -> dict[str, Any]:
+    """LiveKit endpointing: today's fixed wait, or the dynamic one (VOICE_ENDPOINTING=dynamic)."""
+    low, high = endpointing_delays(locale)
+    if mode == "dynamic":
+        return {"mode": "dynamic", "min_delay": DYNAMIC_FLOOR_S, "max_delay": high, "alpha": 0.9}
+    return {"mode": "fixed", "min_delay": low, "max_delay": high}
+
+
+def interruption_mode(mode: str) -> dict[str, Any]:
+    """Only an explicit VOICE_INTERRUPTION names a mode; "auto" lets LiveKit choose (#73)."""
+    return {"mode": mode} if mode in ("vad", "adaptive") else {}
+
+
 def build_speech(start: StartInfo, settings: Settings) -> tuple[Any, Any, bool]:
     """(stt, tts, text_mode). Without Sarvam keys the call runs in text mode."""
     if (
@@ -319,13 +338,12 @@ async def entrypoint(ctx: JobContext) -> None:
         # (min) or is unsure (max). The 8 Dec cut-offs at 0.45 s came while the turn model
         # was failing (fixed since); 0.9 s made every answer feel late (owner, 10 Dec call:
         # "too slow, not like real"). docs/voice/experiments.md #33.
-        min_ep, max_ep = endpointing_delays(start.locale)
         session_kwargs.update(
             stt=stt,
             vad=ctx.proc.userdata.get("vad"),
             turn_handling={
                 "turn_detection": turn_detection(),
-                "endpointing": {"mode": "fixed", "min_delay": min_ep, "max_delay": max_ep},
+                "endpointing": endpointing_options(start.locale, settings.endpointing),
                 # No speculative replies: our turn engine records the caller's words, runs
                 # tools and asks the model as soon as it is called, so every speculative try
                 # became a real turn (10 Dec call: "Yes. Koi media." then "Yes. Koi media.
@@ -344,6 +362,7 @@ async def entrypoint(ctx: JobContext) -> None:
                     "min_words": 2,
                     "resume_false_interruption": True,
                     "false_interruption_timeout": 1.5,
+                    **interruption_mode(settings.interruption_mode),
                 },
             },
         )

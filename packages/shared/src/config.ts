@@ -590,6 +590,8 @@ export const OTHER_DOCUMENTED_ENV_KEYS = [
   "VOICE_GEMINI_MODEL",
   "VOICE_NOISE_FILTER",
   "VOICE_HEARING_CHECK",
+  "VOICE_ENDPOINTING",
+  "VOICE_INTERRUPTION",
   // Read directly from process.env by dev-flags.ts (local testing only, refused in production).
   "DEV_CALLS_ANY_HOUR",
 ] as const;
