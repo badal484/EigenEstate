@@ -73,7 +73,11 @@ describe("voice prompts", () => {
   it("has every phrase and fillers in every supported language", () => {
     const p = loadVoicePrompts();
     for (const l of ["en", "hi", "mr", "gu", "ta", "te", "kn", "bn", "ml", "pa", "or"]) {
-      for (const k of VOICE_PHRASE_KEYS) expect(p.phrases[l]?.[k], `${l}.${k}`).toBeTruthy();
+      for (const k of VOICE_PHRASE_KEYS) {
+        // The named transfer lines start with v26 (honest handovers, ADR 0098).
+        if (!p.honestHandover && (k === "transferringTo" || k === "transferFailedTo")) continue;
+        expect(p.phrases[l]?.[k], `${l}.${k}`).toBeTruthy();
+      }
       expect(p.fillers[l]?.length, l).toBeGreaterThanOrEqual(3);
     }
     expect(p.review.en).toBe("complete");

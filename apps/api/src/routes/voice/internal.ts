@@ -170,6 +170,9 @@ const startSchema = z.object({
   }),
   recording: z.boolean(),
   callerVerified: z.boolean(),
+  /** v26+: the agent speaks the gateway's named transfer lines and lets the model answer after
+   * a failed transfer, never a fixed callback step (ADR 0098). */
+  honestHandover: z.boolean().default(false),
 });
 type StartPayload = z.infer<typeof startSchema>;
 
@@ -422,11 +425,11 @@ export const voiceInternalRoutes =
       // Owner, 10 Dec: never say "I'm connecting you" when nobody can take the call. Without a
       // real person on the transfer list working now, the call has no handover tool and the
       // advisor offers a call back from the team instead.
-      const teamOnLine = teamAvailableNow(
-        z.array(transferTargetSchema).catch([]).parse(voice.transferList),
-        (number?.workingHours as WorkingHours | null) ?? companyHours(advisor),
-        new Date(),
-      );
+      const transferList = z.array(transferTargetSchema).catch([]).parse(voice.transferList);
+      const hoursNow = (number?.workingHours as WorkingHours | null) ?? companyHours(advisor);
+      const teamOnLine = teamAvailableNow(transferList, hoursNow, new Date());
+      // v26+: the advisor is told who can join live, so "the founder" is never "a team member".
+      const liveTeam = teamOnLine ? liveTeamNames(transferList, hoursNow, new Date()) : [];
       const tools = voiceToolSpecs({
         propertyTalk,
         service:
@@ -460,6 +463,7 @@ export const voiceInternalRoutes =
         advisor,
         briefing,
         teamOnLine,
+        liveTeam,
         outBrief: outBrief ? { goal: outBrief.goal, context: outBrief.context } : null,
       });
       const usingFake = ctx.advisor.model.name.startsWith("fake");
@@ -527,6 +531,7 @@ export const voiceInternalRoutes =
         },
         recording,
         callerVerified: Boolean(session?.verifiedAt),
+        honestHandover: prompts.honestHandover,
       };
     }
 
@@ -884,6 +889,7 @@ export const voiceInternalRoutes =
             | "END_VOICEMAIL"
             | "END" = "RESPOND";
           let reason: string | null = null;
+          let personAsked = false;
           const callerTurnCount = await tx.callTurn.count({
             where: { callId: call.id, speaker: "CALLER" },
           });
@@ -985,8 +991,11 @@ export const voiceInternalRoutes =
             if (signals.injection) {
               req.log.warn({ callId: call.id }, "voice: prompt injection attempt detected");
             }
+            // v26+: asking for a person goes to the model, told who can join (ADR 0098): "connect
+            // me with your founder" got "connecting you to a team member" (owner, 25 Dec).
+            personAsked = prompts.honestHandover && signals.humanRequested;
             const direct: Array<[boolean, string]> = [
-              [signals.humanRequested, "CUSTOMER_ASKED"],
+              [signals.humanRequested && !personAsked, "CUSTOMER_ASKED"],
               [signals.legalOrTax, "LEGAL_OR_TAX"],
               [signals.complaint, "COMPLAINT"],
               [signals.angry, "ANGRY"],
@@ -1147,6 +1156,9 @@ export const voiceInternalRoutes =
                 orderBy: { createdAt: "desc" },
               })
             : null;
+          // v26+: right after a failed transfer the model reads what the caller wants next (owner,
+          // 25 Dec: "I don't want team members, I want the founder" ended the call as "no call back").
+          const transferNote = prompts.honestHandover ? await afterTransferNote(tx, call) : "";
           const modelMessage = fill(prompts.context, {
             channel: "phone call (speech)",
             today: istNowLabel(new Date()),
@@ -1161,6 +1173,10 @@ export const voiceInternalRoutes =
                 ? 'These words were probably misheard (another script). If they do not clearly answer your question, ask them to say it once more; never guess a place, size or amount from them (10 Dec: a misheard answer became "Chennai"). Never mention languages.'
                 : "",
               whoNote,
+              personAsked
+                ? "They asked for a person. Answer that first, as \"Team on this call\" in your instructions says: if who they want can join live, say whom you are connecting them to and use handoff_to_human in this reply; anyone else, say honestly they can't join this call and offer that person's call back."
+                : "",
+              transferNote,
               `Current playbook stage: ${nextStage}.`,
               askedLanguage(text)
                 ? `The caller wants ${languageName(locale)}: from this reply on, answer only in ${languageName(locale)} ("Why are you talking in Hindi?" means they want English).`
@@ -1279,6 +1295,18 @@ export const voiceInternalRoutes =
             return refused(
               "NOT_NEEDED",
               "The caller did not ask for a person. Apologise in a few words if something went wrong, put it right, and continue the call; or offer a call from the team at a time they choose.",
+            );
+          }
+        }
+        // v26+: one transfer per call (ADR 0098); the model hears why and answers the caller.
+        if (req.params.name === "handoff_to_human" && voicePrompts().honestHandover) {
+          const h = (call.handover ?? {}) as Record<string, unknown>;
+          if (h.result === "DIALLING" || FAILED_TRANSFER.has(String(h.result))) {
+            return refused(
+              "ALREADY_TRIED",
+              h.result === "DIALLING"
+                ? "The transfer is already ringing. Ask them to stay on the line in a few words; never start another."
+                : "The transfer already did not go through in this call; never try again. Answer what they want: offer a call back from the person they asked for, ask when they are free and book schedule_callback.",
             );
           }
         }
@@ -1579,6 +1607,8 @@ export const voiceInternalRoutes =
               outsideHours: z.boolean(),
               whisper: z.string(),
               callingNumber: z.string().nullable(),
+              /** v26+: the line to say, naming the person ("connecting you to Radhe"). */
+              say: z.string().nullable(),
             }),
           },
         },
@@ -1609,6 +1639,26 @@ export const voiceInternalRoutes =
             z.array(transferTargetSchema).catch([]).parse(voice.transferList),
           );
           const open = withinHours(hours, now);
+          const prompts = voicePrompts();
+          const before = (call.handover ?? {}) as Record<string, unknown>;
+          // v26+: one try per call; a second request while it rings or after it failed is not
+          // dialled (owner, 25 Dec: two transfers ran at once and "no one could pick up" twice).
+          const tried =
+            prompts.honestHandover &&
+            (before.result === "DIALLING" || FAILED_TRANSFER.has(String(before.result)));
+          if (tried) {
+            await appendCallTurn(tx, call, {
+              speaker: "SYSTEM",
+              text: `Transfer requested again (${req.body.reason}); not dialled, one try per call.`,
+            });
+            return {
+              target: null,
+              outsideHours: false,
+              whisper: "",
+              callingNumber: null,
+              say: null,
+            };
+          }
           const target = open
             ? pickTransferTarget(list, {
                 at: now,
@@ -1646,6 +1696,10 @@ export const voiceInternalRoutes =
               needs: req.body.needs,
             }),
             callingNumber: outbound?.e164 ?? call.toNumber,
+            say:
+              prompts.honestHandover && target
+                ? transferLine(prompts, "transferringTo", req.body.locale, call, target.name)
+                : null,
           };
         });
       },
@@ -1658,19 +1712,31 @@ export const voiceInternalRoutes =
           tags,
           summary: "Voice agent: the transfer was answered (call handed over) or not",
           params: z.object({ callId: z.uuid() }),
-          body: z.object({ answered: z.boolean() }),
-          response: { 200: okSchema },
+          body: z.object({
+            answered: z.boolean(),
+            /** Rang out or busy (NO_ANSWER) or refused by the line (LINE_ERROR). */
+            failure: z.enum(["NO_ANSWER", "LINE_ERROR"]).default("NO_ANSWER"),
+            locale: z.string().max(10).default("en"),
+          }),
+          response: {
+            200: z.object({
+              ok: z.literal(true),
+              /** v26+: the line to say after a failed transfer, naming the person. */
+              say: z.string().nullable(),
+            }),
+          },
         },
       },
       async (req) => {
         const c = callAuth(req, req.params.callId);
-        await db.withContext(sys(c.orgId), async (tx) => {
+        return db.withContext(sys(c.orgId), async (tx) => {
           const call = await liveCall(tx, c.callId);
           const h = (call.handover ?? {}) as Record<string, unknown>;
+          const who = typeof h.target === "string" && h.target ? h.target : null;
           await tx.call.update({
             where: { id: call.id },
             data: {
-              handover: { ...h, result: req.body.answered ? "CONNECTED" : "NO_ANSWER" },
+              handover: { ...h, result: req.body.answered ? "CONNECTED" : req.body.failure },
               outcome: req.body.answered ? "TRANSFERRED" : call.outcome,
             },
           });
@@ -1678,7 +1744,9 @@ export const voiceInternalRoutes =
             speaker: "SYSTEM",
             text: req.body.answered
               ? "The team member answered; the caller was connected."
-              : "Nobody answered the transfer within 25 seconds.",
+              : req.body.failure === "LINE_ERROR"
+                ? `The transfer${who ? ` to ${who}` : ""} did not go through (the line refused the call).`
+                : "Nobody answered the transfer within 25 seconds.",
           });
           if (req.body.answered && call.advisorSessionId) {
             await tx.advisorSession.update({
@@ -1690,8 +1758,15 @@ export const voiceInternalRoutes =
               },
             });
           }
+          const prompts = voicePrompts();
+          return {
+            ok: true as const,
+            say:
+              !req.body.answered && prompts.honestHandover && who
+                ? transferLine(prompts, "transferFailedTo", req.body.locale, call, who)
+                : null,
+          };
         });
-        return { ok: true as const };
       },
     );
 
@@ -2231,6 +2306,52 @@ export function languageName(locale: string): string {
 /** Transfer targets that are real people: seed entries marked "(demo)" never take a call. */
 export function realTargets<T extends { name: string }>(list: T[]): T[] {
   return list.filter((t) => !/\(demo\)\s*$/i.test(t.name));
+}
+
+/** v26+: a transfer line naming the person, in the call's voice (male or female forms). */
+function transferLine(
+  prompts: ReturnType<typeof loadVoicePrompts>,
+  key: "transferringTo" | "transferFailedTo",
+  locale: string,
+  call: { briefing: Prisma.JsonValue },
+  target: string,
+): string | null {
+  const speaker = (call.briefing as { speaker?: { gender?: "MALE" | "FEMALE" } } | null)?.speaker;
+  const line = voicePhrase(prompts, key, locale, { target: safeSetting(target, 40) });
+  return line ? forSpeaker(line, locale, speaker?.gender ?? "FEMALE") : null;
+}
+
+/** v26+: names of the real people on the transfer list working now (ADR 0098). */
+export function liveTeamNames(
+  list: z.infer<typeof transferTargetSchema>[],
+  hours: WorkingHours,
+  at: Date,
+): string[] {
+  return realTargets(list)
+    .filter((t) => withinHours(t.hours ?? hours, at))
+    .map((t) => t.name);
+}
+
+/** A transfer that rang and failed: one try per call (ADR 0098). */
+const FAILED_TRANSFER = new Set(["NO_ANSWER", "LINE_ERROR"]);
+
+/**
+ * v26+: the note for the caller's first words after a failed transfer, once. The caller heard
+ * "Sorry, I couldn't get through to <name>. Shall I ask them to call you back?"; what they say
+ * next is the model's to understand, never a fixed callback step (owner, 25 Dec call).
+ */
+export async function afterTransferNote(
+  tx: TenantTx,
+  call: { id: string; handover: Prisma.JsonValue },
+): Promise<string> {
+  const h = (call.handover ?? {}) as Record<string, unknown>;
+  if (!FAILED_TRANSFER.has(String(h.result)) || h.noted === true) return "";
+  await tx.call.update({
+    where: { id: call.id },
+    data: { handover: { ...h, noted: true } as Prisma.InputJsonValue },
+  });
+  const who = typeof h.target === "string" && h.target ? h.target : "the team";
+  return `You just tried to connect them to ${who.slice(0, 40)} and it did not go through; they were told and asked whether ${who.slice(0, 40)} should call them back. Answer what they say now: a yes or a time means a call back (ask the hour if they gave none, then book schedule_callback). If they asked for someone specific in this call (the founder, a name), or say they don't want the team, offer to pass their request to that person by name so they call back, and ask when they are free; book it with that person in the note. Never connect again in this call, and never end the call just because they don't want the team.`;
 }
 
 /** Whether a real person on the transfer list is working now (otherwise no "connecting you"). */

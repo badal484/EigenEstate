@@ -34,6 +34,8 @@ export interface StartInfo {
   model: { provider: "anthropic" | "gemini" | "fake"; name: string; maxTokens: number };
   phrases: Record<string, Record<string, string>>;
   fillers: Record<string, string[]>;
+  /** v26+: named transfer lines from the gateway; the model hears them (ADR 0098). */
+  honestHandover?: boolean;
 }
 
 export interface TextLine {
@@ -192,6 +194,10 @@ export function createTextAgent(app: FastifyInstance, serviceToken: string, mode
         return result("NOT_NEEDED", true);
       }
       if (caller.action === "HANDOVER") {
+        if (s.start.honestHandover) {
+          // The model answers what comes next, so it must know what was asked.
+          s.messages.push({ role: "user", content: [{ type: "text", text: caller.modelMessage }] });
+        }
         return result(
           "NOT_NEEDED",
           false,
@@ -359,7 +365,11 @@ export function createTextAgent(app: FastifyInstance, serviceToken: string, mode
         }
         s.messages.push({ role: "user", content: results });
         if (handover) {
-          return result(grounding, false, await this.handover(s, handover, lines));
+          return result(
+            grounding,
+            false,
+            await this.handover(s, handover, lines, spoken.length > 0),
+          );
         }
         // Same rule as calls: each lookup needs another model round (about a second), so a
         // turn that has said nothing yet says "let me check" now (once, never two turns in a row).
@@ -378,24 +388,30 @@ export function createTextAgent(app: FastifyInstance, serviceToken: string, mode
       return result(grounding);
     },
 
-    async handover(s: State, reason: string, lines: TextLine[]): Promise<string> {
-      const t = await call<{ target: { name: string } | null; outsideHours: boolean }>(
-        `/calls/${s.start.callId}/transfer`,
-        { reason, locale: s.locale },
-        s.start.callToken,
-      );
+    async handover(s: State, reason: string, lines: TextLine[], spoke = false): Promise<string> {
+      const honest = Boolean(s.start.honestHandover);
+      const t = await call<{
+        target: { name: string } | null;
+        outsideHours: boolean;
+        say?: string | null;
+      }>(`/calls/${s.start.callId}/transfer`, { reason, locale: s.locale }, s.start.callToken);
+      const heard: string[] = [];
+      const speak = async (text: string) => {
+        await say(s, text, lines, "PHRASE");
+        heard.push(text);
+      };
       if (t.target) {
-        // Test calls never ring a real person: the transfer is shown, not dialled.
-        await say(s, phrase(s, "transferring"), lines, "PHRASE");
-        await call(
+        // Test calls never ring a real person: the transfer is shown, not dialled. v26+: the
+        // model already said whom it connects, else the line names the person (ADR 0098).
+        if (!(honest && spoke)) await speak(honest && t.say ? t.say : phrase(s, "transferring"));
+        const r = await call<{ say?: string | null }>(
           `/calls/${s.start.callId}/transfer/result`,
-          { answered: false },
+          { answered: false, locale: s.locale },
           s.start.callToken,
         );
-        await say(s, phrase(s, "transferFailed"), lines, "PHRASE");
+        await speak(honest && r.say ? r.say : phrase(s, "transferFailed"));
       } else {
-        await say(
-          s,
+        await speak(
           phrase(
             s,
             t.outsideHours
@@ -404,9 +420,11 @@ export function createTextAgent(app: FastifyInstance, serviceToken: string, mode
                 ? "teamCallsBack"
                 : "transferFailed",
           ),
-          lines,
-          "PHRASE",
         );
+      }
+      if (honest && heard.length) {
+        // The model knows what the caller heard ("couldn't get through to Radhe").
+        s.messages.push({ role: "assistant", content: [{ type: "text", text: heard.join(" ") }] });
       }
       await call(`/calls/${s.start.callId}/callback`, { reason }, s.start.callToken);
       return reason;

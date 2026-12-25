@@ -30,6 +30,7 @@ from .gateway import (
     Grounding,
     Metrics,
     StartInfo,
+    TransferFailure,
     TransferPlan,
     Usage,
 )
@@ -157,6 +158,12 @@ class CallBrain:
         self.recording_allowed = start.recording
         self.awaiting_callback: str | None = None
         self.callback_done = False
+        #: v26+ (ADR 0098): a team call back owed after a handover; the model books it, else
+        #: finish() still leaves the team a task.
+        self.callback_owed: str | None = None
+        #: v26+: one transfer per call; a second request while it rings or after it failed is
+        #: not dialled (25 Dec: two transfers at once, "no one could pick up" said twice).
+        self.transfer_tried = False
         self.ended = False
         self.report = TurnReport()
         self.locales_used: list[str] = [start.locale]
@@ -472,6 +479,15 @@ class CallBrain:
             self.pending = Pending("end", "COMPLETED", "CALLBACK" if booked else "DECLINED")
             return
         if res.action == "HANDOVER":
+            if self.start.honestHandover:
+                # The model answers the next words, so it must know what was asked.
+                self._close_dangling_tool_calls()
+                self._add_caller_text(res.modelMessage)
+                if self.transfer_tried:
+                    # One try per call: the model answers them instead of silence.
+                    async for say in self._respond():
+                        yield say
+                    return
             async for say in self.handover(res.reason or "CUSTOMER_ASKED"):
                 yield say
             return
@@ -690,7 +706,7 @@ class CallBrain:
                         handover = handover or item[1]
             self.messages.append({"role": "user", "content": results})
             if handover:
-                async for say in self.handover(handover):
+                async for say in self.handover(handover, spoke=spoke_now):
                     yield say
                 return
             if spoke_now and all(c.name in NOTE_TOOLS for c in calls):
@@ -827,6 +843,8 @@ class CallBrain:
                 yield filler
         out = await task
         self.report.tools.append((call.name, out.ok))
+        if call.name == "schedule_callback" and out.ok:
+            self.callback_done = True
         block: dict[str, Any] = {
             "type": "tool_result",
             "toolUseId": call.id,
@@ -838,36 +856,84 @@ class CallBrain:
 
     # ------------------------------------------------------------------ handing over
 
-    async def handover(self, reason: str, needs: str | None = None) -> AsyncIterator[Say]:
+    async def handover(
+        self, reason: str, needs: str | None = None, *, spoke: bool = False
+    ) -> AsyncIterator[Say]:
+        honest = self.start.honestHandover
+        if honest and self.transfer_tried:
+            # One try per call (ADR 0098): the model's own words this turn carry on.
+            await self.gateway.transfer(reason, needs, self.locale)  # recorded, never dialled
+            return
         self.report.handover = reason
         plan = await self.gateway.transfer(reason, needs, self.locale)
+        if plan.target:
+            self.transfer_tried = True
         if plan.target and self.can_dial:
-            yield await self._phrase("transferring")
+            # v26+: the model already said whom it connects; else the named line, never "a
+            # team member" when the caller asked for someone (owner, 25 Dec call).
+            if not (honest and spoke):
+                yield await self._transfer_line(plan.say, "transferring")
             self.pending = Pending("transfer", reason=reason, plan=plan)
             return
         if plan.target:
             # Test and browser calls: the transfer is shown, never dialled.
-            yield await self._phrase("transferring")
-            await self.gateway.transfer_result(False)
-            yield await self._phrase("transferFailed")
+            if not (honest and spoke):
+                yield await self._transfer_line(plan.say, "transferring")
+            failed = await self.gateway.transfer_result(False, "NO_ANSWER", self.locale)
+            yield await self._transfer_line(failed, "transferFailed")
         elif plan.outsideHours:
             yield await self._phrase("outsideHours")
         else:
             # Nobody on the team can take a call now: the team calls back, never "connecting"
             # or "nobody picked up" (owner, 10 Dec). Prompt versions before v11 lack the line.
             has_line = bool(self.start.phrases.get(self.locale, {}).get("teamCallsBack"))
-            yield await self._phrase("teamCallsBack" if has_line else "transferFailed")
-        self.awaiting_callback = reason
+            say = await self._phrase("teamCallsBack" if has_line else "transferFailed")
+            self._remember(say.text)
+            yield say
+        self._owe_callback(reason)
 
-    async def transfer_finished(self, answered: bool, reason: str) -> AsyncIterator[Say]:
+    def _owe_callback(self, reason: str) -> None:
+        if self.start.honestHandover:
+            # The caller's next words go to the model, which books the call back or answers
+            # what they really want ("I don't want the team, I want the founder").
+            self.callback_owed = reason
+        else:
+            self.awaiting_callback = reason
+
+    async def _transfer_line(self, text: str | None, key: str) -> Say:
+        """v26+: the gateway's named line when it gave one, else the fixed phrase."""
+        if self.start.honestHandover and text:
+            await self._spoken_line(text)
+            say = Say(text, "phrase")
+        else:
+            say = await self._phrase(key)
+        if self.start.honestHandover:
+            self._remember(say.text)
+        return say
+
+    def _remember(self, text: str) -> None:
+        """A fixed line the caller heard, so the model knows it was said (v26+)."""
+        last = self.messages[-1] if self.messages else None
+        if (
+            last
+            and last.get("role") == "assistant"
+            and not any(b.get("type") == "tool_use" for b in last.get("content", []))
+        ):
+            last.setdefault("content", []).append({"type": "text", "text": text})
+            return
+        self.messages.append(assistant_message(text, []))
+
+    async def transfer_finished(
+        self, answered: bool, reason: str, failure: TransferFailure = "NO_ANSWER"
+    ) -> AsyncIterator[Say]:
         """After a real warm transfer attempt (25 seconds at most)."""
-        await self.gateway.transfer_result(answered)
+        failed = await self.gateway.transfer_result(answered, failure, self.locale)
         if answered:
             return
         self._begin_turn(None)
         try:
-            yield await self._phrase("transferFailed")
-            self.awaiting_callback = reason
+            yield await self._transfer_line(failed, "transferFailed")
+            self._owe_callback(reason)
         finally:
             await self.end_turn()
 
@@ -953,9 +1019,10 @@ class CallBrain:
         if self.ended:
             return
         self.ended = True
-        if self.awaiting_callback and not self.callback_done:
+        owed = self.awaiting_callback or self.callback_owed
+        if owed and not self.callback_done:
             # The caller left before giving a time: still create the callback task.
-            await self.gateway.callback(None, self.awaiting_callback)
+            await self.gateway.callback(None, owed)
         await self.gateway.end(
             status,
             reason,

@@ -216,6 +216,9 @@ docs/            architecture.md, permissions.md, events.md (every outbox event)
   them, update that page, `ALLOWED_SERIES` and the database check together.
 - **Two openings can be tried half and half** (ADR 0097, v25+): off unless the company is in
   `VOICE_OPENING_TEST_ORGS`; opening B asks "are you still looking?" instead of "is this a good time?".
+- **Honest handovers** (ADR 0098, v26+): the call is told who can join live; asking for a person
+  goes to the model, which says whom it connects (or that the founder/a named person can't join and
+  will be asked to call back); one transfer per call; after a failed transfer the model answers.
 - **Taking the requirement** (ADR 0076): ask "is this a good time?" first, then location,
   configuration, ready or under construction, budget, self use or investment; save each answer
   with `update_requirements`. Sir or Ma'am only from `contacts.form_of_address` or the caller's

@@ -129,6 +129,7 @@ class FakeGateway:
         model_delays_s: list[float] | None = None,
         model_errors: int = 0,
         lead_follow_up: str | None = None,
+        honest: bool = False,
     ) -> None:
         self.calls: list[tuple[str, Any]] = []
         self.lines: list[dict[str, Any]] = []
@@ -141,6 +142,9 @@ class FakeGateway:
         self.consent_withdrawn = False
         self.callbacks: list[tuple[str | None, str]] = []
         self.transfer_results: list[bool] = []
+        self.transfer_failures: list[str] = []
+        #: v26+ honest handovers (ADR 0098): named transfer lines come from the gateway.
+        self.honest = honest
         self.ended: tuple[str, str | None] | None = None
         self.recordings: list[bytes] = []
         self.hearings: list[tuple[int, int, int]] = []
@@ -307,10 +311,17 @@ class FakeGateway:
             outsideHours=self.outside_hours,
             whisper="Caller wants a 2BHK. Asked for a person.",
             callingNumber="+911600000001",
+            say="Sure, I'm connecting you to Ravi from our team now." if self.honest else None,
         )
 
-    async def transfer_result(self, answered: bool) -> None:
+    async def transfer_result(
+        self, answered: bool, failure: str = "NO_ANSWER", locale: str = "en"
+    ) -> str | None:
         self.transfer_results.append(answered)
+        self.transfer_failures.append(failure)
+        if answered or not self.honest:
+            return None
+        return "Sorry, I couldn't get through to Ravi just now. Shall I ask them to call you back?"
 
     async def callback(self, preferred_time: str | None, reason: str) -> bool:
         self.callbacks.append((preferred_time, reason))

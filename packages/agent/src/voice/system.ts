@@ -24,6 +24,8 @@ export function buildVoiceSystem(input: {
   briefing: CallBriefing;
   /** Someone from the team can take a call now (else no handover, a call back is offered). */
   teamOnLine: boolean;
+  /** v26+: who from the team can join this call live now (names from the transfer list). */
+  liveTeam?: string[];
   /** Campaign and journey calls: why we are calling. */
   outBrief: { goal: string; context: string | null } | null;
 }): string {
@@ -47,11 +49,28 @@ export function buildVoiceSystem(input: {
       greeting: "(already said at the start of the call)",
     }),
     formatBriefingForPrompt(input.briefing),
-    input.teamOnLine
-      ? ""
-      : "Nobody from the team can take a call right now. If they ask for a person, never say you are connecting or transferring them: say the team will call them back, ask when they are free and book it with schedule_callback.",
+    prompts.honestHandover
+      ? teamCard(input.teamOnLine, input.liveTeam ?? [])
+      : input.teamOnLine
+        ? ""
+        : "Nobody from the team can take a call right now. If they ask for a person, never say you are connecting or transferring them: say the team will call them back, ask when they are free and book it with schedule_callback.",
     outBrief ? (campaignGoalBlock(prompts, outBrief.goal, outBrief.context) ?? "") : "",
   ]
     .filter(Boolean)
     .join("\n\n");
+}
+
+/**
+ * v26+ (ADR 0098): what the advisor can do when someone asks for a person, so it never offers
+ * "a team member" to a caller who asked for the founder (owner, 25 Dec call).
+ */
+export function teamCard(teamOnLine: boolean, liveTeam: string[]): string {
+  const names = [...new Set(liveTeam.map((n) => safeSetting(n, 40)).filter(Boolean))].slice(0, 5);
+  const nobodyElse =
+    "Nobody else can join this call. If they ask for someone else (the founder, the owner, a manager, anyone by name), say honestly that person can't come on this call, and offer to pass their request to that person by name so they call back (not \"someone from the team\"): ask when they are free and book schedule_callback, with who they want in the note. Never give a reason you were not told (busy, doesn't take calls).";
+  if (!teamOnLine) {
+    return `Team on this call: nobody from the team can join this call right now. Never say you are connecting or transferring them. If they ask for a person, anyone at all, say honestly nobody can come on the line now and offer to pass their request to that person by name so they call back: ask when they are free and book schedule_callback, with who they want in the note. Never give a reason you were not told.`;
+  }
+  const who = names.length ? names.join(" or ") : "someone from the team";
+  return `Team on this call: only ${who} can join this call live (handoff_to_human connects them, one try per call). Before you hand over, say in your own words whom you are connecting them to. ${nobodyElse}`;
 }

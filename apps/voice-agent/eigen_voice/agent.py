@@ -342,7 +342,11 @@ class CallRuntime:
                 await self.close(status="TRANSFERRED", reason=None, leave_only=True)
                 return
             await self.speak(
-                self.brain.transfer_finished(False, pending.reason or "CUSTOMER_ASKED")
+                self.brain.transfer_finished(
+                    False,
+                    pending.reason or "CUSTOMER_ASKED",
+                    getattr(self.transferer, "last_failure", "NO_ANSWER"),
+                )
             )
             return
         if pending.kind == "transfer":

@@ -430,6 +430,15 @@ tesseract-ocr-eng tesseract-ocr-hin`) and set `DOCUMENT_LOCAL_OCR=tesseract`. It
       credit first. To start, put the company's id in `VOICE_OPENING_TEST_ORGS` on the server. →
       [ADR 0097](adr/0097-two-call-openings-half-and-half.md)
 
+- [ ] **Decide whether prompt v26 goes live** (honest handovers: "our founder can't join, I'll ask
+      him to call you back" instead of "connecting you to a team member"). It is built on v25, so
+      v25's decision comes with it; it needs `pnpm voice:replay v26` with a paid Gemini key first. →
+      [ADR 0098](adr/0098-honest-handovers.md)
+- [ ] **Check Radhe's number on the transfer list and that Plivo allows a second call leg**: on
+      25 December the transfer to Radhe was refused by the line after 7 seconds (his phone may never
+      have rung). Make one test transfer during working hours. →
+      [ADR 0098](adr/0098-honest-handovers.md)
+
 ## 11B. Public marketing website (`apps/site`)
 
 - [ ] **Set real pricing** in `apps/site/src/config/site.ts` (`PRICING_CONFIG`) to match the final

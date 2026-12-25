@@ -92,6 +92,9 @@ class StartInfo(BaseModel):
     limits: Limits
     recording: bool
     callerVerified: bool
+    #: v26+: speak the gateway's named transfer lines; after a failed transfer the model reads
+    #: the caller's next words, never a fixed callback step (ADR 0098).
+    honestHandover: bool = False
 
     def phrase(self, key: str, locale: str) -> str:
         return self.phrases.get(locale, {}).get(key) or self.phrases.get("en", {}).get(key, "")
@@ -141,11 +144,17 @@ class TransferTarget(BaseModel):
     phone: str
 
 
+#: Why a transfer failed: it rang out or was busy, or the line refused it.
+TransferFailure = Literal["NO_ANSWER", "LINE_ERROR"]
+
+
 class TransferPlan(BaseModel):
     target: TransferTarget | None
     outsideHours: bool
     whisper: str
     callingNumber: str | None
+    #: v26+: the line to say, naming the person ("connecting you to Radhe").
+    say: str | None = None
 
 
 class Metrics(BaseModel):
@@ -205,7 +214,12 @@ class Gateway(Protocol):
         interrupted: bool = False,
     ) -> None: ...
     async def transfer(self, reason: str, needs: str | None, locale: str) -> TransferPlan: ...
-    async def transfer_result(self, answered: bool) -> None: ...
+    async def transfer_result(
+        self, answered: bool, failure: TransferFailure = "NO_ANSWER", locale: str = "en"
+    ) -> str | None:
+        """Records the result; v26+ returns the line to say after a failed transfer."""
+        ...
+
     async def callback(self, preferred_time: str | None, reason: str) -> bool:
         """Records the call back; False when the caller declined one."""
         ...
@@ -381,8 +395,15 @@ class HttpGateway:
             )
         )
 
-    async def transfer_result(self, answered: bool) -> None:
-        await self._post(self._call("/transfer/result"), {"answered": answered})
+    async def transfer_result(
+        self, answered: bool, failure: TransferFailure = "NO_ANSWER", locale: str = "en"
+    ) -> str | None:
+        out = await self._post(
+            self._call("/transfer/result"),
+            {"answered": answered, "failure": failure, "locale": locale},
+        )
+        say = out.get("say") if isinstance(out, dict) else None
+        return say if isinstance(say, str) and say else None
 
     async def callback(self, preferred_time: str | None, reason: str) -> bool:
         out = await self._post(

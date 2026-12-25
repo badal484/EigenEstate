@@ -1,0 +1,19 @@
+{
+  "version": "v26",
+  "description": "AI property advisor, twenty-sixth version (owner, 25 Dec call: asked for the founder three times and heard \"I'm connecting you to a team member\", then the call ended): v25 plus honest handovers (honestHandover, ADR 0098). Each call is told who can join live and that anyone else only calls back; asking for a person goes to the model, which says in its own words whom it connects; the transfer lines name the person; after a failed transfer the next words go to the model, never to a fixed callback step; one transfer at a time and never the same one twice. Calls only.",
+  "files": {
+    "system": "system.md",
+    "persona": "persona.md",
+    "context": "context.md",
+    "correction": "correction.md",
+    "voice": "voice.md",
+    "afterCall": "after-call.md",
+    "voiceSystem": "voice-system.md",
+    "voiceProperties": "voice-properties.md",
+    "voiceQualify": "voice-qualify.md"
+  },
+  "voiceDir": "voice",
+  "campaignGoalsDir": "campaign-goals",
+  "callTracking": true,
+  "honestHandover": true
+}

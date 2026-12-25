@@ -14,9 +14,10 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import re
 from typing import Any, Protocol
 
-from .gateway import TransferPlan
+from .gateway import TransferFailure, TransferPlan
 
 log = logging.getLogger("eigen_voice.transfer")
 
@@ -24,8 +25,39 @@ RING_SECONDS = 25
 TARGET_IDENTITY = "transfer-target"
 
 
+#: SIP answers that mean the phone rang out, was busy or was declined: "no answer". Anything
+#: else (a refused number, a trunk or caller ID problem) is the line's fault (LINE_ERROR).
+NO_ANSWER_SIP = frozenset({408, 480, 486, 487, 600, 603})
+
+
 class Transferer(Protocol):
+    #: Why the last run failed (NO_ANSWER or LINE_ERROR).
+    last_failure: TransferFailure
+
     async def run(self, plan: TransferPlan) -> bool: ...
+
+
+def failure_of(exc: BaseException) -> tuple[TransferFailure, str]:
+    """Why a transfer failed, and a log detail with no phone numbers (25 Dec: a bare
+    "ServerError" left us guessing why Radhe's line failed)."""
+    if isinstance(exc, (asyncio.TimeoutError, TimeoutError)):
+        return "NO_ANSWER", "timeout"
+    meta = getattr(exc, "metadata", None) or {}
+    sip = meta.get("sip_status_code") if isinstance(meta, dict) else None
+    try:
+        code = int(sip) if sip is not None else None
+    except ValueError:
+        code = None
+    parts = [
+        type(exc).__name__,
+        f"code={getattr(exc, 'code', '')}",
+        f"status={getattr(exc, 'status', '')}",
+        f"sip={code}" if code is not None else "",
+        f"sip_status={meta.get('sip_status', '')}" if isinstance(meta, dict) else "",
+        str(getattr(exc, "message", ""))[:160],
+    ]
+    detail = re.sub(r"\+?\d[\d ]{5,}\d", "[number]", " ".join(p for p in parts if p))
+    return ("NO_ANSWER" if code in NO_ANSWER_SIP else "LINE_ERROR"), detail
 
 
 class LiveKitTransferer:
@@ -47,6 +79,7 @@ class LiveKitTransferer:
         self._trunk = trunk_id
         self._room = caller_room
         self._tts = tts
+        self.last_failure: TransferFailure = "NO_ANSWER"
 
     async def run(self, plan: TransferPlan) -> bool:
         from google.protobuf.duration_pb2 import Duration
@@ -74,7 +107,8 @@ class LiveKitTransferer:
                 timeout=RING_SECONDS + 3,
             )
         except Exception as exc:  # noqa: BLE001 - busy, no answer, timeout or trunk error
-            log.info("transfer not answered (%s)", type(exc).__name__)
+            self.last_failure, detail = failure_of(exc)
+            log.info("transfer not answered: %s (%s)", self.last_failure, detail)
             await self._close(side)
             return False
         try:

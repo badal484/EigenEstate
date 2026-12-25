@@ -52,6 +52,9 @@ export const VOICE_PHRASE_KEYS = [
   // Hindi), then "Or shall we continue in English?" (in English). Empty in earlier versions.
   "languageOffer",
   "languageStay",
+  // v26+: the transfer lines name the person ({{target}}); empty in earlier versions (ADR 0098).
+  "transferringTo",
+  "transferFailedTo",
 ] as const;
 export type VoicePhraseKey = (typeof VOICE_PHRASE_KEYS)[number];
 /** Pieces of the outgoing lead-call opening (v4+, English and Hindi; others use "opening"). */
@@ -103,6 +106,8 @@ export interface VoicePromptSet {
   campaignGoals: Record<string, string>;
   /** v25+: code keeps count of questions and answers (tracker.ts, ADR 0096). */
   callTracking: boolean;
+  /** v26+: honest handovers: who can join live is told, the model speaks them (ADR 0098). */
+  honestHandover: boolean;
 }
 
 const cache = new Map<string, VoicePromptSet>();
@@ -123,6 +128,7 @@ export function loadVoicePrompts(version = CURRENT_PROMPT_VERSION): VoicePromptS
     voiceDir: string;
     campaignGoalsDir?: string;
     callTracking?: boolean;
+    honestHandover?: boolean;
   };
   const read = (f: string) => readFileSync(path.join(dir, f), "utf8");
   const voice = read(manifest.files.voice);
@@ -203,6 +209,7 @@ export function loadVoicePrompts(version = CURRENT_PROMPT_VERSION): VoicePromptS
     campaignFrame,
     campaignGoals,
     callTracking: manifest.callTracking ?? false,
+    honestHandover: manifest.honestHandover ?? false,
   };
   cache.set(version, set);
   return set;
